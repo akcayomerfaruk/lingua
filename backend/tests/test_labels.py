@@ -76,3 +76,27 @@ def test_delete_label_keeps_word(client, language):
     r = client.get(f"/languages/{lid}/words/{w['id']}")
     assert r.status_code == 200
     assert len(r.json()["labels"]) == 0  # bag koptu, kelime yasiyor
+
+
+def test_word_and_topic_labels_are_separate(client, language):
+    lid = language["id"]
+    word_label = client.post(f"/languages/{lid}/labels", json={"name": "Grammar"}).json()
+    topic_label = client.post(f"/languages/{lid}/labels?scope=topic", json={"name": "Grammar"}).json()
+    assert word_label["id"] != topic_label["id"]
+    assert [item["id"] for item in client.get(f"/languages/{lid}/labels").json()] == [word_label["id"]]
+    assert [item["id"] for item in client.get(f"/languages/{lid}/labels?scope=topic").json()] == [topic_label["id"]]
+
+    word = _word(client, lid)
+    topic = client.post(f"/languages/{lid}/topics", json={"title": "Clauses", "label_ids": [topic_label["id"]]})
+    assert topic.status_code == 201
+    assert topic.json()["labels"][0]["id"] == topic_label["id"]
+    assert client.post(f"/languages/{lid}/words/{word['id']}/labels/{topic_label['id']}").status_code == 404
+    assert client.patch(f"/languages/{lid}/topics/{topic.json()['id']}", json={"label_ids": [word_label["id"]]}).status_code == 400
+
+
+def test_blank_label_rejected_but_historical_label_read_remains_compatible(client, language):
+    from app.schemas.label import LabelRead
+    from datetime import datetime
+    assert client.post(f"/languages/{language['id']}/labels",json={'name':'   '}).status_code == 422
+    legacy = LabelRead(id=1, course_id=language['id'], name=' ', color=None, scope='word', order_index=0, created_at=datetime.now())
+    assert legacy.name == ' '

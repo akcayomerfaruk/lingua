@@ -11,6 +11,7 @@ class ReviewTaskRead(BaseModel):
     question_type: str
     word: WordRead
     prompt: str | None = None
+    prompt_translation: str | None = None
     options: list[ReviewOptionRead] = []
 
 class ReviewItemRead(BaseModel):
@@ -50,10 +51,14 @@ class ReviewAnswerRequest(BaseModel):
 class ReviewAnswerResponse(BaseModel):
     result: str
     correct_term: str | None
+    expected_answer: str | None = None
+    submitted_answer: str | None = None
+    similarity_percent: int | None = None
+    edit_distance: int | None = None
     session: ReviewSessionRead
 
 class ReviewDecisionRequest(BaseModel):
-    action: Literal["retry_tomorrow", "restart"]
+    action: Literal["success", "retry_tomorrow", "restart"]
 
 class ReviewedTodayRead(BaseModel):
     word: WordRead

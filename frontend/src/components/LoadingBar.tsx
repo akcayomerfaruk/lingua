@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 
+
 function useDelayedVisibility(active: boolean, delay: number) {
   const [visible, setVisible] = useState(false)
 
+  const [previous, setPrevious] = useState(active)
+  if (previous !== active) {setPrevious(active); setVisible(false)}
   useEffect(() => {
-    if (!active) {
-      setVisible(false)
-      return
-    }
+    if (!active) return
     const timer = window.setTimeout(() => setVisible(true), delay)
     return () => window.clearTimeout(timer)
   }, [active, delay])

@@ -1,11 +1,11 @@
 from datetime import date, datetime
-from typing import Literal
+from typing import Literal, Annotated
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator, Field
 
 from app.schemas.label import LabelRead
 
-LearningStatus = Literal["new", "learning", "learned"]
+LearningStatus = Literal["new", "learning", "reviewing", "learned"]
 WordLevel = Literal["A1", "A2", "B1", "B2", "C1", "C2"]
 WordSort = Literal[
     "created_desc",
@@ -18,7 +18,7 @@ WordSort = Literal[
 
 
 class WordMeaningIn(BaseModel):
-    language_id: int
+    language_id: int = Field(gt=0)
     value: str | None = None
 
 
@@ -42,21 +42,26 @@ class WordBase(BaseModel):
     synonyms: str | None = None
     antonyms: str | None = None
     word_family: str | None = None
-    accepted_answers: str | None = None
 
+
+NotebookTerm = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+WordPart = Literal['noun','verb','adjective','adverb','pronoun','preposition','conjunction','interjection','article','numeral']
 
 class WordCreate(WordBase):
+    term: NotebookTerm
+    part_of_speech: WordPart | None = None
     # Anlamlar: ana dil + yardimci diller (language_id'ye gore). Bos value'lar atlanir.
     meanings: list[WordMeaningIn] = []
 
 
 class WordUpdate(BaseModel):
+    study_progress: Literal["preserve", "reset"] | None = None
     # Hepsi opsiyonel; gonderilmeyen alana dokunulmaz, acikca null gelen alan temizlenir.
-    term: str | None = None
+    term: NotebookTerm | None = None
     phonetic: str | None = None
     phonetic_native: str | None = None
     pronunciation_note_native: str | None = None
-    part_of_speech: str | None = None
+    part_of_speech: WordPart | None = None
     level: WordLevel | None = None
     definition_target: str | None = None
     example_sentence: str | None = None
@@ -64,9 +69,17 @@ class WordUpdate(BaseModel):
     synonyms: str | None = None
     antonyms: str | None = None
     word_family: str | None = None
-    accepted_answers: str | None = None
     # meanings gonderilirse mevcut anlamlar tamamen bununla degistirilir.
     meanings: list[WordMeaningIn] | None = None
+
+
+
+    @field_validator("term", "meanings")
+    @classmethod
+    def nonnull_term(cls, value):
+        if value is None:
+            raise ValueError("field cannot be null")
+        return value
 
 
 class WordRead(WordBase):
@@ -81,6 +94,7 @@ class WordRead(WordBase):
     next_review_date: date | None
     review_retry_anchor_date: date | None
     learned_at: datetime | None
+    review_completed_at: datetime | None
     created_at: datetime
     updated_at: datetime
 
@@ -111,6 +125,7 @@ class WordCounts(BaseModel):
     total: int
     new: int
     learning: int
+    reviewing: int
     learned: int
 
 
@@ -138,6 +153,7 @@ class WordSuggestDetailsRequest(BaseModel):
 
 
 class WordSuggestDetailsResponse(BaseModel):
+    part_of_speech: str | None = None
     phonetic: str | None = None
     phonetic_native: str | None = None
     pronunciation_note_native: str | None = None
@@ -161,12 +177,15 @@ class WordReviewRequest(BaseModel):
 
 
 class WordImportRow(WordCreate):
+    # Blank rows are reported individually by the batch importer.
+    term: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
     # 'create' -> yeni kelime; 'replace' -> replace_word_id'deki kelimenin uzerine yaz.
     action: Literal["create", "replace"] = "create"
     replace_word_id: int | None = None
 
 
 class WordImportRequest(BaseModel):
+    study_progress: Literal["preserve", "reset"] | None = None
     rows: list[WordImportRow]
     # Tum partiye uygulanacak tek etiket (dosya adindan turetilir). Yoksa etiket atanmaz.
     label_name: str | None = None

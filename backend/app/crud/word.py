@@ -32,10 +32,10 @@ def _utc_now_naive() -> datetime:
 def _word_conditions(
     course_id: int,
     search: str | None = None,
-    label_id: int | None = None,
-    status: LearningStatus | None = None,
-    level: str | None = None,
-    part_of_speech: str | None = None,
+    label_ids: list[int] | None = None,
+    statuses: list[LearningStatus] | None = None,
+    levels: list[str] | None = None,
+    parts_of_speech: list[str] | None = None,
 ) -> list:
     conditions = [Word.course_id == course_id]
     if search:
@@ -46,14 +46,14 @@ def _word_conditions(
                 Word.meanings.any(WordMeaning.value.ilike(pattern)),
             )
         )
-    if label_id is not None:
-        conditions.append(Word.labels.any(Label.id == label_id))
-    if status is not None:
-        conditions.append(Word.learning_status == status)
-    if level is not None:
-        conditions.append(Word.level == level)
-    if part_of_speech is not None:
-        conditions.append(Word.part_of_speech == part_of_speech)
+    if label_ids:
+        conditions.append(Word.labels.any(Label.id.in_(label_ids)))
+    if statuses:
+        conditions.append(Word.learning_status.in_(statuses))
+    if levels:
+        conditions.append(Word.level.in_(levels))
+    if parts_of_speech:
+        conditions.append(Word.part_of_speech.in_(parts_of_speech))
     return conditions
 
 
@@ -91,19 +91,19 @@ def get_words(
     db: Session,
     course_id: int,
     search: str | None = None,
-    label_id: int | None = None,
-    status: LearningStatus | None = None,
-    level: str | None = None,
-    part_of_speech: str | None = None,
+    label_ids: list[int] | None = None,
+    statuses: list[LearningStatus] | None = None,
+    levels: list[str] | None = None,
+    parts_of_speech: list[str] | None = None,
 ) -> list[Word]:
     stmt = select(Word).where(
         *_word_conditions(
             course_id,
             search=search,
-            label_id=label_id,
-            status=status,
-            level=level,
-            part_of_speech=part_of_speech,
+            label_ids=label_ids,
+            statuses=statuses,
+            levels=levels,
+            parts_of_speech=parts_of_speech,
         )
     )
     stmt = stmt.order_by(Word.created_at.asc(), Word.id.asc())  # en eski altta, yeni en alta eklenir
@@ -118,19 +118,19 @@ def get_word_page(
     page_size: int,
     sort: WordSort,
     search: str | None = None,
-    label_id: int | None = None,
-    status: LearningStatus | None = None,
-    level: str | None = None,
-    part_of_speech: str | None = None,
+    label_ids: list[int] | None = None,
+    statuses: list[LearningStatus] | None = None,
+    levels: list[str] | None = None,
+    parts_of_speech: list[str] | None = None,
 ) -> dict:
     """Yonetim listesi icin hafif, sunucu tarafinda siralanmis sayfa."""
     conditions = _word_conditions(
         course_id,
         search=search,
-        label_id=label_id,
-        status=status,
-        level=level,
-        part_of_speech=part_of_speech,
+        label_ids=label_ids,
+        statuses=statuses,
+        levels=levels,
+        parts_of_speech=parts_of_speech,
     )
     total = db.scalar(select(func.count()).select_from(Word).where(*conditions)) or 0
     total_pages = (total + page_size - 1) // page_size if total else 0
@@ -191,7 +191,7 @@ def get_word_counts(db: Session, course_id: int) -> dict:
         .where(Word.course_id == course_id)
         .group_by(Word.learning_status)
     ).all()
-    counts = {"new": 0, "learning": 0, "learned": 0}
+    counts = {"new": 0, "learning": 0, "reviewing": 0, "learned": 0}
     for status, count in rows:
         if status in counts:
             counts[status] = count
@@ -209,7 +209,7 @@ def get_due_words(db: Session, course_id: int) -> list[Word]:
         select(Word)
         .where(
             Word.course_id == course_id,
-            Word.learning_status == "learned",
+            Word.learning_status == "reviewing",
             Word.next_review_date.is_not(None),
             Word.next_review_date <= date.today(),
         )
@@ -220,27 +220,37 @@ def get_due_words(db: Session, course_id: int) -> list[Word]:
 
 def apply_learning_status(word: Word, status: LearningStatus) -> None:
     """Commit etmeden durum/SRS alanlarini birlikte degistirir."""
+    if word.learning_status == status:
+        return
     word.learning_status = status
-    if status == "learned":
-        # Ogrenildi -> tekrar programini baslat (zaten programdaysa dokunma).
-        if word.next_review_date is None and word.review_stage == 0:
-            word.next_review_date = date.today() + timedelta(days=INTERVALS[0])
+    word.review_retry_anchor_date = None
+    if status == "reviewing":
+        word.review_stage = 0
+        word.next_review_date = date.today() + timedelta(days=1)
         if word.learned_at is None:
             word.learned_at = _utc_now_naive()
-    else:  # new / learning: programda degil
+        word.review_completed_at = None
+    elif status == "learned":
+        word.review_stage = len(INTERVALS)
+        word.next_review_date = None
+        word.review_completed_at = _utc_now_naive()
+    else:
         word.review_stage = 0
         word.next_review_date = None
-        word.review_retry_anchor_date = None
-        word.learned_at = None
+        word.review_completed_at = None
+        # Historical first-learning time is retained even when starting again.
 
 
-def set_learning_status(db: Session, word: Word, status: LearningStatus) -> Word:
+def set_learning_status(db: Session, word: Word, status: LearningStatus, *, legacy_compat=False) -> Word:
     """Durum dropdown'i: durumu degistirir ve aktif ogrenme oturumunu uzlastirir."""
-    if word.learning_status == "learning" and status != "learning":
+    if status != word.learning_status and status in {'reviewing', 'learned'}:
+        from app.crud.practice import PracticeError
+        raise PracticeError('complete_learning_first', 409)
+    if legacy_compat and word.learning_status == "learning" and status != "learning":
         from app.crud.learning_session import reconcile_word_leaving_learning
 
         reconcile_word_leaving_learning(db, word)
-    if word.learning_status == "learned" and status != "learned":
+    if legacy_compat and word.learning_status == "reviewing" and status != "reviewing":
         from app.crud.review_session import reconcile_word_leaving_review
 
         reconcile_word_leaving_review(db, word)
@@ -258,6 +268,9 @@ def review_word(db: Session, word: Word, result: str) -> Word:
     Her cagrida bir ReviewEvent loglanir (istatistik gecmisi).
     """
     today = date.today()
+    if word.learning_status != 'reviewing' or not word.next_review_date or word.next_review_date > today:
+        from app.crud.practice import PracticeError
+        raise PracticeError('review_not_due', 409)
     if result == "known":
         new_stage = word.review_stage + 1
         if new_stage >= len(INTERVALS):
@@ -267,10 +280,11 @@ def review_word(db: Session, word: Word, result: str) -> Word:
             word.review_stage = new_stage
             word.next_review_date = today + timedelta(days=INTERVALS[new_stage])
     else:  # forgot -> merdiveni basa al, yine programda kal
-        word.review_stage = 0
-        word.next_review_date = today + timedelta(days=INTERVALS[0])
+        word.next_review_date = today + timedelta(days=1)
 
-    word.learning_status = "learned"
+    word.learning_status = "learned" if word.review_stage >= len(INTERVALS) else "reviewing"
+    if word.learning_status == "learned":
+        word.review_completed_at = _utc_now_naive()
     if word.learned_at is None:
         word.learned_at = _utc_now_naive()
 
@@ -316,9 +330,19 @@ def _meaning_rows(meanings: list[dict]) -> list[WordMeaning]:
     return rows
 
 
+def _validate_meanings(db, meanings):
+    from app.models.language import Language
+    from app.crud.practice import PracticeError
+    ids = {m['language_id'] for m in meanings}
+    existing = set(db.scalars(select(Language.id).where(Language.id.in_(ids))))
+    if ids != existing:
+        raise PracticeError('invalid_selection', 422)
+
+
 def create_word(db: Session, course_id: int, data: WordCreate) -> Word:
     payload = data.model_dump()
     meanings = payload.pop("meanings", [])
+    _validate_meanings(db, meanings)
     word = Word(course_id=course_id, **payload)
     word.meanings = _meaning_rows(meanings)
     db.add(word)
@@ -327,11 +351,22 @@ def create_word(db: Session, course_id: int, data: WordCreate) -> Word:
     return word
 
 
-def update_word(db: Session, word: Word, data: WordUpdate) -> Word:
+def update_word(db: Session, word: Word, data: WordUpdate, *, legacy_compat=False) -> Word:
     payload = data.model_dump(exclude_unset=True)
+    choice = payload.pop('study_progress', None)
+    changed = any(k in payload and payload[k] != getattr(word, k) for k in ('term', 'level', 'part_of_speech', 'definition_target', 'example_sentence', 'example_translation'))
+    if 'meanings' in payload:
+        _validate_meanings(db, payload['meanings'])
+        changed = changed or {m['language_id']: m.get('value') for m in payload['meanings']} != {m.language_id: m.value for m in word.meanings}
+    if changed:
+        from app.services.lesson_changes import invalidate
+        invalidate(db, word, choice)
     meanings = payload.pop("meanings", None)
     for field, value in payload.items():
         setattr(word, field, value)
+    if any(k in payload for k in ('phonetic', 'phonetic_native', 'pronunciation_note_native')):
+        from app.services.lesson_changes import refresh_display
+        refresh_display(db, word)
     if meanings is not None:
         # Gonderilen anlamlar mevcutlarin tamamiyla yerini alir. Once eskileri silip
         # flush ediyoruz; aksi halde ayni (word, language) icin INSERT eskisinin DELETE'i
@@ -339,7 +374,7 @@ def update_word(db: Session, word: Word, data: WordUpdate) -> Word:
         word.meanings = []
         db.flush()
         word.meanings = _meaning_rows(meanings)
-    if any(key in payload for key in {"term", "definition_target"}) or meanings is not None:
+    if legacy_compat and (any(key in payload for key in {"term", "definition_target"}) or meanings is not None):
         from app.crud.learning_session import invalidate_word_attempts
 
         invalidate_word_attempts(db, word)
@@ -348,17 +383,18 @@ def update_word(db: Session, word: Word, data: WordUpdate) -> Word:
     return word
 
 
-def delete_word(db: Session, word: Word) -> None:
-    from app.crud.learning_session import invalidate_word_attempts, reconcile_after_delete
-
+def delete_word(db: Session, word: Word, *, legacy_compat=False) -> None:
     course_id = word.course_id
-    invalidate_word_attempts(db, word)
-    from app.crud.review_session import reconcile_word_leaving_review
-
-    reconcile_word_leaving_review(db, word)
+    if legacy_compat:
+        from app.crud.learning_session import invalidate_word_attempts
+        from app.crud.review_session import reconcile_word_leaving_review
+        invalidate_word_attempts(db, word)
+        reconcile_word_leaving_review(db, word)
     db.delete(word)
     db.flush()
-    reconcile_after_delete(db, course_id)
+    if legacy_compat:
+        from app.crud.learning_session import reconcile_after_delete
+        reconcile_after_delete(db, course_id)
     db.commit()
 
 
@@ -405,6 +441,8 @@ def import_words(db: Session, course_id: int, data: WordImportRequest) -> WordIm
             if word is None or word.course_id != course_id:
                 errors.append(WordImportRowError(row=idx, message="Word to replace not found"))
                 continue
+            from app.services.lesson_changes import invalidate
+            invalidate(db, word, data.study_progress)
             for field, value in payload.items():
                 setattr(word, field, value)
             word.meanings = []

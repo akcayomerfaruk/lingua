@@ -1,7 +1,8 @@
+from uuid import uuid4
 from datetime import date, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Date, DateTime, ForeignKey, Index, String, Text, func
+from sqlalchemy import Date, DateTime, ForeignKey, Index, String, Text, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -27,6 +28,7 @@ class Word(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    uid: Mapped[str] = mapped_column(String(36), unique=True, default=lambda: str(uuid4()), server_default=text("(lower(hex(randomblob(16))))"))
     course_id: Mapped[int] = mapped_column(
         ForeignKey("courses.id", ondelete="CASCADE"), index=True
     )
@@ -46,7 +48,6 @@ class Word(Base):
     synonyms: Mapped[str | None] = mapped_column(Text, default=None) # Es anlamlilar
     antonyms: Mapped[str | None] = mapped_column(Text, default=None) # Zit anlamlilar
     word_family: Mapped[str | None] = mapped_column(Text, default=None) # Kok ve baglari
-    accepted_answers: Mapped[str | None] = mapped_column(Text, default=None)
 
 
     example_sentence: Mapped[str | None] = mapped_column(Text, default=None)
@@ -58,6 +59,7 @@ class Word(Base):
     review_stage: Mapped[int] = mapped_column(default=0)  # INTERVALS icindeki konum
     next_review_date: Mapped[date | None] = mapped_column(Date, default=None, index=True)
     review_retry_anchor_date: Mapped[date | None] = mapped_column(Date, default=None)
+    review_completed_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)
     learned_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)
 
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

@@ -1,23 +1,8 @@
-import { createContext, useCallback, useContext, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-
 import { Modal } from './Modal'
+import { ConfirmContext, type ConfirmOptions, type ConfirmFn } from '../hooks/useConfirm'
 
-export interface ConfirmOptions {
-  title?: string
-  message: string
-  confirmLabel?: string
-  cancelLabel?: string
-  danger?: boolean
-}
-
-type ConfirmFn = (options: ConfirmOptions) => Promise<boolean>
-
-const ConfirmContext = createContext<ConfirmFn>(() => Promise.resolve(false))
-
-export function useConfirm(): ConfirmFn {
-  return useContext(ConfirmContext)
-}
 
 interface PendingState {
   options: ConfirmOptions

@@ -1,3 +1,5 @@
+import os
+os.environ["LINGUA_DATABASE_URL"] = "sqlite://"
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -7,6 +9,9 @@ from sqlalchemy.pool import StaticPool
 from app import models  # noqa: F401 -- modelleri Base.metadata'ya kaydeder
 from app.database import Base, get_db
 from app.main import app
+app.state.initialize_db = False
+# Historical engine tests remain explicit compatibility tests, not production routes.
+app.state.legacy_study = True
 
 
 @pytest.fixture
@@ -54,3 +59,17 @@ def language(client):
             "helpers": [{"code": "en", "name": "English", "native_name": "English"}],
         },
     ).json()
+
+
+def seed_word_status(client, course_id, word_id, status="reviewing"):
+    """Arrange schedule fixtures without bypassing the public learning contract."""
+    from app.crud.word import apply_learning_status
+    from app.models.word import Word
+    dependency = app.dependency_overrides[get_db]()
+    db = next(dependency)
+    try:
+        apply_learning_status(db.get(Word, word_id), status)
+        db.commit()
+    finally:
+        dependency.close()
+    return client.get(f"/languages/{course_id}/words/{word_id}")

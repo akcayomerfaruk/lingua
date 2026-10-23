@@ -2,7 +2,8 @@ def test_create_defaults(client, language):
     r = client.post(f"/languages/{language['id']}/topics", json={"title": "Selamlasma"})
     assert r.status_code == 201
     t = r.json()
-    assert t["status"] == "not_started"
+    assert t["status"] == "new"
+    assert t["level"] is None
     assert t["completed_at"] is None
 
 
@@ -14,17 +15,29 @@ def test_ordering(client, language):
     assert titles == ["Sayilar", "Selamlasma"]
 
 
-def test_completed_at_automation(client, language):
+def test_topic_level_create_update_and_validation(client, language):
     lid = language["id"]
-    t = client.post(f"/languages/{lid}/topics", json={"title": "X"}).json()
+    topic = client.post(f"/languages/{lid}/topics", json={"title": "Clauses", "level": "B1"})
+    assert topic.status_code == 201
+    assert topic.json()["level"] == "B1"
+    topic_id = topic.json()["id"]
+    changed = client.patch(f"/languages/{lid}/topics/{topic_id}", json={"level": "C2"})
+    assert changed.status_code == 200
+    assert changed.json()["level"] == "C2"
+    assert client.patch(f"/languages/{lid}/topics/{topic_id}", json={"level": "D1"}).status_code == 422
+    cleared = client.patch(f"/languages/{lid}/topics/{topic_id}", json={"level": None})
+    assert cleared.json()["level"] is None
 
-    # done -> tarih dolar
-    r = client.patch(f"/languages/{lid}/topics/{t['id']}", json={"status": "done"})
-    assert r.json()["completed_at"] is not None
 
-    # done'dan cikinca temizlenir
-    r = client.patch(f"/languages/{lid}/topics/{t['id']}", json={"status": "in_progress"})
-    assert r.json()["completed_at"] is None
+def test_topic_mastery_requires_learning_program(client, language):
+    lid = language["id"]
+    topic = client.post(f"/languages/{lid}/topics", json={"title": "X"}).json()
+    for status in ("reviewing", "learned"):
+        response = client.patch(f"/languages/{lid}/topics/{topic['id']}", json={"status": status})
+        assert response.status_code == 409
+    response = client.patch(f"/languages/{lid}/topics/{topic['id']}", json={"status": "learning"})
+    assert response.json()["status"] == "learning"
+    assert response.json()["completed_at"] is None
 
 
 def test_isolation(client, language):

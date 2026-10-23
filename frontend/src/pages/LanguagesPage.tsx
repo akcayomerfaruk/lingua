@@ -1,25 +1,27 @@
+import { LanguagePicker as LangPicker } from '../components/LanguagePicker'
+import SearchField from '../components/SearchField'
 import {
   DndContext,
-  DragOverlay,
+  KeyboardSensor,
   PointerSensor,
   closestCenter,
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
-import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core'
+import type { DragEndEvent, Modifier } from '@dnd-kit/core'
 import {
   SortableContext,
   arrayMove,
   rectSortingStrategy,
+  sortableKeyboardCoordinates,
   useSortable,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
-
-import type { CourseInput, CourseUpdate, LangRef } from '../api/languages'
-import { useConfirm } from '../components/ConfirmProvider'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import type { CourseInput, LangRef } from '../api/languages'
+import { useConfirm } from '../hooks/useConfirm'
 import { LoadingState } from '../components/LoadingBar'
 import { Modal } from '../components/Modal'
 import {
@@ -32,7 +34,9 @@ import {
 import { translateApiError } from '../lib/apiErrors'
 import { courseSlug } from '../lib/courseSlug'
 import { langName } from '../lib/langName'
-import { setSelectedCourseSlug } from '../lib/selectedLanguage'
+import { useWordCounts, useDueWords } from '../hooks/useWords'
+import { useTopicCounts } from '../hooks/useTopics'
+import { getSelectedCourseSlug, setSelectedCourseSlug } from '../lib/selectedLanguage'
 import type { Language, LanguageBrief } from '../types'
 
 const MAX_HELPERS = 3
@@ -41,36 +45,52 @@ export function LanguagesPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const confirm = useConfirm()
-  const { data: languages, isLoading } = useLanguages()
+  const { data: languages, isLoading, isError, refetch } = useLanguages()
   const { data: catalog } = useCatalog()
   const createLang = useCreateLanguage()
   const updateLang = useUpdateLanguage()
   const deleteLang = useDeleteLanguage()
 
   const [manage, setManage] = useState(false)
-  const [addOpen, setAddOpen] = useState(false)
-  const [editing, setEditing] = useState<Language | null>(null)
-  const [activeId, setActiveId] = useState<number | null>(null)
+  const [search, setSearch] = useState('')
+  const [params, setParams] = useSearchParams()
+  const addOpen = params.get('create') === '1'
+  function setAddOpen(value: boolean) {
+    setParams(current => {
+      const next = new URLSearchParams(current)
+      if (value) next.set('create', '1')
+      else next.delete('create')
+      return next
+    }, { replace: true })
+  }
+  const sortingArea = useRef<HTMLUListElement>(null)
 
   const list = languages ?? []
+  const visible = list.filter(lang => [langName(t, lang.code, lang.name), lang.native_name, langName(t, lang.native_language.code, lang.native_language.name), ...lang.helper_languages.map(h => langName(t, h.code, h.name))].join(' ').toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))
   const catalogList = catalog ?? []
-  const activeLang = activeId != null ? list.find((l) => l.id === activeId) : null
-
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+  const keepInsideShelf: Modifier = ({ transform, activeNodeRect }) => {
+    const bounds = sortingArea.current?.getBoundingClientRect()
+    if (!bounds || !activeNodeRect) return transform
+    const inset = 6
+    return {
+      ...transform,
+      x: Math.max(bounds.left + inset - activeNodeRect.left, Math.min(transform.x, bounds.right - inset - activeNodeRect.right)),
+      y: Math.max(bounds.top + inset - activeNodeRect.top, Math.min(transform.y, bounds.bottom - inset - activeNodeRect.bottom)),
+    }
+  }
 
   function open(lang: Language) {
     const slug = courseSlug(lang)
     setSelectedCourseSlug(slug)
-    navigate(`/languages/${slug}/topics`)
-  }
-
-  function handleDragStart(event: DragStartEvent) {
-    setActiveId(event.active.id as number)
+    navigate(`/languages/${slug}/today`)
   }
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event
-    setActiveId(null)
     if (!over || active.id === over.id) return
     const oldIndex = list.findIndex((l) => l.id === active.id)
     const newIndex = list.findIndex((l) => l.id === over.id)
@@ -94,11 +114,12 @@ export function LanguagesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4">
+      <div className="notebook-library-header flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            {t('languages.title')}
+          <h1 className="desk-title">
+            {t('desk.notebooks')}
           </h1>
+          <p className="mt-2 text-sm text-slate-500">{t('picker.intro')}</p>
         </div>
         <div className="flex shrink-0 gap-2">
           {list.length > 0 && (
@@ -107,94 +128,83 @@ export function LanguagesPage() {
             </button>
           )}
           <button onClick={() => setAddOpen(true)} className="btn-primary px-3 py-2">
-            + {t('languages.create')}
+            + {t('picker.create')}
           </button>
         </div>
       </div>
 
+      {!manage && list.length > 0 && <div className="library-toolbar"><SearchField aria-label={t('picker.search')} placeholder={t('picker.search')} value={search} onChange={e => setSearch(e.target.value)}/><span>{visible.length} / {list.length}</span></div>}
+      {(updateLang.isError || deleteLang.isError) && <p role="alert" className="text-rose-700">{t('desk.saveError')}</p>}
+
       {isLoading ? (
         <LoadingState label={t('common.loading')} />
-      ) : list.length === 0 ? (
+      ) : isError ? <div className="usability-empty" role="alert"><p>{t('desk.loadError')}</p><button className="btn-secondary" onClick={() => void refetch()}>{t('insights.retry')}</button></div> : list.length === 0 ? (
         <div className="card mx-auto w-full max-w-2xl flex flex-col items-center gap-1 border-dashed bg-white/50 p-10 text-center">
-          <span className="text-3xl">🌍</span>
           <p className="text-slate-400">{t('languages.empty')}</p>
+          <button className="btn-primary mt-4" onClick={() => setAddOpen(true)}>{t('picker.create')}</button>
         </div>
       ) : manage ? (
+        <section className="notebook-organizer">
+        <div className="notebook-organizer-heading"><span>{t('languages.organize')}</span><p>{t('languages.reorderHint')}</p></div>
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
-          onDragStart={handleDragStart}
+          modifiers={[keepInsideShelf]}
+          autoScroll={false}
           onDragEnd={handleDragEnd}
         >
           <SortableContext items={list.map((l) => l.id)} strategy={rectSortingStrategy}>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+            <ul ref={sortingArea} className="notebook-organizer-grid">
               {list.map((lang) => (
                 <SortableLangCard
                   key={lang.id}
                   lang={lang}
-                  onEdit={() => setEditing(lang)}
                   onDelete={() => remove(lang)}
                 />
               ))}
             </ul>
           </SortableContext>
 
-          <DragOverlay>
-            {activeLang && <LangCardOverlay lang={activeLang} />}
-          </DragOverlay>
         </DndContext>
-      ) : (
+        </section>
+      ) : visible.length === 0 ? <div className="usability-empty"><p>{t('usability.noMatches')}</p><button className="btn-secondary" onClick={() => setSearch('')}>{t('usability.clearFilters')}</button></div> : (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-          {list.map((lang) => (
+          {visible.map((lang) => (
             <li
               key={lang.id}
-              onClick={() => open(lang)}
-              className="card group flex cursor-pointer items-center gap-3.5 p-4 transition duration-200 hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-[0_2px_4px_rgba(16,24,40,0.05),0_16px_32px_-16px_rgba(124,108,240,0.30)]"
+              data-color={lang.color ?? 'sage'}
+              className={`desk-cover ${getSelectedCourseSlug() === courseSlug(lang) ? 'is-current' : ''}`}
             >
-              <Monogram code={lang.code} />
-              <div className="min-w-0 flex-1">
-                <div className="truncate font-semibold text-slate-800">
+              <button className="desk-cover-open" onClick={() => open(lang)}><span className="notebook-bookmark" aria-hidden="true">{getSelectedCourseSlug() === courseSlug(lang) && <svg className="notebook-current-check" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 8 3 3 7-7"/></svg>}</span><Monogram code={lang.code} />
+              <div className="min-w-0 w-full flex-1">
+                <div className="truncate font-serif text-xl text-slate-800">
                   {langName(t, lang.code, lang.name)}
                 </div>
                 <div className="truncate text-sm text-slate-500">{lang.native_name}</div>
-                <CourseMeta lang={lang} />
+                <CourseMeta lang={lang} /><CoverCounts id={lang.id}/>
+                {getSelectedCourseSlug() === courseSlug(lang) && <span className="sr-only">{t('usability.openNotebook')}</span>}
               </div>
-              <span className="text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-violet-500">
-                →
-              </span>
+              </button>
             </li>
           ))}
         </ul>
       )}
 
       {addOpen && (
-        <Modal title={t('languages.addTitle')} onClose={() => { setAddOpen(false); createLang.reset() }}>
+        <Modal className="notebook-course-dialog" maxWidth="max-w-xl" title={t('picker.create')} onClose={() => { setAddOpen(false); createLang.reset() }}>
+          <p className="mb-5 text-sm leading-relaxed text-slate-500">{t('picker.setupHint')}</p>
           <CourseForm
             targetOptions={targetOptions}
             catalog={catalogList}
-            submitLabel={t('languages.create')}
+            submitLabel={t('picker.create')}
             submitting={createLang.isPending}
             error={createLang.error}
-            onSubmit={(data) => createLang.mutate(data, { onSuccess: () => setAddOpen(false) })}
+            onSubmit={(data) => createLang.mutate(data, { onSuccess: (course) => { createLang.reset(); open(course) } })}
           />
         </Modal>
       )}
 
-      {editing && (
-        <Modal title={t('languages.editTitle')} onClose={() => { setEditing(null); updateLang.reset() }}>
-          <CourseForm
-            editing={editing}
-            targetOptions={targetOptions}
-            catalog={catalogList}
-            submitLabel={t('common.save')}
-            submitting={updateLang.isPending}
-            error={updateLang.error}
-            onSubmitUpdate={(data) =>
-              updateLang.mutate({ id: editing.id, data }, { onSuccess: () => setEditing(null) })
-            }
-          />
-        </Modal>
-      )}
+
     </div>
   )
 }
@@ -204,9 +214,9 @@ function CourseMeta({ lang }: { lang: Language }) {
   const nativeName = langName(t, lang.native_language.code, lang.native_language.native_name)
   const helpers = lang.helper_languages.map((h) => langName(t, h.code, h.name)).join(', ')
   return (
-    <div className="mt-0.5 truncate text-xs text-slate-400">
-      {t('languages.nativeLabel')}: {nativeName}
-      {helpers && ` · ${t('languages.helperLabel')}: ${helpers}`}
+    <div className="mt-0.5 whitespace-normal break-words text-xs text-slate-400">
+      <div>{t('languages.nativeLabel')}: {nativeName}</div>
+      {helpers && <div className="mt-1">{t('languages.helperLabel')}: {helpers}</div>}
     </div>
   )
 }
@@ -214,33 +224,26 @@ function CourseMeta({ lang }: { lang: Language }) {
 // ---- Kurs formu (hedef + ana dil + yardimci diller) ----
 
 function CourseForm({
-  editing,
   targetOptions,
   catalog,
   submitLabel,
   submitting,
   error,
   onSubmit,
-  onSubmitUpdate,
 }: {
-  editing?: Language
   targetOptions: LanguageBrief[]
   catalog: LanguageBrief[]
   submitLabel: string
   submitting: boolean
   error: unknown
   onSubmit?: (data: CourseInput) => void
-  onSubmitUpdate?: (data: CourseUpdate) => void
 }) {
   const { t } = useTranslation()
 
   const [target, setTarget] = useState<LangRef | null>(null)
-  const [native, setNative] = useState<LangRef | null>(
-    editing?.native_language ? { id: editing.native_language.id } : null,
-  )
-  const [helpers, setHelpers] = useState<(LangRef | null)[]>(
-    editing ? editing.helper_languages.map((h) => ({ id: h.id })) : [],
-  )
+  const [color, setColor] = useState<Language['color']>('sage')
+  const [native, setNative] = useState<LangRef | null>(null)
+  const [helpers, setHelpers] = useState<(LangRef | null)[]>([])
 
   function refValid(ref: LangRef | null): boolean {
     return ref != null && (ref.id != null || !!(ref.code && ref.code.trim()))
@@ -253,12 +256,8 @@ function CourseForm({
   function submit(e: React.FormEvent) {
     e.preventDefault()
     if (!refValid(native)) return
-    if (editing && onSubmitUpdate) {
-      onSubmitUpdate({ native: native!, helpers: cleanHelpers() })
-      return
-    }
     if (!refValid(target) || !onSubmit) return
-    onSubmit({ target: target!, native: native!, helpers: cleanHelpers() })
+    onSubmit({ target: target!, native: native!, helpers: cleanHelpers(), color })
   }
 
   function addHelper() {
@@ -266,34 +265,31 @@ function CourseForm({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      {editing ? (
-        // Hedef dil olusturulduktan sonra degistirilemez (yeni kurs olarak eklenir).
+    <form onSubmit={submit} className="notebook-course-form">
+      <fieldset className="notebook-color-picker">
+        <legend className="field-label">{t('languages.coverColor')}</legend>
+        <div>{(['sage', 'sand', 'blue'] as const).map(tone => <label key={tone} data-color={tone}>
+          <input type="radio" name="cover-color" value={tone} checked={color === tone} onChange={() => setColor(tone)}/>
+          <span className="notebook-color-swatch" aria-hidden="true"/>
+          <span>{t(`languages.colors.${tone}`)}</span>
+        </label>)}</div>
+      </fieldset>
+
         <div className="block">
           <span className="field-label">
             {t('languages.targetLang')}
-            <span className="text-violet-500"> *</span>
+            <span className="text-sage-500"> *</span>
           </span>
-          <div className="input flex min-h-[2.875rem] items-center bg-slate-50 text-slate-500">
-            {langName(t, editing.code, editing.name)} ({editing.code})
-          </div>
+          <LangPicker labelText={t('languages.targetLang')} options={targetOptions} value={target} onChange={setTarget} />
         </div>
-      ) : (
-        <div className="block">
-          <span className="field-label">
-            {t('languages.targetLang')}
-            <span className="text-violet-500"> *</span>
-          </span>
-          <LangPicker options={targetOptions} value={target} onChange={setTarget} />
-        </div>
-      )}
+
 
       <div className="block">
         <span className="field-label">
           {t('languages.nativeLang')}
-          <span className="text-violet-500"> *</span>
+          <span className="text-sage-500"> *</span>
         </span>
-        <LangPicker options={catalog} value={native} onChange={setNative} />
+        <LangPicker labelText={t('languages.nativeLang')} options={catalog} value={native} onChange={setNative} />
       </div>
 
       <div className="block">
@@ -301,7 +297,7 @@ function CourseForm({
         <div className="space-y-2">
           {helpers.map((h, i) => (
             <div key={i} className="flex items-start gap-2">
-              <div className="flex-1">
+              <div className="min-w-0 flex-1">
                 <LangPicker
                   options={catalog}
                   value={h}
@@ -327,239 +323,72 @@ function CourseForm({
       </div>
 
       {error != null && <p className="text-sm text-red-500">{translateApiError(t, error)}</p>}
-      <button type="submit" disabled={submitting} className="btn-primary w-full">
+      <button type="submit" disabled={submitting || !refValid(native) || !refValid(target)} className="btn-primary w-full">
         {submitLabel}
       </button>
     </form>
   )
 }
 
-// Tek dil secici: aranabilir combobox (tur secimi gibi). Katalogtan sec ya da
-// 'o anlik' yeni dil ekle. Placeholder yok; secili degilse bos gorunur.
-function LangPicker({
-  options,
-  value,
-  onChange,
-}: {
-  options: LanguageBrief[]
-  value: LangRef | null
-  onChange: (v: LangRef | null) => void
-}) {
-  const { t } = useTranslation()
-  const isNew = value != null && value.id == null
-  const [open, setOpen] = useState(false)
-  const [query, setQuery] = useState('')
-  const ref = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  const selected = value?.id != null ? options.find((o) => o.id === value.id) : undefined
-  const label = selected ? `${langName(t, selected.code, selected.name)} (${selected.code})` : ''
-
-  // Diakritik/Turkce İ duyarsiz arama ("ital" -> "İtalyanca" eslessin).
-  const norm = (s: string) =>
-    s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-  const filtered = options.filter((o) =>
-    norm(`${langName(t, o.code, o.name)} ${o.name} ${o.code}`).includes(norm(query)),
-  )
-
-  useEffect(() => {
-    function onClickOutside(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false)
-        setQuery('')
-      }
-    }
-    document.addEventListener('mousedown', onClickOutside)
-    return () => document.removeEventListener('mousedown', onClickOutside)
-  }, [])
-
-  function openDropdown() {
-    setOpen(true)
-    setQuery('')
-    setTimeout(() => {
-      const el = inputRef.current
-      if (el) { el.focus(); el.select() }
-    }, 0)
-  }
-
-  function select(o: LanguageBrief) {
-    onChange({ id: o.id })
-    setOpen(false)
-    setQuery('')
-  }
-
-  function startNew() {
-    onChange({ code: '', name: '', native_name: '' })
-    setOpen(false)
-    setQuery('')
-  }
-
-  function clear(e: React.MouseEvent) {
-    e.stopPropagation()
-    onChange(null)
-  }
-
-  // 'O anlik' yeni dil: 3 alanli mini form + vazgec.
-  if (isNew) {
-    return (
-      <div className="space-y-2 rounded-lg border border-dashed border-violet-200 bg-violet-50/40 p-2">
-        <div className="grid grid-cols-3 gap-2">
-          <input
-            value={value?.code ?? ''}
-            onChange={(e) => onChange({ ...value, code: e.target.value })}
-            placeholder={t('languages.code')}
-            className="input"
-            autoFocus
-          />
-          <input
-            value={value?.name ?? ''}
-            onChange={(e) => onChange({ ...value, name: e.target.value })}
-            placeholder={t('languages.name')}
-            className="input"
-          />
-          <input
-            value={value?.native_name ?? ''}
-            onChange={(e) => onChange({ ...value, native_name: e.target.value })}
-            placeholder={t('languages.nativeName')}
-            className="input"
-          />
-        </div>
-        <button type="button" onClick={() => onChange(null)} className="text-xs text-slate-400 hover:text-slate-600">
-          ‹ {t('common.cancel')}
-        </button>
-      </div>
-    )
-  }
-
-  return (
-    <div ref={ref} className="relative">
-      {open ? (
-        <input
-          ref={inputRef}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="input"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') { setOpen(false); setQuery('') }
-            if (e.key === 'Enter' && filtered.length > 0) { e.preventDefault(); select(filtered[0]) }
-          }}
-        />
-      ) : (
-        <button
-          type="button"
-          onClick={openDropdown}
-          className="input flex min-h-[2.875rem] items-center justify-between text-left w-full cursor-text"
-        >
-          <span className="text-slate-800">{label || ' '}</span>
-          {value?.id != null && (
-            <span
-              onClick={clear}
-              className="text-slate-400 hover:text-slate-600 px-0.5 leading-none text-base cursor-pointer"
-              role="button"
-              aria-label={t('common.delete')}
-            >
-              ×
-            </span>
-          )}
-        </button>
-      )}
-
-      {open && (
-        <ul className="absolute z-50 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-slate-200 bg-white shadow-lg">
-          {filtered.map((o) => (
-            <li
-              key={o.id}
-              onMouseDown={() => select(o)}
-              className={`cursor-pointer px-3 py-2 text-sm transition-colors hover:bg-violet-50 hover:text-violet-700 ${
-                o.id === value?.id ? 'bg-violet-50 font-medium text-violet-700' : 'text-slate-700'
-              }`}
-            >
-              {langName(t, o.code, o.name)} <span className="text-slate-400">({o.code})</span>
-            </li>
-          ))}
-          <li
-            onMouseDown={startNew}
-            className="cursor-pointer border-t border-slate-100 px-3 py-2 text-sm font-medium text-violet-600 hover:bg-violet-50"
-          >
-            + {t('languages.addNewLanguage')}
-          </li>
-        </ul>
-      )}
-    </div>
-  )
-}
-
 function SortableLangCard({
   lang,
-  onEdit,
   onDelete,
 }: {
   lang: Language
-  onEdit: () => void
   onDelete: () => void
 }) {
   const { t } = useTranslation()
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: lang.id,
   })
   const style = {
-    transform: CSS.Transform.toString(transform),
+    // Keep the measured size when crossing rows with different content heights.
+    transform: CSS.Translate.toString(transform),
     transition: transition ? 'transform 700ms ease' : undefined,
   }
 
   return (
     <li
       ref={setNodeRef}
+      data-color={lang.color ?? 'sage'}
       style={style}
-      className={`card flex items-center gap-3 p-3.5 transition ${
-        isDragging ? 'invisible' : 'hover:border-slate-300'
-      }`}
+      className={`notebook-organizer-card ${isDragging ? 'is-dragging' : ''}`}
     >
       <button
+        ref={setActivatorNodeRef}
         {...attributes}
         {...listeners}
-        className="cursor-grab touch-none text-lg leading-none text-slate-300 hover:text-violet-500 active:cursor-grabbing"
-        title="Sürükle"
+        className="notebook-organizer-grip"
+        aria-label={`${t('languages.reorder')}: ${langName(t, lang.code, lang.name)}`}
+        title={t('languages.reorder')}
       >
-        ⠿
+        <svg viewBox="0 0 16 24" width="12" height="18" fill="currentColor" aria-hidden="true">{[6,12,18].map(y => <g key={y}><circle cx="5" cy={y} r="1.3"/><circle cx="11" cy={y} r="1.3"/></g>)}</svg>
       </button>
-      <Monogram code={lang.code} />
-      <div className="min-w-0 flex-1">
-        <div className="truncate font-semibold text-slate-800">
+      <div className="notebook-organizer-content">
+        <span className="notebook-organizer-code">{lang.code.slice(0,2)}</span>
+        <h2>
           {langName(t, lang.code, lang.name)}
-        </div>
-        <div className="truncate text-sm text-slate-500">{lang.native_name}</div>
+        </h2>
+        <CourseMeta lang={lang}/>
       </div>
-      <button onClick={onEdit} className="btn-icon" title={t('common.edit')}>
-        ✎
+      <div className="notebook-organizer-actions">
+      <button onClick={onDelete} className="notebook-organizer-delete ml-auto" aria-label={`${t('common.delete')}: ${langName(t, lang.code, lang.name)}`} title={t('common.delete')}>
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg>
       </button>
-      <button onClick={onDelete} className="btn-icon-danger" title={t('common.delete')}>
-        ✕
-      </button>
+      </div>
     </li>
-  )
-}
-
-function LangCardOverlay({ lang }: { lang: Language }) {
-  const { t } = useTranslation()
-  return (
-    <div className="card flex cursor-grabbing items-center gap-3 p-3.5 shadow-2xl ring-2 ring-violet-400/40">
-      <span className="text-lg leading-none text-violet-400">⠿</span>
-      <Monogram code={lang.code} />
-      <div className="min-w-0 flex-1">
-        <div className="truncate font-semibold text-slate-800">
-          {langName(t, lang.code, lang.name)}
-        </div>
-        <div className="truncate text-sm text-slate-500">{lang.native_name}</div>
-      </div>
-    </div>
   )
 }
 
 function Monogram({ code }: { code: string }) {
   return (
-    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-100 to-indigo-100 text-sm font-semibold uppercase text-violet-600">
+    <span className="grid h-11 w-11 shrink-0 place-items-center rounded border border-slate-200 text-xs uppercase tracking-wider text-sage-600">
       {code.slice(0, 2)}
     </span>
   )
+}
+
+function CoverCounts({id}:{id:number}) {
+ const {t}=useTranslation(); const words=useWordCounts(id); const due=useDueWords(id); const topics=useTopicCounts(id);
+ return <div className="desk-cover-counts"><span>{words.data?.total ?? '—'} {t('nav.words')}</span><span>{topics.data?.total ?? '—'} {t('nav.topics')}</span><span>{due.data?.length ?? '—'} {t('desk.due')}</span></div>
 }

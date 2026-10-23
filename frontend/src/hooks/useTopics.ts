@@ -6,11 +6,11 @@ function key(languageId: number) {
   return ['languages', languageId, 'topics'] as const
 }
 
-export function useTopics(languageId: number) {
+export function useTopics(languageId: number, enabled = true) {
   return useQuery({
     queryKey: key(languageId),
     queryFn: () => topicsApi.list(languageId),
-    enabled: languageId > 0,
+    enabled: languageId > 0 && enabled,
   })
 }
 
@@ -37,4 +37,8 @@ export function useDeleteTopic(languageId: number) {
     mutationFn: (topicId: number) => topicsApi.remove(languageId, topicId),
     onSuccess: () => qc.invalidateQueries({ queryKey: key(languageId) }),
   })
+}
+
+export function useTopicCounts(languageId: number) {
+  return useQuery({queryKey:[...key(languageId), 'counts'], queryFn:() => topicsApi.counts(languageId), enabled:languageId > 0})
 }

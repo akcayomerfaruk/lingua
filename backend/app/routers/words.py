@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status, Request
 from sqlalchemy.orm import Session
 
 from app import crud
@@ -42,7 +42,7 @@ def _get_owned_word(db: Session, course_id: int, word_id: int) -> Word:
 
 def _get_owned_label(db: Session, course_id: int, label_id: int):
     label = crud.label.get_label(db, label_id)
-    if label is None or label.course_id != course_id:
+    if label is None or label.course_id != course_id or label.scope != "word":
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Label not found")
     return label
 
@@ -87,10 +87,10 @@ def _cache_accepted_create(db: Session, course, data: WordCreate) -> None:
 def list_words(
     course_id: int,
     search: str | None = None,
-    label_id: int | None = None,
-    learning_status: LearningStatus | None = Query(default=None, alias="status"),
-    level: WordLevel | None = None,
-    part_of_speech: str | None = None,
+    label_id: list[int] | None = Query(default=None),
+    learning_status: list[LearningStatus] | None = Query(default=None, alias="status"),
+    level: list[WordLevel] | None = Query(default=None),
+    part_of_speech: list[str] | None = Query(default=None),
     db: Session = Depends(get_db),
 ):
     _ensure_course(db, course_id)
@@ -98,10 +98,10 @@ def list_words(
         db,
         course_id,
         search=search,
-        label_id=label_id,
-        status=learning_status,
-        level=level,
-        part_of_speech=part_of_speech,
+        label_ids=label_id,
+        statuses=learning_status,
+        levels=level,
+        parts_of_speech=part_of_speech,
     )
 
 
@@ -112,10 +112,10 @@ def list_word_page(
     page_size: int = Query(default=25),
     sort: WordSort = "created_asc",
     search: str | None = None,
-    label_id: int | None = None,
-    learning_status: LearningStatus | None = Query(default=None, alias="status"),
-    level: WordLevel | None = None,
-    part_of_speech: str | None = None,
+    label_id: list[int] | None = Query(default=None),
+    learning_status: list[LearningStatus] | None = Query(default=None, alias="status"),
+    level: list[WordLevel] | None = Query(default=None),
+    part_of_speech: list[str] | None = Query(default=None),
     db: Session = Depends(get_db),
 ):
     course = crud.course.get_course(db, course_id)
@@ -134,10 +134,10 @@ def list_word_page(
         page_size=page_size,
         sort=sort,
         search=search,
-        label_id=label_id,
-        status=learning_status,
-        level=level,
-        part_of_speech=part_of_speech,
+        label_ids=label_id,
+        statuses=learning_status,
+        levels=level,
+        parts_of_speech=part_of_speech,
     )
 
 
@@ -241,23 +241,23 @@ def get_word(course_id: int, word_id: int, db: Session = Depends(get_db)):
 
 
 @router.patch("/{word_id}", response_model=WordRead)
-def update_word(course_id: int, word_id: int, data: WordUpdate, db: Session = Depends(get_db)):
+def update_word(course_id: int, word_id: int, data: WordUpdate, request: Request, db: Session = Depends(get_db)):
     word = _get_owned_word(db, course_id, word_id)
-    return crud.word.update_word(db, word, data)
+    return crud.word.update_word(db, word, data, legacy_compat=request.app.state.legacy_study)
 
 
 @router.delete("/{word_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_word(course_id: int, word_id: int, db: Session = Depends(get_db)):
+def delete_word(course_id: int, word_id: int, request: Request, db: Session = Depends(get_db)):
     word = _get_owned_word(db, course_id, word_id)
-    crud.word.delete_word(db, word)
+    crud.word.delete_word(db, word, legacy_compat=request.app.state.legacy_study)
 
 
 @router.patch("/{word_id}/status", response_model=WordRead)
 def set_word_status(
-    course_id: int, word_id: int, data: WordStatusUpdate, db: Session = Depends(get_db)
+    course_id: int, word_id: int, data: WordStatusUpdate, request: Request, db: Session = Depends(get_db)
 ):
     word = _get_owned_word(db, course_id, word_id)
-    return crud.word.set_learning_status(db, word, data.status)
+    return crud.word.set_learning_status(db, word, data.status, legacy_compat=request.app.state.legacy_study)
 
 
 @router.post("/{word_id}/review", response_model=WordRead)

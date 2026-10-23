@@ -10,6 +10,7 @@ export interface LangRef {
 }
 
 export interface CourseInput {
+  color?: Language['color']
   target: LangRef
   native: LangRef
   helpers: LangRef[]
@@ -17,8 +18,6 @@ export interface CourseInput {
 
 export interface CourseUpdate {
   order_index?: number
-  native?: LangRef
-  helpers?: LangRef[]
 }
 
 export const languagesApi = {

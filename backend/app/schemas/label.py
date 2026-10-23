@@ -1,6 +1,7 @@
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator, StringConstraints
 
 
 class LabelBase(BaseModel):
@@ -9,13 +10,20 @@ class LabelBase(BaseModel):
 
 
 class LabelCreate(LabelBase):
-    pass
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
 
 class LabelUpdate(BaseModel):
-    name: str | None = None
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)] | None = None
     color: str | None = None
     order_index: int | None = None
+
+    @field_validator('name', 'order_index')
+    @classmethod
+    def nonnull(cls, value):
+        if value is None:
+            raise ValueError('field cannot be null')
+        return value
 
 
 class LabelRead(LabelBase):
@@ -23,5 +31,6 @@ class LabelRead(LabelBase):
 
     id: int
     course_id: int
+    scope: str
     order_index: int
     created_at: datetime

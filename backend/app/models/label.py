@@ -14,6 +14,12 @@ word_labels = Table(
 )
 
 
+topic_labels = Table(
+    "topic_labels", Base.metadata,
+    Column("topic_id", ForeignKey("topics.id", ondelete="CASCADE"), primary_key=True),
+    Column("label_id", ForeignKey("labels.id", ondelete="CASCADE"), primary_key=True),
+)
+
 class Label(Base):
     __tablename__ = "labels"
 
@@ -22,6 +28,7 @@ class Label(Base):
         ForeignKey("courses.id", ondelete="CASCADE"), index=True
     )
     name: Mapped[str] = mapped_column(String(100))
+    scope: Mapped[str] = mapped_column(String(10), default="word", server_default="word")
     color: Mapped[str | None] = mapped_column(String(20), default=None)  # opsiyonel, Gmail gibi
     order_index: Mapped[int] = mapped_column(default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

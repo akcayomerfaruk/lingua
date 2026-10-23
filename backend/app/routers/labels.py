@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -22,15 +24,15 @@ def _get_owned_label(db: Session, course_id: int, label_id: int) -> Label:
 
 
 @router.get("", response_model=list[LabelRead])
-def list_labels(course_id: int, db: Session = Depends(get_db)):
+def list_labels(course_id: int, scope: Literal["word", "topic"] = "word", db: Session = Depends(get_db)):
     _ensure_course(db, course_id)
-    return crud.label.get_labels(db, course_id)
+    return crud.label.get_labels(db, course_id, scope)
 
 
 @router.post("", response_model=LabelRead, status_code=status.HTTP_201_CREATED)
-def create_label(course_id: int, data: LabelCreate, db: Session = Depends(get_db)):
+def create_label(course_id: int, data: LabelCreate, scope: Literal["word", "topic"] = "word", db: Session = Depends(get_db)):
     _ensure_course(db, course_id)
-    return crud.label.create_label(db, course_id, data)
+    return crud.label.create_label(db, course_id, data, scope)
 
 
 @router.patch("/{label_id}", response_model=LabelRead)

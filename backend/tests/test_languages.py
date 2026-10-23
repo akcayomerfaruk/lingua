@@ -101,7 +101,7 @@ def test_update_into_duplicate_rejected(client):
             "helpers": [{"code": "en"}],
         },
     )
-    assert r.status_code == 409
+    assert r.status_code == 422
     assert r1["id"] != r2["id"]
 
 
@@ -158,9 +158,10 @@ def test_update_native_and_helpers(client, language):
             "helpers": [{"code": "fr", "name": "French", "native_name": "Français"}],
         },
     )
-    assert r.status_code == 200
-    assert r.json()["native_language"]["code"] == "es"
-    assert [h["code"] for h in r.json()["helper_languages"]] == ["fr"]
+    assert r.status_code == 422
+    current = client.get(f"/languages/{lid}").json()
+    assert current["native_language"]["code"] == language["native_language"]["code"]
+    assert current["helper_languages"] == language["helper_languages"]
 
 
 def test_update_order_index(client, language):

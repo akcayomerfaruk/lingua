@@ -28,3 +28,14 @@ Thumbs.db
 # Frontend (ileride)
 node_modules/
 dist/
+
+# Yerel kaynak PDF dosyalari
+/method/*.pdf
+
+# Local snapshots and verification artifacts
+/output/
+/.playwright-cli/
+backend/backups/
+backend/.pytest-*/
+frontend/test-results/
+frontend/playwright-report/

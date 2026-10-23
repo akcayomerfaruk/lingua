@@ -1,7 +1,9 @@
+import { useDraftGuard } from '../hooks/useDraftGuard'
+import { Link } from 'react-router'
+import { ApiError } from '../api/client'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-
 import { wordsApi, type WordInput } from '../api/words'
 import { langName } from '../lib/langName'
 import type { LanguageBrief, WordLevel } from '../types'
@@ -21,7 +23,6 @@ interface NormalizedSuggestion {
   synonyms?: string
   antonyms?: string
   word_family?: string
-  accepted_answers?: string
   meaningsById: Record<number, string>
 }
 
@@ -46,7 +47,6 @@ type ScalarField =
   | 'synonyms'
   | 'antonyms'
   | 'word_family'
-  | 'accepted_answers'
 
 type ScalarValues = Record<ScalarField, string>
 
@@ -104,7 +104,7 @@ function PosCombobox({ value, onChange }: { value: string; onChange: (v: string)
           placeholder=""
           className="input"
           onKeyDown={(e) => {
-            if (e.key === 'Escape') { setOpen(false); setQuery('') }
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); setQuery('') }
             if (e.key === 'Enter' && filtered.length > 0) { e.preventDefault(); select(filtered[0]) }
           }}
         />
@@ -134,8 +134,8 @@ function PosCombobox({ value, onChange }: { value: string; onChange: (v: string)
             <li
               key={pos}
               onMouseDown={() => select(pos)}
-              className={`px-3 py-2 text-sm cursor-pointer hover:bg-violet-50 hover:text-violet-700 transition-colors ${
-                pos === value ? 'bg-violet-50 text-violet-700 font-medium' : 'text-slate-700'
+              className={`px-3 py-2 text-sm cursor-pointer hover:bg-sage-50 hover:text-sage-700 transition-colors ${
+                pos === value ? 'bg-sage-50 text-sage-700 font-medium' : 'text-slate-700'
               }`}
             >
               {t(`words.partsOfSpeech.${pos}`)}
@@ -147,7 +147,7 @@ function PosCombobox({ value, onChange }: { value: string; onChange: (v: string)
   )
 }
 
-function LevelCombobox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function LevelCombobox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const ref = useRef<HTMLDivElement>(null)
@@ -198,7 +198,7 @@ function LevelCombobox({ value, onChange }: { value: string; onChange: (v: strin
           placeholder=""
           className="input"
           onKeyDown={(e) => {
-            if (e.key === 'Escape') { setOpen(false); setQuery('') }
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); setQuery('') }
             if (e.key === 'Enter' && filtered.length > 0) {
               e.preventDefault()
               select(filtered[0])
@@ -231,8 +231,8 @@ function LevelCombobox({ value, onChange }: { value: string; onChange: (v: strin
             <li
               key={level}
               onMouseDown={() => select(level)}
-              className={`cursor-pointer px-3 py-2 text-sm transition-colors hover:bg-violet-50 hover:text-violet-700 ${
-                level === value ? 'bg-violet-50 font-medium text-violet-700' : 'text-slate-700'
+              className={`cursor-pointer px-3 py-2 text-sm transition-colors hover:bg-sage-50 hover:text-sage-700 ${
+                level === value ? 'bg-sage-50 font-medium text-sage-700' : 'text-slate-700'
               }`}
             >
               {level}
@@ -249,7 +249,7 @@ function emptyScalars(): ScalarValues {
     term: '', part_of_speech: '', level: '', phonetic: '', phonetic_native: '',
     pronunciation_note_native: '',
     definition_target: '', example_sentence: '', example_translation: '',
-    synonyms: '', antonyms: '', word_family: '', accepted_answers: '',
+    synonyms: '', antonyms: '', word_family: '',
   }
 }
 
@@ -290,11 +290,7 @@ export function WordForm({
   const [showSubmitting, setShowSubmitting] = useState(false)
 
   useEffect(() => {
-    if (!submitting) {
-      setShowSubmitting(false)
-      return
-    }
-    const timer = window.setTimeout(() => setShowSubmitting(true), 150)
+    const timer = window.setTimeout(() => setShowSubmitting(Boolean(submitting)), submitting ? 150 : 0)
     return () => window.clearTimeout(timer)
   }, [submitting])
 
@@ -320,8 +316,15 @@ export function WordForm({
     return m
   })
 
+  useDraftGuard({scalars, meanings})
+  const editRevision = useRef(0)
   const [startLearning, setStartLearning] = useState(false)
   const [suggesting, setSuggesting] = useState(false)
+  const [aiError, setAiError] = useState('')
+  function showAIError(e: unknown) {
+    const code = e instanceof ApiError ? (e.code ?? (typeof e.detail === 'string' ? e.detail : 'provider_unavailable')) : 'provider_unavailable'
+    setAiError(t('studio.errors.' + code, {defaultValue: t('studio.errors.provider_unavailable')}))
+  }
   const [suggestNote, setSuggestNote] = useState<'ai' | 'none' | null>(null)
   const [suggestedModel, setSuggestedModel] = useState<string | null>(null)
   const [suggestedSource, setSuggestedSource] = useState<string | null>(null)
@@ -334,6 +337,8 @@ export function WordForm({
   const lastSuggestedTermRef = useRef<string>('')
 
   function setScalar(name: ScalarField, value: string) {
+    editRevision.current += 1
+    setSenseChoices(null)
     setScalars((v) => ({ ...v, [name]: value }))
   }
 
@@ -406,18 +411,22 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
 
   // Bir anlami uygular; eger AI onerisiyse (2. asama) detaylari ceker.
   async function chooseSense(s: NormalizedSuggestion, note: 'ai') {
+    const revision = editRevision.current
     setSenseChoices(null)
     
     if (note === 'ai') {
       try {
         setSuggesting(true)
+    setAiError('')
         const details = await wordsApi.suggestDetails(courseId, {
           term: scalars.term.trim(),
           part_of_speech: s.part_of_speech,
           meaning: s.meaningsById[nativeLang.id] || Object.values(s.meaningsById)[0] || '',
         })
+        if (revision !== editRevision.current) return
         s = {
           ...s,
+          part_of_speech: details.part_of_speech ?? s.part_of_speech,
           phonetic: details.phonetic ?? undefined,
           phonetic_native: details.phonetic_native ?? undefined,
           pronunciation_note_native: details.pronunciation_note_native ?? undefined,
@@ -433,7 +442,7 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
         if (details.source) setSuggestedSource(details.source)
       } catch (e) {
         // Detay cekilemezse bos uygulansin veya hata gosterilsin
-        console.error("AI details error:", e)
+        showAIError(e); return
       } finally {
         setSuggesting(false)
       }
@@ -449,14 +458,18 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
   async function suggest() {
     const term = scalars.term.trim()
     if (!term || suggesting) return
+    const revision = editRevision.current
     setSuggesting(true)
+    setAiError('')
     setSuggestNote(null)
+    setAiError('')
     setSuggestedModel(null)
     setSuggestedSource(null)
     setSenseChoices(null)
 
     try {
       const ai = await wordsApi.suggest(courseId, term)
+      if (revision !== editRevision.current) { setSuggesting(false); return }
       const senses: NormalizedSuggestion[] = ai.senses.map((sense) => ({
         part_of_speech: sense.part_of_speech ?? undefined,
         meaningsById: sense.meanings ?? {},
@@ -472,8 +485,8 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
         throw new Error('No AI senses')
       }
       return
-    } catch {
-      setSuggestNote('none')
+    } catch (e) {
+      showAIError(e)
     }
     setSuggesting(false)
   }
@@ -496,7 +509,7 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
       'part_of_speech', 'phonetic', 'phonetic_native',
       'pronunciation_note_native',
       'definition_target', 'example_sentence', 'example_translation',
-      'synonyms', 'antonyms', 'word_family', 'accepted_answers'
+      'synonyms', 'antonyms', 'word_family'
     ]
     for (const k of scalarKeys) payload[k] = scalars[k].trim() || null
     payload.level = WORD_LEVELS.includes(scalars.level as WordLevel)
@@ -521,16 +534,17 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
   const inner = (
     <>
       {title && <h2 className="mb-4 font-semibold text-slate-800">{title}</h2>}
-      <div className="grid gap-3 sm:grid-cols-6">
+      <section className="entry-form-section"><h3>{t('editor.basics')}</h3><div className="grid gap-4 sm:grid-cols-6">
         {/* Kelime + tur */}
         <label className="block sm:col-span-3">
           <span className="field-label">
             {t('words.fields.term')}
-            <span className="text-violet-500"> *</span>
+            <span className="text-sage-500"> *</span>
           </span>
           <div className="flex gap-2">
             <input
               value={scalars.term}
+              required
               onChange={(e) => {
                 setScalar('term', e.target.value)
                 setSuggestNote(null)
@@ -561,10 +575,11 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
               )}
             </button>
           </div>
+          {aiError && <div className="studio-error" role="alert">{aiError}<button type="button" className="btn-secondary" disabled={suggesting} onClick={() => void suggest()}>{t('insights.retry')}</button> <Link to="/settings">{t('studio.settings')}</Link></div>}
           {suggestNote && (
             <span
               className={`mt-1 block text-xs ${
-                suggestNote === 'none' ? 'text-rose-500' : 'text-violet-600'
+                suggestNote === 'none' ? 'text-rose-500' : 'text-sage-600'
               }`}
             >
               {suggestNote === 'ai'
@@ -575,16 +590,51 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
             </span>
           )}
         </label>
-        <div className="block sm:col-span-2">
+        {/* Anlamlar: ana dil + yardimci diller */}
+        {meaningLangs.map((lang, i) => (
+          <label key={lang.id} className="block sm:col-span-3">
+            <span className="field-label">{meaningLabel(lang, i === 0)}</span>
+            <input
+              value={meanings[lang.id] ?? ''}
+              onChange={(e) => setMeanings((m) => ({ ...m, [lang.id]: e.target.value }))}
+              className="input"
+            />
+          </label>
+        ))}
+
+      </div></section>
+      <section className="entry-form-section"><h3>{t('editor.classification')}</h3><div className="grid gap-4 sm:grid-cols-6">        <div className="block sm:col-span-3">
           <span className="field-label cursor-default">{t('words.fields.part_of_speech')}</span>
           <PosCombobox value={scalars.part_of_speech} onChange={(v) => setScalar('part_of_speech', v)} />
         </div>
-        <label className="block sm:col-span-1">
+        <label className="block sm:col-span-3">
           <span className="field-label">{t('words.fields.level')}</span>
           <LevelCombobox value={scalars.level} onChange={(v) => setScalar('level', v)} />
         </label>
 
-        {/* Okunuslar */}
+</div></section>
+      <section className="entry-form-section"><h3>{t('editor.examples')}</h3><div className="grid gap-4 sm:grid-cols-6">
+        <label className="block sm:col-span-6">
+          <span className="field-label">{t('words.fields.example_sentence')}</span>
+          <textarea
+            value={scalars.example_sentence}
+            onChange={(e) => setScalar('example_sentence', e.target.value)}
+            rows={2}
+            className="input resize-none overflow-y-auto"
+          />
+        </label>
+        <label className="block sm:col-span-6">
+          <span className="field-label">{t('words.translationIn', { lang: nativeDisplay })}</span>
+          <textarea
+            value={scalars.example_translation}
+            onChange={(e) => setScalar('example_translation', e.target.value)}
+            rows={2}
+            className="input resize-none overflow-y-auto"
+          />
+        </label>
+
+      </div></section>
+      <details className="entry-form-disclosure"><summary>{t('detail.pronunciation')}<span aria-hidden="true">+</span></summary><div className="grid gap-4 sm:grid-cols-6">        {/* Okunuslar */}
         <label className="block sm:col-span-3">
           <span className="field-label">{t('words.fields.phonetic')}</span>
           <input
@@ -607,30 +657,19 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
           <textarea
             value={scalars.pronunciation_note_native}
             onChange={(e) => setScalar('pronunciation_note_native', e.target.value)}
-            rows={3}
+            rows={2}
             className="input resize-none overflow-y-auto"
           />
         </label>
 
-        {/* Anlamlar: ana dil + yardimci diller */}
-        {meaningLangs.map((lang, i) => (
-          <label key={lang.id} className="block sm:col-span-3">
-            <span className="field-label">{meaningLabel(lang, i === 0)}</span>
-            <input
-              value={meanings[lang.id] ?? ''}
-              onChange={(e) => setMeanings((m) => ({ ...m, [lang.id]: e.target.value }))}
-              className="input"
-            />
-          </label>
-        ))}
-
-        {/* Tanim + ornek */}
+</div></details>
+      <details className="entry-form-disclosure"><summary>{t('detail.more')}<span aria-hidden="true">+</span></summary><div className="grid gap-4 sm:grid-cols-6">        {/* Tanim + ornek */}
         <label className="block sm:col-span-6">
           <span className="field-label">{t('words.definitionIn', { lang: targetDisplay })}</span>
           <textarea
             value={scalars.definition_target}
             onChange={(e) => setScalar('definition_target', e.target.value)}
-            rows={3}
+            rows={2}
             className="input resize-none overflow-y-auto"
           />
         </label>
@@ -663,42 +702,16 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
           />
         </label>
 
-        <label className="block sm:col-span-6">
-          <span className="field-label">{t('words.fields.acceptedAnswers')}</span>
-          <input
-            value={scalars.accepted_answers}
-            onChange={(e) => setScalar('accepted_answers', e.target.value)}
-            className="input"
-          />
-        </label>
 
-        <label className="block sm:col-span-6">
-          <span className="field-label">{t('words.fields.example_sentence')}</span>
-          <textarea
-            value={scalars.example_sentence}
-            onChange={(e) => setScalar('example_sentence', e.target.value)}
-            rows={3}
-            className="input resize-none overflow-y-auto"
-          />
-        </label>
-        <label className="block sm:col-span-6">
-          <span className="field-label">{t('words.translationIn', { lang: nativeDisplay })}</span>
-          <textarea
-            value={scalars.example_translation}
-            onChange={(e) => setScalar('example_translation', e.target.value)}
-            rows={3}
-            className="input resize-none overflow-y-auto"
-          />
-        </label>
+</div></details>
 
-      </div>
       {showStartLearning && (
         <label className="mt-4 flex cursor-pointer select-none items-center gap-2 text-sm text-slate-600">
           <input
             type="checkbox"
             checked={startLearning}
             onChange={(e) => setStartLearning(e.target.checked)}
-            className="h-4 w-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500"
+            className="h-4 w-4 rounded border-slate-300 text-sage-600 focus:ring-sage-500"
           />
           {t('words.fields.startLearning')}
         </label>
@@ -725,7 +738,7 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
 
   return (
     <>
-      {bare ? <form id={formId} onSubmit={submit}>{inner}</form> : <form id={formId} onSubmit={submit} className="card p-5">{inner}</form>}
+      {bare ? <form onChangeCapture={() => { editRevision.current += 1; setSenseChoices(null) }} id={formId} onSubmit={submit} className="entry-form">{inner}</form> : <form onChangeCapture={() => { editRevision.current += 1; setSenseChoices(null) }} id={formId} onSubmit={submit} className="card p-5 entry-form">{inner}</form>}
       {senseChoices && (
         <SensePickerOverlay
           term={scalars.term}
@@ -772,7 +785,7 @@ function SensePickerOverlay({
       <div
         role="dialog"
         aria-modal="true"
-        className="animate-panel relative z-10 w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-violet-900/10"
+        className="animate-panel relative z-10 w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-sage-900/10"
       >
         <div className="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4">
           <div>
@@ -797,15 +810,15 @@ function SensePickerOverlay({
                 <button
                   type="button"
                   onClick={() => onChoose(s)}
-                  className="group flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition hover:-translate-y-0.5 hover:border-violet-300 hover:bg-violet-50 hover:shadow-[0_2px_4px_rgba(16,24,40,0.05),0_12px_24px_-12px_rgba(124,108,240,0.30)] active:scale-[0.98]"
+                  className="group flex w-full items-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-left transition hover:border-sage-300 hover:bg-sage-50 active:scale-[0.98]"
                 >
-                  <span className="rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-500 group-hover:bg-violet-100 group-hover:text-violet-700">
+                  <span className="rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-500 group-hover:bg-sage-100 group-hover:text-sage-700">
                     {pos}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-sm text-slate-700">
                     {gloss || term}
                   </span>
-                  <span className="shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-violet-400">
+                  <span className="shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-sage-400">
                     →
                   </span>
                 </button>

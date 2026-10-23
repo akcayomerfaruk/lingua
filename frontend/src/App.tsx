@@ -1,35 +1,46 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import './learning-path.css'
 import { useTranslation } from 'react-i18next'
-import { Link, Navigate, Route, Routes } from 'react-router-dom'
-
+import { Link, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { BackendStatus } from './components/BackendStatus'
 import { WorkspaceLayout } from './components/WorkspaceLayout'
 import { SUPPORTED_LANGS, setUiLang } from './i18n'
-import { getSelectedCourseSlug } from './lib/selectedLanguage'
-import { LabelsPage } from './pages/LabelsPage'
-import { LanguagesPage } from './pages/LanguagesPage'
-import { LearnPage } from './pages/LearnPage'
-import { ReviewPage } from './pages/ReviewPage'
-import { StatsPage } from './pages/StatsPage'
-import { TopicsPage } from './pages/TopicsPage'
-import { WordsPage } from './pages/WordsPage'
+import { NotebookShell } from './components/NotebookShell'
 
-const LANG_FI: Record<string, string> = {
-  en: 'gb', tr: 'tr', it: 'it', es: 'es', de: 'de', fr: 'fr',
-}
+const TodayPage = lazy(() => import('./pages/TodayPage').then(module => ({default:module.TodayPage})))
+
+const ContextVocabularyPage = lazy(() => import('./pages/ContextVocabularyPage').then(module => ({default:module.ContextVocabularyPage})))
+
+const ContextTopicPage = lazy(() => import('./pages/ContextTopicPage').then(module => ({default:module.ContextTopicPage})))
+
+const SoundPracticePage = lazy(() => import('./pages/SoundPracticePage').then(module => ({default:module.SoundPracticePage})))
+
+const PracticeHubPage = lazy(() => import('./pages/PracticeHubPage').then(module => ({default:module.PracticeHubPage})))
+
+const PracticePage = lazy(() => import('./pages/PracticePage').then(module => ({default:module.PracticePage})))
+
+const AISettingsPage = lazy(() => import('./pages/AISettingsPage').then(module => ({default:module.AISettingsPage})))
+
+const LabelsPage = lazy(() => import('./pages/LabelsPage').then(module => ({default:module.LabelsPage})))
+
+const LanguagesPage = lazy(() => import('./pages/LanguagesPage').then(module => ({default:module.LanguagesPage})))
+
+const StatsPage = lazy(() => import('./pages/StatsPage').then(module => ({default:module.StatsPage})))
+
+const TopicsPage = lazy(() => import('./pages/TopicsPage').then(module => ({default:module.TopicsPage})))
+
+const WordsPage = lazy(() => import('./pages/WordsPage').then(module => ({default:module.WordsPage})))
+
+
 const LANG_NATIVE: Record<string, string> = {
   en: 'English', tr: 'Türkçe', it: 'Italiano', es: 'Español', de: 'Deutsch', fr: 'Français',
 }
 
-export function FlagIcon({ lang, className = '' }: { lang: string; className?: string }) {
-  const fi = LANG_FI[lang] ?? lang
-  return <span className={`fi fi-${fi} rounded-sm ${className}`} style={{ fontSize: '1.1em' }} />
-}
-
 function UiLangDropdown() {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const current = i18n.language as string
 
   useEffect(() => {
@@ -42,28 +53,39 @@ function UiLangDropdown() {
   }, [open])
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="ui-language" onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false)
+    }} onKeyDown={event => {
+      if (event.key === 'Escape' && open) {
+        event.preventDefault()
+        setOpen(false)
+        triggerRef.current?.focus()
+      }
+    }}>
       <button
+        ref={triggerRef}
         onClick={() => setOpen((o) => !o)}
-        className="btn-ghost flex items-center gap-2 px-2.5 py-1.5 text-sm"
+        className="ui-language-trigger"
+        aria-expanded={open}
+        aria-controls="ui-language-options"
+        aria-label={`${t('notebook.interfaceLanguage')}: ${LANG_NATIVE[current] ?? current}`}
       >
-        <FlagIcon lang={current} />
-        <span className="font-medium uppercase">{current}</span>
-        <span className="text-slate-400 text-xs">▾</span>
+        <span lang={current}>{LANG_NATIVE[current] ?? current}</span>
+        <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-1.5 min-w-[160px] rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+        <div id="ui-language-options" className="ui-language-panel" role="group" aria-label={t('notebook.interfaceLanguage')}>
           {SUPPORTED_LANGS.map((lang) => (
             <button
               key={lang}
-              onClick={() => { setUiLang(lang); setOpen(false) }}
-              className={`flex w-full items-center gap-2.5 px-3 py-2 text-sm transition hover:bg-slate-50 ${
-                lang === current ? 'font-semibold text-violet-600' : 'text-slate-700'
-              }`}
+              onClick={() => { setUiLang(lang); setOpen(false); triggerRef.current?.focus() }}
+              className="ui-language-option"
+              aria-pressed={lang === current}
+              lang={lang}
             >
-              <FlagIcon lang={lang} />
               <span>{LANG_NATIVE[lang]}</span>
+              {lang === current && <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg>}
             </button>
           ))}
         </div>
@@ -72,21 +94,19 @@ function UiLangDropdown() {
   )
 }
 
-function RootRedirect() {
-  const slug = getSelectedCourseSlug()
-  return <Navigate to={slug ? `/languages/${slug}/topics` : '/languages'} replace />
-}
+
 
 function App() {
+  const { t } = useTranslation()
+  const { pathname } = useLocation()
+  useEffect(() => { window.scrollTo({top: 0}) }, [pathname])
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-slate-200/60 bg-white/60 backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-[1700px] items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-10">
-          <Link to="/languages" className="group flex items-center gap-2.5">
-            <span className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-500 text-sm font-bold text-white shadow-sm shadow-violet-500/30 transition group-hover:scale-105">
-              L
-            </span>
-            <span className="text-lg font-semibold tracking-tight text-slate-800">Lingua</span>
+    <div className="notebook-app min-h-screen">
+      <a className="skip-content" href="#main-content">{t('usability.skipToContent')}</a>
+      <header className="notebook-masthead">
+        <div className="notebook-container flex items-center justify-between gap-4 py-5">
+          <Link to="/" className="notebook-brand" aria-label="Lingua">
+            lingua
           </Link>
           <div className="flex items-center gap-2">
             <BackendStatus />
@@ -95,24 +115,62 @@ function App() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1700px] px-4 py-10 sm:px-6 lg:px-10">
-        <Routes>
-          <Route path="/" element={<RootRedirect />} />
+      <main id="main-content" tabIndex={-1} className="notebook-container py-6 sm:py-8">
+        <NotebookShell><Suspense fallback={<p role="status">{t('common.loading')}</p>}><Routes>
+          <Route path="/" element={<TodayPage />} />
           <Route path="/languages" element={<LanguagesPage />} />
+          <Route path="/settings" element={<AISettingsPage />} />
           <Route path="/languages/:courseSlug" element={<WorkspaceLayout />}>
-            <Route index element={<Navigate to="topics" replace />} />
+            <Route index element={<Navigate to="today" replace />} />
+            <Route path="today" element={<TodayPage />} />
+            <Route path="study" element={<PracticeHubPage />} />
+            <Route path="study/vocabulary" element={<ContextVocabularyPage />} />
+            <Route path="study/topics" element={<ContextTopicPage />} />
+            <Route path="study/topics/:sessionId" element={<ContextTopicPage />} />
+            <Route path="study/vocabulary-previous" element={<LegacyVocabularyRedirect />} />
+            <Route path="study/words" element={<LegacyVocabularyRedirect />} />
+            <Route path="study/grammar" element={<RetiredGrammarRedirect />} />
+            <Route path="study/grammar-previous" element={<RetiredGrammarRedirect />} />
+            <Route path="study/archive" element={<Navigate to="../study" replace />} />
+            <Route path="study/archive/:kind/:sessionId" element={<Navigate to="../study" replace />} />
+            <Route path="study/shadowing" element={<SoundPracticePage key="shadowing-new" mode="shadowing" />} />
+            <Route path="study/shadowing/:sessionId" element={<SoundPracticePage key="shadowing-session" mode="shadowing" />} />
+            <Route path="study/pronunciation" element={<SoundPracticePage key="pronunciation-new" mode="pronunciation" />} />
+            <Route path="study/pronunciation/:sessionId" element={<SoundPracticePage key="pronunciation-session" mode="pronunciation" />} />
+            <Route path="study/:mode" element={<PracticePage />} />
+            <Route path="study/:mode/:sessionId" element={<PracticePage />} />
+            <Route path="practice/:mode" element={<LegacyPracticeRedirect />} />
+            <Route path="practice/:mode/:sessionId" element={<LegacyPracticeRedirect />} />
             <Route path="topics" element={<TopicsPage />} />
             <Route path="words" element={<WordsPage />} />
-            <Route path="learn" element={<LearnPage />} />
-            <Route path="review" element={<ReviewPage />} />
+            <Route path="learn" element={<LegacyVocabularyRedirect />} />
+            <Route path="review" element={<LegacyVocabularyRedirect />} />
             <Route path="labels" element={<LabelsPage />} />
             <Route path="stats" element={<StatsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        </Routes></Suspense></NotebookShell>
       </main>
+      <footer className="notebook-container notebook-footer">{t('notebook.footer')}</footer>
     </div>
   )
 }
 
 export default App
+
+function LegacyPracticeRedirect() {
+  const { courseSlug, mode, sessionId } = useParams()
+  const { search, hash } = useLocation()
+  return <Navigate to={`/languages/${courseSlug}/study/${mode}${sessionId ? `/${sessionId}` : ''}${search}${hash}`} replace />
+}
+
+function LegacyVocabularyRedirect() {
+  const { courseSlug } = useParams()
+  const { search, hash } = useLocation()
+  return <Navigate to={`/languages/${courseSlug}/study/vocabulary${search}${hash}`} replace />
+}
+
+function RetiredGrammarRedirect() {
+  const { courseSlug } = useParams()
+  return <Navigate to={`/languages/${courseSlug}/study/topics`} replace />
+}

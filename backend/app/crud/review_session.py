@@ -1,18 +1,18 @@
 import json
 import random
 import uuid
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.crud.learning_session import (
-    _accepted_answers,
+    CORRECTION_RESULTS,
     _distractor_ids,
+    _evaluate_typed_answer,
     _mask_example_sentence,
-    _normalize,
     _prompt_for,
-    _strip_marks,
+    _task_content,
 )
 from app.models.course import Course
 from app.models.review_attempt import ReviewAttempt
@@ -21,6 +21,7 @@ from app.models.review_session import ReviewSession
 from app.models.review_session_item import ReviewSessionItem
 from app.models.word import Word
 from app.schemas.review_session import ReviewAnswerRequest
+from app.services.schedule import advance
 
 INTERVALS = [1, 3, 7, 14, 30]
 PASSING_RESULTS = {"correct", "minor_typo", "skipped_missing_data"}
@@ -114,10 +115,6 @@ def _context_prompt(word: Word, course: Course) -> str | None:
     )
 
 
-def _remediation_prompt(word: Word, course: Course) -> str | None:
-    return _context_prompt(word, course) or _prompt_for(word, course)
-
-
 def _add_missing_data_attempt(
     db: Session,
     session: ReviewSession,
@@ -156,13 +153,7 @@ def _issue_attempt(db: Session, item: ReviewSessionItem, word: Word) -> None:
 
 
 def _next_success_schedule(word: Word, today: date) -> tuple[int, date | None]:
-    next_stage = word.review_stage + 1
-    if next_stage >= len(INTERVALS):
-        return next_stage, None
-    if word.review_retry_anchor_date is not None:
-        anchored = word.review_retry_anchor_date + timedelta(days=INTERVALS[next_stage])
-        return next_stage, max(anchored, today + timedelta(days=1))
-    return next_stage, today + timedelta(days=INTERVALS[next_stage])
+    return advance(word.review_stage, today)
 
 
 def _add_final_event(
@@ -194,19 +185,9 @@ def _add_final_event(
 def _finish_initial(
     db: Session, session: ReviewSession, item: ReviewSessionItem, word: Word
 ) -> None:
-    if not {item.meaning_result, item.context_result}.issubset(PASSING_RESULTS):
-        item.item_status = "initial_failed"
-        _clear_attempt(item)
-        db.flush()
-        return
-    next_stage, next_date = _next_success_schedule(word, date.today())
-    word.review_stage = next_stage
-    word.next_review_date = next_date
-    word.review_retry_anchor_date = None
-    item.item_status = "completed"
-    item.finalized_at = datetime.now()
+    # Test feedback informs the learner; only their decision advances the schedule.
+    item.item_status = "awaiting_decision"
     _clear_attempt(item)
-    _add_final_event(db, session, item, word, "success")
     db.flush()
 
 
@@ -217,7 +198,7 @@ def _prepare_initial(db: Session, session: ReviewSession) -> None:
             return
         word = db.get(Word, item.word_id)
         course = db.get(Course, session.course_id)
-        if word is None or word.learning_status != "learned":
+        if word is None or word.learning_status != "reviewing":
             item.item_status = "cancelled"
             _clear_attempt(item)
             db.flush()
@@ -264,19 +245,21 @@ def snapshot(db: Session, session: ReviewSession) -> dict:
             for candidate in db.scalars(select(Word).where(Word.id.in_(option_ids)))
         } if option_ids else {}
         prompt = None
+        prompt_translation = None
         if current.current_step == "meaning":
             prompt = _prompt_for(word, course)
         elif current.current_step == "context":
-            prompt = _context_prompt(word, course)
+            prompt, prompt_translation, _ = _task_content(word, course, "typing")
         elif current.current_step == "remediation_choice":
             prompt = _prompt_for(word, course)
         elif current.current_step == "remediation_typing":
-            prompt = _remediation_prompt(word, course)
+            prompt, prompt_translation, _ = _task_content(word, course, "typing")
         task = {
             "attempt_token": current.current_attempt_token,
             "question_type": current.current_step,
             "word": word,
             "prompt": prompt,
+            "prompt_translation": prompt_translation,
             "options": [
                 {"word_id": word_id, "term": option_words[word_id].term}
                 for word_id in option_ids
@@ -316,7 +299,7 @@ def ensure_current(db: Session, course_id: int) -> dict | None:
                 select(Word)
                 .where(
                     Word.course_id == course_id,
-                    Word.learning_status == "learned",
+                    Word.learning_status == "reviewing",
                     Word.next_review_date.is_not(None),
                     Word.next_review_date <= date.today(),
                 )
@@ -370,6 +353,10 @@ def answer(
         return {
             "result": previous.result,
             "correct_term": word.term if previous.result not in {"correct"} else None,
+            "expected_answer": previous.expected_answer,
+            "submitted_answer": previous.submitted_answer,
+            "similarity_percent": previous.similarity_percent,
+            "edit_distance": previous.edit_distance,
             "session": snapshot(db, session),
         }
 
@@ -384,7 +371,11 @@ def answer(
             current=snapshot(db, session),
         )
     word = db.get(Word, item.word_id)
+    course = db.get(Course, course_id)
     question_type = item.current_step
+    expected_answer: str | None = None
+    similarity_percent: int | None = None
+    edit_distance: int | None = None
     if question_type == "remediation_choice":
         if data.selected_word_id not in _json_ids(item.current_option_word_ids):
             raise ReviewSessionError("INVALID_OPTION", "Invalid option", 422)
@@ -392,14 +383,15 @@ def answer(
     elif data.skip:
         result = "skipped_by_user"
     else:
-        submitted = _normalize(data.submitted_answer or "")
-        accepted = [_normalize(value) for value in _accepted_answers(word)]
-        if submitted in accepted:
-            result = "correct"
-        elif submitted and any(_strip_marks(submitted) == _strip_marks(value) for value in accepted):
-            result = "minor_typo"
-        else:
-            result = "incorrect"
+        expected_surface = None
+        if question_type in {"context", "remediation_typing"}:
+            _, _, expected_surface = _task_content(word, course, "typing")
+        result, expected_answer, similarity_percent, edit_distance = _evaluate_typed_answer(
+            word,
+            course,
+            data.submitted_answer or "",
+            expected_surface,
+        )
     db.add(
         ReviewAttempt(
             course_id=course_id,
@@ -411,19 +403,32 @@ def answer(
             result=result,
             selected_word_id=data.selected_word_id,
             submitted_answer=data.submitted_answer,
+            expected_answer=expected_answer,
+            similarity_percent=similarity_percent,
+            edit_distance=edit_distance,
         )
     )
     _clear_attempt(item)
     if question_type in {"meaning", "context"}:
-        setattr(item, f"{question_type}_result", result)
-        item.current_step = "context" if question_type == "meaning" else "done"
-        if item.current_step == "done":
-            _finish_initial(db, session, item, word)
-        _prepare_initial(db, session)
+        result_field = f"{question_type}_result"
+        if result in CORRECTION_RESULTS:
+            if result == "form_mismatch" and getattr(item, result_field) == "pending":
+                setattr(item, result_field, result)
+            _issue_attempt(db, item, word)
+        else:
+            if getattr(item, result_field) == "pending":
+                setattr(item, result_field, result)
+            item.current_step = "context" if question_type == "meaning" else "done"
+            if item.current_step == "done":
+                _finish_initial(db, session, item, word)
+            _prepare_initial(db, session)
     elif question_type == "remediation_choice":
         item.current_step = "remediation_typing"
         _issue_attempt(db, item, word)
-    elif result in {"correct", "minor_typo", "skipped_by_user"}:
+    elif result in CORRECTION_RESULTS:
+        item.current_step = "remediation_typing"
+        _issue_attempt(db, item, word)
+    elif result in {"correct", "skipped_by_user"}:
         item.item_status = "awaiting_decision"
     else:
         item.current_step = "remediation_typing"
@@ -432,6 +437,10 @@ def answer(
     return {
         "result": result,
         "correct_term": word.term if result != "correct" else None,
+        "expected_answer": expected_answer,
+        "submitted_answer": data.submitted_answer,
+        "similarity_percent": similarity_percent,
+        "edit_distance": edit_distance,
         "session": snapshot(db, session),
     }
 
@@ -439,7 +448,7 @@ def answer(
 def open_remediation(db: Session, course_id: int, session_id: int, item_id: int) -> dict:
     session = _session(db, course_id, session_id)
     item = db.get(ReviewSessionItem, item_id)
-    if item is None or item.session_id != session.id or item.item_status != "initial_failed":
+    if item is None or item.session_id != session.id or item.item_status not in {"initial_failed", "awaiting_decision"}:
         raise ReviewSessionError("ITEM_NOT_REMEDIABLE", "Item is not ready for remediation")
     if _token_item(db, session.id) is not None:
         raise ReviewSessionError("ANOTHER_TASK_ACTIVE", "Complete the current task first")
@@ -459,8 +468,22 @@ def decide(
         raise ReviewSessionError("ITEM_NOT_AWAITING_DECISION", "Decision is not allowed")
     word = db.get(Word, item.word_id)
     today = date.today()
-    if action == "retry_tomorrow":
-        word.review_retry_anchor_date = word.review_retry_anchor_date or item.scheduled_date
+    if word is None or word.learning_status != "reviewing":
+        raise ReviewSessionError("WORD_NOT_ELIGIBLE", "Word is no longer reviewing")
+    claimed = db.execute(update(ReviewSessionItem).where(
+        ReviewSessionItem.id == item.id,
+        ReviewSessionItem.item_status == 'awaiting_decision',
+    ).values(item_status='completed'))
+    if claimed.rowcount != 1:
+        raise ReviewSessionError('ITEM_NOT_AWAITING_DECISION', 'Decision already recorded')
+    word.review_retry_anchor_date = None
+    if action == "success":
+        word.review_stage, word.next_review_date = advance(word.review_stage, today)
+        if word.next_review_date is None:
+            word.learning_status = "learned"
+            word.review_completed_at = datetime.now()
+        result = "success"
+    elif action == "retry_tomorrow":
         word.next_review_date = today + timedelta(days=1)
         result = "failed_retry"
     elif action == "restart":
@@ -507,7 +530,7 @@ def overview(db: Session, course_id: int) -> dict:
         select(Word)
         .where(
             Word.course_id == course_id,
-            Word.learning_status == "learned",
+            Word.learning_status == "reviewing",
             Word.next_review_date.is_not(None),
             Word.next_review_date <= date.today(),
         )
@@ -516,8 +539,10 @@ def overview(db: Session, course_id: int) -> dict:
     if used_ids:
         query = query.where(Word.id.not_in(used_ids))
     waiting = list(db.scalars(query))
-    day_start = datetime.combine(date.today(), time.min)
-    day_end = day_start + timedelta(days=1)
+    # SQLite CURRENT_TIMESTAMP stores UTC; the notebook day follows local time.
+    local_start = datetime.combine(date.today(), time.min)
+    day_start = local_start.astimezone(timezone.utc).replace(tzinfo=None)
+    day_end = (local_start + timedelta(days=1)).astimezone(timezone.utc).replace(tzinfo=None)
     events = list(
         db.scalars(
             select(ReviewEvent)

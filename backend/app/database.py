@@ -1,4 +1,5 @@
 import os
+import json
 import sqlite3
 from collections.abc import Generator
 
@@ -91,10 +92,18 @@ def ensure_schema() -> None:
     create_all yeni tablolari kurar ama mevcut tablolara kolon eklemez; SRS/Alembic
     gelene kadar bu kucuk yardimci tek tek eklemeleri ve tek seferlik veri gocunu ustlenir.
     """
+    from app.models.activity import StudyActivity, UserPreferences, CompletionReceipt
+    StudyActivity.__table__.create(engine, checkfirst=True)
+    UserPreferences.__table__.create(engine, checkfirst=True)
+    CompletionReceipt.__table__.create(engine, checkfirst=True)
     inspector = inspect(engine)
     tables = set(inspector.get_table_names())
     if "languages" not in tables:
         return
+
+    if 'context_lessons' in tables and 'topic_id' not in {c['name'] for c in inspector.get_columns('context_lessons')}:
+        with engine.begin() as conn:
+            conn.execute(text('ALTER TABLE context_lessons ADD COLUMN topic_id INTEGER REFERENCES topics(id) ON DELETE SET NULL'))
 
     lang_cols = {c["name"] for c in inspector.get_columns("languages")}
     # native_language_id'nin yoklugu = kurs/anlam modeli oncesi eski sema -> tek seferlik gocum.
@@ -138,7 +147,6 @@ def ensure_schema() -> None:
             "synonyms": "ALTER TABLE words ADD COLUMN synonyms TEXT",
             "antonyms": "ALTER TABLE words ADD COLUMN antonyms TEXT",
             "word_family": "ALTER TABLE words ADD COLUMN word_family TEXT",
-            "accepted_answers": "ALTER TABLE words ADD COLUMN accepted_answers TEXT",
             "review_retry_anchor_date": "ALTER TABLE words ADD COLUMN review_retry_anchor_date DATE",
         }
         missing = [sql for col, sql in word_additions.items() if col not in word_cols]
@@ -165,7 +173,198 @@ def ensure_schema() -> None:
     # Bagimsiz calismasi, gecmiste yarim kalmis bir gocumu de kendiliginden onarir.
     _drop_legacy_language_id_columns()
     _ensure_review_session_schema()
+    _ensure_attempt_feedback_schema()
     _ensure_word_list_indexes()
+    _ensure_course_colors()
+    _ensure_learning_lifecycle()
+    _ensure_label_scopes()
+    _ensure_topic_level()
+    _ensure_entry_identity()
+    with engine.begin() as conn:
+        conn.execute(text('PRAGMA user_version=2'))
+    _retire_context_capture_schema()
+    _retire_curriculum_schema()
+    _retire_word_accepted_answers()
+    _retire_daily_practice()
+    _retire_reading_practice()
+    _retire_independent_practice()
+
+
+
+def _retire_independent_practice() -> None:
+    """Retire transient practice; preserve listening and notebook programs."""
+    tables = set(inspect(engine).get_table_names())
+    if 'practice_sessions' not in tables:
+        return
+    predicate = "mode IN ('writing','chat','speaking','shadowing','pronunciation') AND CASE WHEN json_valid(state) THEN coalesce(json_extract(state, '$.program'),0) ELSE 0 END != 1"
+    with engine.begin() as conn:
+        if 'pronunciation_takes' in tables:
+            conn.execute(text(f'DELETE FROM pronunciation_takes WHERE session_id IN (SELECT id FROM practice_sessions WHERE {predicate})'))
+        conn.execute(text(f'DELETE FROM practice_sessions WHERE {predicate}'))
+
+
+def _retire_reading_practice() -> None:
+    """Reading is transient: remove old passages, answers and dependent audio only."""
+    tables = set(inspect(engine).get_table_names())
+    if 'practice_sessions' not in tables:
+        return
+    with engine.begin() as conn:
+        if 'pronunciation_takes' in tables:
+            conn.execute(text("DELETE FROM pronunciation_takes WHERE session_id IN (SELECT id FROM practice_sessions WHERE mode='reading')"))
+        conn.execute(text("DELETE FROM practice_sessions WHERE mode='reading'"))
+
+
+def _retire_daily_practice() -> None:
+    """Retire only everyday-language sessions and their dependent audio."""
+    tables = set(inspect(engine).get_table_names())
+    if 'practice_sessions' not in tables:
+        return
+    with engine.begin() as conn:
+        if 'pronunciation_takes' in tables:
+            conn.execute(text("DELETE FROM pronunciation_takes WHERE session_id IN (SELECT id FROM practice_sessions WHERE mode='daily')"))
+        conn.execute(text("DELETE FROM practice_sessions WHERE mode='daily'"))
+
+
+def _retire_word_accepted_answers() -> None:
+    """Erase retired word alternatives; retain the empty column for old servers."""
+    inspector = inspect(engine)
+    if "words" not in inspector.get_table_names():
+        return
+    if "accepted_answers" not in {c["name"] for c in inspector.get_columns("words")}:
+        return
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE words SET accepted_answers = NULL WHERE accepted_answers IS NOT NULL"))
+
+
+def _retire_curriculum_schema() -> None:
+    """Remove curriculum-only records/references without changing notebook or SRS data."""
+    tables = set(inspect(engine).get_table_names())
+    with engine.begin() as conn:
+        conn.execute(text('DROP TABLE IF EXISTS skill_knowledge'))
+        for table, column in [('context_lessons', 'content'), ('practice_sessions', 'state')]:
+            if table not in tables:
+                continue
+            for row_id, raw in conn.execute(text(f'SELECT id, {column} FROM {table}')).all():
+                value = json.loads(raw) if isinstance(raw, str) else raw
+                if not isinstance(value, dict):
+                    continue
+                before = json.dumps(value, ensure_ascii=False)
+                if table == 'context_lessons':
+                    value.pop('scaffold', None)
+                    value.pop('support_notes', None)
+                    for example in value.get('examples', []):
+                        example.pop('grammar', None)
+                else:
+                    value.pop('learning_profile', None)
+                after = json.dumps(value, ensure_ascii=False)
+                if before != after:
+                    conn.execute(text(f'UPDATE {table} SET {column}=:value WHERE id=:id'),
+                                 {'value': after, 'id': row_id})
+
+
+def _retire_context_capture_schema() -> None:
+    """Remove the retired popup's data and schema; keep ordinary word lessons."""
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+    if 'context_lessons' in tables:
+        columns = {c['name'] for c in inspector.get_columns('context_lessons')}
+        if 'usage_id' in columns:
+            # The shared rebuild helper uses a dedicated SQLite file connection.
+            if not engine.url.database or engine.url.database == ':memory:':
+                return
+            with engine.begin() as conn:
+                conn.execute(text('DELETE FROM context_lessons WHERE usage_id IS NOT NULL'))
+            _rebuild_table_without_legacy_column('context_lessons')
+    with engine.begin() as conn:
+        for table in ('learning_explanations', 'word_usages'):
+            if table in tables:
+                conn.execute(text(f'DROP TABLE {table}'))
+
+
+def _ensure_topic_level() -> None:
+    """Add optional CEFR level without assigning a level to existing topics."""
+    inspector = inspect(engine)
+    if "topics" not in inspector.get_table_names():
+        return
+    if "level" in {column["name"] for column in inspector.get_columns("topics")}:
+        return
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE topics ADD COLUMN level VARCHAR(2)"))
+
+
+def _ensure_label_scopes() -> None:
+    """Keep existing word labels and move topic associations to a separate catalog."""
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+    if "labels" not in tables:
+        return
+    columns = {column["name"] for column in inspector.get_columns("labels")}
+    with engine.begin() as conn:
+        if "scope" in columns:
+            return
+        conn.execute(text("ALTER TABLE labels ADD COLUMN scope VARCHAR(10) NOT NULL DEFAULT 'word'"))
+        if "topic_labels" in tables:
+            shared = conn.execute(text("""
+                SELECT DISTINCT l.id, l.course_id, l.name, l.color, l.order_index, l.created_at
+                FROM labels l JOIN topic_labels tl ON tl.label_id = l.id
+                WHERE EXISTS (SELECT 1 FROM word_labels wl WHERE wl.label_id = l.id)
+            """)).fetchall() if "word_labels" in tables else []
+            for label in shared:
+                new_id = conn.execute(text("""
+                    INSERT INTO labels (course_id, name, color, order_index, created_at, scope)
+                    VALUES (:course_id, :name, :color, :order_index, :created_at, 'topic')
+                    RETURNING id
+                """), dict(label._mapping)).scalar_one()
+                conn.execute(text("UPDATE topic_labels SET label_id = :new_id WHERE label_id = :old_id"),
+                             {"new_id": new_id, "old_id": label.id})
+            conn.execute(text("""
+                UPDATE labels SET scope = 'topic'
+                WHERE id IN (SELECT label_id FROM topic_labels)
+            """))
+
+
+def _ensure_learning_lifecycle() -> None:
+    """One-way, transactional migration; old timestamps and active sessions survive."""
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+    # Inspect before opening the write transaction (also safe with StaticPool).
+    word_cols = {c['name'] for c in inspector.get_columns('words')} if 'words' in tables else set()
+    topic_cols = {c['name'] for c in inspector.get_columns('topics')} if 'topics' in tables else set()
+    with engine.begin() as conn:
+        if 'practice_sessions' in tables:
+            conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_topic_study_active ON practice_sessions(course_id, json_extract(state, '$.kind')) WHERE status='active' AND json_extract(state, '$.program')=1"))
+        conn.execute(text("CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY)"))
+        if conn.execute(text("SELECT 1 FROM schema_migrations WHERE name='learning_lifecycle_v2'")).first():
+            return
+        if "words" in tables:
+            if "review_completed_at" not in word_cols:
+                conn.execute(text("ALTER TABLE words ADD COLUMN review_completed_at DATETIME"))
+            conn.execute(text("UPDATE words SET learning_status='reviewing' WHERE learning_status='learned' AND next_review_date IS NOT NULL"))
+        if "topics" in tables:
+            for name, definition in {
+                "review_stage": "INTEGER NOT NULL DEFAULT 0",
+                "next_review_date": "DATE", "learned_at": "DATETIME",
+                "lesson_json": "TEXT", "legacy_completed_at": "DATETIME",
+            }.items():
+                if name not in topic_cols:
+                    conn.execute(text(f"ALTER TABLE topics ADD COLUMN {name} {definition}"))
+            conn.execute(text("UPDATE topics SET legacy_completed_at=completed_at WHERE status='done'"))
+            conn.execute(text("UPDATE topics SET status=CASE status WHEN 'not_started' THEN 'new' WHEN 'in_progress' THEN 'learning' WHEN 'done' THEN 'learned' ELSE status END"))
+        conn.execute(text("INSERT INTO schema_migrations(name) VALUES ('learning_lifecycle_v2')"))
+
+
+def _ensure_course_colors() -> None:
+    inspector = inspect(engine)
+    if "courses" not in inspector.get_table_names():
+        return
+    if "color" in {column["name"] for column in inspector.get_columns("courses")}:
+        return
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE courses ADD COLUMN color VARCHAR(10) NOT NULL DEFAULT 'sage'"))
+        ids = list(conn.execute(text("SELECT id FROM courses ORDER BY order_index, id")).scalars())
+        for position, course_id in enumerate(ids):
+            conn.execute(text("UPDATE courses SET color = :color WHERE id = :id"),
+                         {"id": course_id, "color": ("sage", "sand", "blue")[position % 3]})
 
 
 def _ensure_review_session_schema() -> None:
@@ -193,6 +392,25 @@ def _ensure_review_session_schema() -> None:
         for name, sql in additions.items():
             if name not in cols:
                 conn.execute(text(sql))
+
+
+def _ensure_attempt_feedback_schema() -> None:
+    """Yazma cevabının beklenen biçimini ve fark ölçülerini olaylarda sabitler."""
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+    for table in ("learning_events", "review_attempts"):
+        if table not in tables:
+            continue
+        cols = {column["name"] for column in inspector.get_columns(table)}
+        additions = {
+            "expected_answer": f"ALTER TABLE {table} ADD COLUMN expected_answer TEXT",
+            "similarity_percent": f"ALTER TABLE {table} ADD COLUMN similarity_percent INTEGER",
+            "edit_distance": f"ALTER TABLE {table} ADD COLUMN edit_distance INTEGER",
+        }
+        with engine.begin() as conn:
+            for name, sql in additions.items():
+                if name not in cols:
+                    conn.execute(text(sql))
 
 
 def _ensure_ai_suggestion_cache_table() -> None:
@@ -406,7 +624,8 @@ def _rebuild_table_without_legacy_column(table_name: str) -> None:
     # 'courses') bulunamaz; bu yuzden ayni Base.metadata'ya gecici adla ekleyip
     # isimiz bitince kaldiriyoruz.
     tmp_table = target.to_metadata(Base.metadata, name=tmp_name)
-    keep_columns = ", ".join(c.name for c in target.columns)
+    old_columns = {c['name'] for c in inspect(engine).get_columns(table_name)}
+    keep_columns = ", ".join(c.name for c in target.columns if c.name in old_columns)
     create_sql = str(CreateTable(tmp_table).compile(dialect=engine.dialect))
     index_sqls = [str(CreateIndex(idx).compile(dialect=engine.dialect)) for idx in tmp_table.indexes]
 
@@ -490,3 +709,29 @@ def _migrate_legacy_courses(course_ids: list[int], word_cols: set[str]) -> None:
                         ),
                         {"w": wid, "l": en_id, "v": row["meaning_english"]},
                     )
+
+
+def _ensure_entry_identity():
+    """Never infer an old numeric activity reference is the current entry."""
+    from uuid import uuid4
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+    with engine.begin() as conn:
+        for table in ('words', 'topics'):
+            if table not in tables:
+                continue
+            if 'uid' not in {c['name'] for c in inspector.get_columns(table)}:
+                conn.execute(text(f'ALTER TABLE {table} ADD COLUMN uid VARCHAR(36)'))
+            for row in conn.execute(text(f'SELECT id FROM {table} WHERE uid IS NULL')).all():
+                conn.execute(text(f'UPDATE {table} SET uid=:uid WHERE id=:id'), {'uid': str(uuid4()), 'id': row.id})
+            conn.execute(text(f'CREATE UNIQUE INDEX IF NOT EXISTS ix_{table}_uid ON {table}(uid)'))
+        if 'study_activities' in tables:
+            columns = {c['name'] for c in inspector.get_columns('study_activities')}
+            for column in ('recall_correct', 'recall_attempts'):
+                if column not in columns:
+                    conn.execute(text(f'ALTER TABLE study_activities ADD COLUMN {column} INTEGER'))
+            if 'entry_uid' not in {c['name'] for c in inspector.get_columns('study_activities')}:
+                conn.execute(text('ALTER TABLE study_activities ADD COLUMN entry_uid VARCHAR(80)'))
+            # Preserve legacy grouping/counts but deliberately detach uncertain links.
+            conn.execute(text("UPDATE study_activities SET entry_uid='legacy:' || course_id || ':' || kind || ':' || entry_id WHERE entry_uid IS NULL AND entry_id IS NOT NULL"))
+            conn.execute(text('CREATE INDEX IF NOT EXISTS ix_study_activities_entry_uid ON study_activities(entry_uid)'))

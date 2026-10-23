@@ -1,71 +1,42 @@
-from collections import Counter, defaultdict
-from datetime import date, datetime, timedelta, timezone
-
-from sqlalchemy import select
-from sqlalchemy.orm import Session
-
-from app.models.review_event import ReviewEvent
+from datetime import date, datetime, time, timedelta, timezone
+from sqlalchemy import select, func, case, distinct, cast, String
+from app.models.activity import StudyActivity as Activity
 from app.models.word import Word
+from app.models.topic import Topic
 
 
-def _local_day(ts: datetime) -> date:
-    """Naive-UTC saklanan zaman damgasini yerel takvim gunune cevirir.
-
-    created_at / reviewed_at SQLite'ta UTC (CURRENT_TIMESTAMP) tutulur; 'o gun'
-    dogru ciksin diye sunucunun yerel saatine cevirip tarihe indiriyoruz.
-    """
+def _local_day(ts):
     return ts.replace(tzinfo=timezone.utc).astimezone().date()
 
 
-def get_daily_stats(db: Session, course_id: int) -> list[dict]:
-    """Ilk aktiviteden bugune kadar kesintisiz gunluk seri (ogrenilen + tekrar).
-
-    Sifir gunler de dahil edilir ki takvim/heatmap bosluksuz olsun.
-    Tekrar sayisi olay sayisi degil, o gun tekrar edilen benzersiz kelime sayisidir.
-    """
-    learned_ts = db.scalars(
-        select(Word.learned_at).where(
-            Word.course_id == course_id,
-            Word.learned_at.is_not(None),
-        )
-    ).all()
-    review_rows = db.execute(
-        select(ReviewEvent.word_id, ReviewEvent.reviewed_at).where(
-            ReviewEvent.course_id == course_id
-        )
-    ).all()
-
-    learned: Counter[date] = Counter(_local_day(ts) for ts in learned_ts if ts)
-    reviewed_words: defaultdict[date, set[int]] = defaultdict(set)
-    for word_id, reviewed_at in review_rows:
-        if reviewed_at:
-            reviewed_words[_local_day(reviewed_at)].add(word_id)
-
-    today = datetime.now().date()
-    all_days = list(learned.keys()) + list(reviewed_words.keys())
-    start = min(all_days) if all_days else today
-
-    result: list[dict] = []
-    cur = start
-    while cur <= today:
-        result.append(
-            {
-                "day": cur,
-                "learned": learned.get(cur, 0),
-                "reviewed": len(reviewed_words.get(cur, set())),
-            }
-        )
-        cur += timedelta(days=1)
+def get_daily_stats(db, course_id):
+    day = func.date(Activity.occurred_at, 'localtime')
+    identity = Activity.kind + ':' + func.coalesce(Activity.entry_uid, 'event:' + cast(Activity.id, String))
+    rows = db.execute(select(day,
+        func.count(distinct(case((Activity.mode == 'learn', identity)))),
+        func.count(distinct(case((Activity.mode == 'review', identity)))),
+        func.count(case((Activity.kind == 'practice', 1))))
+        .where(Activity.course_id == course_id).group_by(day).order_by(day)).all()
+    by_day = {date.fromisoformat(d): (learned, reviewed, practiced) for d, learned, reviewed, practiced in rows}
+    today = date.today()
+    current = min(by_day, default=today)
+    result = []
+    while current <= today:
+        learned, reviewed, practiced = by_day.get(current, (0, 0, 0))
+        result.append(dict(day=current, learned=learned, reviewed=reviewed, practiced=practiced))
+        current += timedelta(days=1)
     return result
 
 
-def get_daily_activity(db: Session, course_id: int, day: date) -> dict:
-    words = list(db.scalars(select(Word).where(Word.course_id == course_id)))
-    learned = [word for word in words if word.learned_at and _local_day(word.learned_at) == day]
-    events = list(db.scalars(select(ReviewEvent).where(ReviewEvent.course_id == course_id)))
-    reviewed_ids = []
-    for event in events:
-        if event.reviewed_at and _local_day(event.reviewed_at) == day and event.word_id not in reviewed_ids:
-            reviewed_ids.append(event.word_id)
-    by_id = {word.id: word for word in words}
-    return {"day": day, "learned_words": learned, "reviewed_words": [by_id[word_id] for word_id in reviewed_ids if word_id in by_id]}
+def get_daily_activity(db, course_id, day):
+    start = datetime.combine(day, time.min).astimezone().astimezone(timezone.utc).replace(tzinfo=None)
+    end = datetime.combine(day + timedelta(days=1), time.min).astimezone().astimezone(timezone.utc).replace(tzinfo=None)
+    events = list(db.scalars(select(Activity).where(Activity.course_id == course_id,
+        Activity.occurred_at >= start, Activity.occurred_at < end)))
+    result = {'day': day}
+    for kind, model, suffix in (('word', Word, 'words'), ('topic', Topic, 'topics')):
+        for mode, prefix in (('learn', 'learned'), ('review', 'reviewed')):
+            ids = {event.entry_uid for event in events if event.kind == kind and event.mode == mode}
+            result[f'{prefix}_{suffix}'] = list(db.scalars(select(model).where(model.course_id == course_id, model.uid.in_(ids))))
+    result['practice_modes'] = [event.mode for event in events if event.kind == 'practice']
+    return result

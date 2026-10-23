@@ -13,6 +13,8 @@ from app.models.review_session_item import ReviewSessionItem
 from app.models.topic import Topic, TopicStatus
 from app.models.word import Word
 from app.models.word_meaning import WordMeaning
+from app.models.practice import AISettings, PracticeSession
+from app.models.learning_path import ContextLesson, PronunciationTake
 
 __all__ = [
     "Language",
@@ -32,3 +34,5 @@ __all__ = [
     "LearningSessionItem",
     "LearningEvent",
 ]
+
+from app.models.activity import StudyActivity, UserPreferences

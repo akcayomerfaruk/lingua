@@ -1,3 +1,4 @@
+from conftest import seed_word_status
 from datetime import date, timedelta
 
 import app.crud.review_session as review_crud
@@ -9,18 +10,24 @@ class Tomorrow(date):
         return date.today() + timedelta(days=1)
 
 
-def _learned_word(client, course, term="accuse", meaning="suçlamak", example=None):
+def _learned_word(
+    client,
+    course,
+    term="accuse",
+    meaning="suçlamak",
+    example=None,
+    translation=None,
+):
     payload = {
         "term": term,
         "meanings": [{"language_id": course["native_language"]["id"], "value": meaning}],
     }
     if example:
         payload["example_sentence"] = example
+    if translation:
+        payload["example_translation"] = translation
     word = client.post(f"/languages/{course['id']}/words", json=payload).json()
-    client.patch(
-        f"/languages/{course['id']}/words/{word['id']}/status",
-        json={"status": "learned"},
-    )
+    seed_word_status(client, course["id"], word["id"])
     return word
 
 
@@ -36,8 +43,24 @@ def _answer(client, course, session, submitted):
     )
 
 
+def _english_course(client):
+    return client.post(
+        "/languages",
+        json={
+            "target": {"code": "en", "name": "English", "native_name": "English"},
+            "native": {"code": "tr", "name": "Turkish", "native_name": "Türkçe"},
+            "helpers": [{"code": "it", "name": "Italian", "native_name": "Italiano"}],
+        },
+    ).json()
+
+
 def test_review_uses_two_writing_tests_and_advances_from_work_day(client, language, monkeypatch):
-    word = _learned_word(client, language, example="They accuse their neighbour.")
+    word = _learned_word(
+        client,
+        language,
+        example="They accuse their neighbour.",
+        translation="Komşularını suçluyorlar.",
+    )
     monkeypatch.setattr(review_crud, "date", Tomorrow)
 
     session = client.post(f"/languages/{language['id']}/review-sessions/current").json()
@@ -45,9 +68,15 @@ def test_review_uses_two_writing_tests_and_advances_from_work_day(client, langua
     after_meaning = _answer(client, language, session, "accuse").json()["session"]
     assert after_meaning["current_task"]["question_type"] == "context"
     assert "___" in after_meaning["current_task"]["prompt"]
+    assert after_meaning["current_task"]["prompt_translation"] == "Komşularını suçluyorlar."
 
     finished = _answer(client, language, after_meaning, "accuse").json()["session"]
-    assert finished["phase"] == "terminal_ready"
+    assert finished["phase"] == "results_remediation"
+    assert finished["items"][0]["item_status"] == "awaiting_decision"
+    stored = client.get(f"/languages/{language['id']}/words/{word['id']}").json()
+    assert stored["review_stage"] == 0
+    decided = client.post(f"/languages/{language['id']}/review-sessions/{session['id']}/items/{finished['items'][0]['id']}/decision", json={"action": "success"})
+    assert decided.status_code == 200
     stored = client.get(f"/languages/{language['id']}/words/{word['id']}").json()
     assert stored["review_stage"] == 1
     assert stored["next_review_date"] == str(Tomorrow.today() + timedelta(days=3))
@@ -62,12 +91,12 @@ def test_review_uses_two_writing_tests_and_advances_from_work_day(client, langua
     assert reviewed_today[0]["result"] == "success"
 
 
-def test_missing_context_is_logged_as_successful_skip(client, language, monkeypatch):
+def test_missing_context_requires_user_decision(client, language, monkeypatch):
     _learned_word(client, language)
     monkeypatch.setattr(review_crud, "date", Tomorrow)
     session = client.post(f"/languages/{language['id']}/review-sessions/current").json()
     finished = _answer(client, language, session, "accuse").json()["session"]
-    assert finished["phase"] == "terminal_ready"
+    assert finished["phase"] == "results_remediation"
     assert finished["items"][0]["context_result"] == "skipped_missing_data"
 
 
@@ -104,7 +133,12 @@ def test_all_meaning_questions_run_before_context_questions(client, language, mo
 
 
 def test_failure_is_remediated_then_preserves_stage_and_anchor(client, language, monkeypatch):
-    word = _learned_word(client, language, example="They accuse their neighbour.")
+    word = _learned_word(
+        client,
+        language,
+        example="They accuse their neighbour.",
+        translation="Komşularını suçluyorlar.",
+    )
     distractor = client.post(
         f"/languages/{language['id']}/words",
         json={
@@ -127,7 +161,7 @@ def test_failure_is_remediated_then_preserves_stage_and_anchor(client, language,
     assert after_wrong_meaning["current_task"]["question_type"] == "context"
     failed = _answer(client, language, after_wrong_meaning, "accuse").json()["session"]
     item = failed["items"][0]
-    assert item["item_status"] == "initial_failed"
+    assert item["item_status"] == "awaiting_decision"
 
     remediation = client.post(
         f"/languages/{language['id']}/review-sessions/{session['id']}/items/{item['id']}/open-remediation"
@@ -146,6 +180,7 @@ def test_failure_is_remediated_then_preserves_stage_and_anchor(client, language,
     ).json()["session"]
     assert after_choice["current_task"]["question_type"] == "remediation_typing"
     assert after_choice["current_task"]["prompt"] == "They ___ their neighbour."
+    assert after_choice["current_task"]["prompt_translation"] == "Komşularını suçluyorlar."
     assert word["term"] not in after_choice["current_task"]["prompt"]
     corrected = _answer(client, language, after_choice, "accuse").json()["session"]
     assert corrected["items"][0]["item_status"] == "awaiting_decision"
@@ -156,5 +191,53 @@ def test_failure_is_remediated_then_preserves_stage_and_anchor(client, language,
     assert decided["phase"] == "terminal_ready"
     stored = client.get(f"/languages/{language['id']}/words/{word['id']}").json()
     assert stored["review_stage"] == 0
-    assert stored["review_retry_anchor_date"] is not None
+    assert stored["review_retry_anchor_date"] is None
     assert stored["next_review_date"] == str(Tomorrow.today() + timedelta(days=1))
+
+
+def test_review_context_form_mismatch_requires_correction_and_still_fails(client, monkeypatch):
+    course = _english_course(client)
+    _learned_word(
+        client,
+        course,
+        term="allow",
+        meaning="izin vermek",
+        example="This feature allows imports.",
+        translation="Bu özellik içe aktarmaya izin verir.",
+    )
+    monkeypatch.setattr(review_crud, "date", Tomorrow)
+    session = client.post(f"/languages/{course['id']}/review-sessions/current").json()
+    context = _answer(client, course, session, "allow").json()["session"]
+
+    mismatch = _answer(client, course, context, "allow").json()
+    assert mismatch["result"] == "form_mismatch"
+    assert mismatch["expected_answer"] == "allows"
+    assert mismatch["session"]["current_task"]["question_type"] == "context"
+
+    corrected = _answer(client, course, mismatch["session"], "allows").json()
+    assert corrected["result"] == "correct"
+    assert corrected["session"]["phase"] == "results_remediation"
+    assert corrected["session"]["items"][0]["context_result"] == "form_mismatch"
+
+
+def test_review_context_spelling_typo_succeeds_after_correct_retype(client, monkeypatch):
+    course = _english_course(client)
+    _learned_word(
+        client,
+        course,
+        term="allow",
+        meaning="izin vermek",
+        example="This feature allows imports.",
+    )
+    monkeypatch.setattr(review_crud, "date", Tomorrow)
+    session = client.post(f"/languages/{course['id']}/review-sessions/current").json()
+    context = _answer(client, course, session, "allow").json()["session"]
+
+    typo = _answer(client, course, context, "alows").json()
+    assert typo["result"] == "spelling_typo"
+    assert typo["expected_answer"] == "allows"
+    assert typo["session"]["current_task"]["question_type"] == "context"
+
+    corrected = _answer(client, course, typo["session"], "allows").json()
+    assert corrected["session"]["phase"] == "results_remediation"
+    assert corrected["session"]["items"][0]["context_result"] == "correct"

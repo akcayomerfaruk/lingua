@@ -1,6 +1,7 @@
 import type { Label } from '../types'
 import { labelColor } from './labelColors'
 
+
 export function LabelBadge({ label, onRemove }: { label: Label; onRemove?: () => void }) {
   return (
     <span

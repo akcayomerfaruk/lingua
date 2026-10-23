@@ -18,9 +18,17 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+type ProgressChoice = () => Promise<'preserve' | 'reset' | null>
+let progressPrompt: ProgressChoice | undefined
+export function setStudyProgressPrompt(prompt: ProgressChoice) {
+  progressPrompt = prompt
+  return () => {if (progressPrompt === prompt) progressPrompt = undefined}
+}
+
+async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const res = await fetch(`${BASE_URL}${path}`, {
     method,
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(120000)]) : AbortSignal.timeout(120000),
     headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
@@ -39,7 +47,12 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     } catch {
       // govde JSON degil; statusText yeterli
     }
-    throw new ApiError(res.status, detail, rawDetail)
+    const error = new ApiError(res.status, detail, rawDetail)
+    if (error.code === 'study_progress_choice' && progressPrompt && body && typeof body === 'object' && !('study_progress' in body)) {
+      const choice = await progressPrompt()
+      if (choice) return request<T>(method, path, {...body, study_progress:choice}, signal)
+    }
+    throw error
   }
 
   if (res.status === 204) return undefined as T
@@ -47,7 +60,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 }
 
 export const api = {
-  get: <T>(path: string) => request<T>('GET', path),
+  get: <T>(path: string, signal?: AbortSignal) => request<T>('GET', path, undefined, signal),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
   patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
   delete: <T>(path: string) => request<T>('DELETE', path),

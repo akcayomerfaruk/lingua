@@ -6,7 +6,9 @@ from pydantic import BaseModel, ConfigDict, model_validator
 from app.schemas.word import WordRead
 
 QuestionType = Literal["intro", "choice", "typing"]
-AnswerResult = Literal["completed", "correct", "minor_typo", "incorrect"]
+AnswerResult = Literal[
+    "completed", "correct", "minor_typo", "spelling_typo", "form_mismatch", "incorrect"
+]
 
 
 class LearningOptionRead(BaseModel):
@@ -19,6 +21,7 @@ class LearningTaskRead(BaseModel):
     question_type: QuestionType
     word: WordRead
     prompt: str | None = None
+    prompt_translation: str | None = None
     options: list[LearningOptionRead] = []
 
 
@@ -53,6 +56,10 @@ class LearningSessionRead(BaseModel):
     items: list[LearningSessionItemRead] = []
 
 
+class LearningOverviewRead(BaseModel):
+    active_session: LearningSessionRead | None = None
+
+
 class LearningAnswerRequest(BaseModel):
     attempt_token: str
     question_type: QuestionType
@@ -75,6 +82,10 @@ class LearningAnswerRequest(BaseModel):
 class LearningAnswerResponse(BaseModel):
     result: AnswerResult
     correct_term: str | None = None
+    expected_answer: str | None = None
+    submitted_answer: str | None = None
+    similarity_percent: int | None = None
+    edit_distance: int | None = None
     session: LearningSessionRead
 
 

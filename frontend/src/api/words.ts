@@ -19,7 +19,6 @@ export interface WordInput {
   synonyms?: string | null
   antonyms?: string | null
   word_family?: string | null
-  accepted_answers?: string | null
   meanings?: WordMeaningInput[]
 }
 
@@ -66,6 +65,7 @@ export interface WordSuggestDetailsRequest {
 }
 
 export interface WordSuggestDetailsResponse {
+  part_of_speech?: string | null
   phonetic?: string | null
   phonetic_native?: string | null
   pronunciation_note_native?: string | null
@@ -86,6 +86,10 @@ export interface WordQuery {
   status?: LearningStatus
   level?: WordLevel
   part_of_speech?: string
+  label_ids?: number[]
+  statuses?: LearningStatus[]
+  levels?: WordLevel[]
+  parts_of_speech?: string[]
 }
 
 export interface WordPageQuery extends WordQuery {
@@ -98,10 +102,14 @@ function buildQuery(q?: WordQuery): string {
   if (!q) return ''
   const params = new URLSearchParams()
   if (q.search) params.set('search', q.search)
-  if (q.label_id != null) params.set('label_id', String(q.label_id))
-  if (q.status) params.set('status', q.status)
-  if (q.level) params.set('level', q.level)
-  if (q.part_of_speech) params.set('part_of_speech', q.part_of_speech)
+  if (q.label_id != null) params.append('label_id', String(q.label_id))
+  if (q.status) params.append('status', q.status)
+  if (q.level) params.append('level', q.level)
+  if (q.part_of_speech) params.append('part_of_speech', q.part_of_speech)
+  q.label_ids?.forEach((id) => params.append('label_id', String(id)))
+  q.statuses?.forEach((status) => params.append('status', status))
+  q.levels?.forEach((level) => params.append('level', level))
+  q.parts_of_speech?.forEach((position) => params.append('part_of_speech', position))
   const s = params.toString()
   return s ? `?${s}` : ''
 }
@@ -115,10 +123,14 @@ export const wordsApi = {
     params.set('page_size', String(query.page_size))
     params.set('sort', query.sort)
     if (query.search) params.set('search', query.search)
-    if (query.label_id != null) params.set('label_id', String(query.label_id))
-    if (query.status) params.set('status', query.status)
-    if (query.level) params.set('level', query.level)
-    if (query.part_of_speech) params.set('part_of_speech', query.part_of_speech)
+    if (query.label_id != null) params.append('label_id', String(query.label_id))
+    if (query.status) params.append('status', query.status)
+    if (query.level) params.append('level', query.level)
+    if (query.part_of_speech) params.append('part_of_speech', query.part_of_speech)
+    query.label_ids?.forEach((id) => params.append('label_id', String(id)))
+    query.statuses?.forEach((status) => params.append('status', status))
+    query.levels?.forEach((level) => params.append('level', level))
+    query.parts_of_speech?.forEach((position) => params.append('part_of_speech', position))
     return api.get<WordPage>(`/languages/${languageId}/words/page?${params.toString()}`)
   },
   get: (languageId: number, wordId: number) =>

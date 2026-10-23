@@ -1,3 +1,4 @@
+from conftest import seed_word_status
 import time
 
 
@@ -13,7 +14,7 @@ def _full(language):
         "phonetic": "gat-to",
         "phonetic_native": "gatto",
         "pronunciation_note_native": "Turkce gibi sert okunur.",
-        "part_of_speech": "isim",
+        "part_of_speech": "noun",
         "level": "A1",
         "definition_target": "animale domestico",
         "example_sentence": "Il gatto dorme.",
@@ -31,7 +32,7 @@ def test_create_full_card(client, language):
     w = r.json()
     assert w["phonetic_native"] == "gatto"
     assert w["pronunciation_note_native"] == "Turkce gibi sert okunur."
-    assert w["part_of_speech"] == "isim"
+    assert w["part_of_speech"] == "noun"
     assert w["level"] == "A1"
     assert w["labels"] == []
     values = {m["value"] for m in w["meanings"]}
@@ -85,7 +86,7 @@ def test_filter_by_level_and_part_of_speech(client, language):
     by_level = client.get(f"/languages/{lid}/words", params={"level": "B1"}).json()
     assert [w["term"] for w in by_level] == ["veloce"]
 
-    by_pos = client.get(f"/languages/{lid}/words", params={"part_of_speech": "isim"}).json()
+    by_pos = client.get(f"/languages/{lid}/words", params={"part_of_speech": "noun"}).json()
     assert [w["term"] for w in by_pos] == ["gatto"]
 
 
@@ -138,6 +139,45 @@ def test_paginated_word_list_is_lightweight_stable_and_filterable(client, langua
     ]
 
 
+def test_multiple_filters_use_or_within_groups_and_and_between_groups(client, language):
+    course_id = language["id"]
+    path = f"/languages/{course_id}/words"
+    first_label = client.post(f"/languages/{course_id}/labels", json={"name": "first"}).json()["id"]
+    second_label = client.post(f"/languages/{course_id}/labels", json={"name": "second"}).json()["id"]
+    examples = [
+        ("alpha", "A1", "noun", [first_label], "new"),
+        ("bravo", "A2", "verb", [second_label], "learning"),
+        ("charlie", "A1", "verb", [second_label], "learned"),
+        ("delta", "A2", "adjective", [first_label], "new"),
+        ("echo", "B1", "noun", [first_label], "new"),
+        ("foxtrot", "A1", "noun", [first_label, second_label], "new"),
+    ]
+    for term, level, position, label_ids, status in examples:
+        word = client.post(path, json={"term": term, "level": level, "part_of_speech": position}).json()
+        for label_id in label_ids:
+            client.post(f"{path}/{word['id']}/labels/{label_id}")
+        if status != "new":
+            seed_word_status(client, course_id, word["id"], status)
+
+    filters = [
+        ("level", "A1"), ("level", "A2"),
+        ("part_of_speech", "noun"), ("part_of_speech", "verb"),
+        ("label_id", str(first_label)), ("label_id", str(second_label)),
+        ("status", "new"), ("status", "learning"),
+    ]
+    full = client.get(path, params=filters)
+    assert full.status_code == 200, full.text
+    assert [word["term"] for word in full.json()] == ["alpha", "bravo", "foxtrot"]
+
+    page = client.get(f"{path}/page", params=[*filters, ("page_size", "5")])
+    assert page.status_code == 200, page.text
+    assert page.json()["total"] == 3
+    assert [word["term"] for word in page.json()["items"]] == ["alpha", "bravo", "foxtrot"]
+
+    labels_only = client.get(f"{path}/page", params=[("label_id", str(first_label)), ("label_id", str(second_label))])
+    assert labels_only.json()["total"] == 6  # two matching labels must not duplicate foxtrot
+
+
 def test_word_page_size_validation_and_counts(client, language):
     lid = language["id"]
     new_word = client.post(f"/languages/{lid}/words", json={"term": "new"}).json()
@@ -147,13 +187,10 @@ def test_word_page_size_validation_and_counts(client, language):
         f"/languages/{lid}/words/{learning_word['id']}/status",
         json={"status": "learning"},
     )
-    client.patch(
-        f"/languages/{lid}/words/{learned_word['id']}/status",
-        json={"status": "learned"},
-    )
+    seed_word_status(client, lid, learned_word["id"], "learned")
 
     counts = client.get(f"/languages/{lid}/words/counts").json()
-    assert counts == {"total": 3, "new": 1, "learning": 1, "learned": 1}
+    assert counts == {"total": 3, "new": 1, "learning": 1, "reviewing": 0, "learned": 1}
     assert new_word["learning_status"] == "new"
     for page_size in (5, 10):
         response = client.get(

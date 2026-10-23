@@ -4,3 +4,4 @@ sqlalchemy
 pydantic
 httpx
 python-dotenv
+httpx2>=2.0.0,<3

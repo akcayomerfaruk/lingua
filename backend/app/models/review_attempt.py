@@ -15,4 +15,7 @@ class ReviewAttempt(Base):
     result: Mapped[str] = mapped_column(String(24))
     selected_word_id: Mapped[int | None] = mapped_column(ForeignKey("words.id", ondelete="SET NULL"), nullable=True)
     submitted_answer: Mapped[str | None] = mapped_column(Text, default=None)
+    expected_answer: Mapped[str | None] = mapped_column(Text, default=None)
+    similarity_percent: Mapped[int | None] = mapped_column(default=None)
+    edit_distance: Mapped[int | None] = mapped_column(default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), index=True)

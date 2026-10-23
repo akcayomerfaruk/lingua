@@ -9,6 +9,7 @@ from app.schemas.learning_session import (
     LearningCancelResponse,
     LearningCompleteRequest,
     LearningSessionRead,
+    LearningOverviewRead,
 )
 
 router = APIRouter(
@@ -31,6 +32,12 @@ def _http_error(exc: crud.learning_session.LearningSessionError) -> HTTPExceptio
             mode="json"
         )
     return HTTPException(status_code=exc.status_code, detail=detail)
+
+
+@router.get("/overview", response_model=LearningOverviewRead)
+def overview(course_id: int, db: Session = Depends(get_db)):
+    _ensure_course(db, course_id)
+    return crud.learning_session.overview(db, course_id)
 
 
 @router.post("/current", response_model=LearningSessionRead, responses={204: {"description": "No learning words"}})

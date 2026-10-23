@@ -1,12 +1,21 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 
-import de from './de.json'
 import en from './en.json'
-import es from './es.json'
-import fr from './fr.json'
-import it from './it.json'
-import tr from './tr.json'
+import type { BackendModule } from 'i18next'
+const loaders = {
+  tr: () => import('./tr.json'), it: () => import('./it.json'),
+  es: () => import('./es.json'), de: () => import('./de.json'), fr: () => import('./fr.json'),
+}
+const backend: BackendModule = {
+  type: 'backend',
+  init() {},
+  read(language, _namespace, callback) {
+    const load = loaders[language as keyof typeof loaders]
+    if (!load) { callback(null, en); return }
+    load().then(value => callback(null, value.default)).catch(error => callback(error, false))
+  },
+}
 
 export const SUPPORTED_LANGS = ['en', 'tr', 'it', 'es', 'de', 'fr'] as const
 export type UiLang = (typeof SUPPORTED_LANGS)[number]
@@ -18,15 +27,9 @@ function initialLang(): UiLang {
   return SUPPORTED_LANGS.includes(saved as UiLang) ? (saved as UiLang) : 'en' // varsayilan EN
 }
 
-i18n.use(initReactI18next).init({
-  resources: {
-    en: { translation: en },
-    tr: { translation: tr },
-    it: { translation: it },
-    es: { translation: es },
-    de: { translation: de },
-    fr: { translation: fr },
-  },
+export const i18nReady = i18n.use(backend).use(initReactI18next).init({
+  resources: { en: { translation: en } },
+  partialBundledLanguages: true,
   lng: initialLang(),
   fallbackLng: 'en',
   interpolation: { escapeValue: false },

@@ -1,6 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-
 import type { WordImportRow } from '../api/words'
 import { useImportWords, useWords } from '../hooks/useWords'
 import { translateApiError } from '../lib/apiErrors'
@@ -163,13 +162,13 @@ export function ImportWordsModal({
             onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
             onDragLeave={() => setDragOver(false)}
             onDrop={handleDrop}
-            className={`group flex min-h-40 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-dashed p-8 text-center outline-none transition focus-visible:border-violet-400 focus-visible:ring-4 focus-visible:ring-violet-500/10 ${
+            className={`group flex min-h-40 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-dashed p-8 text-center outline-none transition focus-visible:border-sage-400 focus-visible:ring-4 focus-visible:ring-sage-500/10 ${
               dragOver
-                ? 'border-violet-400 bg-violet-50/80 shadow-inner'
-                : 'border-slate-200 bg-slate-50/60 hover:border-violet-300 hover:bg-violet-50/50'
+                ? 'border-sage-400 bg-sage-50/80 shadow-inner'
+                : 'border-slate-200 bg-slate-50/60 hover:border-sage-300 hover:bg-sage-50/50'
             }`}
           >
-            <span className="grid h-12 w-12 place-items-center rounded-2xl border border-violet-100 bg-white text-violet-600 shadow-sm shadow-violet-900/5 transition group-hover:-translate-y-0.5 group-hover:border-violet-200 group-hover:shadow-md group-hover:shadow-violet-900/10">
+            <span className="grid h-12 w-12 place-items-center rounded-2xl border border-sage-100 bg-white text-sage-600 shadow-sm shadow-sage-900/5 transition group-hover:-translate-y-0.5 group-hover:border-sage-200 group-hover:shadow-md group-hover:shadow-sage-900/10">
               <ImportFileIcon />
             </span>
             <span className="text-sm leading-6 text-slate-600">{t('words.importDropHint')}</span>
@@ -239,7 +238,7 @@ export function ImportWordsModal({
                         onClick={() => setConflictActions((a) => ({ ...a, [c.row]: 'replace' }))}
                         className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition ${
                           actionFor(c.row) === 'replace'
-                            ? 'bg-violet-600 text-white'
+                            ? 'bg-sage-600 text-white'
                             : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
                         }`}
                       >

@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -35,16 +36,15 @@ class CourseCreate(BaseModel):
     """
 
     target: LangRef
+    color: Literal["sage", "sand", "blue"] = "sage"
     native: LangRef
     helpers: list[LangRef] = Field(default_factory=list)
 
 
 class CourseUpdate(BaseModel):
-    # Gonderilen alanlar guncellenir; gerisi dokunulmaz. Hedef dil degistirilemez
-    # (degistirmek istenirse yeni bir kurs olusturulur).
-    order_index: int | None = None
-    native: LangRef | None = None
-    helpers: list[LangRef] | None = None
+    model_config = ConfigDict(extra='forbid')
+    order_index: int = Field(default=0, ge=0)
+
 
 
 class CourseRead(BaseModel):
@@ -57,6 +57,7 @@ class CourseRead(BaseModel):
     name: str
     native_name: str
     order_index: int
+    color: Literal["sage", "sand", "blue"]
     created_at: datetime
     target_language: LanguageBrief
     native_language: LanguageBrief

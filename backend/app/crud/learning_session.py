@@ -18,6 +18,8 @@ from app.models.word import Word
 from app.schemas.learning_session import LearningAnswerRequest
 
 BATCH_SIZE = 5
+CORRECTION_RESULTS = {"minor_typo", "spelling_typo", "form_mismatch"}
+MISTAKE_RESULTS = {"incorrect", *CORRECTION_RESULTS}
 
 
 class LearningSessionError(Exception):
@@ -46,6 +48,12 @@ def _active_session(db: Session, course_id: int) -> LearningSession | None:
             LearningSession.status == "active",
         )
     )
+
+
+def overview(db: Session, course_id: int) -> dict:
+    """Read the active session without creating, reconciling or advancing it."""
+    active = _active_session(db, course_id)
+    return {"active_session": session_snapshot(db, active) if active else None}
 
 
 def _session(db: Session, course_id: int, session_id: int) -> LearningSession:
@@ -87,6 +95,86 @@ def _strip_marks(value: str) -> str:
     )
 
 
+def _damerau_levenshtein(left: str, right: str) -> int:
+    """Adjacent transpositions count as one edit; suitable for short typed answers."""
+    rows = len(left) + 1
+    cols = len(right) + 1
+    distance = [[0] * cols for _ in range(rows)]
+    for row in range(rows):
+        distance[row][0] = row
+    for col in range(cols):
+        distance[0][col] = col
+    for row in range(1, rows):
+        for col in range(1, cols):
+            cost = 0 if left[row - 1] == right[col - 1] else 1
+            distance[row][col] = min(
+                distance[row - 1][col] + 1,
+                distance[row][col - 1] + 1,
+                distance[row - 1][col - 1] + cost,
+            )
+            if (
+                row > 1
+                and col > 1
+                and left[row - 1] == right[col - 2]
+                and left[row - 2] == right[col - 1]
+            ):
+                distance[row][col] = min(
+                    distance[row][col], distance[row - 2][col - 2] + 1
+                )
+    return distance[-1][-1]
+
+
+def _difference_metrics(given: str, expected: str) -> tuple[int, int]:
+    distance = _damerau_levenshtein(given, expected)
+    longest = max(len(given), len(expected))
+    similarity = 100 if longest == 0 else round((1 - distance / longest) * 100)
+    return distance, max(0, similarity)
+
+
+def _is_probable_typo(given: str, expected: str, distance: int) -> bool:
+    length = max(len(given), len(expected))
+    if length <= 3:
+        return False
+    return distance <= (1 if length <= 7 else 2)
+
+
+def _evaluate_typed_answer(
+    word: Word,
+    course: Course,
+    submitted_answer: str,
+    expected_surface: str | None = None,
+) -> tuple[str, str, int, int]:
+    given = _normalize(submitted_answer)
+    candidates = [expected_surface or word.term]
+    normalized = [_normalize(candidate) for candidate in candidates]
+    if given in normalized:
+        expected = candidates[normalized.index(given)]
+        return "correct", expected, 100, 0
+
+    closest_index, closest_distance = min(
+        enumerate(_damerau_levenshtein(given, candidate) for candidate in normalized),
+        key=lambda item: item[1],
+    )
+    expected = candidates[closest_index]
+    expected_normalized = normalized[closest_index]
+    distance, similarity = _difference_metrics(given, expected_normalized)
+
+    if given and _strip_marks(given) == _strip_marks(expected_normalized):
+        return "minor_typo", expected, similarity, distance
+
+    if expected_surface:
+        lemma = _normalize(word.term)
+        same_lemma_form = given == lemma
+        if course.code.casefold().startswith("en") and len(word.term.split()) == 1:
+            same_lemma_form = same_lemma_form or given in _english_inflected_forms(word.term)
+        if same_lemma_form:
+            return "form_mismatch", expected, similarity, distance
+
+    if given and _is_probable_typo(given, expected_normalized, closest_distance):
+        return "spelling_typo", expected, similarity, distance
+    return "incorrect", expected, similarity, distance
+
+
 def _course_meaning_order(course: Course) -> list[int]:
     return [course.native_language_id, *[lang.id for lang in course.helper_languages]]
 
@@ -120,7 +208,9 @@ def _english_inflected_forms(term: str) -> set[str]:
     return forms
 
 
-def _mask_example_sentence(term: str, sentence: str, target_code: str) -> str | None:
+def _mask_example_sentence_with_answer(
+    term: str, sentence: str, target_code: str
+) -> tuple[str, str] | None:
     # Unicode kelime sınırı: "art," eşleşir ama "started" içindeki "art" eşleşmez.
     forms = {term.strip()}
     if target_code.casefold().startswith("en") and len(term.split()) == 1:
@@ -131,24 +221,37 @@ def _mask_example_sentence(term: str, sentence: str, target_code: str) -> str | 
     if not alternatives:
         return None
     pattern = re.compile(rf"(?<!\w)(?:{alternatives})(?!\w)", re.IGNORECASE)
-    if not pattern.search(sentence):
+    match = pattern.search(sentence)
+    if not match:
         return None
-    return pattern.sub("___", sentence, count=1)
+    return pattern.sub("___", sentence, count=1), match.group(0)
 
 
-def _task_prompt(word: Word, course: Course, step: str) -> str | None:
+def _mask_example_sentence(term: str, sentence: str, target_code: str) -> str | None:
+    matched = _mask_example_sentence_with_answer(term, sentence, target_code)
+    return matched[0] if matched else None
+
+
+def _safe_example_translation(word: Word, course: Course) -> str | None:
+    translation = (word.example_translation or "").strip()
+    if not translation:
+        return None
+    if _mask_example_sentence(word.term, translation, course.code):
+        return None
+    return translation
+
+
+def _task_content(
+    word: Word, course: Course, step: str
+) -> tuple[str | None, str | None, str | None]:
     if step == "typing" and word.example_sentence:
-        masked = _mask_example_sentence(word.term, word.example_sentence, course.code)
-        if masked:
-            return masked
-    return _prompt_for(word, course)
-
-
-def _accepted_answers(word: Word) -> list[str]:
-    values = [word.term]
-    if word.accepted_answers:
-        values.extend(part.strip() for part in re.split(r"[,;\n]", word.accepted_answers))
-    return [value for value in values if value]
+        matched = _mask_example_sentence_with_answer(
+            word.term, word.example_sentence, course.code
+        )
+        if matched:
+            masked, expected_surface = matched
+            return masked, _safe_example_translation(word, course), expected_surface
+    return _prompt_for(word, course), None, None
 
 
 def _distractor_ids(db: Session, word: Word) -> list[int]:
@@ -159,7 +262,7 @@ def _distractor_ids(db: Session, word: Word) -> list[int]:
     for candidate in db.scalars(
         select(Word).where(
             Word.course_id == word.course_id,
-            Word.learning_status.in_(["learning", "learned"]),
+            Word.learning_status.in_(["learning", "reviewing", "learned"]),
         ).order_by(Word.id)
     ):
         key = _normalize(candidate.term)
@@ -277,7 +380,7 @@ def _top_up_unstarted_session(db: Session, session: LearningSession) -> None:
         select(func.count(LearningEvent.id))
         .where(
             LearningEvent.word_id == Word.id,
-            LearningEvent.result == "incorrect",
+            LearningEvent.result.in_(MISTAKE_RESULTS),
         )
         .correlate(Word)
         .scalar_subquery()
@@ -330,11 +433,17 @@ def session_snapshot(db: Session, session: LearningSession) -> dict:
                 option.id: option
                 for option in db.scalars(select(Word).where(Word.id.in_(option_ids)))
             } if option_ids else {}
+            prompt, prompt_translation, _ = (
+                _task_content(word, course, item.current_step)
+                if item.current_step != "intro"
+                else (None, None, None)
+            )
             current_task = {
                 "attempt_token": item.current_attempt_token,
                 "question_type": item.current_step,
                 "word": _word_dict(word),
-                "prompt": _task_prompt(word, course, item.current_step) if item.current_step != "intro" else None,
+                "prompt": prompt,
+                "prompt_translation": prompt_translation,
                 "options": [
                     {"word_id": option_id, "term": option_words[option_id].term}
                     for option_id in option_ids
@@ -351,7 +460,7 @@ def session_snapshot(db: Session, session: LearningSession) -> dict:
             mistakes = db.scalar(
                 select(func.count(LearningEvent.id)).where(
                     LearningEvent.session_item_id == item.id,
-                    LearningEvent.result == "incorrect",
+                    LearningEvent.result.in_(MISTAKE_RESULTS),
                 )
             ) or 0
             summary_items.append({"word": word, "mistake_count": mistakes})
@@ -389,7 +498,7 @@ def ensure_current(db: Session, course_id: int) -> dict | None:
             select(func.count(LearningEvent.id))
             .where(
                 LearningEvent.word_id == Word.id,
-                LearningEvent.result == "incorrect",
+                LearningEvent.result.in_(MISTAKE_RESULTS),
             )
             .correlate(Word)
             .scalar_subquery()
@@ -461,6 +570,10 @@ def answer(db: Session, course_id: int, session_id: int, data: LearningAnswerReq
         return {
             "result": existing.result,
             "correct_term": db.get(Word, existing.word_id).term if existing.result != "correct" else None,
+            "expected_answer": existing.expected_answer,
+            "submitted_answer": existing.submitted_answer,
+            "similarity_percent": existing.similarity_percent,
+            "edit_distance": existing.edit_distance,
             "session": session_snapshot(db, session),
         }
 
@@ -482,6 +595,9 @@ def answer(db: Session, course_id: int, session_id: int, data: LearningAnswerReq
     course = db.get(Course, course_id)
     result: str
     direction: str
+    expected_answer: str | None = None
+    similarity_percent: int | None = None
+    edit_distance: int | None = None
     if data.question_type == "intro":
         result, direction = "completed", "none"
     elif data.question_type == "choice":
@@ -491,14 +607,13 @@ def answer(db: Session, course_id: int, session_id: int, data: LearningAnswerReq
         result = "correct" if data.selected_word_id == word.id else "incorrect"
         direction = "recognition"
     else:
-        given = _normalize(data.submitted_answer or "")
-        accepted = [_normalize(value) for value in _accepted_answers(word)]
-        if given in accepted:
-            result = "correct"
-        elif given and any(_strip_marks(given) == _strip_marks(value) for value in accepted):
-            result = "minor_typo"
-        else:
-            result = "incorrect"
+        _, _, expected_surface = _task_content(word, course, "typing")
+        result, expected_answer, similarity_percent, edit_distance = _evaluate_typed_answer(
+            word,
+            course,
+            data.submitted_answer or "",
+            expected_surface,
+        )
         direction = "production"
 
     db.add(
@@ -513,13 +628,16 @@ def answer(db: Session, course_id: int, session_id: int, data: LearningAnswerReq
             result=result,
             selected_word_id=data.selected_word_id,
             submitted_answer=data.submitted_answer,
+            expected_answer=expected_answer,
+            similarity_percent=similarity_percent,
+            edit_distance=edit_distance,
         )
     )
     _clear_attempt(item)
 
     if data.question_type == "intro":
         if _prompt_for(word, course) is None:
-            item.item_status = "completed"
+            item.item_status = "cancelled"
         else:
             item.current_step = "choice" if _distractor_ids(db, word) else "typing"
             _move_to_end(db, item)
@@ -527,8 +645,10 @@ def answer(db: Session, course_id: int, session_id: int, data: LearningAnswerReq
         if result == "correct":
             item.current_step = "typing"
         _move_to_end(db, item)
-    elif result in {"correct", "minor_typo"}:
+    elif result == "correct":
         item.item_status = "completed"
+    elif result in CORRECTION_RESULTS:
+        item.current_step = "typing"
     else:
         item.current_step = "choice" if _distractor_ids(db, word) else "typing"
         _move_to_end(db, item)
@@ -550,7 +670,11 @@ def answer(db: Session, course_id: int, session_id: int, data: LearningAnswerReq
     db.refresh(session)
     return {
         "result": result,
-        "correct_term": word.term if result in {"incorrect", "minor_typo"} else None,
+        "correct_term": word.term if result != "correct" else None,
+        "expected_answer": expected_answer,
+        "submitted_answer": data.submitted_answer,
+        "similarity_percent": similarity_percent,
+        "edit_distance": edit_distance,
         "session": session_snapshot(db, session),
     }
 
@@ -578,7 +702,7 @@ def complete(db: Session, course_id: int, session_id: int, word_ids: list[int]) 
     if any(word_id not in eligible for word_id in canonical):
         raise LearningSessionError("WORD_NOT_ELIGIBLE", "A selected word is not eligible for graduation")
     for word_id in canonical:
-        apply_learning_status(eligible[word_id], "learned")
+        apply_learning_status(eligible[word_id], "reviewing")
 
     session.status = "completed"
     session.completed_at = datetime.now()

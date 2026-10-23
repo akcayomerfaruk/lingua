@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, Table, func
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Table, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -34,6 +34,7 @@ class Course(Base):
     target_language_id: Mapped[int] = mapped_column(ForeignKey("languages.id"), index=True)
     native_language_id: Mapped[int] = mapped_column(ForeignKey("languages.id"))
     order_index: Mapped[int] = mapped_column(default=0)  # kullanici sirasi (kurslar arasi)
+    color: Mapped[str] = mapped_column(String(10), default="sage", server_default="sage")
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     target_language: Mapped["Language"] = relationship(

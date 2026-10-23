@@ -72,6 +72,7 @@ def create_course(db: Session, data: CourseCreate) -> Course:
         target_language_id=target.id,
         native_language_id=native.id,
         order_index=_next_course_order(db),
+        color=data.color,
     )
     db.add(course)
     db.flush()  # id lazim (helper_languages secondary insert icin)
@@ -82,37 +83,8 @@ def create_course(db: Session, data: CourseCreate) -> Course:
 
 
 def update_course(db: Session, course: Course, data: CourseUpdate) -> Course:
-    prospective_native_id = course.native_language_id
-    if data.native is not None:
-        native = resolve_ref(db, data.native)
-        if native.id == course.target_language_id:
-            raise CourseError("Target and native language cannot be the same")
-        prospective_native_id = native.id
-
-    prospective_helpers = course.helper_languages
-    if data.helpers is not None:
-        exclude = {course.target_language_id, prospective_native_id}
-        prospective_helpers = _resolve_helpers(db, data.helpers, exclude_ids=exclude)
-
-    if data.native is not None or data.helpers is not None:
-        dup = _find_duplicate(
-            db,
-            course.target_language_id,
-            prospective_native_id,
-            {h.id for h in prospective_helpers},
-            exclude_id=course.id,
-        )
-        if dup is not None:
-            raise CourseError(
-                "A course with this exact target/native/helper combination already exists"
-            )
-
-    if data.order_index is not None:
+    if 'order_index' in data.model_fields_set:
         course.order_index = data.order_index
-    if data.native is not None:
-        course.native_language_id = prospective_native_id
-    if data.helpers is not None:
-        course.helper_languages = prospective_helpers
     db.commit()
     db.refresh(course)
     return course

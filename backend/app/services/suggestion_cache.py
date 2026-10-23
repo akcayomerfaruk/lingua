@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.database import engine
 
-PROMPT_VERSION = "gemini-word-suggest-v3"
+PROMPT_VERSION = "gemini-word-suggest-v4"
 
 
 @dataclass(frozen=True)
