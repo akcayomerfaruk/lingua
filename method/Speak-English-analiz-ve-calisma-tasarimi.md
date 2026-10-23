@@ -1,5 +1,20 @@
 # Speak English: yöntem analizi ve Lingua çalışma tasarımı
 
+> 23 Ekim 2026 durumu: Bu metin 3 Ekim tarihli araştırma/tasarım kaydıdır;
+> güncel özellik veya doğrulama listesi değildir. Hazır müfredat/grammar
+> paketi, bilgi profili, Günlük dil ve genel açıklama baloncuğu önerileri
+> sonraki kararlarda kaldırılmıştır. Aktif merkezde dokuz alan vardır.
+> Güncel ürün için `docs/ai-guide/00-overview.md`, ders için
+> `docs/ai-guide/12-learning-path-contract.md`, güvenilirlik için
+> `docs/ai-guide/13-reliability-contract.md` okunur. Bu yollar yerel rehberlerdir;
+> Git'e eklenmediyse GitHub'da bulunmaz.
+>
+> Aşağıdaki PDF atıfları ve yöntem değerlendirmeleri bu güncellemede yeniden
+> araştırılmadı; kaynak incelemesinin 3 Ekim tarihli sınırları korunur.
+> Tasarım tercihi veya örnek cümle bilimsel öğrenme-etkililiği kanıtı değildir.
+
+## Tarihsel analiz
+
 Tarih: 3 Ekim 2026. Durum: analiz ve tasarım önerisi; uygulanmış özellik sözleşmesi değildir.
 
 **Tasarım düzeltmesi:** Kullanıcının sonraki açıklamasıyla kelime çalışmasının odağı,

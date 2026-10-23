@@ -1,8 +1,23 @@
 # Kelime, kullanım kalıbı ve müfredat: ikinci değerlendirme
 
+> 23 Ekim 2026 durumu: Bu metin 3 Ekim tarihli araştırma/tasarım kaydıdır;
+> güncel özellik veya doğrulama listesi değildir. Hazır müfredat/grammar
+> paketi, bilgi profili, Günlük dil ve genel açıklama baloncuğu önerileri
+> sonraki kararlarda kaldırılmıştır. Aktif merkezde dokuz alan vardır.
+> Güncel ürün için `docs/ai-guide/00-overview.md`, ders için
+> `docs/ai-guide/12-learning-path-contract.md`, güvenilirlik için
+> `docs/ai-guide/13-reliability-contract.md` okunur. Bu yollar yerel rehberlerdir;
+> Git'e eklenmediyse GitHub'da bulunmaz.
+>
+> Aşağıdaki PDF atıfları ve yöntem değerlendirmeleri bu güncellemede yeniden
+> araştırılmadı; kaynak incelemesinin 3 Ekim tarihli sınırları korunur.
+> Tasarım tercihi veya örnek cümle bilimsel öğrenme-etkililiği kanıtı değildir.
+
+## Tarihsel analiz
+
 Tarih: 3 Ekim 2026. Durum: ürün ve öğrenme tasarımı önerisi. Bu belge yeni öğrenme motorunun uygulandığını göstermez.
 
-**Sonraki kararlar:** [Birleşik karar kaydı](../docs/ai-guide/11-learning-redesign-decisions.md)
+**Sonraki kararlar:** `docs/ai-guide/11-learning-redesign-decisions.md` tarihsel birleşik karar kaydı
 bu analizdeki sonraki konuşmalarla değişen önerilerin yerini alır: Shadowing/Telaffuz
 ayrımıyla on çalışma alanı, küçük varsayılan grammar paketi, somut başlangıç yolları,
 ortak açıklama baloncuğu ve sonraki fazdaki bağımsız Çeviri ana menü sekmesi.
