@@ -1,3 +1,5 @@
+import { NotebookChevron } from './NotebookChevron'
+import { EntryLabelPicker } from './EntryLabelPicker'
 import { useDraftGuard } from '../hooks/useDraftGuard'
 import { Link } from 'react-router'
 import { ApiError } from '../api/client'
@@ -6,7 +8,9 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { wordsApi, type WordInput } from '../api/words'
 import { langName } from '../lib/langName'
-import type { LanguageBrief, WordLevel } from '../types'
+import type { Label, LanguageBrief, WordLevel } from '../types'
+import { SearchableSelect } from './SearchableSelect'
+import { PARTS_OF_SPEECH, WORD_LEVELS } from '../lib/wordOptions'
 
 // AI onerisinin ortak sekli — kelimenin TEK bir anlami/duyusu. Kelimenin >1
 // yaygin anlami olabilecegi icin (play=oyun/oynamak) oneri her zaman bu sekilden
@@ -25,13 +29,6 @@ interface NormalizedSuggestion {
   word_family?: string
   meaningsById: Record<number, string>
 }
-
-const PARTS_OF_SPEECH = [
-  'noun', 'verb', 'adjective', 'adverb', 'pronoun',
-  'preposition', 'conjunction', 'interjection', 'article', 'numeral',
-] as const
-
-const WORD_LEVELS: WordLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
 
 // Anlam disindaki sabit alanlar. Anlam alanlari kursun dillerine gore uretilir.
 type ScalarField =
@@ -52,196 +49,14 @@ type ScalarValues = Record<ScalarField, string>
 
 function PosCombobox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
-  const [query, setQuery] = useState('')
-  const ref = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  const label = value ? t(`words.partsOfSpeech.${value}`, { defaultValue: value }) : ''
-
-  const filtered = PARTS_OF_SPEECH.filter((pos) =>
-    t(`words.partsOfSpeech.${pos}`).toLowerCase().includes(query.toLowerCase())
-  )
-
-  useEffect(() => {
-    function onClickOutside(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false)
-        setQuery('')
-      }
-    }
-    document.addEventListener('mousedown', onClickOutside)
-    return () => document.removeEventListener('mousedown', onClickOutside)
-  }, [])
-
-  function openDropdown() {
-    setOpen(true)
-    setQuery(label)
-    setTimeout(() => {
-      const el = inputRef.current
-      if (el) { el.focus(); el.select() }
-    }, 0)
-  }
-
-  function select(pos: string) {
-    onChange(pos)
-    setOpen(false)
-    setQuery('')
-  }
-
-  function clear(e: React.MouseEvent) {
-    e.stopPropagation()
-    onChange('')
-  }
-
-  return (
-    <div ref={ref} className="relative">
-      {open ? (
-        <input
-          ref={inputRef}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder=""
-          className="input"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); setQuery('') }
-            if (e.key === 'Enter' && filtered.length > 0) { e.preventDefault(); select(filtered[0]) }
-          }}
-        />
-      ) : (
-        <button
-          type="button"
-          onClick={openDropdown}
-          className="input flex min-h-[2.875rem] items-center justify-between text-left w-full cursor-text"
-        >
-          <span className="text-slate-800">{label || ' '}</span>
-          {value && (
-            <span
-              onClick={clear}
-              className="text-slate-400 hover:text-slate-600 px-0.5 leading-none text-base cursor-pointer"
-              role="button"
-              aria-label="Temizle"
-            >
-              ×
-            </span>
-          )}
-        </button>
-      )}
-
-      {open && filtered.length > 0 && (
-        <ul className="absolute z-50 mt-1 w-full bg-white border border-slate-200 rounded-lg shadow-lg overflow-hidden">
-          {filtered.map((pos) => (
-            <li
-              key={pos}
-              onMouseDown={() => select(pos)}
-              className={`px-3 py-2 text-sm cursor-pointer hover:bg-sage-50 hover:text-sage-700 transition-colors ${
-                pos === value ? 'bg-sage-50 text-sage-700 font-medium' : 'text-slate-700'
-              }`}
-            >
-              {t(`words.partsOfSpeech.${pos}`)}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
+  return <SearchableSelect label={t('words.fields.part_of_speech')} value={value} onChange={onChange}
+    options={[{value:'', label:t('common.notSelected')}, ...PARTS_OF_SPEECH.map(pos => ({value:pos, label:t(`words.partsOfSpeech.${pos}`)}))]}/>
 }
 
 export function LevelCombobox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const [open, setOpen] = useState(false)
-  const [query, setQuery] = useState('')
-  const ref = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  const filtered = WORD_LEVELS.filter((level) =>
-    level.toLowerCase().includes(query.trim().toLowerCase())
-  )
-
-  useEffect(() => {
-    function onClickOutside(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false)
-        setQuery('')
-      }
-    }
-    document.addEventListener('mousedown', onClickOutside)
-    return () => document.removeEventListener('mousedown', onClickOutside)
-  }, [])
-
-  function openDropdown() {
-    setOpen(true)
-    setQuery(value)
-    setTimeout(() => {
-      const el = inputRef.current
-      if (el) { el.focus(); el.select() }
-    }, 0)
-  }
-
-  function select(level: WordLevel) {
-    onChange(level)
-    setOpen(false)
-    setQuery('')
-  }
-
-  function clear(e: React.MouseEvent) {
-    e.stopPropagation()
-    onChange('')
-  }
-
-  return (
-    <div ref={ref} className="relative">
-      {open ? (
-        <input
-          ref={inputRef}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder=""
-          className="input"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); setQuery('') }
-            if (e.key === 'Enter' && filtered.length > 0) {
-              e.preventDefault()
-              select(filtered[0])
-            }
-          }}
-        />
-      ) : (
-        <button
-          type="button"
-          onClick={openDropdown}
-          className="input flex min-h-[2.875rem] w-full cursor-text items-center justify-between text-left"
-        >
-          <span className="text-slate-800">{value || '\u00a0'}</span>
-          {value && (
-          <span
-            onClick={clear}
-            className="px-0.5 text-base leading-none text-slate-400 hover:text-slate-600"
-            role="button"
-            aria-label="Temizle"
-          >
-            x
-          </span>
-          )}
-        </button>
-      )}
-
-      {open && filtered.length > 0 && (
-        <ul className="absolute z-50 mt-1 w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
-          {filtered.map((level) => (
-            <li
-              key={level}
-              onMouseDown={() => select(level)}
-              className={`cursor-pointer px-3 py-2 text-sm transition-colors hover:bg-sage-50 hover:text-sage-700 ${
-                level === value ? 'bg-sage-50 font-medium text-sage-700' : 'text-slate-700'
-              }`}
-            >
-              {level}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
+  const { t } = useTranslation()
+  return <SearchableSelect label={t('words.fields.level')} value={value} onChange={onChange}
+    options={[{value:'', label:t('common.notSelected')}, ...WORD_LEVELS.map(level => ({value:level, label:level}))]}/>
 }
 
 function emptyScalars(): ScalarValues {
@@ -269,7 +84,7 @@ export function WordForm({
   onSubmit,
   onCancel,
 }: {
-  initial?: Partial<WordInput>
+  initial?: Partial<WordInput> & { labels?: Label[] }
   // Kurs id'si: AI onerisi (backend) icin gerekir.
   courseId: number
   nativeLang: LanguageBrief
@@ -316,18 +131,16 @@ export function WordForm({
     return m
   })
 
-  useDraftGuard({scalars, meanings})
+  const [labelIds, setLabelIds] = useState<number[]>(initial?.labels?.map(label => label.id) ?? initial?.label_ids ?? [])
   const editRevision = useRef(0)
   const [startLearning, setStartLearning] = useState(false)
+  useDraftGuard({scalars, meanings, labelIds: [...labelIds].sort((a,b) => a-b), startLearning})
   const [suggesting, setSuggesting] = useState(false)
   const [aiError, setAiError] = useState('')
   function showAIError(e: unknown) {
     const code = e instanceof ApiError ? (e.code ?? (typeof e.detail === 'string' ? e.detail : 'provider_unavailable')) : 'provider_unavailable'
     setAiError(t('studio.errors.' + code, {defaultValue: t('studio.errors.provider_unavailable')}))
   }
-  const [suggestNote, setSuggestNote] = useState<'ai' | 'none' | null>(null)
-  const [suggestedModel, setSuggestedModel] = useState<string | null>(null)
-  const [suggestedSource, setSuggestedSource] = useState<string | null>(null)
   // Kelimenin >1 yaygin anlami varsa secim paneli icin bekleyen liste.
   const [senseChoices, setSenseChoices] = useState<NormalizedSuggestion[] | null>(null)
   // Son onerinin doldurdugu degerler: alan hala bu degeri tasiyorsa "kullanici
@@ -409,47 +222,38 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
     lastSuggestedTermRef.current = scalars.term.trim()
   }
 
-  // Bir anlami uygular; eger AI onerisiyse (2. asama) detaylari ceker.
-  async function chooseSense(s: NormalizedSuggestion, note: 'ai') {
+  // Fetch the details for the chosen sense before applying the suggestion.
+  async function chooseSense(s: NormalizedSuggestion) {
     const revision = editRevision.current
     setSenseChoices(null)
-    
-    if (note === 'ai') {
-      try {
-        setSuggesting(true)
+    setSuggesting(true)
     setAiError('')
-        const details = await wordsApi.suggestDetails(courseId, {
-          term: scalars.term.trim(),
-          part_of_speech: s.part_of_speech,
-          meaning: s.meaningsById[nativeLang.id] || Object.values(s.meaningsById)[0] || '',
-        })
-        if (revision !== editRevision.current) return
-        s = {
-          ...s,
-          part_of_speech: details.part_of_speech ?? s.part_of_speech,
-          phonetic: details.phonetic ?? undefined,
-          phonetic_native: details.phonetic_native ?? undefined,
-          pronunciation_note_native: details.pronunciation_note_native ?? undefined,
-          level: details.level ?? undefined,
-          definition_target: details.definition_target ?? undefined,
-          example_sentence: details.example_sentence ?? undefined,
-          example_translation: details.example_translation ?? undefined,
-          synonyms: details.synonyms ?? undefined,
-          antonyms: details.antonyms ?? undefined,
-          word_family: details.word_family ?? undefined,
-        }
-        if (details.model) setSuggestedModel(details.model)
-        if (details.source) setSuggestedSource(details.source)
-      } catch (e) {
-        // Detay cekilemezse bos uygulansin veya hata gosterilsin
-        showAIError(e); return
-      } finally {
-        setSuggesting(false)
-      }
+    try {
+      const details = await wordsApi.suggestDetails(courseId, {
+        term: scalars.term.trim(),
+        part_of_speech: s.part_of_speech,
+        meaning: s.meaningsById[nativeLang.id] || Object.values(s.meaningsById)[0] || '',
+      })
+      if (revision !== editRevision.current) return
+      applySuggestion({
+        ...s,
+        part_of_speech: details.part_of_speech ?? s.part_of_speech,
+        phonetic: details.phonetic ?? undefined,
+        phonetic_native: details.phonetic_native ?? undefined,
+        pronunciation_note_native: details.pronunciation_note_native ?? undefined,
+        level: details.level ?? undefined,
+        definition_target: details.definition_target ?? undefined,
+        example_sentence: details.example_sentence ?? undefined,
+        example_translation: details.example_translation ?? undefined,
+        synonyms: details.synonyms ?? undefined,
+        antonyms: details.antonyms ?? undefined,
+        word_family: details.word_family ?? undefined,
+      })
+    } catch (e) {
+      showAIError(e)
+    } finally {
+      setSuggesting(false)
     }
-    
-    applySuggestion(s)
-    setSuggestNote(note)
   }
 
   // ✨ Oneri: AI (backend/Gemini, tum alanlar + tum diller + en fazla 5
@@ -461,10 +265,6 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
     const revision = editRevision.current
     setSuggesting(true)
     setAiError('')
-    setSuggestNote(null)
-    setAiError('')
-    setSuggestedModel(null)
-    setSuggestedSource(null)
     setSenseChoices(null)
 
     try {
@@ -474,10 +274,8 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
         part_of_speech: sense.part_of_speech ?? undefined,
         meaningsById: sense.meanings ?? {},
       }))
-      if (ai.model) setSuggestedModel(ai.model)
-      if (ai.source) setSuggestedSource(ai.source)
       if (senses.length === 1) {
-        await chooseSense(senses[0], 'ai')
+        await chooseSense(senses[0])
       } else if (senses.length > 1) {
         setSenseChoices(senses)
         setSuggesting(false)
@@ -504,7 +302,7 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
   function submit(e: React.FormEvent) {
     e.preventDefault()
     if (!scalars.term.trim()) return
-    const payload: WordInput = { term: scalars.term.trim() }
+    const payload: WordInput = { term: scalars.term.trim(), label_ids: labelIds }
     const scalarKeys: Exclude<ScalarField, 'term' | 'level'>[] = [
       'part_of_speech', 'phonetic', 'phonetic_native',
       'pronunciation_note_native',
@@ -536,7 +334,7 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
       {title && <h2 className="mb-4 font-semibold text-slate-800">{title}</h2>}
       <section className="entry-form-section"><h3>{t('editor.basics')}</h3><div className="grid gap-4 sm:grid-cols-6">
         {/* Kelime + tur */}
-        <label className="block sm:col-span-3">
+        <label className="block sm:col-span-6">
           <span className="field-label">
             {t('words.fields.term')}
             <span className="text-sage-500"> *</span>
@@ -547,9 +345,6 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
               required
               onChange={(e) => {
                 setScalar('term', e.target.value)
-                setSuggestNote(null)
-                setSuggestedModel(null)
-                setSuggestedSource(null)
                 setSenseChoices(null)
               }}
               className="input"
@@ -558,11 +353,13 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
               type="button"
               onClick={suggest}
               disabled={!scalars.term.trim() || suggesting}
-              className="btn-ghost h-[2.875rem] w-[3.25rem] shrink-0 overflow-hidden px-0"
-              title={t('words.suggest')}
-              aria-label={t('words.suggest')}
+              className="btn-ghost entry-ai-button word-suggestion-button"
+              title={t('library.wordSuggestion')}
+              aria-label={t('library.wordSuggestion')}
+              aria-busy={suggesting}
             >
-              {suggesting ? (
+              <span className={suggesting ? 'invisible' : undefined}>{t('library.wordSuggestion')}</span>
+              {suggesting && (
                 <span className="ai-suggest-loader" aria-hidden="true">
                   <span className="ai-suggest-trail">
                     <span />
@@ -570,25 +367,10 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
                     <span />
                   </span>
                 </span>
-              ) : (
-                <span aria-hidden="true">✨</span>
               )}
             </button>
           </div>
           {aiError && <div className="studio-error" role="alert">{aiError}<button type="button" className="btn-secondary" disabled={suggesting} onClick={() => void suggest()}>{t('insights.retry')}</button> <Link to="/settings">{t('studio.settings')}</Link></div>}
-          {suggestNote && (
-            <span
-              className={`mt-1 block text-xs ${
-                suggestNote === 'none' ? 'text-rose-500' : 'text-sage-600'
-              }`}
-            >
-              {suggestNote === 'ai'
-                ? t('words.suggestDoneAi') + (
-                  suggestedModel ? ` (${suggestedModel}${suggestedSource === 'cache' ? ' - cache' : ''})` : ''
-                )
-                : t('words.suggestNone')}
-            </span>
-          )}
         </label>
         {/* Anlamlar: ana dil + yardimci diller */}
         {meaningLangs.map((lang, i) => (
@@ -601,18 +383,26 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
             />
           </label>
         ))}
-
+        <label className="block sm:col-span-6">
+          <span className="field-label">{t('words.definitionIn', { lang: targetDisplay })}</span>
+          <textarea
+            value={scalars.definition_target}
+            onChange={(e) => setScalar('definition_target', e.target.value)}
+            rows={2}
+            className="input resize-none overflow-y-auto"
+          />
+        </label>
       </div></section>
       <section className="entry-form-section"><h3>{t('editor.classification')}</h3><div className="grid gap-4 sm:grid-cols-6">        <div className="block sm:col-span-3">
           <span className="field-label cursor-default">{t('words.fields.part_of_speech')}</span>
           <PosCombobox value={scalars.part_of_speech} onChange={(v) => setScalar('part_of_speech', v)} />
         </div>
-        <label className="block sm:col-span-3">
+        <div className="block sm:col-span-3">
           <span className="field-label">{t('words.fields.level')}</span>
           <LevelCombobox value={scalars.level} onChange={(v) => setScalar('level', v)} />
-        </label>
+        </div>
 
-</div></section>
+</div><EntryLabelPicker courseId={courseId} scope="word" value={labelIds} onChange={setLabelIds} /></section>
       <section className="entry-form-section"><h3>{t('editor.examples')}</h3><div className="grid gap-4 sm:grid-cols-6">
         <label className="block sm:col-span-6">
           <span className="field-label">{t('words.fields.example_sentence')}</span>
@@ -634,7 +424,7 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
         </label>
 
       </div></section>
-      <details className="entry-form-disclosure"><summary>{t('detail.pronunciation')}<span aria-hidden="true">+</span></summary><div className="grid gap-4 sm:grid-cols-6">        {/* Okunuslar */}
+      <details className="entry-form-disclosure"><summary>{t('detail.pronunciation')}<NotebookChevron /></summary><div className="grid gap-4 sm:grid-cols-6">        {/* Okunuslar */}
         <label className="block sm:col-span-3">
           <span className="field-label">{t('words.fields.phonetic')}</span>
           <input
@@ -663,17 +453,7 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
         </label>
 
 </div></details>
-      <details className="entry-form-disclosure"><summary>{t('detail.more')}<span aria-hidden="true">+</span></summary><div className="grid gap-4 sm:grid-cols-6">        {/* Tanim + ornek */}
-        <label className="block sm:col-span-6">
-          <span className="field-label">{t('words.definitionIn', { lang: targetDisplay })}</span>
-          <textarea
-            value={scalars.definition_target}
-            onChange={(e) => setScalar('definition_target', e.target.value)}
-            rows={2}
-            className="input resize-none overflow-y-auto"
-          />
-        </label>
-        
+      <details className="entry-form-disclosure"><summary>{t('library.wordRelations')}<NotebookChevron /></summary><div className="grid gap-4 sm:grid-cols-6">
         {/* Es anlam / Zit anlam */}
         <label className="block sm:col-span-3">
           <span className="field-label">{t('words.fields.synonyms')}</span>
@@ -745,7 +525,7 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
           senses={senseChoices}
           preview={sensePreview}
           onClose={() => setSenseChoices(null)}
-          onChoose={(s) => chooseSense(s, 'ai')}
+          onChoose={chooseSense}
         />
       )}
     </>

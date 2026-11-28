@@ -4,7 +4,7 @@ from typing import Literal
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.crud import learning_path as crud
-from app.schemas.learning_path import LessonRequest, LessonAction, SpeechRequest
+from app.schemas.learning_path import LessonRequest, LessonOpenRequest, LessonAction, SpeechRequest
 
 router = APIRouter(prefix='/languages/{course_id}/learning-path', tags=['learning-path'])
 
@@ -30,8 +30,9 @@ def lesson_action(course_id: int, lesson_id: int, body: LessonAction, db: Sessio
     return crud.lesson_action(db, course_id, lesson_id, body)
 
 @router.post('/lessons/{lesson_id}/open')
-def open_lesson(course_id: int, lesson_id: int, db: Session = Depends(get_db)):
-    return crud.open_lesson(db, course_id, lesson_id)
+def open_lesson(course_id: int, lesson_id: int, body: LessonOpenRequest | None = None, db: Session = Depends(get_db)):
+    options = body or LessonOpenRequest()
+    return crud.open_lesson(db, course_id, lesson_id, restart=options.new_attempt, refresh_content=options.refresh_content)
 
 @router.post('/speech')
 def speech(course_id: int, body: SpeechRequest, db: Session = Depends(get_db)):

@@ -27,6 +27,8 @@ function initialLang(): UiLang {
   return SUPPORTED_LANGS.includes(saved as UiLang) ? (saved as UiLang) : 'en' // varsayilan EN
 }
 
+i18n.on('languageChanged', language => { document.documentElement.lang = language })
+
 export const i18nReady = i18n.use(backend).use(initReactI18next).init({
   resources: { en: { translation: en } },
   partialBundledLanguages: true,

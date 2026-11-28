@@ -10,18 +10,23 @@ from pydantic import ValidationError
 
 from app.schemas.practice import Chain
 
+HYDROGEN_MODEL = 'gemini-4-hydrogen'
+
 DEFAULT_MODELS = {
-    'text': ['gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash',
-             'gemini-3.5-flash', 'gemini-3.5-flash-lite'],
+    'text': ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', HYDROGEN_MODEL],
     'live': ['gemini-3.8-live'],
     'speech': ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'],
 }
 LEGACY_SELECTIONS = {
-    'live': {
-        'gemini-3.1-flash-live-preview',
-        'gemini-2.5-flash-native-audio-preview-12-2025',
+    'text': {
+        'gemini-3.7-flash': 'gemini-3.8-flash',
+        'gemini-3.5-flash': 'gemini-3.6-flash',
     },
-    'speech': {'gemini-2.5-flash-preview-tts'},
+    'live': {
+        'gemini-3.1-flash-live-preview': DEFAULT_MODELS['live'][0],
+        'gemini-2.5-flash-native-audio-preview-12-2025': DEFAULT_MODELS['live'][0],
+    },
+    'speech': {'gemini-2.5-flash-preview-tts': DEFAULT_MODELS['speech'][0]},
 }
 logger = logging.getLogger(__name__)
 
@@ -62,9 +67,8 @@ def resolve(saved=None):
             result[kind] = Chain.model_validate((saved or {}).get(kind)).model_dump()
         except ValidationError:
             result[kind] = environment_chain(kind)
-    # Retired Live/TTS selections must not keep using the old provider models.
+    # Resolve old provider IDs for saved preferences and environment defaults.
     for kind, value in result.items():
         selected = value['models'][0]
-        if selected in LEGACY_SELECTIONS.get(kind, set()):
-            value['models'] = [DEFAULT_MODELS[kind][0]]
+        value['models'] = [LEGACY_SELECTIONS[kind].get(selected, selected)]
     return {kind: {'models': value['models'][:1], 'auto_fallback': False} for kind, value in result.items()}

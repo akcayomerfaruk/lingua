@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { NotebookChevron } from './NotebookChevron'
+import { useId, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Label, LanguageBrief, LearningStatus, Topic, Word } from '../types'
 import { langName } from '../lib/langName'
@@ -8,12 +9,12 @@ import { SpeakButton } from './SpeakButton'
 
 type DetailActions = { onEdit?: () => void; onExpand?: () => void; showCaption?: boolean }
 
-function DetailFrame({ kind, title, status, level, type, nextReview, onEdit, onExpand, showCaption = true, children }: DetailActions & {
-  kind: 'word' | 'topic'; title: string; status: LearningStatus; level: string | null; type?: string; nextReview: string | null; children: ReactNode
+function DetailFrame({ kind, title, identityDetails, onEdit, onExpand, showCaption = true, children }: DetailActions & {
+  kind: 'word' | 'topic'; title: string; identityDetails?: ReactNode; children: ReactNode
 }) {
-  const { t, i18n } = useTranslation()
-  const reviewDate = nextReview ? new Date(`${nextReview}T12:00:00`) : null
-  return <article className="entry-detail">
+  const { t } = useTranslation()
+  const identityId = useId()
+  return <article className="entry-detail" aria-labelledby={identityId}>
     {(showCaption || onEdit || onExpand) && <header className="entry-detail-toolbar">
       {showCaption && <p className="entry-detail-kicker">{t(kind === 'word' ? 'notebook.entry' : 'topics.entry')}</p>}
       <div className="entry-detail-actions">
@@ -22,29 +23,51 @@ function DetailFrame({ kind, title, status, level, type, nextReview, onEdit, onE
       </div>
     </header>}
     <div className="entry-identity">
-      <h2 className="entry-detail-title">{title}</h2>
-      <dl className="entry-facts">
-        <div><dt>{t('words.fields.level')}</dt><dd>{level || '—'}</dd></div>
-        {type && <div><dt>{t('words.fields.part_of_speech')}</dt><dd>{type}</dd></div>}
-      </dl>
+      <h2 id={identityId} className="entry-detail-title">{title}</h2>
+      {identityDetails}
     </div>
-    <div className="entry-progress">
-      <span className="entry-section-label">{t('detail.learningStatus')}</span>
-      <span className="entry-status" data-status={status}><i aria-hidden="true" />{t(`learning.${status}`)}</span>
-      {reviewDate && <p className="entry-review-date">{t('topics.nextReview')} <time dateTime={nextReview!}>{new Intl.DateTimeFormat(i18n.resolvedLanguage, { day: 'numeric', month: 'long' }).format(reviewDate)}</time></p>}
-    </div>
-    <div className="entry-detail-content">{children}</div>
+    {children}
   </article>
 }
 
-function DetailSection({ title, children, primary = false }: { title: string; children: ReactNode; primary?: boolean }) {
-  return <section className={`entry-section${primary ? ' entry-section-primary' : ''}`}><h3 className="entry-section-label">{title}</h3>{children}</section>
+function DetailFacts({level, type}: {level: string | null; type?: string}) {
+  const {t} = useTranslation()
+  return <dl className="entry-facts">
+    {type && <div><dt>{t('words.fields.part_of_speech')}</dt><dd>{type}</dd></div>}
+    <div><dt>{t('words.fields.level')}</dt><dd>{level || '—'}</dd></div>
+  </dl>
 }
 
-function DetailLabels({ labels }: { labels: Label[] }) {
+function DetailProgress({status, nextReview}: {status: LearningStatus; nextReview: string | null}) {
+  const {t, i18n} = useTranslation()
+  return <div className="entry-progress">
+    <span className="entry-section-label">{t('detail.learningStatus')}</span>
+    <span className="entry-status" data-status={status}><i aria-hidden="true" />{t(`learning.${status}`)}</span>
+    {nextReview && <p className="entry-review-date">{t('topics.nextReview')} <time dateTime={nextReview}>{new Intl.DateTimeFormat(i18n.resolvedLanguage, {day:'numeric',month:'long'}).format(new Date(`${nextReview}T12:00:00`))}</time></p>}
+  </div>
+}
+
+function DetailGroup({title, children}: {title: string; children: ReactNode}) {
+  return <section className="entry-detail-group"><h3>{title}</h3>{children}</section>
+}
+
+function DetailDisclosure({title, children}: {title: string; children: ReactNode}) {
+  return <details className="entry-form-disclosure">
+    <summary>{title}<NotebookChevron/></summary>
+    <div className="entry-detail-disclosure-body">{children}</div>
+  </details>
+}
+
+function DetailSection({ title, children, primary = false, heading: Heading = 'h4' }: {
+  title: string; children: ReactNode; primary?: boolean; heading?: 'h3' | 'h4'
+}) {
+  return <section className={`entry-section${primary ? ' entry-section-primary' : ''}`}><Heading className="entry-section-label">{title}</Heading>{children}</section>
+}
+
+function DetailLabels({ labels, heading }: { labels: Label[]; heading?: 'h3' | 'h4' }) {
   const { t } = useTranslation()
   if (!labels.length) return null
-  return <DetailSection title={t('nav.labels')}><div className="flex flex-wrap gap-2">{labels.map(label => <LabelBadge key={label.id} label={label} />)}</div></DetailSection>
+  return <DetailSection title={t('nav.labels')} heading={heading}><div className="flex flex-wrap gap-2">{labels.map(label => <LabelBadge key={label.id} label={label} />)}</div></DetailSection>
 }
 
 export function WordNotebookDetail({ word, meaningLangs, targetLang, onEdit, onExpand, showCaption }: DetailActions & {
@@ -55,29 +78,60 @@ export function WordNotebookDetail({ word, meaningLangs, targetLang, onEdit, onE
     const value = word.meanings.find(meaning => meaning.language_id === lang.id)?.value
     return value?.trim() ? [{ lang, value }] : []
   })
-  const hasMore = word.pronunciation_note_native || word.synonyms || word.antonyms || word.word_family
-  return <DetailFrame kind="word" title={word.term} status={word.learning_status} level={word.level} type={word.part_of_speech ? t(`words.partsOfSpeech.${word.part_of_speech}`, { defaultValue: word.part_of_speech }) : undefined} nextReview={word.next_review_date} showCaption={showCaption} onEdit={onEdit} onExpand={onExpand}>
-    {meanings.length ? meanings.map(({ lang, value }, index) => <DetailSection key={lang.id} primary={index === 0} title={t('words.meaningIn', { lang: langName(t, lang.code, lang.native_name || lang.name) })}><p className="entry-meaning">{value}</p></DetailSection>) : <DetailSection primary title={t('words.fields.meaning')}><p className="entry-empty">{t('detail.noMeaning')}</p></DetailSection>}
-    {(word.phonetic || word.phonetic_native || targetLang) && <DetailSection title={t('detail.pronunciation')}>
-      {(word.phonetic || word.phonetic_native) && <p className="entry-phonetic">{[word.phonetic, word.phonetic_native].filter(Boolean).join(' · ')}</p>}
-      {targetLang && <SpeakButton text={word.term} langCode={targetLang.code} variant="detail" />}
-    </DetailSection>}
-    {word.example_sentence && <DetailSection title={t('words.fields.example_sentence')}><blockquote className="entry-example">{word.example_sentence}</blockquote>{word.example_translation && <p className="entry-translation">{word.example_translation}</p>}</DetailSection>}
-    {word.definition_target && <DetailSection title={targetLang ? t('words.definitionIn', { lang: langName(t, targetLang.code, targetLang.native_name || targetLang.name) }) : t('words.fields.definition')}><p>{word.definition_target}</p></DetailSection>}
-    {hasMore && <details className="entry-more"><summary>{t('detail.more')}<span aria-hidden="true">+</span></summary><div>
-      {word.pronunciation_note_native && <DetailSection title={t('words.fields.pronunciationNote')}><p>{word.pronunciation_note_native}</p></DetailSection>}
-      {word.synonyms && <DetailSection title={t('words.fields.synonyms')}><p>{word.synonyms}</p></DetailSection>}
-      {word.antonyms && <DetailSection title={t('words.fields.antonyms')}><p>{word.antonyms}</p></DetailSection>}
-      {word.word_family && <DetailSection title={t('words.fields.wordFamily')}><p>{word.word_family}</p></DetailSection>}
-    </div></details>}
-    <DetailLabels labels={word.labels} />
+  const type = [
+    word.lexical_kind === 'phrase' ? t('reading.kinds.phrase') : '',
+    word.part_of_speech ? t(`words.partsOfSpeech.${word.part_of_speech}`, {defaultValue:word.part_of_speech}) : '',
+  ].filter(Boolean).join(' · ')
+  const hasPronunciation = word.phonetic || word.phonetic_native || word.pronunciation_note_native || targetLang
+  const hasRelations = word.synonyms || word.antonyms || word.word_family
+  return <DetailFrame kind="word" title={word.term} showCaption={showCaption} onEdit={onEdit} onExpand={onExpand}>
+    <div className="entry-detail-content">
+      <DetailGroup title={t('editor.basics')}>
+        {meanings.length ? <div className="entry-meanings">{meanings.map(({lang, value}, index) => (
+          <DetailSection key={lang.id} primary={index === 0} title={t('words.meaningIn', {lang:langName(t, lang.code, lang.native_name || lang.name)})}>
+            <p className="entry-meaning" lang={lang.code} dir="auto">{value}</p>
+          </DetailSection>
+        ))}</div> : <DetailSection primary title={t('words.fields.meaning')}><p className="entry-empty">{t('detail.noMeaning')}</p></DetailSection>}
+        {word.definition_target && <DetailSection title={targetLang ? t('words.definitionIn', {lang:langName(t,targetLang.code,targetLang.native_name || targetLang.name)}) : t('words.fields.definition')}>
+          <p lang={targetLang?.code} dir="auto">{word.definition_target}</p>
+        </DetailSection>}
+      </DetailGroup>
+      <DetailGroup title={t('editor.classification')}>
+        <DetailFacts level={word.level} type={type}/>
+        <DetailLabels labels={word.labels}/>
+        <DetailProgress status={word.learning_status} nextReview={word.next_review_date}/>
+      </DetailGroup>
+      {(word.example_sentence || word.example_translation) && <DetailGroup title={t('editor.examples')}>
+        <div className="entry-section">
+          {word.example_sentence && <blockquote className="entry-example" lang={targetLang?.code} dir="auto">{word.example_sentence}</blockquote>}
+          {word.example_translation && <p className="entry-translation" lang={meaningLangs[0]?.code} dir="auto">{word.example_translation}</p>}
+        </div>
+      </DetailGroup>}
+      {hasPronunciation && <DetailDisclosure title={t('detail.pronunciation')}>
+        {(word.phonetic || word.phonetic_native) && <div className="entry-section">
+          <p className="entry-phonetic">{[word.phonetic,word.phonetic_native].filter(Boolean).join(' · ')}</p>
+        </div>}
+        {targetLang && <SpeakButton text={word.term} langCode={targetLang.code} variant="detail"/>}
+        {word.pronunciation_note_native && <DetailSection title={t('words.fields.pronunciationNote')}>
+          <p lang={meaningLangs[0]?.code} dir="auto">{word.pronunciation_note_native}</p>
+        </DetailSection>}
+      </DetailDisclosure>}
+      {hasRelations && <DetailDisclosure title={t('library.wordRelations')}>
+        {word.synonyms && <DetailSection title={t('words.fields.synonyms')}><p>{word.synonyms}</p></DetailSection>}
+        {word.antonyms && <DetailSection title={t('words.fields.antonyms')}><p>{word.antonyms}</p></DetailSection>}
+        {word.word_family && <DetailSection title={t('words.fields.wordFamily')}><p>{word.word_family}</p></DetailSection>}
+      </DetailDisclosure>}
+    </div>
   </DetailFrame>
 }
 
 export function TopicNotebookDetail({ topic, onEdit, onExpand, showCaption }: DetailActions & { topic: Topic }) {
   const { t } = useTranslation()
-  return <DetailFrame kind="topic" title={topic.title} status={topic.status} level={topic.level} nextReview={topic.next_review_date} onEdit={onEdit} onExpand={onExpand} showCaption={showCaption}>
-    <DetailSection primary title={t('topics.descPlaceholder')}><p className={topic.description ? 'entry-topic-description' : 'entry-empty'}>{topic.description || t('detail.noDescription')}</p></DetailSection>
-    <DetailLabels labels={topic.labels} />
+  return <DetailFrame kind="topic" title={topic.title} identityDetails={<DetailFacts level={topic.level}/>} onEdit={onEdit} onExpand={onExpand} showCaption={showCaption}>
+    <DetailProgress status={topic.status} nextReview={topic.next_review_date}/>
+    <div className="entry-detail-content">
+      <DetailSection primary title={t('topics.descPlaceholder')} heading="h3"><p className={topic.description ? 'entry-topic-description' : 'entry-empty'}>{topic.description || t('detail.noDescription')}</p></DetailSection>
+      <DetailLabels labels={topic.labels} heading="h3"/>
+    </div>
   </DetailFrame>
 }

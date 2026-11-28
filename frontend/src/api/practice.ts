@@ -1,21 +1,30 @@
 import { api, ApiError } from './client'
+import type { ReadingCandidate, ReadingSelection } from './reading'
 
 export const modes = ['grammar', 'reading', 'listening', 'speaking', 'chat', 'writing', 'shadowing', 'pronunciation'] as const
 export type PracticeMode = typeof modes[number]
+const archiveModes = ['writing', 'chat', 'speaking', 'shadowing', 'pronunciation'] as const
+export type ArchivedPracticeMode = typeof archiveModes[number]
+export const isArchivableMode = (mode: unknown): mode is ArchivedPracticeMode => archiveModes.some(value => value === mode)
 export interface Chain { models: string[]; auto_fallback: boolean }
 export interface AISettings { text: Chain; live: Chain; speech: Chain; key_configured: boolean; catalog?: Record<'text' | 'live' | 'speech', string[]> }
-export interface Feedback { summary: string; strengths: string[]; improvements: string[]; revision: string }
+export interface Feedback { editorially_reviewed?:boolean; summary: string; strengths: string[]; improvements: string[]; revision: string; revision_needs_review?: boolean; revision_withheld?: boolean; task_status?: 'complete' | 'incomplete' | 'uncertain'; corrections?: {quote:string; suggestion:string; explanation:string; kind:'error'|'style'}[]; requirements?: {requirement:string; status:'met' | 'missing' | 'uncertain'; evidence:string; explanation:string; verification_uncertain?: boolean; measurement?: {count:number; min:number; max:number}}[] }
+export interface ChatFeedback extends Feedback { title:string; evidence:{message_id:string; quote:string; explanation:string; suggestion:string; kind:'error'|'style'|'strength'}[]; next_step:string; transcript_snapshot:string; message_count:number; limited_sample:boolean }
+export interface ChatMessage {id?:string; client_id?:string; role:string; text:string; created_at?:string; model?:string; correction?:string; notes?:{kind:string; quote:string; explanation:string; suggestion:string}[]; sequence?:number;message_revision?:number;transcript_status?:'final'|'partial';interrupted?:boolean;edited?:boolean;original_text?:string;local_status?:'pending'|'failed'|'live'}
 export interface PracticeSession {
-  id: number; mode: PracticeMode; status: string; revision: number; has_audio: boolean
+  id: number; mode: PracticeMode; status: string; revision: number; has_audio: boolean; archive_id?: number
   created_at: string; updated_at: string
   state: {
-    program?: boolean; kind?: 'learn' | 'review'; assignment?: {title: string; prompt: string}
+    program?: boolean; saved_to_history?: boolean; history_title?: string; kind?: 'learn' | 'review'; assignment?: {title: string; prompt: string; requirements?: string[]; audience?:string; purpose?:string; guiding_questions?:string[]; min_words?:number; max_words?:number}
+    sound?: import('./sound').SoundMaterial; sound_ready?:string[]; sound_focus?:string; sound_target?:string
+    evaluation_count?: number
     level: string; topic: string; words: string[]; topics: string[]; draft: string; input_material: string
-    active_model: string | null; live_model?: string; hint?: string; feedback?: Feedback
+    active_model: string | null; audio_model?: string; live_model?: string; hint?: string; feedback?: Feedback
+    feedback_stale?:boolean
     explanation?: {term: string; reply: string; correction: string}
-    messages: {role: string; text: string; correction?: string; notes?: {kind: string; quote: string; explanation: string; suggestion: string}[]}[]
+    messages: ChatMessage[]
     versions: {text: string; feedback: Feedback}[]
-    material?: {title: string; passage: string; questions: {question: string; options: string[]; answer?: number; explanation?: string; evidence?: string}[]}
+    material?: {title: string; passage: string; focus_note?:string; questions: {question: string; options: string[]; answer?: number; explanation?: string; evidence?: string; option_feedback?: string[]}[]}
     results?: {selected: number; correct: boolean}[]
     selections?: (number | null)[]; audio_position?: number; audio_speed?: number
   }
@@ -35,16 +44,22 @@ if (typeof window !== 'undefined') {
   } } catch { /* Storage may be disabled; no new content is written here. */ }
 }
 export const practicePath = (course: number) => `/languages/${course}/practice`
+/** A start response can arrive after its page was left. Never delete saved listening history. */
+export function discardUnopenedPractice(course: number, id: number) {
+  if (id >= 0) return
+  forgetLivePractice(course, id)
+  void fetch(`${backendUrl}${practicePath(course)}/${id}/discard`, {method: 'POST', keepalive: true}).catch(() => {})
+}
 export const practiceApi = {
   settings: () => api.get<AISettings>('/settings/ai'),
   saveSettings: (value: AISettings) => api.patch<AISettings>('/settings/ai', value),
   history: (course: number) => api.get<PracticeHistory[]>(practicePath(course)),
-  historyPage: (course: number, query: PracticeHistoryQuery) => {
+  historyPage: (course: number, query: PracticeHistoryQuery, signal?: AbortSignal) => {
     const params = new URLSearchParams({page: String(query.page), page_size: String(query.pageSize), sort: query.sort})
     if (query.search.trim()) params.set('search', query.search.trim())
     query.statuses.forEach(status => params.append('status', status))
     query.modes.forEach(mode => params.append('mode', mode))
-    return api.get<PracticeHistoryPage>(`${practicePath(course)}/history-page?${params}`)
+    return api.get<PracticeHistoryPage>(`${practicePath(course)}/history-page?${params}`, signal)
   },
   delete: (course: number, id: number) => api.delete<void>(`${practicePath(course)}/${id}`),
   create: async (course: number, input: object) => {
@@ -53,9 +68,16 @@ export const practiceApi = {
     return session
   },
   get: (course: number, id: number) => api.get<PracticeSession>(`${practicePath(course)}/${id}`),
+  explainChat: (course:number, id:number, message_id:string, selection:ReadingSelection & {message_revision?:number}) => api.post<ReadingCandidate>(`${practicePath(course)}/${id}/explain`,{message_id,...selection}),
   action: (course: number, session: PracticeSession, action: string, extra: object = {}) => api.post<PracticeSession>(`${practicePath(course)}/${session.id}/actions`, {request_id: crypto.randomUUID(), revision: session.revision, action, ...extra}),
 }
 export const backendUrl = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8010'
+
+let preparedAudio: {course: number; id: number; blob: Blob} | undefined
+export function getPreparedListeningAudio(course: number, id: number) {
+  if (preparedAudio?.course !== course || preparedAudio.id !== id) return
+  return preparedAudio.blob
+}
 
 /** Resume only missing preparation stages; existing text and audio are reused. */
 export async function prepareListening(course: number, initial: PracticeSession, onStage: (stage: 'text' | 'audio') => void): Promise<PracticeSession> {
@@ -71,7 +93,7 @@ export async function prepareListening(course: number, initial: PracticeSession,
       const data = await response.json()
       throw new ApiError(response.status, 'audio', data.detail)
     }
-    await response.arrayBuffer()
+    preparedAudio = {course, id:session.id, blob:await response.blob()}
     session = await practiceApi.get(course, session.id)
   }
   return session

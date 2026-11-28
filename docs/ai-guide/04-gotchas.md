@@ -55,6 +55,10 @@ Güncelleme: 23 Ekim 2026. Güncel güvenilirlik sözleşmesi [13](13-reliabilit
 - Ayarlarda DataSettings/Veri ve gizlilik kartı yoktur. Teknik bakım API'leri korunur.
 - Kaydedilmiş model seçimi env'den önceliklidir. Zincir alanının kalması
   fallback olduğu anlamına gelmez: resolve tek model döndürür, otomatik geçiş kapalıdır.
+- AI endpoint'inin erişim logundaki 503 tek başına kota veya Gemini yoğunluğu
+  kanıtı değildir. AI_RECEIVE gerçek sağlayıcı HTTP kodunu, AI_FAILURE ağ/zaman
+  aşımını, AI_ENDPOINT_FAILURE güvenli uygulama kodunu gösterir; request_id ile
+  eşleştirilir. Yerel son-60-saniye sayacı Google projesinin gerçek kotası değildir.
 - Geç AI yanıtı değiştirilmiş form taslağına uygulanmaz. Eksik ayrıntı sessizce
   kabul edilmez; kullanıcının taslağı hata sırasında korunur.
 - Kelime düzeyindeki accepted_answers kaldırılmıştır; cümle alıştırmasının
@@ -78,3 +82,14 @@ Bu, gerçek uygulamanın portlarını veya veritabanını değiştirme gerekçes
 E2E 8012/5178, Edge, geçici DB ve sentetik sağlayıcı kullanır. Gerçek mikrofon,
 mobil dokunma, model erişimi/kotası ve AI dilsel kalitesi ayrıca doğrulanır.
 Canlı sağlayıcı değerlendirmesi yalnız ayrıca istenirse çalıştırılır.
+
+## 23 Kasım — Ses kaydı doğrulama bağımlılığı
+
+Yeni Telaffuz yüklemeleri gerçek format/süre kontrolü için PATH'teki FFmpeg'i
+kullanır (Windows subprocess penceresi gizlidir). FFmpeg yoksa
+`audio_decoder_unavailable` güvenli kodu ve kurulum yönlendirmesi gösterilir;
+MIME etiketine güvenilerek bozuk kayıt kabul edilmez. Metin/örnek ses/Shadowing
+çalışması bu yerel decoder'a bağlı değildir. Testte sahte b'voice-take' yerine
+geçerli WAV veya WebM verisi kullanın. Kayıt incelemesinde aynı ses iki kez,
+analiz ve bağımsız denetim için seçili Gemini modeline gönderilir. Fiziksel
+ses veya gerçek sağlayıcı kabulü sentetik E2E sonucu olarak raporlanmaz.

@@ -8,6 +8,8 @@ import wave
 from datetime import datetime, timedelta, timezone
 
 import httpx
+from app.services.ai_config import HYDROGEN_MODEL
+from app.services.ai_observability import begin_call, event, rate_limit_metadata
 
 
 class AIUnavailable(Exception):
@@ -46,32 +48,71 @@ def check_status(response):
     response.raise_for_status()
 
 
-def request(chain, payload, parse, active=None, *, credential=None, timeout=40):
+def provider_post(model, operation, url, *, attempt=1, **kwargs):
+    call_id, started = begin_call(model, operation, attempt)
+    try:
+        response = httpx.post(url, **kwargs)
+    except httpx.HTTPError as error:
+        event('AI_FAILURE', warning=True, call_id=call_id, operation=operation, model=model,
+              elapsed_ms=round((time.monotonic() - started) * 1000),
+              reason='timeout' if isinstance(error, httpx.TimeoutException) else 'network_error')
+        raise
+    response.extensions['lingua_ai_call_id'] = call_id
+    event('AI_RECEIVE', warning=response.status_code >= 400, call_id=call_id,
+          operation=operation, model=model, http_status=response.status_code,
+          elapsed_ms=round((time.monotonic() - started) * 1000),
+          **(rate_limit_metadata(response) if response.status_code in (429, 503) else {}))
+    return response
+
+
+def request(chain, payload, parse, active=None, *, credential=None, timeout=40, retry_503=False, operation='generateContent'):
     credential = credential or key()
     model = candidates(chain)[0]
+    if model == HYDROGEN_MODEL:
+        config = payload.get('generationConfig', {}).copy()
+        for field in ('temperature', 'topP', 'topK', 'maxOutputTokens'):
+            config.pop(field, None)
+        config['thinkingConfig'] = {'thinkingLevel': 'LOW'}
+        payload = {**payload, 'generationConfig': config}
+    url = f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent'
+    headers = {'x-goog-api-key': credential}
+    deadline = time.monotonic() + timeout
+    response = None
     try:
-        response = httpx.post(
-            f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
-            headers={'x-goog-api-key': credential}, json=payload, timeout=timeout,
-        )
+        response = provider_post(model, operation, url, headers=headers, json=payload, timeout=timeout)
+        if retry_503 and response.status_code == 503:
+            if deadline - time.monotonic() > 1:
+                time.sleep(0.5)
+                response = provider_post(model, operation, url, attempt=2, headers=headers, json=payload, timeout=deadline - time.monotonic())
+            if response.status_code == 503:
+                raise AIUnavailable('provider_busy')
         check_status(response)
         return parse(response.json()), model
+    except httpx.TimeoutException:
+        raise AIUnavailable('provider_timeout' if retry_503 else 'provider_unavailable') from None
     except httpx.HTTPError:
         raise AIUnavailable('provider_unavailable') from None
     except (ValueError, KeyError, TypeError, IndexError, AttributeError):
+        event('AI_INVALID_RESPONSE', warning=True, model=model, operation=operation,
+              call_id=response.extensions.get('lingua_ai_call_id', '-') if response is not None else '-')
         raise AIUnavailable('invalid_response') from None
 
-def generate(chain, prompt, schema, active=None, *, response_schema=None):
+def generate(chain, prompt, schema, active=None, *, response_schema=None, system_instruction=None, timeout=40, temperature=None):
     def parse(data):
         text = ''.join(p.get('text', '') for p in data['candidates'][0]['content']['parts'])
         return schema.model_validate(json.loads(text)).model_dump()
     generation_config = {'responseMimeType': 'application/json', 'maxOutputTokens': 6000}
+    if temperature is not None:
+        generation_config['temperature'] = temperature
     if response_schema is not None:
         generation_config['responseSchema'] = response_schema
-    return request(chain, {
+    payload = {
         'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
         'generationConfig': generation_config,
-    }, parse, active)
+    }
+    if system_instruction:
+        payload['systemInstruction'] = {'parts': [{'text': system_instruction}]}
+    return request(chain, payload, parse, active, timeout=timeout, operation=schema.__name__)
 
 
 def speech(chain, passage):
@@ -105,15 +146,16 @@ def speech(chain, passage):
                      'speech_metadata': {'style': 'clear and natural'}}]}],
         'generationConfig': {'responseModalities': ['AUDIO'], 'speechConfig': {
             'voiceConfig': {'voice': 'Kore'}}},
-    }, parse)
+    }, parse, operation='speech')
 
 
 def live_token(model, instruction):
     now = datetime.now(timezone.utc)
     config = {'responseModalities': ['AUDIO'], 'systemInstruction': {'parts': [{'text': instruction}]},
-              'inputAudioTranscription': {}, 'outputAudioTranscription': {}}
+              'inputAudioTranscription': {}, 'outputAudioTranscription': {},
+              'sessionResumption': {}, 'contextWindowCompression': {'slidingWindow': {}}}
     try:
-        response = httpx.post('https://generativelanguage.googleapis.com/v1beta/auth_tokens',
+        response = provider_post(model, 'live_token', 'https://generativelanguage.googleapis.com/v1beta/auth_tokens',
             headers={'x-goog-api-key': key()}, timeout=25, json={
                 'uses': 1, 'expireTime': (now + timedelta(minutes=30)).isoformat(),
                 'newSessionExpireTime': (now + timedelta(minutes=1)).isoformat(),

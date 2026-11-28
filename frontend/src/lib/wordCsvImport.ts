@@ -30,19 +30,20 @@ export interface ParseWordsCsvResult {
   fatalError?: string
 }
 
-// Sabit sutun duzeni (baslik satiri icerigine bakilmaksizin atlanir):
-// 0: kelime, 1: tur, 2: seviye, 3: okunus, 4: anadil okunusu, 5: nasil okunur,
-// 6: anadil anlami, 7..7+H-1: yardimci dil anlamlari (kurs sirasiyla),
-// son 6: tanim, es anlam, zit anlam, kelime ailesi, ornek cumle, ceviri.
-const FIXED_COLS = 13 // yardimci dil sutunu olmadan minimum sutun sayisi
-
 export function parseWordsCsv(text: string, schema: WordCsvSchema, t: TFunction): ParseWordsCsvResult {
   const table = parseCsv(text)
   if (table.length === 0) {
     return { rows: [], errors: [], fatalError: t('words.importErrorEmpty') }
   }
 
-  const [, ...dataRows] = table // ilk satir basliktir, icerigine bakilmaksizin atlanir
+  const [header, ...dataRows] = table
+  const normalize = (value: string) => value.trim().normalize('NFKC').toLowerCase()
+  const fields = header.map(cell => schema.aliases.flatMap((aliases, index) => aliases.some(alias => normalize(alias) === normalize(cell)) ? [index] : []))
+  const indices = fields.map(matches => matches.length === 1 ? matches[0] : -1)
+  if (header.length !== schema.headers.length || indices.includes(-1) || new Set(indices).size !== schema.headers.length) {
+    return { rows: [], errors: [], fatalError: t('library.importHeaderError') }
+  }
+  const sourceColumns = schema.headers.map((_, index) => indices.indexOf(index))
 
   // Cevrilmis tur etiketi -> backend'in bekledigi ham anahtar (orn. "İsim" -> "noun").
   // Aktif arayuz dili ne olursa olsun, dosya hangi dilde yazilmis olursa olsun eslessin diye
@@ -62,11 +63,12 @@ export function parseWordsCsv(text: string, schema: WordCsvSchema, t: TFunction)
   const errors: { row: number; message: string }[] = []
 
   for (let i = 0; i < dataRows.length; i++) {
-    const cells = dataRows[i]
+    const source = dataRows[i]
+    const cells = sourceColumns.map(index => source[index] ?? '')
     const rowNum = i + 1
     if (cells.every((c) => c.trim() === '')) continue // tamamen bos satir: sessizce atla
 
-    if (cells.length < FIXED_COLS) {
+    if (source.length !== header.length) {
       // Muhtemelen sadece bos kalan sondaki hucreler kaldirilmis (virgul eksik): tum dosyayi
       // iptal etmek yerine sadece bu satiri atla, digerlerini islemeye devam et.
       errors.push({ row: rowNum, message: t('words.importErrorTooFewColumns') })
@@ -101,9 +103,8 @@ export function parseWordsCsv(text: string, schema: WordCsvSchema, t: TFunction)
       data.meanings!.push({ language_id: nativeLang.id, value: nativeMeaning })
     }
 
-    // Dosyadaki yardimci dil sutun sayisi kurstakiyle uyusmayabilir: eksikse bos birak,
-    // fazlaysa fazlasini yoksay (bkz. plan: kurs sirasindaki ilk N yardimci dil doldurulur).
-    const fileHelperCols = cells.length - FIXED_COLS
+    // Header matching above maps every meaning to the selected course language.
+    const fileHelperCols = schema.meaningLangs.length - 1
     const helperColsToRead = Math.min(fileHelperCols, courseHelperLangs.length)
     for (let j = 0; j < helperColsToRead; j++) {
       const raw = (cells[7 + j] ?? '').trim()

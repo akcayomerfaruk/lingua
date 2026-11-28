@@ -35,7 +35,11 @@ dist/
 # Local snapshots and verification artifacts
 /output/
 /.playwright-cli/
+/frontend/.playwright-cli/
 backend/backups/
 backend/.pytest-*/
 frontend/test-results/
 frontend/playwright-report/
+
+# Yerel kapsam ve revizyon analizi
+/revision/

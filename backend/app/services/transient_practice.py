@@ -1,4 +1,4 @@
-"""Process-local practice content. Never writes sessions, drafts or audio to disk."""
+"""Process-local practice content with explicit archiving on completion."""
 import copy
 import secrets
 import threading
@@ -24,9 +24,17 @@ class TransientPractice:
     updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     touched: float = field(default_factory=time.monotonic)
     takes: dict = field(default_factory=dict)
+    sound_audio: dict = field(default_factory=dict)
 
 def key(db, sid):
     return (db.get_bind(), sid)
+
+
+def discard_course(db, cid):
+    with lock:
+        for k in list(rows):
+            if k[0] is db.get_bind() and rows[k].course_id == cid:
+                del rows[k]
 
 def prune():
     with lock:
@@ -80,7 +88,37 @@ def discard(db, cid, sid):
             raise PracticeError('not_found', 404)
         rows.pop(key(db, sid), None)
 
-def persist(db, snapshot, revision, state, extra):
+def save_archive(db, row, state, now):
+    from app.models.practice import PracticeSession
+    from app.models.learning_path import PronunciationTake
+
+    material = state.get('material') or {}
+    first_message = next((m['text'] for m in state['messages'] if m['role'] == 'user'), '')
+    excerpt = state.get('draft') or first_message or material.get('passage') or state.get('input_material') or ''
+    if row.mode in ('chat','speaking'):
+        excerpt = next((m['text'] for m in state['messages'] if m['role'] == 'user' and len(m['text'].strip()) > 12), first_message) or state.get('input_material') or ''
+    summary = ' '.join(excerpt.split())
+    title = (state.get('assignment') or {}).get('title') or material.get('title') or state.get('topic') or summary
+    if row.mode in ('chat','speaking') and state.get('feedback', {}).get('title'):
+        title = state['feedback']['title']
+    archived_state = {k: v for k, v in state.items() if k != 'request_ids'}
+    archived_state.update(saved_to_history=True, history_title=title[:80].strip(), history_excerpt=summary[:220])
+    archive = PracticeSession(course_id=row.course_id, mode=row.mode, status='completed',
+                              revision=row.revision + 1, state=archived_state, audio=row.audio,
+                              created_at=row.created_at.replace(tzinfo=None), updated_at=now)
+    db.add(archive)
+    db.flush()
+    for take in row.takes.values():
+        db.add(PronunciationTake(session_id=archive.id, audio=take.audio, mime=take.mime,
+                                 details=copy.deepcopy(getattr(take, 'details', {})),
+                                 created_at=take.created_at.replace(tzinfo=None)))
+    from app.models.sound import SoundReference
+    for segment, asset in row.sound_audio.items():
+        db.add(SoundReference(session_id=archive.id, segment=segment, audio=asset['audio'], model=asset['model']))
+    return archive.id
+
+
+def persist(db, snapshot, revision, state, extra, *, archive=False):
     from app.crud.practice import PracticeError, view
     with lock:
         row = rows.get(key(db, snapshot.id))
@@ -101,8 +139,9 @@ def persist(db, snapshot, revision, state, extra):
             from sqlalchemy import delete
             now = datetime.now(timezone.utc).replace(tzinfo=None)
             db.execute(delete(CompletionReceipt).where(CompletionReceipt.completed_at < now - timedelta(days=1)))
+            archive_id = save_archive(db, row, state, now) if archive else None
             db.add(CompletionReceipt(session_id=row.id, course_id=row.course_id, mode=row.mode,
-                revision=revision + 1, created_at=row.created_at.replace(tzinfo=None), completed_at=now))
+                revision=revision + 1, created_at=row.created_at.replace(tzinfo=None), completed_at=now, archive_id=archive_id))
             db.commit()
         row.state = copy.deepcopy(state)
         row.revision += 1
@@ -133,6 +172,9 @@ def completion(db, cid, sid, revision):
         return None
     if revision != receipt.revision - 1:
         raise PracticeError('stale_session', 409)
-    return dict(id=sid, mode=receipt.mode, status='completed', revision=receipt.revision,
+    result = dict(id=sid, mode=receipt.mode, status='completed', revision=receipt.revision,
                 state={}, has_audio=False, created_at=receipt.created_at.isoformat(),
                 updated_at=receipt.completed_at.isoformat())
+    if receipt.archive_id is not None:
+        result['archive_id'] = receipt.archive_id
+    return result

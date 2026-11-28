@@ -36,7 +36,16 @@ def get_daily_activity(db, course_id, day):
     result = {'day': day}
     for kind, model, suffix in (('word', Word, 'words'), ('topic', Topic, 'topics')):
         for mode, prefix in (('learn', 'learned'), ('review', 'reviewed')):
-            ids = {event.entry_uid for event in events if event.kind == kind and event.mode == mode}
+            matching = [event for event in events if event.kind == kind and event.mode == mode]
+            ids = {event.entry_uid for event in matching}
             result[f'{prefix}_{suffix}'] = list(db.scalars(select(model).where(model.course_id == course_id, model.uid.in_(ids))))
+            entry_ids = {entry.uid: entry.id for entry in result[f'{prefix}_{suffix}']}
+            times = {}
+            for event in matching:
+                entry_id = entry_ids.get(event.entry_uid)
+                if entry_id is not None:
+                    occurred_at = event.occurred_at.replace(tzinfo=timezone.utc)
+                    times[entry_id] = max(times.get(entry_id, occurred_at), occurred_at)
+            result[f'{prefix}_{kind}_times'] = times
     result['practice_modes'] = [event.mode for event in events if event.kind == 'practice']
     return result

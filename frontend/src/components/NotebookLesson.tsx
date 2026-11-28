@@ -1,75 +1,147 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ClipboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { learningPathApi, type ContextLesson } from '../api/learningPath'
 import { ApiError } from '../api/client'
 import { SpeakButton } from './SpeakButton'
-import { useConfirm } from '../hooks/useConfirm'
+import { LessonExercise } from './LessonExercise'
+import { LessonLexicon } from './LessonLexicon'
+import { focusStudy } from '../lib/studyFocus'
+import { lessonQuestion } from '../hooks/useLessonDraft'
+import { useLessonReadingProgress } from '../hooks/useLessonReadingProgress'
+import { lessonFocusPattern } from '../lib/lessonFocus'
 
+export type LessonAct = (action: string, answer?: string, order?: number[]) => Promise<void>
 
 export function NotebookLesson({initial, courseId, langCode, onClose}: {initial: ContextLesson; courseId: number; langCode: string; onClose: () => void}) {
   const {t} = useTranslation()
-  const confirm = useConfirm()
   const qc = useQueryClient()
   const [lesson, setLesson] = useState(initial)
-  const [order, setOrder] = useState<number[]>([])
-  const [answer, setAnswer] = useState('')
-  const [showMore, setShowMore] = useState(false)
-  const [busy, setBusy] = useState(false)
+  const [busyAction, setBusyAction] = useState<string | null>(null)
+  const busyRef = useRef(false)
+  const moveFocus = useRef(false)
+  const article = useRef<HTMLElement>(null)
   const [error, setError] = useState('')
-  async function act(action: string) {
-    setBusy(true); setError('')
+  const {content, stage, exercise} = lesson
+  const readingSurface = useRef<HTMLElement>(null)
+  const readingProgress = useLessonReadingProgress(readingSurface, stage)
+  const preparation = useQuery({
+    queryKey:['lesson-exercises',courseId,lesson.id,lesson.attempt_id],
+    queryFn:async () => {
+      const prepared = await learningPathApi.action(courseId, lesson, 'prepare')
+      setLesson(current => current.practice_pending && current.attempt_id === prepared.attempt_id ? prepared : current)
+      return prepared
+    },
+    enabled:stage === 0 && !!lesson.practice_pending,
+    retry:false, staleTime:Infinity, refetchOnWindowFocus:false, refetchOnReconnect:false,
+  })
+  useLayoutEffect(() => {
+    if (moveFocus.current) {
+      moveFocus.current = false
+      focusStudy(article.current?.querySelector<HTMLElement>('[data-study-prompt]') ?? article.current?.querySelector<HTMLElement>('h1') ?? null)
+    }
+  }, [lesson])
+  async function act(action: string, answer = '', order: number[] = []) {
+    if (busyRef.current) return
+    busyRef.current = true; setBusyAction(action); setError('')
     try {
       const next = await learningPathApi.action(courseId, lesson, action, answer, order)
+      moveFocus.current = ['next','replace','restart','review'].includes(action)
       setLesson(next)
-      if (action !== 'help' && action !== 'reveal' && next.feedback?.verdict !== 'uncertain') {setOrder([]); setAnswer('')}
       if (next.stage === 3) {
-        await Promise.all([qc.invalidateQueries({queryKey:['languages',courseId]}), qc.invalidateQueries({queryKey:['learning-path',courseId]})])
+        // The picker is unmounted while the lesson is open. Do not show its pre-completion page on return.
+        qc.removeQueries({queryKey:['learning-path',courseId,'picker',content.kind === 'topic' ? 'topic' : 'word'], type:'inactive'})
+        await Promise.all([
+          qc.invalidateQueries({queryKey:['languages',courseId]}), qc.invalidateQueries({queryKey:['learning-path',courseId]}),
+        ])
       }
     } catch (cause) {
       setError(t(`studio.errors.${cause instanceof ApiError ? cause.code : 'provider_unavailable'}`, {defaultValue:t('path.error')}))
-      if (cause instanceof ApiError && (cause.code === 'stale_session' || cause.code === 'lesson_refresh_required')) {
-        try {setLesson(await learningPathApi.open(courseId, lesson.id)); setOrder([]); setAnswer('')} catch { /* Keep draft on network error. */ }
+      if (cause instanceof ApiError && ['stale_session','lesson_refresh_required'].includes(cause.code ?? '')) {
+        try {setLesson(await learningPathApi.open(courseId, lesson.id))} catch { /* The draft stays available. */ }
       }
-    } finally {setBusy(false)}
+    } finally {busyRef.current = false; setBusyAction(null)}
   }
-  const {content, stage, exercise} = lesson
-  const examples = content.examples ?? []
-  const canSwitchStage = import.meta.env.DEV && lesson.development_stage_switch
-  const stageComplete = (stage === 1 || stage === 2) && (lesson.progress?.[stage - 1] ?? 0) >= 5
-  return <article className="studio-paper notebook-lesson">
-    <div className="path-heading"><span className="notebook-eyebrow">{t(stage === 4 ? 'reliability.reviewChoice' : `studyFlow.stages.${stage}`)}</span><button className="btn-ghost" disabled={busy} onClick={onClose}>{t('common.close')}</button></div>
-    {stage === 0 ? <>
-      <section className="study-word-card">
-        <div><h2>{content.term}</h2><p>{content.meaning}</p><div className="study-card-meta"><span>{content.kind === 'topic' ? t('studio.modes.topics') : t(`words.partsOfSpeech.${content.part_of_speech}`, {defaultValue:content.part_of_speech})}</span>{content.level && <span>{content.level}</span>}</div></div>
-        <div>{content.phonetic && <p>{content.phonetic}</p>}{content.phonetic_native && <p>{content.phonetic_native}</p>}<SpeakButton text={content.term} langCode={langCode}/></div>
-        {content.pronunciation_note && <p>{content.pronunciation_note}</p>}
-      </section>
-      <p className="study-explanation">{content.note}</p>
-      <div>{(showMore ? examples : examples.slice(0,6)).map((example, index) => <div className="context-example" key={index}><span className="notebook-eyebrow">{example.collocation}</span><blockquote>{example.sentence}<SpeakButton text={example.sentence} langCode={langCode}/></blockquote><p>{example.translation}</p></div>)}</div>
-      {examples.length > 6 && <button className="btn-ghost" onClick={() => setShowMore(!showMore)}>{t(showMore ? 'studyFlow.fewerExamples' : 'studyFlow.moreExamples')}</button>}
-      <button className="btn-primary" disabled={busy} onClick={() => void act('next')}>{t('studyFlow.begin')}</button>
-    </> : stage === 4 ? <>
-      <h2>{t('reliability.reviewChoice')}</h2><p>{t('reliability.reviewChoiceHint',{hints:lesson.assisted, mistakes:lesson.mistakes, days:lesson.retreat_days})}</p>
-      <div className="studio-actions"><button className="btn-primary" disabled={busy} onClick={() => void act('retreat')}>{t('reliability.retreat',{days:lesson.retreat_days})}</button><button className="btn-secondary" disabled={busy} onClick={() => void act('advance')}>{t('reliability.advance')}</button></div>
-    </> : stage === 3 ? <>
-      <h2>{t('studyFlow.completed')}</h2>{lesson.recall_correct != null && <p>{t('reliability.recallResult', {correct:lesson.recall_correct, attempts:lesson.recall_attempts})}</p>}<p>{content.term}</p><p>{t('studyFlow.completedHint')}</p><p>{lesson.next_review ? t('path.nextReview', {date:lesson.next_review}) : t('reliability.graduated')}</p><button className="btn-secondary" disabled={busy} onClick={() => void act('review')}>{t('path.repeat')}</button>
-    </> : exercise && <>
-      <h2>{content.term}</h2>
-      <div className="study-progress">{([1,2] as const).map(value => canSwitchStage ? <button type="button" key={value} className={stage === value ? 'is-current' : ''} aria-pressed={stage === value} disabled={busy || stage === value} onClick={() => void act(value === 1 ? 'dev_arrange' : 'dev_write')}>{t(value === 1 ? 'studyFlow.arrange' : 'studyFlow.write')} {lesson.progress?.[value - 1] ?? 0}/5</button> : <span key={value} className={stage === value ? 'is-current' : ''}>{t(value === 1 ? 'studyFlow.arrange' : 'studyFlow.write')} {lesson.progress?.[value - 1] ?? 0}/5</span>)}</div>
-      {lesson.feedback && <div role="status" className="study-feedback"><strong>{t(`path.verdicts.${lesson.feedback.verdict}`)}</strong><p>{lesson.feedback.explanation}</p>{lesson.feedback.expected && <p>{lesson.feedback.expected}</p>}</div>}
-      <p className="study-exercise-prompt">{exercise.translation}</p><p className="studio-note">{t(stage === 1 ? 'studyFlow.arrangeHint' : 'studyFlow.writeHint')}</p>
-      {stage === 1 ? <>
-        <section className={`study-sentence-builder ${order.length ? 'has-words' : ''}`}>
-          <div className="study-builder-heading"><span>{t('studyFlow.yourSentence')}</span><span className="study-builder-count" aria-live="polite">{order.length} / {exercise.tokens.length}</span></div>
-          <div className="study-tile-answer" role="group" aria-label={t('studyFlow.yourSentence')}>{order.length ? order.map((index,position) => <button type="button" className="study-tile study-tile-selected" key={index} disabled={busy || stageComplete || !!exercise.revealed} aria-label={t('studyFlow.removeWord', {word:exercise.tokens[index]})} onClick={() => setOrder(current => current.filter(i => i !== index))}><span className="study-tile-number" aria-hidden="true">{position + 1}</span><span>{exercise.tokens[index]}</span><span className="study-tile-remove" aria-hidden="true">×</span></button>) : <span className="study-builder-placeholder">{t('studyFlow.tilePlaceholder')}</span>}</div>
-        </section>
-        <div className="study-word-bank"><span className="study-builder-heading">{t('studyFlow.wordBank')}</span><div className="study-tiles">{exercise.tokens.map((token,index) => <button type="button" className={`study-tile study-tile-available ${order.includes(index) ? 'is-used' : ''}`} key={index} disabled={busy || stageComplete || order.includes(index) || !!exercise.revealed} aria-label={t('studyFlow.addWord', {word:token})} onClick={() => setOrder(current => current.includes(index) ? current : [...current,index])}><span>{token}</span></button>)}</div></div>
-      </> : <label className={`study-writing ${answer.trim() ? 'has-answer' : ''}`}><span className="study-builder-heading">{t('studyFlow.yourSentence')}</span><textarea className="study-writing-input" placeholder={t('studyFlow.writePlaceholder')} value={answer} disabled={busy || stageComplete || !!exercise.revealed} onChange={e => setAnswer(e.target.value)} maxLength={1000} rows={2} autoComplete="off"/></label>}
-      {exercise.hint && <aside className="study-hint" role="status">{exercise.hint}</aside>}
-      {exercise.revealed ? <aside className="study-hint"><p>{exercise.revealed}</p><p>{t('studyFlow.revealHint')}</p><button className="btn-primary" disabled={busy} onClick={() => void act('replace')}>{t('studyFlow.newQuestion')}</button></aside> : <div className="path-actions"><button className="btn-primary" disabled={busy || stageComplete || (stage === 1 ? order.length !== exercise.tokens.length : !answer.trim())} onClick={() => void act('answer')}>{t(busy ? 'common.loading' : 'studio.check')}</button><button className="btn-secondary" disabled={busy || stageComplete || !!exercise.hint} onClick={() => void act('help')}>{t('studyFlow.hint')}</button><button className="btn-ghost" disabled={busy || stageComplete} onClick={() => void act('reveal')}>{t('studyFlow.reveal')}</button></div>}
-    </>}
-    {(stage === 1 || stage === 2) && <button className="btn-ghost" disabled={busy} onClick={async () => {if(await confirm({title:t('reliability.restart'), message:t('reliability.restartConfirm'), confirmLabel:t('reliability.restart'), cancelLabel:t('common.cancel'), danger:true})) await act('restart')}}>{t('reliability.restart')}</button>}
+  const busy = !!busyAction
+  const canSwitch = import.meta.env.DEV && lesson.development_stage_switch
+  function copySource(event:ClipboardEvent<HTMLElement>) {
+    if ((event.target as Element).closest('textarea,input,[contenteditable]')) return
+    const selection = window.getSelection()
+    const source = article.current?.querySelector('[data-study-source]')
+    if (!source || !selection || selection.rangeCount !== 1 || selection.isCollapsed) return
+    const text = selection.toString()
+    const clean = text.replace(/^[\r\n]+|[\r\n]+$/g, '')
+    // Preserve native partial/multi-block copying; remove only the sentence's block separators.
+    if (clean === text || clean.trim() !== source.textContent?.trim() || !selection.getRangeAt(0).intersectsNode(source)) return
+    event.clipboardData.setData('text/plain', clean)
+    event.preventDefault()
+  }
+  return <article ref={article} className="studio-paper notebook-lesson" aria-busy={busy} onCopy={copySource}>
+    <header className="lesson-header">
+      <div><p className="lesson-kind">{t(content.kind === 'topic' ? 'studio.modes.topics' : 'studio.modes.words')}</p><h1 tabIndex={-1} lang={langCode}>{content.term}</h1>
+        <div className="lesson-identity">{content.kind !== 'topic' && <span>{content.meaning}</span>}{content.level && <span className="lesson-level">{content.level}</span>}</div>
+      </div>
+    </header>
+    <ol className="study-progress" aria-label={t('lessonNotebook.steps')}>
+      {[0,1,2,3].map(value => {
+        const current = stage === 4 ? 2 : stage
+        const fraction = value === 0 ? (current > 0 ? 1 : readingProgress)
+          : value === 3 ? (stage === 3 ? readingProgress : 0)
+          : Math.min(1, Math.max(0, (lesson.progress?.[value-1] ?? 0) / 5))
+        const done = value < current || (value === 1 || value === 2) && fraction === 1 || value === 3 && fraction === 1
+        const label = t(value === 0 ? 'lessonNotebook.discover' : value === 1 ? 'studyFlow.arrange' : value === 2 ? 'studyFlow.write' : 'lessonNotebook.completedStep')
+        return <li key={value} className={`lesson-step ${current === value ? 'is-current' : ''} ${done ? 'is-done' : ''}`} aria-current={current === value ? 'step' : undefined}>
+          <span className="lesson-step-marker" aria-hidden="true"><svg className="lesson-step-ring" viewBox="0 0 32 32" fill="none"><circle className="lesson-step-track" cx="16" cy="16" r="13.5"/><circle className="lesson-step-fill" cx="16" cy="16" r="13.5" pathLength="100" strokeDasharray="100" strokeDashoffset={100-fraction*100} opacity={fraction > 0 ? 1 : 0}/></svg>{done ? <svg className="lesson-step-check" viewBox="0 0 20 20" fill="none"><path d="m4 10 4 4 8-8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg> : <span className="lesson-step-number">{value+1}</span>}</span>
+          <div className="lesson-step-copy">{canSwitch && (value === 1 || value === 2) && stage < 3 ? <button type="button" disabled={busy || stage === value} onClick={() => void act(value === 1 ? 'dev_arrange' : 'dev_write')}>{label}</button> : <span>{label}</span>}
+          {(value === 1 || value === 2) && <small aria-label={t('lessonNotebook.completedCount', {count:lesson.progress?.[value-1] ?? 0})}>{lesson.progress?.[value-1] ?? 0}/5</small>}</div>
+        </li>
+      })}
+    </ol>
+    {stage === 0 ? <section ref={readingSurface} className="lesson-introduction"><LessonIntroduction lesson={lesson} langCode={langCode} busy={busy} blocked={!!lesson.practice_pending} onBegin={() => void act('next')}/>
+      {lesson.practice_pending && (preparation.isError ? <div className="lesson-practice-preparation" role="alert"><p>{t(`studio.errors.${preparation.error instanceof ApiError ? preparation.error.code : 'provider_unavailable'}`, {defaultValue:t('path.error')})}</p><button type="button" className="btn-secondary" onClick={() => void preparation.refetch()}>{t('insights.retry')}</button></div> : <p className="lesson-practice-preparation" role="status">{t('lessonNotebook.practicePreparing')}</p>)}
+    </section>
+      : stage === 4 ? <section className="lesson-summary">
+        <h2>{t('reliability.reviewChoice')}</h2><p>{t('lessonNotebook.reviewSummary', {mistakes:lesson.mistakes ?? 0, support:lesson.assisted ?? 0, days:lesson.retreat_days})}</p>
+        <div className="path-actions"><button className="btn-primary" disabled={busy} onClick={() => void act('retreat')}>{t(busyAction === 'retreat' ? 'common.loading' : 'reliability.retreat', {days:lesson.retreat_days})}</button><button className="btn-secondary" disabled={busy} onClick={() => void act('advance')}>{t(busyAction === 'advance' ? 'common.loading' : 'reliability.advance')}</button></div>
+      </section> : stage === 3 ? <section ref={readingSurface} className="lesson-summary">
+        <h2>{t('studyFlow.completed')}</h2>
+        <p>{t('lessonNotebook.finishedPractice')}</p>
+        <dl className="lesson-metrics">
+          {lesson.recall_correct != null && <div><dt>{t('lessonNotebook.independent')}</dt><dd>{lesson.recall_correct}</dd></div>}
+          {lesson.recall_attempts != null && <div><dt>{t('lessonNotebook.writingAttempts')}</dt><dd>{lesson.recall_attempts}</dd></div>}
+          <div><dt>{t('lessonNotebook.mistakes')}</dt><dd>{lesson.mistakes ?? 0}</dd></div>
+          {lesson.hints_used != null && lesson.answers_revealed != null ? <><div><dt>{t('studyFlow.hint')}</dt><dd>{lesson.hints_used}</dd></div><div><dt>{t('lessonNotebook.answersViewed')}</dt><dd>{lesson.answers_revealed}</dd></div></> : <div><dt>{t('lessonNotebook.support')}</dt><dd>{lesson.assisted ?? 0}</dd></div>}
+        </dl>
+        <div className="path-actions"><button type="button" className="btn-primary" onClick={onClose}>{t(content.kind === 'topic' ? 'lessonNotebook.returnTopics' : 'lessonNotebook.returnWords')}</button></div>
+      </section> : exercise && <LessonExercise key={`exercise:${lesson.attempt_id}:${lessonQuestion(lesson)}`} lesson={lesson} langCode={langCode} busyAction={busyAction} act={act}/>}
     {error && <p role="alert" className="studio-error">{error}</p>}
+    <LessonLexicon key={`${lesson.attempt_id}:${lessonQuestion(lesson)}`} courseId={courseId} container={article} target={langCode} disabled={busy}/>
   </article>
+}
+
+function LessonIntroduction({lesson, langCode, busy, blocked, onBegin}: {lesson:ContextLesson; langCode:string; busy:boolean; blocked:boolean; onBegin:()=>void}) {
+  const {t} = useTranslation()
+  const [more, setMore] = useState(false)
+  const {content} = lesson
+  const teaching = content.teaching
+  const examples = content.examples ?? []
+  return <>
+    <div className="lesson-discovery">
+    {content.kind !== 'topic' && <section className="lesson-pronunciation" aria-label={t('detail.pronunciation')}><div className="lesson-pronunciation-heading"><div className="lesson-pronunciation-identity"><span className="lesson-pronunciation-caption">{t('detail.pronunciation')}</span><div className="lesson-pronunciation-spelling">{content.phonetic && <span lang={langCode}>{content.phonetic}</span>}{content.phonetic_native && <span>{content.phonetic_native}</span>}</div></div><SpeakButton text={content.term} langCode={langCode} variant="lesson"/></div>{content.pronunciation_note && <p>{content.pronunciation_note}</p>}</section>}
+    <section className="lesson-teaching"><h2>{t('lessonNotebook.usage')}</h2><p className="study-explanation">{teaching?.overview || content.note}</p>
+      {!!teaching?.patterns.length && <dl className="lesson-patterns">{teaching.patterns.map((pattern,index) => <div key={index}><dt lang={langCode}>{pattern.form}</dt><dd>{pattern.explanation}</dd></div>)}</dl>}
+      {teaching?.usage_note && <p className="lesson-usage-note">{teaching.usage_note}</p>}
+      {teaching?.common_mistake && <aside className="lesson-caution"><h3>{t('lessonNotebook.watchFor')}</h3><p>{teaching.common_mistake}</p></aside>}
+    </section>
+    </div>
+    <section className="lesson-examples"><h2>{t('lessonNotebook.examples')}</h2><div className="lesson-example-grid">{(more ? examples : examples.slice(0,6)).map((example,index) => <div className="context-example" key={index}><div className="lesson-example-top"><span className="lesson-example-pattern" lang={langCode}>{example.collocation}</span><SpeakButton text={example.sentence} langCode={langCode} variant="lesson"/></div><blockquote data-lesson-sentence lang={langCode} dir="auto"><LessonSentence sentence={example.sentence} term={content.kind === 'topic' ? '' : content.term} partOfSpeech={content.part_of_speech} language={langCode}/></blockquote><p>{example.translation}</p></div>)}</div></section>
+    {examples.length > 6 && <button className="btn-ghost" onClick={() => setMore(!more)}>{t(more ? 'studyFlow.fewerExamples' : 'studyFlow.moreExamples')}</button>}
+    <div className="path-actions lesson-intro-actions"><button className="btn-primary" disabled={busy || blocked} onClick={onBegin}>{t(busy ? 'common.loading' : 'studyFlow.begin')}</button></div>
+  </>
+}
+
+function LessonSentence({sentence, term, partOfSpeech, language}: {sentence:string; term:string; partOfSpeech:string; language:string}) {
+  const match = lessonFocusPattern(term, partOfSpeech, language)
+  if (!match) return sentence
+  return <>{sentence.split(match).map((part,index) => index % 2 ? <mark className="lesson-focus-word" key={index}>{part}</mark> : part)}</>
 }

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.crud import practice
 from app.crud import pronunciation
-from app.schemas.practice import PracticeAction, PracticeCreate, SettingsUpdate
+from app.schemas.practice import PracticeAction, PracticeCreate, SettingsUpdate, ChatSelection
 
 def no_store(response: Response):
     response.headers['Cache-Control'] = 'no-store'
@@ -82,14 +82,19 @@ def action(course_id: int, session_id: int, body: PracticeAction, db: Session = 
     return practice.act(db, course_id, session_id, body)
 
 
+@router.post('/languages/{course_id}/practice/{session_id}/explain')
+def explain_chat(course_id: int, session_id: int, body: ChatSelection, db: Session = Depends(get_db)):
+    return practice.explain_chat(db, course_id, session_id, body)
+
+
 @router.post('/languages/{course_id}/practice/{session_id}/audio')
-def audio(course_id: int, session_id: int, db: Session = Depends(get_db)):
-    return Response(practice.audio(db, course_id, session_id), media_type='audio/wav', headers={'Cache-Control': 'no-store'})
+def audio(course_id: int, session_id: int, segment: str = Query(default='all',max_length=80), db: Session = Depends(get_db)):
+    return Response(practice.audio(db, course_id, session_id,segment), media_type='audio/wav', headers={'Cache-Control': 'no-store'})
 
 
 @router.get('/languages/{course_id}/practice/{session_id}/audio')
-def saved_audio(course_id: int, session_id: int, db: Session = Depends(get_db)):
-    return Response(practice.saved_audio(db, course_id, session_id), media_type='audio/wav', headers={'Cache-Control': 'no-store'})
+def saved_audio(course_id: int, session_id: int, segment: str = Query(default='all',max_length=80), db: Session = Depends(get_db)):
+    return Response(practice.saved_audio(db, course_id, session_id,segment), media_type='audio/wav', headers={'Cache-Control': 'no-store'})
 
 
 @router.post('/languages/{course_id}/practice/{session_id}/live-token')
@@ -103,14 +108,21 @@ def recordings(course_id: int, session_id: int, db: Session = Depends(get_db)):
 
 
 @router.post('/languages/{course_id}/practice/{session_id}/recordings')
-async def save_recording(course_id: int, session_id: int, request: Request, db: Session = Depends(get_db)):
+async def save_recording(course_id: int, session_id: int, request: Request, segment: str = Query(default='all',max_length=80),
+                         reference_id: str | None = Query(default=None,max_length=80), db: Session = Depends(get_db)):
     chunks, size = [], 0
     async for chunk in request.stream():
         size += len(chunk)
         if size > 5_000_000:
             raise practice.PracticeError('invalid_audio', 413)
         chunks.append(chunk)
-    return pronunciation.save(db, course_id, session_id, request.headers.get('content-type', ''), b''.join(chunks))
+    return pronunciation.save(db, course_id, session_id, request.headers.get('content-type', ''), b''.join(chunks),
+        request.headers.get('x-take-id'),segment,reference_id)
+
+
+@router.post('/languages/{course_id}/practice/{session_id}/recordings/{take_id}/evaluate')
+def evaluate_recording(course_id: int, session_id: int, take_id: int, db: Session = Depends(get_db)):
+    return pronunciation.evaluate(db,course_id,session_id,take_id)
 
 
 @router.get('/languages/{course_id}/practice/{session_id}/recordings/{take_id}')

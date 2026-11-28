@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { canSpeak, SLOW_RATE, speak } from '../lib/speech'
-
+import { canSpeak, DeviceSpeech, SPEECH_BUTTON_RATES, type SpeechPhase } from '../lib/speech'
+import {PlayerIcon} from './PlaybackControls'
 
 // Sesler async yuklenir (Chrome): liste gelince yeniden render tetikle.
 function useCanSpeak(code: string): boolean {
@@ -15,7 +15,7 @@ function useCanSpeak(code: string): boolean {
   return canSpeak(code)
 }
 
-// Hedef dilin TTS'iyle metni seslendiren buton cifti: normal (🔊) + yavas (🐢).
+// All word/sentence surfaces share direct normal/half-speed playback.
 // O dil icin ses yoksa (ad-hoc diller) hic gorunmez.
 export function SpeakButton({
   text,
@@ -26,42 +26,35 @@ export function SpeakButton({
   text: string
   langCode: string
   className?: string
-  variant?: 'icon' | 'detail'
+  variant?: 'icon' | 'detail' | 'lesson' | 'compact'
 }) {
-  const { t } = useTranslation()
-  const available = useCanSpeak(langCode)
-  if (!available || !text.trim()) return null
-
-  function play(e: React.MouseEvent, rate?: number) {
-    e.stopPropagation() // kart tiklamasini tetiklemesin
-    speak(text, langCode, rate)
+  const {t}=useTranslation()
+  const available=useCanSpeak(langCode)
+  const [phase,setPhase]=useState<SpeechPhase>('idle'),[speed,setSpeed]=useState(1)
+  const controller=useRef<DeviceSpeech|null>(null),alive=useRef(true)
+  useEffect(()=>{
+    alive.current=true
+    const voice=new DeviceSpeech(text,langCode,next=>{if(alive.current)setPhase(next)})
+    controller.current=voice
+    const stop=()=>voice.stop()
+    window.addEventListener('pagehide',stop)
+    return()=>{alive.current=false;window.removeEventListener('pagehide',stop);voice.dispose();controller.current=null}
+  },[text,langCode])
+  if(!available||!text.trim())return null
+  function playAt(rate:number) {
+    setSpeed(rate)
+    controller.current?.stop()
+    controller.current?.setRate(rate)
+    controller.current?.play()
   }
-
-  if (variant === 'detail') return <div className={`entry-audio ${className}`}>
-    <button type="button" onClick={e => play(e)} aria-label={t('words.speak')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m11 5-6 4H2v6h3l6 4V5Zm4 3a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" strokeLinecap="round" strokeLinejoin="round" /></svg>{t('words.speak')}</button>
-    <button type="button" onClick={e => play(e, SLOW_RATE)} aria-label={t('words.speakSlow')}>{t('detail.slow')}</button>
-  </div>
-
-  return (
-    <span className={`inline-flex items-center ${className}`}>
-      <button
-        type="button"
-        onClick={(e) => play(e)}
-        className="btn-icon text-base leading-none"
-        title={t('words.speak')}
-        aria-label={t('words.speak')}
-      >
-        🔊
-      </button>
-      <button
-        type="button"
-        onClick={(e) => play(e, SLOW_RATE)}
-        className="btn-icon text-base leading-none"
-        title={t('words.speakSlow')}
-        aria-label={t('words.speakSlow')}
-      >
-        🐢
-      </button>
-    </span>
-  )
+  function toggle(rate:number) {
+    if (phase === 'speaking' && speed === rate) controller.current?.stop()
+    else playAt(rate)
+  }
+  const compact=variant==='compact'||variant==='icon'
+  const groupClass=variant==='lesson'?'lesson-audio':variant==='detail'?'entry-audio':'entry-speech-controls'
+  return <span className={`${groupClass} ${className}`} onClick={event=>event.stopPropagation()}>
+    {SPEECH_BUTTON_RATES.map(rate => <button type="button" key={rate} className={`speech-control ${compact?'btn-icon entry-speak-icon':''}`} data-tooltip={t(rate===1?'words.speak':'words.speakSlow')} aria-pressed={phase==='speaking'&&speed===rate} aria-label={`${t(rate===1?'words.speak':'words.speakSlow')}: ${text}`} onClick={()=>toggle(rate)}><PlayerIcon name={phase==='speaking'&&speed===rate?'stop':rate===1?'volume':'slow'}/></button>)}
+    {phase==='error'&&<span role="status">{t('audioPlayer.error')}</span>}
+  </span>
 }

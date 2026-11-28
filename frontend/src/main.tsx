@@ -5,15 +5,18 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import App from './App.tsx'
 import { StudyProgressPrompt } from './components/StudyProgressPrompt'
 import { ConfirmProvider } from './components/ConfirmProvider'
+import { DeletionNotifications } from './components/DeletionNotifications'
+import { NotebookNavigationBoundary } from './components/NotebookNavigationBoundary'
 import './flags.css'
 import { i18nReady } from './i18n'
 import './index.css'
+import './today.css'
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 })
 
-const router = createBrowserRouter([{path: '*', element: <ConfirmProvider><App /><StudyProgressPrompt /></ConfirmProvider>}])
+const router = createBrowserRouter([{path: '*', element: <ConfirmProvider><NotebookNavigationBoundary><App /></NotebookNavigationBoundary><StudyProgressPrompt /><DeletionNotifications /></ConfirmProvider>}])
 
 void i18nReady.then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -22,3 +25,5 @@ void i18nReady.then(() => createRoot(document.getElementById('root')!).render(
     </QueryClientProvider>
   </StrictMode>,
 ))
+
+import './entry-library.css'

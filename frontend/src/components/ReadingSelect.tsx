@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import './reading-select.css'
 
 
 interface Option { value: string; label: string }
@@ -33,8 +34,9 @@ export function ReadingSelect({label, value, options, onChange}: {
 
   function expand() {
     const rect = trigger.current!.getBoundingClientRect()
-    const below = window.innerHeight - rect.bottom - 16
-    const above = rect.top - 16
+    const pane = root.current?.closest<HTMLElement>('.modal-body')?.getBoundingClientRect()
+    const below = Math.min(window.innerHeight - 16, pane ? pane.bottom - 8 : Infinity) - rect.bottom
+    const above = rect.top - Math.max(16, pane ? pane.top + 8 : 0)
     const upward = below < Math.min(280, options.length * 44 + 16) && above > below
     setUp(upward); setHeight(Math.max(100, Math.min(280, upward ? above : below)))
     setActive(Math.max(0, options.findIndex(x => x.value === value))); setOpen(true)

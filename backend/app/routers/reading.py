@@ -1,9 +1,12 @@
-from fastapi import APIRouter, Depends, Response
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.crud import reading
-from app.schemas.reading import ReadingCreate, ReadingText, ReadingAnswers, ReadingSelection, ReadingSave, ReadingPrepare
+from app.schemas.reading import ReadingCreate, ReadingText, ReadingAnswers, ReadingSelection, ReadingSave, ReadingPrepare, ReadingRevision
+from app.schemas.reading import ArchivedAnswers, ReadingFinish
 
 router = APIRouter(prefix='/languages/{course_id}/reading', tags=['reading'])
 
@@ -43,13 +46,36 @@ def prepare(course_id: int, body: ReadingPrepare, response: Response, db: Sessio
     return reading.prepare(db, course_id, body)
 
 
-from uuid import UUID
-from pydantic import BaseModel
-from app.services.study import reading_completion
+@router.post('/revise')
+def revise(course_id: int, body: ReadingRevision, response: Response, db: Session = Depends(get_db)):
+    response.headers['Cache-Control'] = 'no-store'
+    return reading.revise(db, course_id, body)
 
-class ReadingFinish(BaseModel):
-    run_id: UUID
 
 @router.post('/finish')
 def finish(course_id: int, body: ReadingFinish, db: Session = Depends(get_db)):
-    return reading_completion(db, course_id, str(body.run_id))
+    return reading.finish(db, course_id, body)
+
+
+@router.get('/history')
+def history(course_id: int, response: Response, q: str = Query('', max_length=200),
+            page: int = Query(1, ge=1), db: Session = Depends(get_db)):
+    response.headers['Cache-Control'] = 'no-store'
+    return reading.history(db, course_id, q, page, page_size=8)
+
+
+@router.get('/history/{run_id}')
+def open_history(course_id: int, run_id: UUID, response: Response, db: Session = Depends(get_db)):
+    response.headers['Cache-Control'] = 'no-store'
+    return reading.open_history(db, course_id, str(run_id))
+
+
+@router.post('/history/{run_id}/answers')
+def answer_history(course_id: int, run_id: UUID, body: ArchivedAnswers, response: Response, db: Session = Depends(get_db)):
+    response.headers['Cache-Control'] = 'no-store'
+    return reading.answer_history(db, course_id, str(run_id), body)
+
+
+@router.delete('/history/{run_id}', status_code=204)
+def delete_history(course_id: int, run_id: UUID, db: Session = Depends(get_db)):
+    reading.delete_history(db, course_id, str(run_id))

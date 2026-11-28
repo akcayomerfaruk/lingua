@@ -1,8 +1,10 @@
 import copy
+import json
 import uuid
+from datetime import date
 import pytest
 from app.services import practice_ai
-from app.schemas.learning_path import Exercise, AnswerJudgement
+from app.schemas.learning_path import Exercise, LessonExercises, AnswerJudgement, AnswerJudgementReview, SentenceHint, LessonQualityReview
 
 
 @pytest.fixture
@@ -32,8 +34,21 @@ ARRANGE = ['I played football yesterday.', 'She will play chess tomorrow.', 'We 
 WRITE = ['You play chess.', 'He plays football.', 'We played tennis yesterday.',
          'They will play football.', 'I have played basketball.']
 CONTENT = dict(term='play', meaning='oynamak', part_of_speech='verb', note='Ana dilinde kullanım açıklaması.',
-               examples=[dict(sentence=s, translation='Türkçe anlam.', collocation='play') for s in [*ARRANGE, WRITE[0]]],
+               teaching={'overview':'Ana dilinde kullanım açıklaması.', 'patterns':[{'form':'play + game', 'explanation':'Oyun veya spor adını fiilden sonra kullan.'}], 'usage_note':'', 'common_mistake':''},
+               examples=[dict(sentence=s, translation='Türkçe anlam.', collocation='play') for s in [
+                   'I played the piano at home.', 'She plays a role in this film.', 'We play cards on Sundays.',
+                   'They play music together.', 'He will play against us.', 'You can play outside.']],
                arrange=[exercise(s) for s in ARRANGE], write=[exercise(s) for s in WRITE])
+
+
+def judgement(verdict='try_again', explanation='Anlamı yeniden düşün.', **values):
+    checks = ({'meaning':'uncertain','grammar':'uncertain','focus':'uncertain'} if verdict == 'uncertain' else
+              {'meaning':'incomplete' if verdict == 'try_again' else 'complete','grammar':'correct','focus':'met'})
+    return dict(verdict=verdict, explanation=explanation, checks=checks, issues=[], corrected='', **values)
+
+
+def editorial_review(prompt, valid=True, issues=None):
+    return {'valid':valid,'issues':issues or [],'native_texts':json.loads(prompt)['native_texts']}
 
 
 @pytest.fixture
@@ -42,9 +57,18 @@ def provider(monkeypatch):
     def generate(chain, prompt, schema, **kwargs):
         calls.append((prompt, kwargs))
         if schema == AnswerJudgement:
-            return {'verdict': 'try_again', 'explanation': 'Anlamı yeniden düşün.'}, 'selected-model'
+            return judgement(), 'selected-model'
+        if schema == AnswerJudgementReview:
+            return {'valid':True,'issues':[]}, 'selected-model'
+        if schema == LessonQualityReview:
+            return editorial_review(prompt), 'selected-model'
+        if schema == SentenceHint:
+            return {'hint': 'Önce eylemi yapanı, ardından geçmişteki eylemi belirt. Sonra nesneyi ve zaman ifadesini yerleştir.'}, 'selected-model'
         if schema == Exercise:
             return exercise(f'I play football for {len(calls)} hours.'), 'selected-model'
+        if schema == LessonExercises:
+            return {mode:[exercise(f'We play game {len(calls)} in room {index + offset}.') for index in range(5)]
+                    for mode,offset in [('arrange',1),('write',6)]}, 'selected-model'
         return copy.deepcopy(CONTENT), 'selected-model'
     monkeypatch.setattr(practice_ai, 'generate', generate)
     return calls
@@ -79,6 +103,7 @@ def complete(client, cid, lesson, hint=False):
         result = action(client, cid, lesson, 'answer', token_indexes=ordered_indexes(lesson, sentence))
         assert result.status_code == 200, result.text
         lesson = result.json()
+        lesson = action(client, cid, lesson, 'next').json()
     assert lesson['stage'] == 2 and lesson['progress'] == [5, 0]
     from app.main import app
     from app.database import get_db
@@ -92,6 +117,7 @@ def complete(client, cid, lesson, hint=False):
         result = action(client, cid, lesson, 'answer', answer=sentence)
         assert result.status_code == 200, result.text
         lesson = result.json()
+        lesson = action(client, cid, lesson, 'next').json()
     return lesson
 
 
@@ -103,7 +129,8 @@ def test_unrestricted_content_uses_saved_sense_and_hides_all_future_answers(clie
     assert 'played' in lesson['content']['examples'][0]['sentence']
     assert 'arrange' not in lesson['content'] and 'write' not in lesson['content'] and 'run' not in lesson['content']
     assert 'accepted' not in str(lesson)
-    prompt, options = provider[0]
+    _, options = provider[0]
+    prompt = options['system_instruction']
     assert 'vocabulary whitelist' in prompt and 'No curriculum' in prompt
     assert 'allowed_grammar' not in prompt and 'support_tokens' not in prompt
     assert len(lesson['content']['examples']) == 6
@@ -127,24 +154,23 @@ def test_ten_correct_answers_including_hints_move_word_to_review(client, english
 
 
 def test_unknown_irregular_inflection_is_not_prohibited(client, english, monkeypatch):
-    from app.schemas.learning_path import TargetPresence
     native = client.get(f'/languages/{english}').json()['native_language']['id']
     wid = client.post(f'/languages/{english}/words', json={'term': 'drink', 'part_of_speech': 'verb',
         'meanings': [{'language_id': native, 'value': 'içmek'}]}).json()['id']
     content = copy.deepcopy(CONTENT)
     content.update(term='drink', meaning='içmek')
-    for item in content['examples'] + content['arrange'] + content['write']:
-        item['sentence'] = 'I drank water yesterday.'
+    for index, item in enumerate(content['examples'] + content['arrange'] + content['write']):
+        item['sentence'] = f'I drank water at {index + 1} places yesterday.'
         if 'accepted' in item:
             item['accepted'] = [item['sentence']]
     calls = []
     def generate(chain, prompt, schema, **kwargs):
         calls.append(schema)
-        return ({'all_present': True} if schema == TargetPresence else content), 'selected-model'
+        return (editorial_review(prompt) if schema == LessonQualityReview else content), 'selected-model'
     monkeypatch.setattr(practice_ai, 'generate', generate)
     lesson = start(client, english, wid)
-    assert lesson['content']['examples'][0]['sentence'] == 'I drank water yesterday.'
-    assert TargetPresence in calls
+    assert 'drank' in lesson['content']['examples'][0]['sentence']
+    assert LessonQualityReview in calls
 
 
 def test_reveal_never_counts_and_replacement_keeps_progress(client, english, provider):
@@ -185,21 +211,27 @@ def test_legacy_lesson_regeneration_preserves_earned_review_date(client, english
     assert lesson['next_review'] == str(due) and lesson['review_stage'] == 3
 
 
-def test_wrong_answer_replaces_only_current_exercise(client, english, provider):
+def test_wrong_answer_stays_for_review_until_explicit_next(client, english, provider):
     lesson = action(client, english, start(client, english, new_word(client, english)), 'next').json()
     lesson = action(client, english, lesson, 'answer', token_indexes=ordered_indexes(lesson, ARRANGE[0])).json()
+    lesson = action(client, english, lesson, 'next').json()
     result = action(client, english, lesson, 'answer', token_indexes=list(range(len(lesson['exercise']['tokens']))))
     assert result.status_code == 200, result.text
     assert result.json()['progress'] == [1, 0]
     assert result.json()['feedback']['verdict'] == 'try_again'
     assert result.json()['feedback']['expected'] == ARRANGE[1]
+    assert result.json()['exercise']['tokens'] == lesson['exercise']['tokens']
+    assert result.json()['exercise']['result']['answer'] == ' '.join(lesson['exercise']['tokens'])
+    next_lesson = action(client, english, result.json(), 'next').json()
+    assert next_lesson['exercise']['tokens'] != lesson['exercise']['tokens']
+    assert next_lesson['progress'] == [1, 0] and next_lesson['feedback'] is None
 
 
 def test_valid_alternative_order_is_accepted(client, english, provider, monkeypatch):
     original = practice_ai.generate
     def generate(chain, prompt, schema, **kwargs):
         if schema == AnswerJudgement:
-            return {'verdict': 'valid_alternative', 'explanation': 'Geçerli sıra.'}, 'selected-model'
+            return judgement('valid_alternative', 'Geçerli sıra.'), 'selected-model'
         return original(chain, prompt, schema, **kwargs)
     monkeypatch.setattr(practice_ai, 'generate', generate)
     lesson = action(client, english, start(client, english, new_word(client, english)), 'next').json()
@@ -210,7 +242,7 @@ def test_valid_alternative_order_is_accepted(client, english, provider, monkeypa
 
 def test_uncertain_or_network_failure_preserves_question_and_progress(client, english, provider, monkeypatch):
     lesson = action(client, english, start(client, english, new_word(client, english)), 'next').json()
-    monkeypatch.setattr(practice_ai, 'generate', lambda *a, **kw: ({'verdict': 'uncertain', 'explanation': 'Belirsiz.'}, 'model'))
+    monkeypatch.setattr(practice_ai, 'generate', lambda *a, **kw: (judgement('uncertain', 'Belirsiz.'), 'model'))
     result = action(client, english, lesson, 'answer', token_indexes=list(range(len(lesson['exercise']['tokens']))))
     assert result.json()['exercise'] == lesson['exercise'] and result.json()['progress'] == [0, 0]
     lesson = result.json()
@@ -284,6 +316,65 @@ def test_manual_topic_uses_identical_five_plus_five_flow(client, english, provid
     topic = client.get(f"/languages/{english}/topics/{topic['id']}").json()
     assert lesson['stage'] == 3 and topic['status'] == 'reviewing'
     assert topic['next_review_date'] == lesson['next_review']
+    activity = client.get(f'/languages/{english}/stats/activity', params={'day':date.today().isoformat()}).json()
+    assert [entry['id'] for entry in activity['learned_topics']] == [topic['id']]
+    assert activity['learned_topic_times'][str(topic['id'])].endswith('Z')
+
+
+def test_reason_why_replaces_off_topic_cached_lesson(client, english, provider, monkeypatch):
+    from app.crud import learning_path
+
+    topic = client.post(f'/languages/{english}/topics', json={
+        'title': 'reason why', 'description': 'Because, since ve as bağlaçları.', 'level': 'A2',
+    }).json()
+    url = path(english) + '/lessons'
+    body = {'topic_id': topic['id'], 'new_attempt': True}
+    with monkeypatch.context() as legacy:
+        legacy.setattr(learning_path, 'is_reason_why_topic', lambda *args: False)
+        old = client.post(url, json=body)
+    assert old.status_code == 200, old.text
+
+    focused = copy.deepcopy(CONTENT)
+    focused['teaching']['patterns'][0]['form'] = 'the reason why + clause'
+    focused['teaching']['overview'] = 'Bir olayın nedeninden söz etmek için the reason why kalıbını kullan.'
+    endings = iter([
+        'I stayed', 'she left', 'we called', 'he waited', 'they moved', 'you stopped',
+        'I opened the window', 'he missed the bus', 'we chose this place', 'they left early',
+        'she changed jobs', 'you came back', 'he bought the book', 'I kept walking',
+        'we closed the door', 'they chose the train',
+    ])
+    for group in ('examples', 'arrange', 'write'):
+        for item in focused[group]:
+            sentence = f'That is the reason why {next(endings)}.'
+            item['sentence'] = sentence
+            if 'accepted' in item:
+                item['accepted'] = [sentence]
+    first = copy.deepcopy(focused)
+    first['arrange'][0] = exercise('I opened the window because the room felt stuffy.')
+    requests = []
+
+    def generate(chain, prompt, schema, **kwargs):
+        if schema == LessonQualityReview:
+            return editorial_review(prompt), 'selected'
+        requests.append(json.loads(prompt))
+        return copy.deepcopy(first if len(requests) == 1 else focused), 'selected'
+
+    monkeypatch.setattr(practice_ai, 'generate', generate)
+    response = client.post(url, json=body)
+    assert response.status_code == 200, response.text
+    repaired = response.json()
+    assert repaired['id'] == old.json()['id']
+    assert repaired['stage'] == 0 and repaired['progress'] == [0, 0]
+    assert not repaired['practice_pending']
+    assert repaired['content']['examples'][0]['sentence'] == focused['examples'][0]['sentence']
+    assert len(requests) == 2 and 'reason why' in requests[1]['repair']['issues'][0]
+    arranged = action(client, english, repaired, 'next').json()
+    assert 'why' in arranged['exercise']['tokens']
+
+    reopened = client.post(url, json=body).json()
+    assert reopened['practice_pending']
+    assert reopened['content']['examples'] == repaired['content']['examples']
+    assert len(requests) == 2
 
 
 @pytest.mark.parametrize('body', [{}, {'word_id': 1, 'topic_id': 1}, {'usage_id':1}])
@@ -327,15 +418,18 @@ def test_removed_capture_and_curriculum_remain_unavailable(client, english):
     assert client.post(path(english) + '/explain', json={'selection':'play'}).status_code == 404
 
 
-def test_recordings_are_explicit_course_scoped_and_removable(client, english):
+def test_recordings_are_explicit_course_scoped_and_removable(client, english, monkeypatch):
+    from sound_helpers import recording
+    monkeypatch.setattr(practice_ai, 'speech', lambda *a: (b'RIFF-reference','test-tts'))
     p = f'/languages/{english}/practice'
-    session = client.post(p, json={'mode': 'pronunciation'}).json()
+    session = client.post(p, json={'mode': 'pronunciation','material':'A reference sentence.'}).json()
+    assert client.post(p+f"/{session['id']}/audio").status_code==200
     rp = p + f"/{session['id']}/recordings"
     assert client.get(rp).json() == []
-    response = client.post(rp, content=b'example-audio', headers={'Content-Type': 'audio/webm'})
+    response = client.post(rp, content=recording(), headers={'Content-Type': 'audio/wav'})
     assert response.status_code == 200
     tid = response.json()[0]['id']
-    assert client.get(rp + f'/{tid}').content == b'example-audio'
+    assert client.get(rp + f'/{tid}').content == recording()
     assert client.get(f"/languages/999/practice/{session['id']}/recordings/{tid}").status_code == 404
     assert client.delete(rp + f'/{tid}').status_code == 204
     assert client.get(rp).json() == []
@@ -409,10 +503,12 @@ def test_development_writing_first_still_requires_all_ten_answers(client, englis
     lesson = action(client, english, lesson, 'dev_write').json()
     for sentence in WRITE:
         lesson = action(client, english, lesson, 'answer', answer=sentence).json()
+        lesson = action(client, english, lesson, 'next').json()
     assert lesson['stage'] == 1 and lesson['progress'] == [0, 5]
     assert client.get(f'/languages/{english}/words/{wid}').json()['learning_status'] == 'learning'
     for sentence in ARRANGE:
         lesson = action(client, english, lesson, 'answer', token_indexes=ordered_indexes(lesson, sentence)).json()
+        lesson = action(client, english, lesson, 'next').json()
     assert lesson['stage'] == 3 and lesson['progress'] == [5, 5]
     assert client.get(f'/languages/{english}/words/{wid}').json()['learning_status'] == 'reviewing'
 
@@ -422,6 +518,7 @@ def test_completed_section_can_be_inspected_but_cannot_score_again(client, engli
     lesson = action(client, english, start(client, english, new_word(client, english)), 'next').json()
     for sentence in ARRANGE:
         lesson = action(client, english, lesson, 'answer', token_indexes=ordered_indexes(lesson, sentence)).json()
+        lesson = action(client, english, lesson, 'next').json()
     lesson = action(client, english, lesson, 'dev_arrange').json()
     assert lesson['stage'] == 1 and lesson['progress'] == [5, 0]
     assert lesson['exercise']['translation']
@@ -436,3 +533,98 @@ def test_stage_switch_can_be_disabled_to_restore_sequential_flow(client, english
     lesson = action(client, english, start(client, english, new_word(client, english)), 'next').json()
     assert not lesson['development_stage_switch']
     assert action(client, english, lesson, 'dev_write').status_code == 400
+
+
+def test_correct_result_survives_reload_and_cannot_score_twice(client, english, provider):
+    lesson = action(client, english, start(client, english, new_word(client, english)), 'next').json()
+    indexes = ordered_indexes(lesson, ARRANGE[0])
+    body = {'action': 'answer', 'token_indexes': indexes, 'revision': lesson['revision'], 'request_id': 'correct-once'}
+    url = path(english) + f"/lessons/{lesson['id']}"
+    checked = client.post(url + '/actions', json=body).json()
+    assert checked['stage'] == 1 and checked['progress'] == [1, 0]
+    assert checked['exercise']['tokens'] == lesson['exercise']['tokens']
+    assert checked['exercise']['result']['answer'] == ARRANGE[0]
+    assert checked['exercise']['result']['token_indexes'] == indexes
+    assert client.post(url + '/actions', json=body).json() == checked
+    assert client.post(url + '/open').json() == checked
+    assert action(client, english, checked, 'answer', token_indexes=indexes).status_code == 400
+    for name in ('help', 'reveal', 'replace'):
+        assert action(client, english, checked, name).status_code == 400
+    next_body = {'action':'next', 'revision':checked['revision'], 'request_id':'next-once'}
+    advanced = client.post(url + '/actions', json=next_body).json()
+    assert advanced['exercise']['result'] is None and advanced['feedback'] is None
+    assert advanced['progress'] == [1, 0]
+    assert client.post(url + '/actions', json=next_body).json() == advanced
+    assert action(client, english, advanced, 'next').status_code == 400
+
+
+def test_last_correct_answer_waits_before_stage_and_completion(client, english, provider):
+    wid = new_word(client, english)
+    lesson = action(client, english, start(client, english, wid), 'next').json()
+    for sentence in ARRANGE:
+        lesson = action(client, english, lesson, 'answer', token_indexes=ordered_indexes(lesson, sentence)).json()
+        assert lesson['stage'] == 1
+        assert lesson['exercise']['result']['answer'] == sentence
+        lesson = action(client, english, lesson, 'next').json()
+    assert lesson['stage'] == 2 and lesson['progress'] == [5, 0]
+    for sentence in WRITE:
+        lesson = action(client, english, lesson, 'answer', answer=sentence).json()
+        assert lesson['stage'] == 2 and lesson['exercise']['result']['answer'] == sentence
+        assert client.get(f'/languages/{english}/words/{wid}').json()['learning_status'] == 'learning'
+        lesson = action(client, english, lesson, 'next').json()
+    assert lesson['stage'] == 3 and lesson['recall_correct'] == lesson['recall_attempts'] == 5
+    assert client.get(f'/languages/{english}/words/{wid}').json()['learning_status'] == 'reviewing'
+
+
+def test_failed_new_question_preserves_wrong_result(client, english, provider, monkeypatch):
+    lesson = action(client, english, start(client, english, new_word(client, english)), 'next').json()
+    wrong = action(client, english, lesson, 'answer', token_indexes=list(range(len(lesson['exercise']['tokens'])))).json()
+    assert wrong['exercise']['result']['verdict'] == 'try_again'
+    def unavailable(*args, **kwargs):
+        raise practice_ai.AIUnavailable('provider_unavailable')
+    monkeypatch.setattr(practice_ai, 'generate', unavailable)
+    assert action(client, english, wrong, 'next').status_code == 503
+    assert client.get(path(english) + f"/lessons/{wrong['id']}").json() == wrong
+
+
+def test_structure_hint_is_generated_once_for_existing_lessons(client, english, provider):
+    lesson = action(client, english, start(client, english, new_word(client, english)), 'next').json()
+    before = len(provider)
+    hinted = action(client, english, lesson, 'help').json()
+    assert hinted['exercise']['hint'].startswith('Önce eylemi yapanı')
+    assert hinted['assisted'] == 1
+    assert action(client, english, hinted, 'help').json()['assisted'] == 1
+    assert len(provider) == before + 1
+    assert ARRANGE[0] in provider[-1][0]
+    assert client.post(path(english) + f"/lessons/{lesson['id']}/open").json()['exercise']['hint'] == hinted['exercise']['hint']
+
+
+def test_generated_lesson_cannot_supply_complete_answer_as_hint(client, english, monkeypatch):
+    content = copy.deepcopy(CONTENT)
+    content['arrange'][0]['hint'] = 'I (özne) played (fiil) football (nesne) yesterday (zaman).'
+    monkeypatch.setattr(practice_ai, 'generate', lambda *args, **kwargs: (content, 'test'))
+    result = client.post(path(english) + '/lessons', json={'word_id': new_word(client, english)})
+    assert result.status_code == 503
+    assert client.get(path(english) + '/lessons').json() == []
+
+
+def test_old_cached_hint_is_hidden_and_replaced_without_double_assistance(client, english, provider):
+    from app.database import get_db
+    from app.main import app
+    from app.models.learning_path import ContextLesson
+    lesson = action(client, english, start(client, english, new_word(client, english)), 'next').json()
+    dependency = app.dependency_overrides[get_db]()
+    db = next(dependency)
+    try:
+        row = db.get(ContextLesson, lesson['id'])
+        content = copy.deepcopy(row.content)
+        content['run'].update(hint=True, hint_text=ARRANGE[0], assisted=1)
+        row.content = content
+        db.commit()
+    finally:
+        dependency.close()
+    reopened = client.post(path(english) + f"/lessons/{lesson['id']}/open").json()
+    assert reopened['exercise']['hint'] is None
+    corrected = action(client, english, reopened, 'help').json()
+    assert corrected['exercise']['hint'].startswith('Önce eylemi yapanı')
+    assert corrected['assisted'] == 1

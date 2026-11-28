@@ -1,20 +1,36 @@
-from sqlalchemy import func, select
+import secrets
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from app.crud.language import CourseError, resolve_ref
 from app.models.course import Course
+from app.models.course_deletion import CourseDeletion
 from app.models.language import Language
 from app.schemas.language import CourseCreate, CourseUpdate, LangRef
 
 MAX_HELPERS = 3
+UNDO_SECONDS = 8
+
+
+def utcnow():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def is_pending_deletion(db: Session, course_id: int) -> bool:
+    return db.scalar(select(CourseDeletion.token).where(
+        CourseDeletion.course_id == course_id, CourseDeletion.restored_at.is_(None))) is not None
 
 
 def get_courses(db: Session) -> list[Course]:
-    return list(db.scalars(select(Course).order_by(Course.order_index, Course.id)))
+    pending = select(CourseDeletion.course_id).where(CourseDeletion.restored_at.is_(None))
+    return list(db.scalars(select(Course).where(Course.id.not_in(pending)).order_by(Course.order_index, Course.id)))
 
 
 def get_course(db: Session, course_id: int) -> Course | None:
-    return db.get(Course, course_id)
+    return None if is_pending_deletion(db, course_id) else db.get(Course, course_id)
 
 
 def _resolve_helpers(db: Session, refs: list[LangRef], exclude_ids: set[int]) -> list[Language]:
@@ -91,5 +107,84 @@ def update_course(db: Session, course: Course, data: CourseUpdate) -> Course:
 
 
 def delete_course(db: Session, course: Course) -> None:
+    from app.services.transient_practice import discard_course
+    discard_course(db, course.id)
     db.delete(course)
+    db.commit()
+
+
+class DeletionUnavailable(ValueError):
+    def __init__(self, status: int):
+        self.status = status
+
+
+def pending_deletions(db: Session) -> list[CourseDeletion]:
+    return list(db.scalars(select(CourseDeletion).where(
+        CourseDeletion.restored_at.is_(None), CourseDeletion.expires_at > utcnow()
+    ).order_by(CourseDeletion.expires_at)))
+
+
+def schedule_deletion(db: Session, course_id: int) -> CourseDeletion:
+    row = db.scalar(select(CourseDeletion).where(
+        CourseDeletion.course_id == course_id, CourseDeletion.restored_at.is_(None)))
+    if row:
+        if row.expires_at <= utcnow():
+            raise DeletionUnavailable(410)
+        return row
+    course = db.get(Course, course_id)
+    if course is None:
+        raise DeletionUnavailable(404)
+    row = CourseDeletion(token=secrets.token_urlsafe(32), course_id=course_id,
+                         expires_at=utcnow() + timedelta(seconds=UNDO_SECONDS))
+    db.add(row)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        # Two tabs can confirm the same deletion before either sees the result.
+        existing = db.scalar(select(CourseDeletion).where(
+            CourseDeletion.course_id == course_id, CourseDeletion.restored_at.is_(None)))
+        if existing is None:
+            raise
+        if existing.expires_at <= utcnow():
+            raise DeletionUnavailable(410)
+        return existing
+    db.refresh(row)
+    return row
+
+
+def undo_deletion(db: Session, token: str) -> Course:
+    now = utcnow()
+    # The conditional update makes expiration and repeated undo requests unambiguous.
+    cid = db.scalar(update(CourseDeletion).where(
+        CourseDeletion.token == token, CourseDeletion.restored_at.is_(None),
+        CourseDeletion.expires_at > now,
+    ).values(restored_at=now).returning(CourseDeletion.course_id))
+    if cid is None:
+        row = db.get(CourseDeletion, token)
+        if row is None:
+            raise DeletionUnavailable(404)
+        if row.restored_at is None:
+            raise DeletionUnavailable(410)
+        cid = row.course_id  # Idempotent replay after a response was lost.
+    db.commit()
+    course = db.get(Course, cid)
+    if course is None:
+        raise DeletionUnavailable(404)
+    return course
+
+
+def finalize_deletions(db: Session) -> None:
+    now = utcnow()
+    expired = list(db.scalars(select(CourseDeletion).where(
+        CourseDeletion.restored_at.is_(None), CourseDeletion.expires_at <= now)))
+    from app.services.transient_practice import discard_course
+    for row in expired:
+        course = db.get(Course, row.course_id)
+        if course:
+            discard_course(db, course.id)
+            db.delete(course)
+    # Successful undo receipts allow safe retries, then expire independently.
+    for row in db.scalars(select(CourseDeletion).where(CourseDeletion.restored_at < now - timedelta(days=1))):
+        db.delete(row)
     db.commit()

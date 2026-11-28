@@ -181,7 +181,7 @@ def _call_gemini_api(
     try:
         return practice_ai.request(
             {'models': _model_names(), 'auto_fallback': True}, payload, parse,
-            credential=key, timeout=timeout,
+            credential=key, timeout=timeout, retry_503=True, operation='word_suggestion',
         )
     except practice_ai.AIUnavailable as exc:
         raise SuggestUnavailable(exc.code) from None
@@ -535,7 +535,7 @@ def _review_pronunciation(key, model, term, meaning, target, native, details):
         }
         try:
             reviewed, _ = practice_ai.request({'models': [model], 'auto_fallback': False},
-                                               payload, parse, credential=key, timeout=25)
+                                               payload, parse, credential=key, timeout=25, retry_503=True)
             return reviewed
         except practice_ai.AIUnavailable as exc:
             if attempt == 0 and exc.code == 'invalid_response' and conflicts:

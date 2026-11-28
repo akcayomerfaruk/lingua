@@ -1,5 +1,8 @@
 # 03 — Mimari kararlar ve gerekçeleri
 
+24 Ekim eki: K27 aşağıdaki daha eski ikili onay etiketleri ve anında UI defter
+silme anlatımlarının önüne geçer. Tarihsel kayıtlar korunur.
+
 Gözden geçirme: 23 Ekim 2026. Aktif davranışta [13](13-reliability-contract.md)
 önceliklidir. Aşağıda GEÇERSİZ/TARİHSEL olarak işaretlenen kararlar mevcut
 ürün gereksinimi değildir; karar geçmişini korumak için tutulur.
@@ -242,3 +245,19 @@ sahiptir. Spinner kullanılmaz.
 - Açılış ve bakım aynı 24 saatlik otomatik yedek kontrolünü kullanır; son beş kopya kalır.
 - Güncel sözleşme [13](13-reliability-contract.md), ekran akışı [12](12-learning-path-contract.md),
   görsel sözleşme [08](08-notebook-design.md) içindedir. Eski karar yeni davranışı geri getirmez.
+
+## K27 — Defter revizyonu ve ortak onay — 24 Ekim 2026
+
+- Yeni dil formunda Kod ve Ad zorunlu, Yerel adı isteğe bağlıdır; hedef/ana/yardımcı
+  alanlar aynı formda sırayla etkinleşir. Üst seçim değişince alt seçimler temizlenir.
+- Yardımcı diller en az iki satır alan kaplar; uzun metinlerde ortak ölçüm ve eşit
+  kart içerikleri menü/sayaç hizasını korur. Ek raf başlığı ve açıklamalar sadeleştirilir.
+- İkili onaylar tek `ConfirmationDialog` ile Evet solda/Hayır sağda sunulur;
+  ilk odak Hayır'dadır. Çok seçenekli kararlar kendi anlamlarını korur.
+- Defter UI silmesi sunucuda 8 saniyelik geri alma penceresi kullanır. Kalıcı veri
+  yerinde tutulur, bekleyen defter gizlenir/kapatılır. Yenileme ve sunucu yeniden
+  açılışı token/deadline bilgisini kaybetmez. Süre sonunda yazma kapısıyla uyumlu
+  bakım temizler. Teknik anında DELETE ve eski kayıtların kimlikleri korunur.
+- Yeni ekler mevcut kullanıcı DB'sini sıfırlamaz. Yedekler geriye dönük temizlenmez.
+  Kapsam, ekran ekran incelenip kararlaştırılmış gruplar hâlinde uygulanır; detaylı
+  yerel revizyon durumu Git dışındaki `revision/` kaydındadır.

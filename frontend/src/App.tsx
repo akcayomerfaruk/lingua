@@ -6,6 +6,9 @@ import { BackendStatus } from './components/BackendStatus'
 import { WorkspaceLayout } from './components/WorkspaceLayout'
 import { SUPPORTED_LANGS, setUiLang } from './i18n'
 import { NotebookShell } from './components/NotebookShell'
+import { useNotebookNavigation } from './hooks/useNotebookNavigation'
+import { StartPage } from './pages/StartPage'
+import { NavigationIcon } from './components/NavigationIcon'
 
 const TodayPage = lazy(() => import('./pages/TodayPage').then(module => ({default:module.TodayPage})))
 
@@ -65,12 +68,13 @@ function UiLangDropdown() {
       <button
         ref={triggerRef}
         onClick={() => setOpen((o) => !o)}
-        className="ui-language-trigger"
+        className="ui-language-trigger nav-control"
         aria-expanded={open}
         aria-controls="ui-language-options"
         aria-label={`${t('notebook.interfaceLanguage')}: ${LANG_NATIVE[current] ?? current}`}
       >
-        <span lang={current}>{LANG_NATIVE[current] ?? current}</span>
+        <span className="nav-control-icon"><NavigationIcon name="language"/></span>
+        <span className="nav-control-label" lang={current}>{LANG_NATIVE[current] ?? current}</span>
         <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
       </button>
 
@@ -98,26 +102,34 @@ function UiLangDropdown() {
 
 function App() {
   const { t } = useTranslation()
-  const { pathname } = useLocation()
-  useEffect(() => { window.scrollTo({top: 0}) }, [pathname])
+  const location = useLocation()
+  const { pathname } = location
+  useNotebookNavigation(pathname)
   return (
     <div className="notebook-app min-h-screen">
       <a className="skip-content" href="#main-content">{t('usability.skipToContent')}</a>
       <header className="notebook-masthead">
         <div className="notebook-container flex items-center justify-between gap-4 py-5">
-          <Link to="/" className="notebook-brand" aria-label="Lingua">
+          <Link to="/languages" className="notebook-brand" aria-label="Lingua">
             lingua
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="masthead-actions">
             <BackendStatus />
             <UiLangDropdown />
+            <Link className="library-settings nav-control" to="/settings"
+              state={pathname === '/settings' ? location.state : { settingsOrigin: { key: location.key, url: pathname + location.search + location.hash } }}
+              replace={pathname === '/settings'}
+              aria-label={t('studio.settings')} title={t('studio.settings')}
+              aria-current={pathname === '/settings' ? 'page' : undefined}>
+              <span className="nav-control-icon"><NavigationIcon name="settings"/></span><span className="nav-control-label">{t('studio.settings')}</span>
+            </Link>
           </div>
         </div>
       </header>
 
       <main id="main-content" tabIndex={-1} className="notebook-container py-6 sm:py-8">
-        <NotebookShell><Suspense fallback={<p role="status">{t('common.loading')}</p>}><Routes>
-          <Route path="/" element={<TodayPage />} />
+        <Suspense fallback={<p role="status">{t('common.loading')}</p>}><NotebookShell><Routes>
+          <Route path="/" element={<StartPage />} />
           <Route path="/languages" element={<LanguagesPage />} />
           <Route path="/settings" element={<AISettingsPage />} />
           <Route path="/languages/:courseSlug" element={<WorkspaceLayout />}>
@@ -148,8 +160,8 @@ function App() {
             <Route path="labels" element={<LabelsPage />} />
             <Route path="stats" element={<StatsPage />} />
           </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes></Suspense></NotebookShell>
+          <Route path="*" element={<Navigate to="/languages" replace />} />
+        </Routes></NotebookShell></Suspense>
       </main>
       <footer className="notebook-container notebook-footer">{t('notebook.footer')}</footer>
     </div>

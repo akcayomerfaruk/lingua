@@ -1,16 +1,26 @@
 import { api } from './client'
 import { backendUrl } from './practice'
 
+export interface LessonIssue {
+  kind: 'meaning' | 'grammar' | 'spelling' | 'focus'; severity: 'note' | 'error'
+  original: string; replacement: string; explanation: string
+}
+export interface LessonFeedback {
+  verdict: string; explanation: string; expected?: string; corrected?: string
+  checks?: {meaning: string; grammar: string; focus: string}; issues?: LessonIssue[]
+}
 export interface ContextLesson {
   id: number; word_id: number | null; topic_id: number | null; stage: number; revision: number; next_review: string | null; review_stage: number
-  content: {version?: number; kind?: string; term: string; meaning: string; part_of_speech: string; level?: string; phonetic?: string; phonetic_native?: string; pronunciation_note?: string; note?: string; examples?: {sentence: string; translation: string; collocation: string}[]}
-  feedback: {verdict: string; explanation: string; expected?: string} | null
-  exercise?: {translation: string; hint: string | null; revealed: string | null; tokens: string[]} | null
+  content: {version?: number; content_policy?: number; kind?: string; term: string; meaning: string; part_of_speech: string; level?: string; phonetic?: string; phonetic_native?: string; pronunciation_note?: string; note?: string; teaching?: {overview: string; patterns: {form: string; explanation: string}[]; usage_note: string; common_mistake: string}; examples?: {sentence: string; translation: string; collocation: string}[]}
+  feedback: LessonFeedback | null
+  exercise?: {question_id?: string; translation: string; hint: string | null; hint_steps?: string[]; hint_note?: string; revealed: string | null; tokens: string[]; result?: {verdict: string; answer: string; token_indexes: number[]} | null} | null
   progress?: number[]
   development_stage_switch?: boolean
   mistakes?: number
   retreat_days?: number
   recall_correct?: number; recall_attempts?: number; assisted?: number
+  hints_used?: number | null; answers_revealed?: number | null; content_upgrade_pending?: boolean
+  practice_pending?: boolean; attempt_id?: string
 }
 const path = (id: number) => `/languages/${id}/learning-path`
 export type AgendaGroup = 'word_review' | 'topic_review' | 'word_learning' | 'topic_learning'
@@ -18,9 +28,9 @@ export interface AgendaPage {items: {id: number; title: string; detail: string |
 export const learningPathApi = {
   agenda: (id: number, group: AgendaGroup, day: string, page: number, pageSize = 5) => api.get<AgendaPage>(`${path(id)}/agenda?${new URLSearchParams({group, day, page: String(page), page_size: String(pageSize)})}`),
   lessons: (id: number) => api.get<ContextLesson[]>(`${path(id)}/lessons`),
-  create: (id: number, body: {word_id?: number; topic_id?: number}) => api.post<ContextLesson>(`${path(id)}/lessons`, body),
+  create: (id: number, body: {word_id?: number; topic_id?: number; new_attempt?: boolean}) => api.post<ContextLesson>(`${path(id)}/lessons`, body),
   lesson: (id: number, lesson: number) => api.get<ContextLesson>(`${path(id)}/lessons/${lesson}`),
-  open: (id: number, lesson: number) => api.post<ContextLesson>(`${path(id)}/lessons/${lesson}/open`, {}),
+  open: (id: number, lesson: number, options: {new_attempt?: boolean; refresh_content?: boolean} = {}) => api.post<ContextLesson>(`${path(id)}/lessons/${lesson}/open`, options),
   action: (id: number, lesson: ContextLesson, action: string, answer = '', token_indexes?: number[]) => api.post<ContextLesson>(`${path(id)}/lessons/${lesson.id}/actions`, {revision: lesson.revision, request_id: crypto.randomUUID(), action, answer, token_indexes}),
   speech: async (id: number, text: string) => {
     const result = await fetch(`${backendUrl}${path(id)}/speech`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text})})

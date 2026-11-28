@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from sqlalchemy import select, func, or_
 from sqlalchemy.orm import Session
@@ -79,8 +79,10 @@ def _labels(db, course_id, ids):
 
 def page(db, course_id, page, page_size, search, mode, statuses=(), levels=(), label_ids=(), sort='term_asc'):
     conditions = [Topic.course_id == course_id]
-    if mode:
-        conditions.append(Topic.status.in_(['reviewing'] if mode == 'review' else ['new', 'learning']))
+    if mode == 'review':
+        conditions.extend((Topic.status == TopicStatus.reviewing, Topic.next_review_date <= date.today()))
+    elif mode:
+        conditions.append(Topic.status.in_([TopicStatus.new, TopicStatus.learning]))
     if statuses:
         conditions.append(Topic.status.in_(statuses))
     if levels:

@@ -1,3 +1,5 @@
+import re
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -55,11 +57,15 @@ def resolve_ref(db: Session, ref: LangRef) -> Language:
     if existing is not None:
         return existing
 
-    name = (ref.name or code).strip()
+    if not re.fullmatch(r'[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*', code) or len(code) > 63:
+        raise CourseError("Language code must be a language tag such as en or pt-BR")
+    name = (ref.name or '').strip()
+    if not name:
+        raise CourseError("Language name is required for a new language")
     lang = Language(
         code=code,
         name=name,
-        native_name=(ref.native_name or name).strip(),
+        native_name=(ref.native_name or '').strip() or name,
         is_catalog=False,  # 'o anlik' eklenen dil: katalogda gorunmez
         order_index=0,
     )

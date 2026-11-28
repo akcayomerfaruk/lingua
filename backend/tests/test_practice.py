@@ -1,9 +1,52 @@
 import pytest
 from app.services import practice_ai
+from listening_helpers import provider as listening_provider
 
 
 def base(language):
     return f"/languages/{language['id']}/practice"
+
+
+@pytest.mark.parametrize('assigned', [True, False])
+def test_writing_feedback_receives_actual_assignment_or_explicit_absence(client, language, monkeypatch, assigned):
+    prompts = []
+    task = {'title': 'Letter to a museum', 'prompt': 'Ask about wheelchair access and opening hours.',
+        'requirements':['Ask about wheelchair access','Ask about opening hours','Write 10–100 words.'],
+        'audience':'Museum staff','purpose':'Request information','guiding_questions':['When does it open?','Is it accessible?'],
+        'min_words':10,'max_words':100,'length_requirement':'Write 10–100 words.'}
+    def generate(chain, prompt, schema, **kwargs):
+        prompts.append(prompt)
+        if schema.__name__ == 'ContentReview': return {'valid':True,'issues':[],'edits':[]}, 'test'
+        if schema.__name__ == 'NewWritingTask':
+            return task, 'test'
+        return {'valid':True, 'revision_faithful':'preserved', 'summary': 'Review', 'strengths': [], 'improvements': [], 'revision': '', 'requirements': [{'requirement': 'Ask about wheelchair access', 'status': 'missing', 'evidence': '', 'explanation': 'Erişim sorusu yok.'}, {'requirement': 'Ask about opening hours', 'status': 'missing', 'evidence': '', 'explanation': 'Saat sorusu yok.'}, {'requirement':'Write 10–100 words.','status':'missing','evidence':'','explanation':'Too short.'}]}, 'test'
+    monkeypatch.setattr(practice_ai, 'generate', generate)
+    path = base(language)
+    session = client.post(path, json={'mode': 'writing'}).json()
+    if assigned:
+        session = client.post(f"{path}/{session['id']}/actions", json={'action': 'generate', 'revision': session['revision']}).json()
+    response = client.post(f"{path}/{session['id']}/actions", json={'action': 'evaluate', 'revision': session['revision'], 'text': 'Football is my favorite sport.'})
+    assert response.status_code == 200
+    assert 'Football is my favorite sport.' in prompts[-1]
+    if assigned:
+        assert task['title'] in prompts[-1] and task['prompt'] in prompts[-1]
+    else:
+        assert 'No assignment was provided' in prompts[-1]
+
+
+def test_own_writing_has_no_hidden_genre_in_feedback_context(client, language, monkeypatch):
+    prompts = []
+    def generate(chain, prompt, schema, **kwargs):
+        prompts.append(prompt)
+        return {'valid':True,'revision_faithful':'preserved','summary': 'Review', 'strengths': [], 'improvements': [], 'revision': ''}, 'test'
+    monkeypatch.setattr(practice_ai, 'generate', generate)
+    path = base(language)
+    session = client.post(path, json={'mode': 'writing', 'material': 'My grandmother has a garden.', 'writing_format': None}).json()
+    assert session['state']['writing_format'] is None
+    response = client.post(f"{path}/{session['id']}/actions", json={'action': 'evaluate', 'revision': 0})
+    assert response.status_code == 200
+    assert '"writing_format"' not in prompts[-1]
+    assert 'No assignment was provided' in prompts[-1]
 
 
 def test_drafts_history_and_course_isolation(client, language):
@@ -46,21 +89,21 @@ def test_history_and_summary_never_include_transient_content(client, language):
 
 
 def test_material_hides_answers_and_checks_choices(client, language, monkeypatch):
-    monkeypatch.setattr(practice_ai, 'generate', lambda *a: ({'title': 'Travel', 'passage': 'We meet at the station.', 'questions': [{'question': 'Where?', 'options': ['Station', 'Cafe'], 'answer': 0, 'explanation': 'At the station.', 'evidence': 'at the station'}]}, 'gemini-test'))
+    monkeypatch.setattr(practice_ai, 'generate', listening_provider)
     path = base(language)
     sid = client.post(path, json={'mode': 'listening'}).json()['id']
     response = client.post(f'{path}/{sid}/actions', json={'action': 'generate', 'revision': 0})
     assert response.status_code == 200
     assert 'answer' not in response.json()['state']['material']['questions'][0]
     assert client.post(f'{path}/{sid}/actions', json={'action': 'answers', 'revision': 1, 'answers': [8]}).status_code == 400
-    checked = client.post(f'{path}/{sid}/actions', json={'action': 'answers', 'revision': 1, 'answers': [0]}).json()
+    checked = client.post(f'{path}/{sid}/actions', json={'action': 'answers', 'revision': 1, 'answers': [0, 0, 0, 0]}).json()
     assert checked['state']['results'][0]['correct'] is True
     assert checked['state']['material']['questions'][0]['answer'] == 0
     assert client.get(f"/languages/{language['id']}/words").json() == []
 
 
 def test_provider_failure_preserves_draft(client, language, monkeypatch):
-    def fail(*args):
+    def fail(*args, **kwargs):
         raise practice_ai.AIUnavailable('quota_exceeded')
     monkeypatch.setattr(practice_ai, 'generate', fail)
     path = base(language)
@@ -170,7 +213,7 @@ def test_new_tts_uses_verbatim_text_and_keeps_valid_wav(monkeypatch):
 
 
 def test_audio_reuses_recording(client, language, monkeypatch):
-    monkeypatch.setattr(practice_ai, 'generate', lambda *a: ({'title': 'Test', 'passage': 'Hello.', 'questions': []}, 'gemini-test'))
+    monkeypatch.setattr(practice_ai, 'generate', listening_provider)
     calls = []
     def speech(*args):
         calls.append(True)
@@ -196,12 +239,14 @@ def test_transcript_retry_is_idempotent(client, language):
 
 
 def test_live_model_is_not_replaced_by_feedback(client, language, monkeypatch):
-    monkeypatch.setattr(practice_ai, 'generate', lambda *a: ({'summary': 'Good start', 'strengths': [], 'improvements': [], 'revision': ''}, 'gemini-text'))
+    from chat_helpers import provider
+    monkeypatch.setattr(practice_ai, 'generate', lambda *a, **kw: (provider(*a, **kw)[0], 'gemini-text'))
     path = base(language)
     sid = client.post(path, json={'mode': 'speaking'}).json()['id']
     selected = client.get('/settings/ai').json()['live']['models'][0]
     client.post(f'{path}/{sid}/actions', json={'action': 'select_model', 'revision': 0, 'text': selected})
-    result = client.post(f'{path}/{sid}/actions', json={'action': 'evaluate', 'revision': 1, 'text': 'Hello, my name is Alex.'}).json()
+    client.post(f'{path}/{sid}/actions', json={'action': 'transcript', 'revision': 1, 'text': 'Hello, my name is Alex.'})
+    result = client.post(f'{path}/{sid}/actions', json={'action': 'evaluate', 'revision': 2}).json()
     assert result['state']['live_model'] == selected
     assert result['state']['active_model'] == 'gemini-text'
 

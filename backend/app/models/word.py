@@ -35,6 +35,7 @@ class Word(Base):
 
     # Tek zorunlu alan term; gerisi opsiyonel (kullaniciyi kisitlamamak icin).
     term: Mapped[str] = mapped_column(String(200), index=True)  # gatto
+    lexical_kind: Mapped[str] = mapped_column(String(10), default='word', server_default='word')
     phonetic: Mapped[str | None] = mapped_column(String(200), default=None)  # gat·to (IPA)
     # Ana dilde yaklasik okunus (eski adi phonetic_tr; artik ana dile gore).
     phonetic_native: Mapped[str | None] = mapped_column(String(200), default=None)

@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_serializer
 
 
 class LanguageBrief(BaseModel):
@@ -62,3 +62,14 @@ class CourseRead(BaseModel):
     target_language: LanguageBrief
     native_language: LanguageBrief
     helper_languages: list[LanguageBrief] = []
+
+
+class CourseDeletionRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    token: str
+    expires_at: datetime
+    course: CourseRead
+
+    @field_serializer('expires_at')
+    def utc_expiration(self, value: datetime):
+        return value.replace(tzinfo=timezone.utc).isoformat()

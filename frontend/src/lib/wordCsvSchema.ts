@@ -1,20 +1,22 @@
 import type { TFunction } from 'i18next'
 
+import { SUPPORTED_LANGS } from '../i18n'
 import { langName } from './langName'
 import type { LanguageBrief } from '../types'
 
 export interface WordCsvSchema {
   headers: string[]
   meaningLangs: LanguageBrief[]
+  aliases: string[][]
 }
 
-// Export basliklarini uretir; import ise ayni sutun duzenini pozisyona gore okur
-// (bkz. wordCsvImport.ts) — ikisi meaningLangs sirasini (anadil + yardimci diller) paylasir.
+// Localized export headers also identify import fields and their languages.
 export function buildWordCsvSchema(
   t: TFunction,
   nativeLang: LanguageBrief | null,
   helperLangs: LanguageBrief[],
   targetLang: LanguageBrief | null = null,
+  includeAliases = true,
 ): WordCsvSchema {
   const meaningLangs: LanguageBrief[] = nativeLang ? [nativeLang, ...helperLangs] : []
   const nativeDisplay = nativeLang ? langName(t, nativeLang.code, nativeLang.native_name) : ''
@@ -38,13 +40,19 @@ export function buildWordCsvSchema(
   const headerExample = f('example_sentence')
   const headerTranslation = t('words.translationIn', { lang: nativeDisplay })
 
-  // Sabit 13+H sutunlu duzen (bkz. wordCsvImport.ts). Etiket/durum bilerek yazilmaz:
-  // import son 6 sutunu tanim/es/zit/kok/ornek/ceviri sayar, fazladan sutun bu hizayi bozardi.
+  // Export is content-only; learning progress and labels are not part of this word CSV.
   const headers = [
     headerTerm, headerPos, headerLevel, headerPhonetic, headerReading, headerPronunciationNote,
     ...meaningHeaders, headerDefinition, headerSynonyms, headerAntonyms, headerWordFamily,
     headerExample, headerTranslation,
   ]
 
-  return { headers, meaningLangs }
+  const aliases = headers.map(header => [header])
+  if (includeAliases) {
+    for (const lng of SUPPORTED_LANGS) {
+      const translated = ((key: string, options?: object) => t(key, {...options, lng})) as TFunction
+      buildWordCsvSchema(translated, nativeLang, helperLangs, targetLang, false).headers.forEach((header, index) => aliases[index].push(header))
+    }
+  }
+  return { headers, meaningLangs, aliases }
 }

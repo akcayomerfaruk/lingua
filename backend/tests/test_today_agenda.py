@@ -65,8 +65,10 @@ def test_four_groups_filter_due_dates_and_course_before_pagination(client, engli
     seed(client, english, term='learned',status='learned',due=today)
     learning = seed(client, english, term='learn')
     tr = seed(client, english, term='Past tense',status='reviewing',due=today,topic=True)
+    told = seed(client, english, term='Earlier topic',status='reviewing',due=today-timedelta(days=2),topic=True)
     tl = seed(client, english, term='Questions',topic=True)
     seed(client, english,term='Future',status='reviewing',due=today+timedelta(days=1),topic=True)
+    seed(client, english,term='Undated',status='reviewing',topic=True)
     other = client.post('/languages',json={'target':{'code':'fr','name':'French','native_name':'Français'},'native':{'code':'tr','name':'Turkish','native_name':'Türkçe'}}).json()['id']
     seed(client,other,status='reviewing',due=today)
     first = agenda(client,english,'word_review',page_size=1).json()
@@ -74,7 +76,13 @@ def test_four_groups_filter_due_dates_and_course_before_pagination(client, engli
     assert first['total'] == second['total'] == 2
     assert first['items'][0]['id'] == wold and second['items'][0]['id'] == wnow
     assert agenda(client,english,'word_learning').json()['items'][0]['id'] == learning
-    assert agenda(client,english,'topic_review').json()['items'][0]['id'] == tr
+    due_topics = agenda(client,english,'topic_review').json()
+    assert [item['id'] for item in due_topics['items']] == [told, tr]
+    topic_picker = client.get(f'/languages/{english}/topics/page', params={'mode':'review','page_size':1}).json()
+    assert topic_picker['total'] == 2
+    assert [item['id'] for item in topic_picker['items']] == [told]
+    next_page = client.get(f'/languages/{english}/topics/page', params={'mode':'review','page_size':1,'page':2}).json()
+    assert [item['id'] for item in next_page['items']] == [tr]
     assert agenda(client,english,'topic_learning').json()['items'][0]['id'] == tl
     assert agenda(client,english,'word_review',page=3,page_size=1).json()['items'] == []
     assert agenda(client,999,'word_review').status_code == 404

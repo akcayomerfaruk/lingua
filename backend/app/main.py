@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 import re
 
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 # Ortam degiskenlerini yukle (GEMINI_API_KEY vb.). Once repo kokundeki .env
@@ -23,10 +23,14 @@ from app.routers import practice, topic_study, learning_path
 from app.routers import reading, maintenance
 from app.crud.practice import PracticeError
 from app.services.practice_ai import AIUnavailable
+from app.services.ai_observability import configure_console_timestamps, event, request_id
+from uuid import uuid4
 from fastapi.responses import JSONResponse
+from app.dependencies import active_course
 
 @asynccontextmanager
 async def lifespan(application):
+    configure_console_timestamps()
     application.state.write_condition = asyncio.Condition()
     application.state.active_writes = 0
     if application.state.initialize_db:
@@ -64,10 +68,38 @@ async def lifespan(application):
                 await asyncio.to_thread(maintain)
             except Exception:
                 logging.getLogger(__name__).exception('Periodic backup failed')
+    async def deletion_loop():
+        from app.database import SessionLocal
+        from app.crud.course import finalize_deletions
+        while True:
+            async with application.state.write_condition:
+                paused = application.state.restore_pending or application.state.active_writes > 0
+                if not paused:
+                    application.state.active_writes += 1
+            if paused:
+                await asyncio.sleep(1)
+                continue
+            try:
+                def finalize():
+                    with SessionLocal() as db:
+                        finalize_deletions(db)
+                await asyncio.to_thread(finalize)
+            except Exception:
+                logging.getLogger(__name__).exception('Notebook deletion cleanup failed')
+            finally:
+                async with application.state.write_condition:
+                    application.state.active_writes -= 1
+                    application.state.write_condition.notify_all()
+            await asyncio.sleep(1)
     task = asyncio.create_task(maintenance_loop()) if application.state.initialize_db else None
+    deletion_task = asyncio.create_task(deletion_loop()) if application.state.initialize_db else None
     try:
         yield
     finally:
+        if deletion_task:
+            deletion_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await deletion_task
         if task:
             task.cancel()
             with suppress(asyncio.CancelledError):
@@ -75,12 +107,22 @@ async def lifespan(application):
 
 
 def create_app(*, initialize_db=True, legacy_study=False):
-    app = FastAPI(title="Lingua API", version="0.2.0", lifespan=lifespan)
+    configure_console_timestamps()
+    app = FastAPI(title="Lingua API", version="0.2.0", lifespan=lifespan,
+                  dependencies=[Depends(active_course)])
     app.state.initialize_db = initialize_db
     app.state.legacy_study = legacy_study
     app.state.restore_pending = False
     app.state.active_writes = 0
     app.state.write_condition = asyncio.Condition()
+
+    @app.middleware('http')
+    async def ai_log_context(request, call_next):
+        token = request_id.set(uuid4().hex[:12])
+        try:
+            return await call_next(request)
+        finally:
+            request_id.reset(token)
 
 
     @app.middleware('http')
@@ -89,6 +131,10 @@ def create_app(*, initialize_db=True, legacy_study=False):
             return JSONResponse(status_code=410, content={'detail': {'code': 'legacy_study_retired'}})
         if request.method in ('GET', 'HEAD', 'OPTIONS'):
             return await call_next(request)
+        # CORS limits response visibility; it does not prevent simple POSTs.
+        origin = request.headers.get('origin')
+        if origin is not None and origin not in allow_origins:
+            return JSONResponse(status_code=403, content={'detail': {'code': 'untrusted_origin'}})
         restoring = request.url.path == '/settings/restore'
         async with app.state.write_condition:
             if app.state.restore_pending:
@@ -122,7 +168,7 @@ def create_app(*, initialize_db=True, legacy_study=False):
     # CORS: frontend (Vite/CRA) lokal gelistirme sunucularindan API'ye erisebilsin.
     # Virgulle ayrilmis liste olarak env ile gecersiz kilinabilir.
     _default_origins = "http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173"
-    allow_origins = os.getenv("LINGUA_CORS_ORIGINS", _default_origins).split(",")
+    allow_origins = [origin.strip() for origin in os.getenv("LINGUA_CORS_ORIGINS", _default_origins).split(",") if origin.strip() and origin.strip() != '*']
 
     app.add_middleware(
         CORSMiddleware,
@@ -153,6 +199,8 @@ def create_app(*, initialize_db=True, legacy_study=False):
 
     @app.exception_handler(AIUnavailable)
     async def ai_error(request, exc):
+        event('AI_ENDPOINT_FAILURE', warning=True, method=request.method,
+              path=request.url.path, api_status=503, code=exc.code)
         return JSONResponse(status_code=503, content={'detail': {'code': exc.code, 'message': exc.code}})
 
 

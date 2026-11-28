@@ -27,4 +27,5 @@ class PronunciationTake(Base):
     session_id: Mapped[int] = mapped_column(ForeignKey('practice_sessions.id', ondelete='CASCADE'), index=True)
     mime: Mapped[str] = mapped_column(String(60))
     audio: Mapped[bytes] = mapped_column(LargeBinary)
+    details: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

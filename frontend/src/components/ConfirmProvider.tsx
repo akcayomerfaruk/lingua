@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Modal } from './Modal'
+import { ConfirmationDialog } from './ConfirmationDialog'
 import { ConfirmContext, type ConfirmOptions, type ConfirmFn } from '../hooks/useConfirm'
 
 
@@ -26,21 +26,11 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     <ConfirmContext.Provider value={confirm}>
       {children}
       {pending && (
-        <Modal title={pending.options.title ?? t('common.confirmTitle')} onClose={() => close(false)}>
-          <p className="text-slate-600">{pending.options.message}</p>
-          <div className="mt-6 flex justify-end gap-2">
-            <button onClick={() => close(false)} className="btn-ghost">
-              {pending.options.cancelLabel ?? t('common.no')}
-            </button>
-            <button
-              onClick={() => close(true)}
-              className={pending.options.danger ? 'btn-danger' : 'btn-primary'}
-              autoFocus
-            >
-              {pending.options.confirmLabel ?? t('common.yes')}
-            </button>
-          </div>
-        </Modal>
+        <ConfirmationDialog title={pending.options.title ?? t('common.confirmTitle')} danger={pending.options.danger}
+          confirmLabel={pending.options.confirmLabel} cancelLabel={pending.options.cancelLabel}
+          onConfirm={() => close(true)} onCancel={() => close(false)}>
+          <p>{pending.options.message}</p>
+        </ConfirmationDialog>
       )}
     </ConfirmContext.Provider>
   )

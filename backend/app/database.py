@@ -96,8 +96,22 @@ def ensure_schema() -> None:
     StudyActivity.__table__.create(engine, checkfirst=True)
     UserPreferences.__table__.create(engine, checkfirst=True)
     CompletionReceipt.__table__.create(engine, checkfirst=True)
+    if 'archive_id' not in {column['name'] for column in inspect(engine).get_columns('completion_receipts')}:
+        with engine.begin() as conn:
+            conn.execute(text('ALTER TABLE completion_receipts ADD COLUMN archive_id INTEGER'))
+    from app.models.course_deletion import CourseDeletion
+    CourseDeletion.__table__.create(engine, checkfirst=True)
     inspector = inspect(engine)
     tables = set(inspector.get_table_names())
+    if 'pronunciation_takes' in tables and 'details' not in {c['name'] for c in inspector.get_columns('pronunciation_takes')}:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE pronunciation_takes ADD COLUMN details JSON NOT NULL DEFAULT '{}'"))
+    if 'practice_sessions' in tables:
+        from app.models.sound import SoundReference
+        SoundReference.__table__.create(engine, checkfirst=True)
+    if 'courses' in tables:
+        from app.models.reading_history import ReadingHistory
+        ReadingHistory.__table__.create(engine, checkfirst=True)
     if "languages" not in tables:
         return
 
@@ -137,6 +151,7 @@ def ensure_schema() -> None:
     if "words" in tables:
         word_cols = {c["name"] for c in inspector.get_columns("words")}
         word_additions = {
+            "lexical_kind": "ALTER TABLE words ADD COLUMN lexical_kind VARCHAR(10) NOT NULL DEFAULT 'word'",
             "learning_status": "ALTER TABLE words ADD COLUMN learning_status VARCHAR(20) NOT NULL DEFAULT 'new'",
             "review_stage": "ALTER TABLE words ADD COLUMN review_stage INTEGER NOT NULL DEFAULT 0",
             "next_review_date": "ALTER TABLE words ADD COLUMN next_review_date DATE",
@@ -196,7 +211,11 @@ def _retire_independent_practice() -> None:
     tables = set(inspect(engine).get_table_names())
     if 'practice_sessions' not in tables:
         return
-    predicate = "mode IN ('writing','chat','speaking','shadowing','pronunciation') AND CASE WHEN json_valid(state) THEN coalesce(json_extract(state, '$.program'),0) ELSE 0 END != 1"
+    predicate = """mode IN ('writing','chat','speaking','shadowing','pronunciation')
+        AND CASE WHEN json_valid(state) THEN
+            coalesce(json_extract(state, '$.program'), 0) != 1
+            AND NOT (status = 'completed' AND coalesce(json_extract(state, '$.saved_to_history'), 0) = 1)
+        ELSE 1 END"""
     with engine.begin() as conn:
         if 'pronunciation_takes' in tables:
             conn.execute(text(f'DELETE FROM pronunciation_takes WHERE session_id IN (SELECT id FROM practice_sessions WHERE {predicate})'))

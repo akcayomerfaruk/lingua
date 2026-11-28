@@ -1,6 +1,7 @@
 # Modelleri burada import etmek, Base.metadata'nin onlari gormesini saglar
 # (create_all / migration'lar icin sart).
 from app.models.course import Course, course_helpers
+from app.models.course_deletion import CourseDeletion
 from app.models.label import Label, word_labels
 from app.models.language import Language
 from app.models.learning_event import LearningEvent
@@ -14,7 +15,9 @@ from app.models.topic import Topic, TopicStatus
 from app.models.word import Word
 from app.models.word_meaning import WordMeaning
 from app.models.practice import AISettings, PracticeSession
+from app.models.reading_history import ReadingHistory
 from app.models.learning_path import ContextLesson, PronunciationTake
+from app.models.sound import SoundReference
 
 __all__ = [
     "Language",

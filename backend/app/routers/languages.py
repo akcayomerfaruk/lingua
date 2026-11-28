@@ -6,6 +6,7 @@ from app.crud.language import CourseError
 from app.database import get_db
 from app.schemas.language import (
     CourseCreate,
+    CourseDeletionRead,
     CourseRead,
     CourseUpdate,
     LanguageBrief,
@@ -30,6 +31,27 @@ def list_courses(db: Session = Depends(get_db)):
 def list_catalog(db: Session = Depends(get_db)):
     """Hedef/ana/yardimci dil secimleri icin secilebilir diller."""
     return crud.language.get_catalog(db)
+
+
+@router.get('/deletions', response_model=list[CourseDeletionRead])
+def pending_deletions(db: Session = Depends(get_db)):
+    return crud.course.pending_deletions(db)
+
+
+@router.post('/deletions/{token}/undo', response_model=CourseRead)
+def undo_deletion(token: str, db: Session = Depends(get_db)):
+    try:
+        return crud.course.undo_deletion(db, token)
+    except crud.course.DeletionUnavailable as exc:
+        raise HTTPException(status_code=exc.status, detail='Undo unavailable') from exc
+
+
+@router.post('/{course_id}/deletion', response_model=CourseDeletionRead)
+def schedule_deletion(course_id: int, db: Session = Depends(get_db)):
+    try:
+        return crud.course.schedule_deletion(db, course_id)
+    except crud.course.DeletionUnavailable as exc:
+        raise HTTPException(status_code=exc.status, detail='Course not found') from exc
 
 
 @router.post("", response_model=CourseRead, status_code=status.HTTP_201_CREATED)

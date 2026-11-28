@@ -3,14 +3,10 @@ from app.services import practice_ai, transient_practice
 from app.models.practice import PracticeSession
 
 
-def material():
-    return {'title': 'A train journey', 'passage': 'We met at the station.', 'questions': [
-        {'question': 'Where?', 'options': ['Station', 'Cafe'], 'answer': 0,
-         'explanation': 'At the station.', 'evidence': 'at the station'}]}
-
+from listening_helpers import provider
 
 def prepare(client, language, monkeypatch):
-    monkeypatch.setattr(practice_ai, 'generate', lambda *args: (material(), 'test-text'))
+    monkeypatch.setattr(practice_ai, 'generate', provider)
     path = f"/languages/{language['id']}/practice"
     row = client.post(path, json={'mode': 'listening'}).json()
     assert row['id'] > 0
@@ -27,12 +23,12 @@ def test_resume_partial_answers_audio_and_completed_study_without_provider(clien
     assert client.post(f'{url}/audio').content == b'RIFF-recording'
     revision = client.get(url).json()['revision']
     row = client.post(f'{url}/actions', json={'action': 'listening_progress', 'revision': revision,
-        'selections': [0], 'position': 12.5, 'speed': 0.75}).json()
+        'selections': [0, 0, 0, 0], 'position': 12.5, 'speed': 0.75}).json()
     # Simulate losing all process-local practice. Listening must remain in SQLite.
     with transient_practice.lock:
         transient_practice.rows.clear()
     reopened = client.get(url).json()
-    assert reopened['state']['selections'] == [0]
+    assert reopened['state']['selections'] == [0, 0, 0, 0]
     assert reopened['state']['audio_position'] == 12.5
     assert reopened['state']['audio_speed'] == 0.75
     dependency = client.app.dependency_overrides[database.get_db]()
@@ -41,7 +37,7 @@ def test_resume_partial_answers_audio_and_completed_study_without_provider(clien
         assert db.get(PracticeSession, sid).audio == b'RIFF-recording'
     finally:
         dependency.close()
-    checked = client.post(f'{url}/actions', json={'action': 'answers', 'revision': row['revision'], 'answers': [0]}).json()
+    checked = client.post(f'{url}/actions', json={'action': 'answers', 'revision': row['revision'], 'answers': [0, 0, 0, 0]}).json()
     finished = client.post(f'{url}/actions', json={'action': 'finish', 'revision': checked['revision']}).json()
     assert finished['status'] == 'completed'
     assert client.get(f'{url}/audio').content == b'RIFF-recording'
@@ -51,7 +47,7 @@ def test_resume_partial_answers_audio_and_completed_study_without_provider(clien
     replay = client.post(f'{url}/actions', json={'action': 'listening_progress', 'revision': finished['revision'], 'position': 0})
     assert replay.status_code == 200
     item = client.get(f'{path}/history-page').json()['items'][0]
-    assert item['has_audio'] and item['correct'] == 1 and item['title'] == 'A train journey'
+    assert item['has_audio'] and item['correct'] == 4 and item['title'] == 'A train journey'
     assert client.get(f'{path}/history-page?status=active').json()['total'] == 0
     assert client.get(f'{path}/history-page?status=completed').json()['total'] == 1
 
@@ -82,7 +78,7 @@ def test_progress_validation_and_completed_audio_does_not_spend_quota(client, la
     for selections in [[2], [-1], [], [0, 1]]:
         assert client.post(f'{url}/actions', json={'action': 'listening_progress', 'revision': 1, 'selections': selections}).status_code == 400
     assert client.post(f'{url}/actions', json={'action': 'listening_progress', 'revision': 1, 'position': -1}).status_code == 422
-    checked = client.post(f'{url}/actions', json={'action': 'answers', 'revision': 1, 'answers': [0]}).json()
+    checked = client.post(f'{url}/actions', json={'action': 'answers', 'revision': 1, 'answers': [0, 0, 0, 0]}).json()
     assert client.post(f'{url}/actions', json={'action': 'listening_progress', 'revision': checked['revision'], 'selections': [1]}).status_code == 400
     finished = client.post(f'{url}/actions', json={'action': 'finish', 'revision': checked['revision']}).json()
     monkeypatch.setattr(practice_ai, 'speech', lambda *args: (_ for _ in ()).throw(AssertionError('Must not generate')))

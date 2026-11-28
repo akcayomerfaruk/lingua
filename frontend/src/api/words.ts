@@ -20,6 +20,7 @@ export interface WordInput {
   antonyms?: string | null
   word_family?: string | null
   meanings?: WordMeaningInput[]
+  label_ids?: number[]
 }
 
 export interface WordImportRow extends WordInput {
@@ -96,6 +97,7 @@ export interface WordPageQuery extends WordQuery {
   page: number
   page_size: 5 | 10 | 25 | 50 | 100
   sort: WordSort
+  due_only?: boolean
 }
 
 function buildQuery(q?: WordQuery): string {
@@ -122,6 +124,7 @@ export const wordsApi = {
     params.set('page', String(query.page))
     params.set('page_size', String(query.page_size))
     params.set('sort', query.sort)
+    if (query.due_only) params.set('due_only', 'true')
     if (query.search) params.set('search', query.search)
     if (query.label_id != null) params.append('label_id', String(query.label_id))
     if (query.status) params.append('status', query.status)

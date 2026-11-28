@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useLayoutEffect, useState } from 'react'
 
 export const DraftContext = createContext<{
   setDirty: (dirty: boolean) => void
@@ -10,5 +10,5 @@ export function useDraftGuard(value: unknown) {
   const { setDirty } = useContext(DraftContext)
   const [initial] = useState(() => JSON.stringify(value))
   const dirty = JSON.stringify(value) !== initial
-  useEffect(() => { setDirty(dirty); return () => setDirty(false) }, [dirty, setDirty])
+  useLayoutEffect(() => { setDirty(dirty); return () => setDirty(false) }, [dirty, setDirty])
 }

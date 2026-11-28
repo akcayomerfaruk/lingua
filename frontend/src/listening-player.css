@@ -1,0 +1,33 @@
+.notebook-player{width:100%;min-width:0;display:grid;gap:20px}
+.notebook-player audio[hidden]{display:none}
+.notebook-speed-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;color:#66716b;font-size:.85rem}
+.notebook-speed-buttons{display:flex;gap:5px;flex-wrap:wrap}
+.notebook-speed-buttons button{min-width:52px;min-height:36px;padding:6px 10px;border:1px solid transparent;background:transparent;border-radius:7px;color:#66716b;font-size:.85rem;font-variant-numeric:tabular-nums;cursor:pointer}
+.notebook-speed-buttons button:hover{background:#eef1ea;color:#29332f}
+.notebook-speed-buttons button[aria-pressed=true]{border-color:#8ca58a;background:#e8efe3;color:#354f3d;font-weight:600}
+.notebook-player-controls{display:flex;align-items:center;gap:22px;padding:20px 22px;background:#f5f6f1;border:1px solid #e4e8df;border-radius:14px}
+.notebook-player-play{display:grid;place-items:center;flex-shrink:0;width:52px;height:52px;border:0;border-radius:50%;background:#476653;color:#fffefa;cursor:pointer}
+.notebook-player-play:hover:not(:disabled){background:#354f3d}
+.notebook-player-timeline{flex:1;min-width:0;display:grid;gap:8px}
+.notebook-player-time{display:flex;justify-content:space-between;font-size:.8rem;color:#66716b;font-variant-numeric:tabular-nums}
+.notebook-player input[type=range]{appearance:none;width:100%;min-width:0;height:26px;margin:0;padding:0;background:transparent;cursor:pointer;border:0;border-radius:0;box-shadow:none;accent-color:#476653}
+.notebook-player input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,#476653 0 var(--played),#d8dfd3 var(--played) 100%)}
+.notebook-player input[type=range]::-webkit-slider-thumb{appearance:none;height:14px;width:14px;border-radius:50%;background:#476653;border:2px solid #fffefa;box-shadow:0 0 0 1px #476653;margin-top:-5px}
+.notebook-player input[type=range]::-moz-range-track{height:4px;background:#d8dfd3;border-radius:2px}
+.notebook-player input[type=range]::-moz-range-progress{height:4px;background:#476653;border-radius:2px}
+.notebook-player input[type=range]::-moz-range-thumb{height:11px;width:11px;background:#476653;border:2px solid #fffefa;border-radius:50%}
+.notebook-player-tools{display:flex;align-items:center;gap:2px;flex-shrink:0}
+.notebook-player-tools button{display:grid;place-items:center;min-width:40px;min-height:44px;padding:6px;border:0;border-radius:8px;background:transparent;color:#476653;cursor:pointer}
+.notebook-player-tools button:hover:not(:disabled){background:#e5ebdf}
+.notebook-player-separator{width:1px;height:22px;background:#d8dfd3;margin:0 8px}
+.notebook-player button:focus-visible,.notebook-player input[type=range]:focus-visible{outline:2px solid #476653;outline-offset:3px}
+.notebook-player button:disabled,.notebook-player input:disabled{opacity:.45;cursor:default}
+.notebook-player-message{display:flex;gap:12px;align-items:center;flex-wrap:wrap;color:#66716b;font-size:.85rem}
+.notebook-player-message:empty{display:none}
+@media(max-width:600px){.notebook-player{gap:16px}.notebook-speed-row{display:grid;gap:8px}.notebook-speed-buttons{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;width:100%}.notebook-speed-buttons button{min-width:0;padding:7px 1px;min-height:40px;font-size:.74rem}.notebook-player-controls{gap:14px;padding:16px;flex-wrap:wrap}.notebook-player-play{width:46px;height:46px}.notebook-player-timeline{min-width:calc(100% - 60px)}.notebook-player-tools{justify-content:flex-end;width:100%;border-top:1px solid #e1e6dc;padding-top:8px}.notebook-player-separator{margin:0 10px}}
+@media(max-width:400px){.notebook-speed-buttons{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.notebook-speed-buttons button{font-size:.82rem;min-height:42px}}
+
+.voice-output-player{margin-top:20px;padding:18px 20px;border:1px solid #e4e8df;border-radius:14px;background:#fafbf7;text-align:left}
+.voice-output-footer{display:flex;align-items:center;gap:16px;justify-content:space-between}
+.voice-output-footer .sound-help{margin:0;line-height:1.6;color:#66716b;font-size:.8rem}
+@media(max-width:600px){.voice-output-player{padding:14px}.voice-output-footer{align-items:flex-start}.voice-output-footer .notebook-player-tools{width:auto;border:0;padding:0}}

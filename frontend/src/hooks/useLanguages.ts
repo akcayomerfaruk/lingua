@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { languagesApi, type CourseInput, type CourseUpdate } from '../api/languages'
+import { languagesApi, type CourseInput, type CourseUpdate, type PendingCourseDeletion } from '../api/languages'
 
 const KEY = ['languages']
 
@@ -40,7 +40,10 @@ export function useUpdateLanguage() {
 export function useDeleteLanguage() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (id: number) => languagesApi.remove(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+    mutationFn: (id: number) => languagesApi.scheduleDeletion(id),
+    onSuccess: async deletion => {
+      qc.setQueryData<PendingCourseDeletion[]>(['course-deletions'], rows => [...(rows ?? []).filter(row => row.token !== deletion.token), deletion])
+      await Promise.all([qc.invalidateQueries({ queryKey: KEY }), qc.invalidateQueries({queryKey: ['course-deletions']})])
+    },
   })
 }

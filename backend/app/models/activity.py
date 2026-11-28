@@ -38,3 +38,4 @@ class CompletionReceipt(Base):
     revision: Mapped[int] = mapped_column()
     created_at: Mapped[datetime] = mapped_column(DateTime)
     completed_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    archive_id: Mapped[int | None]

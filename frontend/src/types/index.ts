@@ -56,7 +56,18 @@ export interface DailyStat {
   learned: number
   reviewed: number
 }
-export interface DailyActivity { day: string; learned_words: Word[]; reviewed_words: Word[]; learned_topics: Topic[]; reviewed_topics: Topic[]; practice_modes: string[] }
+export interface DailyActivity {
+  day: string
+  learned_words: Word[]
+  reviewed_words: Word[]
+  learned_word_times?: Record<number, string>
+  reviewed_word_times?: Record<number, string>
+  learned_topics: Topic[]
+  reviewed_topics: Topic[]
+  learned_topic_times?: Record<number, string>
+  reviewed_topic_times?: Record<number, string>
+  practice_modes: string[]
+}
 
 export type LearningStatus = 'new' | 'learning' | 'reviewing' | 'learned'
 export type WordLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
@@ -67,6 +78,7 @@ export interface WordMeaning {
 }
 
 export interface Word {
+  lexical_kind?: 'word' | 'phrase'
   id: number
   course_id: number
   term: string
@@ -101,6 +113,7 @@ export type WordSort =
   | 'level_desc'
 
 export interface WordListItem {
+  lexical_kind?: 'word' | 'phrase'
   id: number
   term: string
   primary_meaning: string | null
@@ -109,6 +122,7 @@ export interface WordListItem {
   part_of_speech: string | null
   level: WordLevel | null
   learning_status: LearningStatus
+  next_review_date?: string | null
   labels: Label[]
 }
 

@@ -54,6 +54,30 @@ def test_resume_and_explicit_restart(client, english, provider):
     assert reset['stage'] == 0 and reset['progress'] == [0, 0]
 
 
+def test_word_picker_removes_completed_entries_and_schedules_their_return(client, english, provider):
+    word_id = new_word(client, english)
+    base = f'/languages/{english}/words/page'
+    learn = {'status': ['new', 'learning'], 'search': 'play'}
+    review = {'due_only': True, 'search': 'play', 'part_of_speech': 'verb'}
+    assert client.get(base, params=learn).json()['total'] == 1
+    lesson = start(client, english, word_id)
+    assert client.get(base, params=learn).json()['total'] == 1
+    complete(client, english, lesson)
+    assert client.get(base, params=learn).json()['total'] == 0
+    assert client.get(base, params=review).json()['total'] == 0
+    update_row(Word, word_id, next_review_date=date.today())
+    assert client.get(base, params=review).json()['items'][0]['id'] == word_id
+    assert client.get(base, params={**review, 'part_of_speech': 'noun'}).json()['total'] == 0
+    complete(client, english, start(client, english, word_id))
+    assert client.get(base, params=review).json()['total'] == 0
+    activity = client.get(f'/languages/{english}/stats/activity?day={date.today()}').json()
+    for mode in ('learned', 'reviewed'):
+        assert activity[f'{mode}_words'][0]['id'] == word_id
+        assert datetime.fromisoformat(activity[f'{mode}_word_times'][str(word_id)]).tzinfo == timezone.utc
+    update_row(Word, word_id, next_review_date=date.today())
+    assert client.get(base, params=review).json()['items'][0]['id'] == word_id
+
+
 @pytest.mark.parametrize('choice,progress', [('preserve',[1,0]),('reset',[0,0])])
 def test_edit_requires_choice_and_refreshes_content(client, english, provider, choice, progress):
     wid = new_word(client, english)

@@ -122,6 +122,7 @@ def get_word_page(
     statuses: list[LearningStatus] | None = None,
     levels: list[str] | None = None,
     parts_of_speech: list[str] | None = None,
+    due_only: bool = False,
 ) -> dict:
     """Yonetim listesi icin hafif, sunucu tarafinda siralanmis sayfa."""
     conditions = _word_conditions(
@@ -132,6 +133,8 @@ def get_word_page(
         levels=levels,
         parts_of_speech=parts_of_speech,
     )
+    if due_only:
+        conditions.extend((Word.learning_status == "reviewing", Word.next_review_date <= date.today()))
     total = db.scalar(select(func.count()).select_from(Word).where(*conditions)) or 0
     total_pages = (total + page_size - 1) // page_size if total else 0
 
@@ -142,11 +145,13 @@ def get_word_page(
             load_only(
                 Word.id,
                 Word.term,
+                Word.lexical_kind,
                 Word.phonetic,
                 Word.phonetic_native,
                 Word.part_of_speech,
                 Word.level,
                 Word.learning_status,
+                Word.next_review_date,
                 Word.created_at,
             ),
             selectinload(Word.labels),
@@ -167,12 +172,14 @@ def get_word_page(
             {
                 "id": word.id,
                 "term": word.term,
+                "lexical_kind": word.lexical_kind,
                 "primary_meaning": primary,
                 "phonetic": word.phonetic,
                 "phonetic_native": word.phonetic_native,
                 "part_of_speech": word.part_of_speech,
                 "level": word.level,
                 "learning_status": word.learning_status,
+                "next_review_date": word.next_review_date,
                 "labels": sorted(word.labels, key=lambda label: (label.order_index, label.id)),
             }
         )
@@ -339,12 +346,24 @@ def _validate_meanings(db, meanings):
         raise PracticeError('invalid_selection', 422)
 
 
+def _word_labels(db: Session, course_id: int, ids: list[int]) -> list[Label]:
+    from app.crud.practice import PracticeError
+    labels = list(db.scalars(select(Label).where(
+        Label.course_id == course_id, Label.scope == "word", Label.id.in_(ids)
+    )))
+    if {label.id for label in labels} != set(ids):
+        raise PracticeError("invalid_selection", 422)
+    return labels
+
+
 def create_word(db: Session, course_id: int, data: WordCreate) -> Word:
     payload = data.model_dump()
     meanings = payload.pop("meanings", [])
+    labels = _word_labels(db, course_id, payload.pop("label_ids", []))
     _validate_meanings(db, meanings)
     word = Word(course_id=course_id, **payload)
     word.meanings = _meaning_rows(meanings)
+    word.labels = labels
     db.add(word)
     db.commit()
     db.refresh(word)
@@ -353,6 +372,7 @@ def create_word(db: Session, course_id: int, data: WordCreate) -> Word:
 
 def update_word(db: Session, word: Word, data: WordUpdate, *, legacy_compat=False) -> Word:
     payload = data.model_dump(exclude_unset=True)
+    labels = _word_labels(db, word.course_id, payload.pop("label_ids")) if "label_ids" in payload else None
     choice = payload.pop('study_progress', None)
     changed = any(k in payload and payload[k] != getattr(word, k) for k in ('term', 'level', 'part_of_speech', 'definition_target', 'example_sentence', 'example_translation'))
     if 'meanings' in payload:
@@ -362,6 +382,8 @@ def update_word(db: Session, word: Word, data: WordUpdate, *, legacy_compat=Fals
         from app.services.lesson_changes import invalidate
         invalidate(db, word, choice)
     meanings = payload.pop("meanings", None)
+    if labels is not None:
+        word.labels = labels
     for field, value in payload.items():
         setattr(word, field, value)
     if any(k in payload for k in ('phonetic', 'phonetic_native', 'pronunciation_note_native')):

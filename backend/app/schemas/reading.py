@@ -1,4 +1,5 @@
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 from app.schemas.practice import PracticeCreate, Question
@@ -39,7 +40,24 @@ class Questions(BaseModel):
 
 
 class ReadingAnswers(BaseModel):
-    token: str = Field(max_length=60000)
+    token: str = Field(max_length=140000)
+    answers: list[int] = Field(min_length=4, max_length=4)
+
+
+class ReadingSnapshot(Passage):
+    source: Literal['generate', 'own']
+    level: Literal['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] | None = None
+    question_token: str | None = Field(default=None, max_length=140000)
+    selections: list[int | None] = Field(default_factory=list, max_length=4)
+    graded: bool = False
+
+
+class ReadingFinish(BaseModel):
+    run_id: UUID
+    archive: ReadingSnapshot | None = None
+
+
+class ArchivedAnswers(BaseModel):
     answers: list[int] = Field(min_length=4, max_length=4)
 
 
@@ -68,6 +86,8 @@ class Analysis(BaseModel):
     example: str = Field(default='', max_length=1500)
     translation: str = Field(default='', max_length=1500)
     meanings: dict[str, str] = Field(default_factory=dict)
+    usage: str = Field(default='', max_length=1400)
+    reason: Literal['', 'unsupported_kind', 'insufficient_context'] = ''
 
     @model_validator(mode='after')
     def meaningful(self):
@@ -94,3 +114,25 @@ class ReadingSave(BaseModel):
 
 class ReadingPrepare(BaseModel):
     token: str = Field(max_length=60000)
+
+
+class NativeEdit(BaseModel):
+    field: str = Field(max_length=80)
+    text: str = Field(max_length=4000)
+
+
+class ContentReview(BaseModel):
+    valid: bool
+    issues: list[str] = Field(default_factory=list, max_length=6)
+    edits: list[NativeEdit] = Field(default_factory=list, max_length=12)
+
+
+class ReadingRevision(ReadingPrepare):
+    term: str = Field(min_length=1, max_length=200)
+    meaning: str = Field(min_length=1, max_length=1500)
+    description: str = Field(default='', max_length=4000)
+    level: Literal['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+
+
+class ReadingMeanings(BaseModel):
+    meanings: dict[str, str]

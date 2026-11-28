@@ -28,7 +28,8 @@ export const topicsApi = {
     query.labelIds.forEach(value => params.append('label_id', String(value)))
     return api.get<{items:Topic[]; total:number; page:number; total_pages:number}>(`/languages/${id}/topics/page?${params}`)
   },
-  page: (id: number, page: number, pageSize: number, search: string, mode: string) => api.get<{items:Topic[]; total:number; page:number; total_pages:number}>(`/languages/${id}/topics/page?${new URLSearchParams({page:String(page),page_size:String(pageSize),search,mode})}`),
+  page: (id: number, page: number, pageSize: number, search: string, mode: string, level?: WordLevel) =>
+    api.get<{items:Topic[]; total:number; page:number; total_pages:number}>(`/languages/${id}/topics/page?${new URLSearchParams({page:String(page),page_size:String(pageSize),search,mode,...(level ? {level} : {})})}`),
   list: (languageId: number) => api.get<Topic[]>(`/languages/${languageId}/topics`),
   create: (languageId: number, data: TopicInput) =>
     api.post<Topic>(`/languages/${languageId}/topics`, data),

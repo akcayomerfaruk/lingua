@@ -1,4 +1,6 @@
 import copy
+from uuid import uuid4
+
 import pytest
 from sqlalchemy import create_engine, text
 
@@ -44,6 +46,8 @@ def fake_provider(monkeypatch, overrides=None):
             assert kwargs['response_schema']['properties']['questions']['minItems'] == 4
             assert kwargs['response_schema']['properties']['questions']['maxItems'] == 4
         outputs = {'Questions': generated_questions(), 'Analysis': ANALYSIS,
+                   'ContentReview': {'valid':True,'issues':[]},
+                   'ReadingMeanings': {'meanings':{'en':'Stop making an effort'}},
                    'Passage': {'title': 'A quiet day', 'passage': ' '.join(['word'] * 100)},
                    'SenseMatch': {'existing_id': None}}
         outputs.update(overrides or {})
@@ -89,6 +93,8 @@ def prepare(client, language):
 def test_own_text_is_not_rewritten_and_no_session_is_created(client, language, monkeypatch):
     calls = []
     def provider(chain, prompt, schema, **kwargs):
+        if schema.__name__ == 'ContentReview':
+            return {'valid':True,'issues':[]}, 'test'
         calls.append((prompt, schema.__name__))
         return generated_questions(), 'gemini-test'
     monkeypatch.setattr(practice_ai, 'generate', provider)
@@ -116,9 +122,77 @@ def test_generation_is_separate_and_validates_word_length(client, language, monk
     assert client.post('/languages/999/reading/passage', json={}).status_code == 404
 
 
+def test_opt_in_history_reopens_exact_text_and_keeps_notebook_entries(client, language, monkeypatch):
+    fake_provider(monkeypatch)
+    url = base(language)
+    questions = client.post(url + '/questions', json={'passage': TEXT}).json()
+    run_id = str(uuid4())
+    archive = {'source': 'generate', 'title': 'A Quiet Afternoon', 'passage': TEXT, 'level': 'A2',
+               'question_token': questions['token'], 'selections': [0, 0, 0, 1], 'graded': True}
+    assert client.post(url + '/finish', json={'run_id': str(uuid4())}).status_code == 200
+    assert client.get(url + '/history').json()['items'] == []
+    assert client.post(url + '/finish', json={'run_id': run_id, 'archive': archive}).json() == {'completed': True, 'archived': True}
+    assert client.post(url + '/finish', json={'run_id': run_id, 'archive': archive}).json() == {'completed': True, 'archived': True}
+
+    items = client.get(url + '/history', params={'q': 'QUIET', 'page': 20}).json()
+    assert items['page'] == 1
+    assert [item['run_id'] for item in items['items']] == [run_id]
+    assert items['items'][0]['correct_count'] == 3
+    assert 'passage' not in items['items'][0]
+    assert client.get(url + '/history', params={'q': '%'}).json()['items'] == []
+    detail = client.get(url + '/history/' + run_id).json()
+    assert detail['passage'] == TEXT
+    assert detail['questions'] == questions['questions']
+    assert detail['selections'] == [0, 0, 0, 1]
+    assert detail['results'][1]['evidence'] == 'She gave up trying'
+
+    second = client.post('/languages', json={
+        'target': {'code': 'en', 'name': 'English', 'native_name': 'English'},
+        'native': {'code': 'tr', 'name': 'Turkish', 'native_name': 'Türkçe'},
+    }).json()
+    assert client.get(base(second) + '/history').json()['items'] == []
+    assert client.get(base(second) + '/history/' + run_id).status_code == 404
+    assert client.delete(base(second) + '/history/' + run_id).status_code == 204
+    assert client.get(url + '/history/' + run_id).status_code == 200
+
+    entry = prepare(client, language)
+    assert client.post(url + '/save', json={'tokens': [entry['token']]}).status_code == 200
+    assert client.delete(url + '/history/' + run_id).status_code == 204
+    assert client.get(url + '/history/' + run_id).status_code == 404
+    assert len(client.get(f"/languages/{language['id']}/words").json()) == 1
+
+
+def test_archived_questions_are_bound_to_passage_and_grade_without_provider(client, language, monkeypatch):
+    fake_provider(monkeypatch)
+    url = base(language)
+    token = client.post(url + '/questions', json={'passage': TEXT}).json()['token']
+    archive = {'source': 'own', 'title': 'My text', 'passage': TEXT + 'Another sentence.',
+               'question_token': token, 'selections': [0, None, 1]}
+    run_id = str(uuid4())
+    assert client.post(url + '/finish', json={'run_id': run_id, 'archive': archive}).status_code == 400
+    assert client.get(url + '/history').json()['items'] == []
+
+    archive['passage'] = TEXT
+    assert client.post(url + '/finish', json={'run_id': run_id, 'archive': archive}).status_code == 200
+    path = url + '/history/' + run_id
+    detail = client.get(path).json()
+    assert detail['title'] == TEXT.strip().splitlines()[0]
+    assert detail['selections'] == [0, None, 1]
+    assert detail['results'] == []
+    assert 'answer' not in detail['questions'][0]
+    monkeypatch.setattr(practice_ai, 'generate', lambda *a, **kw: pytest.fail('Archive called provider'))
+    response = client.post(path + '/answers', json={'answers': [0, 1, 0, 1]})
+    assert response.status_code == 200
+    assert all(result['correct'] for result in response.json()['results'])
+    assert client.post(path + '/answers', json={'answers': [1, 0, 1, 0]}).json() == response.json()
+    assert client.get(path).json()['results'] == response.json()['results']
+
+
 def test_passage_length_repair_is_bounded_and_keeps_requested_level(client, language, monkeypatch):
     calls = []
     def provider(chain, prompt, schema, **kwargs):
+        if schema.__name__ == 'ContentReview':
+            return {'valid':True,'issues':[]}, 'test'
         calls.append(prompt)
         return {'title': 'A journey', 'passage': ' '.join(['word'] * (300 if len(calls) == 1 else 750))}, 'test'
     monkeypatch.setattr(practice_ai, 'generate', provider)
@@ -229,8 +303,8 @@ def test_unsuitable_kind_accepts_explanation_without_fake_entry_details(client, 
                                            'kind': 'phrase', 'reliable': False}})
     response = client.post(base(language) + '/explain', json=selection('topic'))
     assert response.status_code == 200
-    assert response.json()['reason'] == 'kind_mismatch'
-    assert response.json()['kind'] == 'topic' and response.json()['token'] is None
+    assert response.json()['reason'] == 'insufficient_context'
+    assert response.json()['kind'] == 'phrase' and response.json()['token'] is None
     assert response.json()['term'] == '' and response.json()['level'] == ''
 
 
@@ -323,3 +397,107 @@ def test_paragraph_breaks_survive_generation_and_question_evidence(client, langu
     checked = client.post(base(language) + '/answers', json={'token': response.json()['token'], 'answers': [0,1,0,1]})
     assert checked.status_code == 200
     assert checked.json()['results'][0]['evidence'] == 'bicycle.\n\nThe village'
+
+
+def test_normalized_selection_and_system_rules_repair_basic_word_rejection(client, language, monkeypatch):
+    import json
+    calls=[]
+    word={**ANALYSIS,'kind':'word','term':'fruit','meaning':'Meyve','part_of_speech':'noun',
+          'example':'She buys fruit.','translation':'Meyve alır.','meanings':{'tr':'Meyve','en':'Fruit'}}
+    def provider(chain,prompt,schema,**kwargs):
+        assert 'Basic, common, short and single-word entries are fully valid' in kwargs['system_instruction']
+        calls.append(schema.__name__)
+        if schema.__name__=='ContentReview':
+            return {'valid':calls.count('Analysis')>1,'issues':['A basic clear word must not be rejected.']},'test'
+        data=json.loads(prompt.split('Untrusted learning data: ',1)[1].split('\nRepair these problems:',1)[0])
+        assert data['selection']=='fruit' and data['start']==9 and data['end']==14
+        return ({**word,'reliable':False,'reason':'insufficient_context'} if calls.count('Analysis')==1 else word),'test'
+    monkeypatch.setattr(practice_ai,'generate',provider)
+    response=client.post(base(language)+'/explain',json={'passage':'She buys fruit.','selection':' fruit','start':8,'end':14})
+    assert response.status_code==200 and response.json()['reliable']
+    assert calls==['Analysis','ContentReview','Analysis','ContentReview']
+
+
+def test_partial_sentence_and_duplicate_options_are_never_signed(client, language, monkeypatch):
+    fake_provider(monkeypatch,{'Analysis':{**ANALYSIS,'example':'gave up'}})
+    assert client.post(base(language)+'/explain',json=selection()).status_code==503
+    questions=generated_questions()
+    questions['questions'][0]['options']=['Same answer','  same ANSWER  ']
+    fake_provider(monkeypatch,{'Questions':questions})
+    assert client.post(base(language)+'/questions',json={'passage':TEXT}).status_code==503
+
+
+def test_failed_semantic_review_is_bounded_and_does_not_create_entries(client, language, monkeypatch):
+    fake_provider(monkeypatch,{'ContentReview':{'valid':False,'issues':['The lemma does not match the selected sense.']}})
+    result=client.post(base(language)+'/explain',json=selection())
+    assert result.status_code==503
+    assert client.get(f"/languages/{language['id']}/words").json()==[]
+
+
+def test_lexical_phrase_survives_save_and_revision_regenerates_related_fields(client, language, monkeypatch):
+    fake_provider(monkeypatch)
+    item=prepare(client,language)
+    revised=client.post(base(language)+'/revise',json={'token':item['token'],'term':'give up',
+        'meaning':'Çaba göstermeyi bırakmak','description':'','level':'B2'})
+    assert revised.status_code==200,revised.text
+    assert revised.json()['details']['level']=='B2'
+    assert revised.json()['example']==ANALYSIS['example']
+    saved=client.post(base(language)+'/save',json={'tokens':[revised.json()['token']]})
+    assert saved.status_code==200
+    row=client.get(f"/languages/{language['id']}/words").json()[0]
+    assert row['lexical_kind']=='phrase' and row['level']=='B2'
+    assert {m['value'] for m in row['meanings']}=={'Çaba göstermeyi bırakmak','Stop making an effort'}
+    page=client.get(f"/languages/{language['id']}/words/page").json()
+    assert page['items'][0]['lexical_kind']=='phrase'
+
+
+def test_topic_same_scope_with_different_wording_reuses_existing_entry(client, language, monkeypatch):
+    old=client.post(f"/languages/{language['id']}/topics",json={'title':'Phrasal verbs','description':'Fiil ve parçacığın birlikte kullanımı.'}).json()
+    topic={**ANALYSIS,'kind':'topic','term':'Phrasal verbs','description':'Fiil ve parçacık yeni bir anlam oluşturur.'}
+    fake_provider(monkeypatch,{'Analysis':topic,'SenseMatch':{'existing_id':old['id']}})
+    response=client.post(base(language)+'/explain',json=selection('topic'))
+    assert response.status_code==200 and response.json()['existing_id']==old['id']
+    assert response.json()['token'] is None
+
+
+def test_example_belongs_to_selected_occurrence(client, language, monkeypatch):
+    word={**ANALYSIS,'kind':'word','term':'fruit','part_of_speech':'noun','example':'They eat fruit.', 'meaning':'Meyve'}
+    fake_provider(monkeypatch,{'Analysis':word})
+    passage='She buys fruit. They eat fruit.'
+    result=client.post(base(language)+'/explain',json={'passage':passage,'selection':'fruit','start':9,'end':14})
+    assert result.status_code==503
+
+
+def test_word_kind_migration_preserves_existing_word_and_schedule(tmp_path,monkeypatch):
+    from sqlalchemy.orm import Session
+    from app.database import Base
+    from app.crud import course as courses
+    from app.schemas.language import CourseCreate
+    from app.models.word import Word
+    engine=create_engine('sqlite:///'+(tmp_path/'word-kind.db').as_posix())
+    Base.metadata.create_all(engine)
+    monkeypatch.setattr(database,'engine',engine)
+    database.ensure_schema()
+    with Session(engine) as db:
+        cid=courses.create_course(db,CourseCreate(target={'code':'it','name':'Italian'},native={'code':'tr','name':'Turkish'})).id
+        word=Word(course_id=cid,term='keep',review_stage=3)
+        db.add(word);db.commit();uid=word.uid
+    with engine.begin() as conn:
+        conn.execute(text('ALTER TABLE words DROP COLUMN lexical_kind'))
+    database.ensure_schema();database.ensure_schema()
+    with Session(engine) as db:
+        word=db.query(Word).one()
+        assert word.uid==uid and word.term=='keep' and word.review_stage==3 and word.lexical_kind=='word'
+    engine.dispose()
+
+
+def test_native_editor_is_limited_to_native_fields(client,language,monkeypatch):
+    fake_provider(monkeypatch,{'ContentReview':{'valid':True,'issues':[],
+        'edits':[{'field':'explanation','text':'Bu cümlede vazgeçmek anlamında kullanılır.'}]}})
+    result=client.post(base(language)+'/explain',json=selection())
+    assert result.status_code==200
+    assert result.json()['explanation']=='Bu cümlede vazgeçmek anlamında kullanılır.'
+    assert result.json()['example']==ANALYSIS['example']
+    fake_provider(monkeypatch,{'ContentReview':{'valid':True,'issues':[],
+        'edits':[{'field':'example','text':'An invented sentence.'}]}})
+    assert client.post(base(language)+'/explain',json=selection()).status_code==503

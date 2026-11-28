@@ -5,6 +5,9 @@ import { ApiError } from '../api/client'
 // Yeni bir CourseError eklenirse hem burada hem i18n dosyalarinda errors.* altina
 // karsiligi eklenmeli; eslesmeyen mesajlar oldugu gibi (Ingilizce) gosterilir.
 const KNOWN_PATTERNS: { test: RegExp; key: string }[] = [
+  { test: /^Language name is required for a new language$/, key: 'errors.languageNameRequired' },
+  { test: /^Language code is required for a new language$/, key: 'errors.languageCodeRequired' },
+  { test: /^Language code must be a language tag such as en or pt-BR$/, key: 'errors.languageCodeInvalid' },
   {
     test: /^A course with this exact target\/native\/helper combination already exists$/,
     key: 'errors.duplicateCourse',

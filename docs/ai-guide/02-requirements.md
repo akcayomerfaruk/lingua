@@ -6,6 +6,8 @@ Güncelleme: 23 Ekim 2026. Bu liste mevcut kodun kapsamıdır; eski tasarım
 | Alan | Uygulanan davranış | Kaynak |
 |---|---|---|
 | Defterler | Oluşturma/açma, sıralama, onaylı silme; diller/kapak oluşturulduktan sonra sabit | `LanguagesPage`, `schemas/language.py` |
+| Defter revizyonu (24 Ekim) | İki satırlık yardımcı alan, hizalı sayaçlar; aşamalı dil seçimi, Kod+Ad zorunlu; 8 saniyelik kalıcı undo kaydı | `CurrentNotebook`, `LanguagePicker`, `CourseDeletion` |
+| Ortak ikili onay | Evet solda/Hayır sağda; soru metni ve yerelleştirilmiş defter kimliği; dinleme silme/çıkışta ortak yüzey | `ConfirmationDialog`, `ConfirmProvider` |
 | Kelimeler | CRUD, çok dilli anlam, telaffuz, seviye/tür, etiket, sunucu arama/filtre/sayfalama, CSV içe/dışa aktarım | `WordsPage`, `crud/word.py` |
 | Konular | Kişisel liste defteri, açıklama/seviye/etiket, sayfalama, CSV aktarımı | `TopicsPage`, `crud/topic.py` |
 | Durumlar | Kelime/konu için new/learning/reviewing/learned; manuel seçim ilk iki durum | `models/word.py`, `topic.py`, CRUD |
@@ -14,7 +16,8 @@ Güncelleme: 23 Ekim 2026. Bu liste mevcut kodun kapsamıdır; eski tasarım
 | Takvim | İlk +1; başarılı planlı tekrarlarda +3/+7/+14/+30; son tamamlamada learned | `study.py`, `schedule.py` |
 | Bağımsız çalışma | Okuma, dinleme, yazı, sohbet, konuşma, shadowing, telaffuz | `PracticeHubPage`, ilgili CRUD |
 | Dinleme | Kalıcı içerik/ses/geçmiş; tekrar açma ve silme | `ListeningHistory`, `practice.py` |
-| Geçici içerik | Okuma tarayıcı belleğinde; diğer bağımsız geçici çalışmalar işlem belleğinde; çıkış koruması | `ReadingPage`, `transient_practice.py` |
+| Geçici içerik | Etkin okuma tarayıcı belleğinde; diğer bağımsız geçici çalışmalar işlem belleğinde; çıkış koruması | `ReadingPage`, `transient_practice.py` |
+| Okuma geçmişi | İsteğe bağlı kurs bazlı kayıt, başlık araması, özgün metin ve soru sonuçlarını açma, onaylı silme | `ReadingHistoryPage`, `reading_history` |
 | İstatistik | Günlük benzersiz kelime/konu, isteğe bağlı pratik tamamlanması, takvim/dönem/gün ayrıntısı, iki ilerleme özeti | `stats.py`, `StatsPage` |
 | Ayarlar | Yetenek başına tek model; otomatik model geçişi yok | `AISettingsPage`, `ai_config.py` |
 | Veri güvenliği | İdempotent göç, UID, 24 saatlik onay, 24 saat arayla son beş otomatik snapshot, teknik restore journal | `database.py`, `activity.py`, `backups.py` |

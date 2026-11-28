@@ -1,37 +1,21 @@
+import { BackControl } from '../components/BackControl'
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core'
 import type { DragEndEvent, Modifier } from '@dnd-kit/core'
 import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { useConfirm } from '../hooks/useConfirm'
 import { LabelBadge } from '../components/LabelBadge'
+import { LabelColorPalette } from '../components/LabelColorPalette'
 import { LABEL_PALETTE } from '../components/labelColors'
 import { LoadingState } from '../components/LoadingBar'
-import { Modal } from '../components/Modal'
+import { EntryDialog } from '../components/EntryDialog'
+import { useDraftGuard } from '../hooks/useDraftGuard'
 import { useLanguageId } from '../hooks/useCurrentCourse'
 import { useCreateLabel, useDeleteLabel, useLabels, useUpdateLabel } from '../hooks/useLabels'
 import type { Label } from '../types'
-
-function ColorPicker({ value, onChange }: { value: string; onChange: (c: string) => void }) {
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {LABEL_PALETTE.map((c) => (
-        <button
-          key={c}
-          type="button"
-          onClick={() => onChange(c)}
-          style={{ backgroundColor: c }}
-          className={`h-6 w-6 rounded-full transition ${
-            value === c ? 'ring-2 ring-slate-800 ring-offset-1' : 'hover:scale-110'
-          }`}
-          aria-label={c}
-        />
-      ))}
-    </div>
-  )
-}
 
 export function LabelsPage() {
   const { t } = useTranslation()
@@ -39,6 +23,10 @@ export function LabelsPage() {
   const languageId = useLanguageId()
   const [params] = useSearchParams()
   const scope = params.get('scope') === 'topic' ? 'topic' : 'word'
+  const location = useLocation()
+  const candidate = location.state?.returnTo
+  const listPath = location.pathname.replace(/\/labels$/, scope === 'topic' ? '/topics' : '/words')
+  const returnTo = typeof candidate === 'string' && (candidate === listPath || candidate.startsWith(listPath + '?')) ? candidate : listPath
   const { data: labels, isLoading, isError, refetch } = useLabels(languageId, scope)
   const createLabel = useCreateLabel(languageId, scope)
   const updateLabel = useUpdateLabel(languageId, scope)
@@ -111,7 +99,6 @@ export function LabelsPage() {
   async function remove(id: number) {
     const ok = await confirm({
       message: t('labels.deleteConfirm'),
-      confirmLabel: t('common.delete'),
       danger: true,
     })
     if (ok) deleteLabel.mutate(id)
@@ -138,7 +125,7 @@ export function LabelsPage() {
   return (
     <div className="space-y-5">
       <div className="notebook-heading">
-        <div><Link className="text-xs text-sage-700" to={scope === 'topic' ? '../topics' : '../words'}>← {t(scope === 'topic' ? 'nav.topics' : 'nav.words')}</Link><h1 className="desk-title">{t(scope === 'topic' ? 'labels.topicTitle' : 'labels.wordTitle')}</h1></div>
+        <div><BackControl to={returnTo}>{t(scope === 'topic' ? 'nav.topics' : 'nav.words')}</BackControl><h1 className="desk-title">{t(scope === 'topic' ? 'labels.topicTitle' : 'labels.wordTitle')}</h1></div>
         <button onClick={() => { setName(''); setColor(LABEL_PALETTE[0]); setAddOpen(true) }} className="btn-primary shrink-0 px-3 py-2">
           + {t('labels.add')}
         </button>
@@ -149,7 +136,9 @@ export function LabelsPage() {
         <LoadingState label={t('common.loading')} />
       ) : isError ? <div className="usability-empty" role="alert"><p>{t('desk.loadError')}</p><button className="btn-secondary" onClick={() => void refetch()}>{t('insights.retry')}</button></div> : localList.length === 0 ? (
         <div className="card mx-auto w-full max-w-2xl flex flex-col items-center gap-1 border-dashed bg-white/50 p-10 text-center">
-          <p className="text-slate-400">{t('labels.empty')}</p>
+          <p className="font-serif text-2xl text-slate-700">{t('labels.empty')}</p>
+          <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">{t('library.labelsHint')}</p>
+          <button type="button" className="btn-ghost mt-4" onClick={() => {setName('');setColor(LABEL_PALETTE[0]);setAddOpen(true)}}>+ {t('labels.add')}</button>
         </div>
       ) : (
         <DndContext
@@ -178,45 +167,51 @@ export function LabelsPage() {
       )}
 
       {addOpen && (
-        <Modal title={t('labels.addTitle')} onClose={() => setAddOpen(false)}>
+        <EntryDialog compact title={t('labels.addTitle')} busy={createLabel.isPending} onClose={() => setAddOpen(false)}><LabelDraft name={name} color={color}/>
           <form onSubmit={create} className="space-y-4">
-            <input
+            <label className="block"><span className="field-label">{t('labels.namePlaceholder')}</span><input
               value={name}
               onChange={(e) => setName(e.target.value)}
+              aria-label={t('labels.namePlaceholder')}
+              required
+              maxLength={100}
               placeholder={t('labels.namePlaceholder')}
               className="input"
               autoFocus
-            />
+            /></label>
             <div>
               <span className="field-label">{t('labels.color')}</span>
-              <ColorPicker value={color} onChange={setColor} />
+              <LabelColorPalette value={color} onChange={setColor} />
             </div>
             <button type="submit" disabled={createLabel.isPending} className="btn-primary w-full">
               {t('labels.add')}
             </button>
           </form>
-        </Modal>
+        </EntryDialog>
       )}
 
       {editingLabel && (
-        <Modal title={t('common.edit')} onClose={() => setEditingLabel(null)}>
+        <EntryDialog compact title={t('common.edit')} busy={updateLabel.isPending} onClose={() => setEditingLabel(null)}><LabelDraft name={name} color={color}/>
           <form onSubmit={saveEdit} className="space-y-4">
-            <input
+            <label className="block"><span className="field-label">{t('labels.namePlaceholder')}</span><input
               value={name}
               onChange={(e) => setName(e.target.value)}
+              aria-label={t('labels.namePlaceholder')}
+              required
+              maxLength={100}
               placeholder={t('labels.namePlaceholder')}
               className="input"
               autoFocus
-            />
+            /></label>
             <div>
               <span className="field-label">{t('labels.color')}</span>
-              <ColorPicker value={color} onChange={setColor} />
+              <LabelColorPalette value={color} onChange={setColor} />
             </div>
             <button type="submit" disabled={updateLabel.isPending} className="btn-primary w-full">
               {t('common.save')}
             </button>
           </form>
-        </Modal>
+        </EntryDialog>
       )}
     </div>
   )
@@ -254,10 +249,15 @@ function SortableLabelCard({
       <div className="flex-1 min-w-0">
         <LabelBadge label={label} />
       </div>
-      <div className="flex shrink-0 gap-1 opacity-0 transition group-hover:opacity-100">
+      <div className="flex shrink-0 gap-1 transition">
         <button onClick={onEdit} className="btn-icon" title={t('common.edit')}>✎</button>
         <button onClick={onDelete} className="btn-icon-danger" title={t('common.delete')}>✕</button>
       </div>
     </li>
   )
+}
+
+function LabelDraft({name, color}: {name:string; color:string}) {
+  useDraftGuard({name,color})
+  return null
 }

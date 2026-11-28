@@ -31,6 +31,7 @@ class WordMeaningRead(BaseModel):
 
 class WordBase(BaseModel):
     term: str
+    lexical_kind: Literal['word','phrase'] = 'word'
     phonetic: str | None = None
     phonetic_native: str | None = None
     pronunciation_note_native: str | None = None
@@ -52,6 +53,7 @@ class WordCreate(WordBase):
     part_of_speech: WordPart | None = None
     # Anlamlar: ana dil + yardimci diller (language_id'ye gore). Bos value'lar atlanir.
     meanings: list[WordMeaningIn] = []
+    label_ids: list[int] = Field(default_factory=list)
 
 
 class WordUpdate(BaseModel):
@@ -71,10 +73,11 @@ class WordUpdate(BaseModel):
     word_family: str | None = None
     # meanings gonderilirse mevcut anlamlar tamamen bununla degistirilir.
     meanings: list[WordMeaningIn] | None = None
+    label_ids: list[int] | None = None
 
 
 
-    @field_validator("term", "meanings")
+    @field_validator("term", "meanings", "label_ids")
     @classmethod
     def nonnull_term(cls, value):
         if value is None:
@@ -104,12 +107,14 @@ class WordListItem(BaseModel):
 
     id: int
     term: str
+    lexical_kind: Literal['word','phrase'] = 'word'
     primary_meaning: str | None = None
     phonetic: str | None = None
     phonetic_native: str | None = None
     part_of_speech: str | None = None
     level: WordLevel | None = None
     learning_status: LearningStatus
+    next_review_date: date | None = None
     labels: list[LabelRead] = []
 
 
@@ -176,7 +181,10 @@ class WordReviewRequest(BaseModel):
     result: Literal["known", "forgot"]
 
 
-class WordImportRow(WordCreate):
+class WordImportRow(WordBase):
+    # CSV imports use the batch label; form label assignments are a separate contract.
+    part_of_speech: WordPart | None = None
+    meanings: list[WordMeaningIn] = Field(default_factory=list)
     # Blank rows are reported individually by the batch importer.
     term: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
     # 'create' -> yeni kelime; 'replace' -> replace_word_id'deki kelimenin uzerine yaz.

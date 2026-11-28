@@ -2,6 +2,8 @@ import httpx
 import pytest
 
 from app.services import ai_config, practice_ai, suggest
+from app.database import get_db
+from app.models.practice import AISettings
 
 
 @pytest.fixture(autouse=True)
@@ -63,6 +65,42 @@ def test_suggestion_transport_redacts_provider_errors_and_stops_on_auth(monkeypa
     assert len(calls) == 1
 
 
+@pytest.mark.parametrize('retry_status', [200, 503])
+def test_word_suggestion_retries_only_once_with_the_same_model(monkeypatch, retry_status):
+    monkeypatch.setattr(suggest, '_model_names', lambda: ['gemini-first', 'gemini-second'])
+    monkeypatch.setattr(practice_ai.time, 'sleep', lambda seconds: None)
+    calls = []
+    statuses = iter([503, retry_status])
+
+    def post(url, **kwargs):
+        calls.append((url, kwargs['timeout']))
+        return httpx.Response(next(statuses), json={'example': 'car'}, request=httpx.Request('POST', url))
+
+    monkeypatch.setattr(practice_ai.httpx, 'post', post)
+    if retry_status == 200:
+        assert suggest._call_gemini_api('test', {}, lambda data: data) == ({'example': 'car'}, 'gemini-first')
+    else:
+        with pytest.raises(suggest.SuggestUnavailable, match='provider_busy'):
+            suggest._call_gemini_api('test', {}, lambda data: data)
+    assert len(calls) == 2
+    assert calls[0][0] == calls[1][0]
+    assert calls[1][1] < calls[0][1]
+
+
+def test_word_suggestion_reports_a_read_timeout_without_resending(monkeypatch):
+    monkeypatch.setattr(suggest, '_model_names', lambda: ['gemini-first'])
+    calls = []
+
+    def post(url, **kwargs):
+        calls.append(url)
+        raise httpx.ReadTimeout('sensitive details')
+
+    monkeypatch.setattr(practice_ai.httpx, 'post', post)
+    with pytest.raises(suggest.SuggestUnavailable, match='^provider_timeout$'):
+        suggest._call_gemini_api('test', {}, lambda data: data)
+    assert len(calls) == 1
+
+
 def test_active_model_rotates_without_mutating_saved_order():
     chain = {'models': ['gemini-a', 'gemini-b', 'gemini-c'], 'auto_fallback': True}
     assert practice_ai.candidates(chain, 'gemini-b') == ['gemini-a']
@@ -74,7 +112,7 @@ def test_active_model_rotates_without_mutating_saved_order():
 def test_full_catalog_available_with_old_saved_chain(client):
     config = client.get('/settings/ai').json()
     assert config['catalog'] == ai_config.DEFAULT_MODELS
-    assert len(config['catalog']['text']) == 5
+    assert 'gemini-4-hydrogen' in config['catalog']['text']
     assert config['catalog']['live'] == ['gemini-3.8-live']
     assert config['catalog']['speech'] == ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts']
     config['text']['models'] = ['gemini-3.5-flash-lite']
@@ -85,6 +123,31 @@ def test_full_catalog_available_with_old_saved_chain(client):
     response = client.patch('/settings/ai', json=saved)
     assert response.status_code == 200
     assert response.json()['text']['models'] == ['gemini-3.8-flash']
+
+
+@pytest.mark.parametrize('old, replacement', [
+    ('gemini-3.7-flash', 'gemini-3.8-flash'),
+    ('gemini-3.5-flash', 'gemini-3.6-flash'),
+])
+def test_redirected_text_models_are_hidden_and_migrated(client, monkeypatch, old, replacement):
+    monkeypatch.setenv('AI_TEXT_MODEL', old)
+    config = client.get('/settings/ai').json()
+    assert old not in config['catalog']['text']
+    assert config['text']['models'] == [replacement]
+    config['text']['models'] = [old]
+    dependency = client.app.dependency_overrides[get_db]()
+    db = next(dependency)
+    try:
+        db.add(AISettings(id=1, config=config))
+        db.commit()
+        monkeypatch.setenv('AI_TEXT_MODEL', 'gemini-4-hydrogen')
+
+        migrated = client.get('/settings/ai').json()
+        assert migrated['text']['models'] == [replacement]
+        assert migrated['live'] == config['live'] and migrated['speech'] == config['speech']
+        assert db.get(AISettings, 1).config['text']['models'] == [replacement]
+    finally:
+        dependency.close()
 
 
 def test_retired_live_and_tts_selections_migrate_without_changing_text():
@@ -114,18 +177,40 @@ def test_provider_failure_never_switches_or_retries(monkeypatch, status, code):
     assert len(calls) == 1 and 'gemini-chosen:' in calls[0]
 
 
-def test_saved_selection_wins_over_env_and_old_session(client, language, monkeypatch):
+@pytest.mark.parametrize('model', ['gemini-3.5-flash-lite', 'gemini-4-hydrogen'])
+def test_saved_selection_wins_over_env_and_old_session(client, language, monkeypatch, model):
     config = client.get('/settings/ai').json()
-    config['text'] = {'models': ['gemini-3.5-flash-lite'], 'auto_fallback': False}
+    config['text'] = {'models': [model], 'auto_fallback': False}
     assert client.patch('/settings/ai', json=config).status_code == 200
     monkeypatch.setenv('AI_TEXT_MODEL', 'gemini-other')
-    assert client.get('/settings/ai').json()['text']['models'] == ['gemini-3.5-flash-lite']
+    assert client.get('/settings/ai').json()['text']['models'] == [model]
     path = f"/languages/{language['id']}/practice"
     session = client.post(path, json={'mode': 'chat'}).json()
-    def generate(chain, *args):
-        assert chain['models'] == ['gemini-3.5-flash-lite']
+    def generate(chain, *args, **kwargs):
+        assert chain['models'] == [model]
         return {'reply': 'Hello', 'correction': ''}, chain['models'][0]
     monkeypatch.setattr(practice_ai, 'generate', generate)
     response = client.post(f"{path}/{session['id']}/actions", json={'action': 'message', 'text': 'Hello', 'revision': 0})
     assert response.status_code == 200
-    assert response.json()['state']['active_model'] == 'gemini-3.5-flash-lite'
+    assert response.json()['state']['active_model'] == model
+
+
+def test_hydrogen_uses_generate_content_with_compatible_config(monkeypatch):
+    model = 'gemini-4-hydrogen'
+    schema = {'type': 'OBJECT'}
+    original_config = {'responseMimeType': 'application/json', 'responseSchema': schema,
+                       'temperature': 0.1, 'maxOutputTokens': 6000}
+
+    def post(url, **kwargs):
+        assert url == f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent'
+        assert kwargs['json']['generationConfig'] == {
+            'responseMimeType': 'application/json', 'responseSchema': schema,
+            'thinkingConfig': {'thinkingLevel': 'LOW'},
+        }
+        return httpx.Response(200, json={'ok': True}, request=httpx.Request('POST', url))
+
+    monkeypatch.setattr(practice_ai.httpx, 'post', post)
+    result, selected = practice_ai.request({'models': [model]}, {'generationConfig': original_config},
+                                           lambda data: data['ok'], credential='test')
+    assert result is True and selected == model
+    assert original_config['temperature'] == 0.1 and original_config['maxOutputTokens'] == 6000

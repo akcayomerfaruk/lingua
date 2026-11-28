@@ -116,6 +116,7 @@ def list_word_page(
     learning_status: list[LearningStatus] | None = Query(default=None, alias="status"),
     level: list[WordLevel] | None = Query(default=None),
     part_of_speech: list[str] | None = Query(default=None),
+    due_only: bool = False,
     db: Session = Depends(get_db),
 ):
     course = crud.course.get_course(db, course_id)
@@ -138,6 +139,7 @@ def list_word_page(
         statuses=learning_status,
         levels=level,
         parts_of_speech=part_of_speech,
+        due_only=due_only,
     )
 
 
