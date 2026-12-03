@@ -8,13 +8,16 @@ import wave
 from datetime import datetime, timedelta, timezone
 
 import httpx
+from pydantic import ValidationError
 from app.services.ai_config import HYDROGEN_MODEL
-from app.services.ai_observability import begin_call, event, rate_limit_metadata
+from app.services.ai_observability import begin_call, event, rate_limit_metadata, schema_error_details
 
 
 class AIUnavailable(Exception):
-    def __init__(self, code='provider_unavailable'):
+    def __init__(self, code='provider_unavailable', *, reason=None, fields=()):
         self.code = code
+        self.reason = reason
+        self.fields = fields
 
 
 def key():
@@ -44,18 +47,19 @@ def check_status(response):
                 raise AIUnavailable('authentication_failed')
         except (ValueError, AttributeError):
             pass
-        raise AIUnavailable('invalid_response')
+        raise AIUnavailable('invalid_response', reason='provider_rejected_request')
     response.raise_for_status()
 
 
 def provider_post(model, operation, url, *, attempt=1, **kwargs):
-    call_id, started = begin_call(model, operation, attempt)
+    call_id, started = begin_call(model, operation, attempt, timeout=kwargs.get('timeout'))
     try:
         response = httpx.post(url, **kwargs)
     except httpx.HTTPError as error:
         event('AI_FAILURE', warning=True, call_id=call_id, operation=operation, model=model,
               elapsed_ms=round((time.monotonic() - started) * 1000),
-              reason='timeout' if isinstance(error, httpx.TimeoutException) else 'network_error')
+              reason='timeout' if isinstance(error, httpx.TimeoutException) else 'network_error',
+              transport_error=type(error).__name__)
         raise
     response.extensions['lingua_ai_call_id'] = call_id
     event('AI_RECEIVE', warning=response.status_code >= 400, call_id=call_id,
@@ -78,6 +82,7 @@ def request(chain, payload, parse, active=None, *, credential=None, timeout=40, 
     headers = {'x-goog-api-key': credential}
     deadline = time.monotonic() + timeout
     response = None
+    data = None
     try:
         response = provider_post(model, operation, url, headers=headers, json=payload, timeout=timeout)
         if retry_503 and response.status_code == 503:
@@ -87,15 +92,44 @@ def request(chain, payload, parse, active=None, *, credential=None, timeout=40, 
             if response.status_code == 503:
                 raise AIUnavailable('provider_busy')
         check_status(response)
-        return parse(response.json()), model
+        data = response.json()
+        return parse(data), model
     except httpx.TimeoutException:
         raise AIUnavailable('provider_timeout' if retry_503 else 'provider_unavailable') from None
     except httpx.HTTPError:
         raise AIUnavailable('provider_unavailable') from None
-    except (ValueError, KeyError, TypeError, IndexError, AttributeError):
-        event('AI_INVALID_RESPONSE', warning=True, model=model, operation=operation,
-              call_id=response.extensions.get('lingua_ai_call_id', '-') if response is not None else '-')
-        raise AIUnavailable('invalid_response') from None
+    except (ValueError, KeyError, TypeError, IndexError, AttributeError) as error:
+        fields = ()
+        if isinstance(error, ValidationError):
+            reason = 'response_schema'
+            fields = schema_error_details(error)
+        elif isinstance(error, json.JSONDecodeError):
+            reason = 'invalid_json'
+        else:
+            reason = 'response_envelope'
+        metadata = {}
+        if isinstance(data, dict):
+            choices = data.get('candidates')
+            choice = choices[0] if isinstance(choices, list) and choices and isinstance(choices[0], dict) else {}
+            finish = choice.get('finishReason')
+            if isinstance(finish, str) and finish in ('STOP', 'MAX_TOKENS', 'SAFETY', 'RECITATION', 'OTHER',
+                                                       'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII'):
+                metadata['finish_reason'] = finish
+            feedback = data.get('promptFeedback')
+            blocked = feedback.get('blockReason') if isinstance(feedback, dict) else None
+            if isinstance(blocked, str) and blocked in ('SAFETY', 'OTHER', 'BLOCKLIST', 'PROHIBITED_CONTENT'):
+                metadata['block_reason'] = blocked
+            usage = data.get('usageMetadata')
+            if isinstance(usage, dict):
+                for source, target in (('promptTokenCount', 'input_tokens'), ('candidatesTokenCount', 'output_tokens'),
+                                       ('thoughtsTokenCount', 'thinking_tokens')):
+                    count = usage.get(source)
+                    if type(count) is int and 0 <= count <= 10_000_000:
+                        metadata[target] = count
+        event('AI_INVALID_RESPONSE', warning=True, model=model, operation=operation, reason=reason,
+              fields=','.join(fields) or '-',
+              call_id=response.extensions.get('lingua_ai_call_id', '-') if response is not None else '-', **metadata)
+        raise AIUnavailable('invalid_response', reason=reason, fields=fields) from None
 
 def generate(chain, prompt, schema, active=None, *, response_schema=None, system_instruction=None, timeout=40, temperature=None):
     def parse(data):
@@ -115,7 +149,7 @@ def generate(chain, prompt, schema, active=None, *, response_schema=None, system
     return request(chain, payload, parse, active, timeout=timeout, operation=schema.__name__)
 
 
-def speech(chain, passage):
+def speech(chain, passage, *, timeout=40):
     def parse(data):
         part = next((p['inlineData'] for p in data['candidates'][0]['content']['parts'] if 'inlineData' in p), None)
         if part is None:
@@ -146,7 +180,7 @@ def speech(chain, passage):
                      'speech_metadata': {'style': 'clear and natural'}}]}],
         'generationConfig': {'responseModalities': ['AUDIO'], 'speechConfig': {
             'voiceConfig': {'voice': 'Kore'}}},
-    }, parse, operation='speech')
+    }, parse, timeout=timeout, operation='speech')
 
 
 def live_token(model, instruction):

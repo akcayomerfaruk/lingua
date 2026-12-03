@@ -1,4 +1,4 @@
-import { api } from './client'
+import { api, ApiError } from './client'
 import { backendUrl } from './practice'
 
 export interface LessonIssue {
@@ -17,21 +17,30 @@ export interface ContextLesson {
   progress?: number[]
   development_stage_switch?: boolean
   mistakes?: number
-  retreat_days?: number
+  completed?: boolean
+  retry?: {hint: string; kind: LessonIssue['kind']} | null
   recall_correct?: number; recall_attempts?: number; assisted?: number
   hints_used?: number | null; answers_revealed?: number | null; content_upgrade_pending?: boolean
   practice_pending?: boolean; attempt_id?: string
 }
 const path = (id: number) => `/languages/${id}/learning-path`
+// Allow two generation and editor rounds within one lesson request.
+const LESSON_GENERATION_TIMEOUT_MS = 180_000
+export function lessonErrorCode(cause: unknown) {
+  return cause instanceof ApiError ? cause.code ?? 'provider_unavailable' : 'provider_unavailable'
+}
 export type AgendaGroup = 'word_review' | 'topic_review' | 'word_learning' | 'topic_learning'
 export interface AgendaPage {items: {id: number; title: string; detail: string | null; level: string | null; next_review: string | null}[]; total: number; page: number; page_size: number}
 export const learningPathApi = {
   agenda: (id: number, group: AgendaGroup, day: string, page: number, pageSize = 5) => api.get<AgendaPage>(`${path(id)}/agenda?${new URLSearchParams({group, day, page: String(page), page_size: String(pageSize)})}`),
   lessons: (id: number) => api.get<ContextLesson[]>(`${path(id)}/lessons`),
-  create: (id: number, body: {word_id?: number; topic_id?: number; new_attempt?: boolean}) => api.post<ContextLesson>(`${path(id)}/lessons`, body),
+  create: (id: number, body: {word_id?: number; topic_id?: number; new_attempt?: boolean; text_model?: string}) => api.post<ContextLesson>(`${path(id)}/lessons`, body, LESSON_GENERATION_TIMEOUT_MS),
   lesson: (id: number, lesson: number) => api.get<ContextLesson>(`${path(id)}/lessons/${lesson}`),
-  open: (id: number, lesson: number, options: {new_attempt?: boolean; refresh_content?: boolean} = {}) => api.post<ContextLesson>(`${path(id)}/lessons/${lesson}/open`, options),
-  action: (id: number, lesson: ContextLesson, action: string, answer = '', token_indexes?: number[]) => api.post<ContextLesson>(`${path(id)}/lessons/${lesson.id}/actions`, {revision: lesson.revision, request_id: crypto.randomUUID(), action, answer, token_indexes}),
+  open: (id: number, lesson: number, options: {new_attempt?: boolean; refresh_content?: boolean; text_model?: string} = {}) => api.post<ContextLesson>(`${path(id)}/lessons/${lesson}/open`, options, LESSON_GENERATION_TIMEOUT_MS),
+  action: (id: number, lesson: ContextLesson, action: string, answer = '', token_indexes?: number[], options: {requestId?: string; model?: string} = {}) =>
+    api.post<ContextLesson>(`${path(id)}/lessons/${lesson.id}/actions`, {
+      revision: lesson.revision, request_id: options.requestId ?? crypto.randomUUID(), action, answer, token_indexes, text_model: options.model,
+    }, ['prepare', 'next', 'replace'].includes(action) ? LESSON_GENERATION_TIMEOUT_MS : undefined),
   speech: async (id: number, text: string) => {
     const result = await fetch(`${backendUrl}${path(id)}/speech`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text})})
     if (!result.ok) throw new Error('audio_unavailable')

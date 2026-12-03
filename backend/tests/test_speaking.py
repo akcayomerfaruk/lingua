@@ -93,10 +93,12 @@ def test_archived_speaking_can_be_reviewed_but_not_edited(client,speaking):
     path,_,act,_=speaking
     act('transcript',text='Hello.')
     act('transcript',text='I enjoy spending time in the park.')
-    receipt=act('archive_finish').json()
+    receipt=act('archive_finish',speaking_duration_ms=95000).json()
     url=f"{path}/{receipt['archive_id']}"
     saved=client.get(url).json()
     assert saved['state']['history_title']=='I enjoy spending time in the park.'
+    assert saved['state']['speaking_duration_ms']==95000
+    assert client.get(path+'/history-page?mode=speaking').json()['items'][0]['speaking_duration_ms']==95000
     result=client.post(url+'/actions',json={'revision':saved['revision'],'action':'evaluate'})
     assert result.is_success and result.json()['state']['feedback']['editorially_reviewed']
     assert client.post(url+'/actions',json={'revision':result.json()['revision'],'action':'revise_transcript','message_id':saved['state']['messages'][0]['id'],'text':'Changed'}).status_code==409

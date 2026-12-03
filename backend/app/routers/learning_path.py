@@ -32,7 +32,8 @@ def lesson_action(course_id: int, lesson_id: int, body: LessonAction, db: Sessio
 @router.post('/lessons/{lesson_id}/open')
 def open_lesson(course_id: int, lesson_id: int, body: LessonOpenRequest | None = None, db: Session = Depends(get_db)):
     options = body or LessonOpenRequest()
-    return crud.open_lesson(db, course_id, lesson_id, restart=options.new_attempt, refresh_content=options.refresh_content)
+    return crud.open_lesson(db, course_id, lesson_id, restart=options.new_attempt,
+                            refresh_content=options.refresh_content, text_model=options.text_model)
 
 @router.post('/speech')
 def speech(course_id: int, body: SpeechRequest, db: Session = Depends(get_db)):

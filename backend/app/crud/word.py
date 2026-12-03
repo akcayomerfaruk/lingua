@@ -4,6 +4,7 @@ from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session, load_only, selectinload
 
 from app.crud.label import create_label, get_labels
+from app.models.course import Course
 from app.models.label import Label
 from app.models.review_event import ReviewEvent
 from app.models.word import Word
@@ -346,6 +347,13 @@ def _validate_meanings(db, meanings):
         raise PracticeError('invalid_selection', 422)
 
 
+def _validate_native_meaning(db, course_id, meanings):
+    from app.crud.practice import PracticeError
+    native_id = db.get(Course, course_id).native_language_id
+    if not any(m['language_id'] == native_id and (m.get('value') or '').strip() for m in meanings):
+        raise PracticeError('missing_meaning', 422)
+
+
 def _word_labels(db: Session, course_id: int, ids: list[int]) -> list[Label]:
     from app.crud.practice import PracticeError
     labels = list(db.scalars(select(Label).where(
@@ -361,6 +369,7 @@ def create_word(db: Session, course_id: int, data: WordCreate) -> Word:
     meanings = payload.pop("meanings", [])
     labels = _word_labels(db, course_id, payload.pop("label_ids", []))
     _validate_meanings(db, meanings)
+    _validate_native_meaning(db, course_id, meanings)
     word = Word(course_id=course_id, **payload)
     word.meanings = _meaning_rows(meanings)
     word.labels = labels
@@ -377,6 +386,7 @@ def update_word(db: Session, word: Word, data: WordUpdate, *, legacy_compat=Fals
     changed = any(k in payload and payload[k] != getattr(word, k) for k in ('term', 'level', 'part_of_speech', 'definition_target', 'example_sentence', 'example_translation'))
     if 'meanings' in payload:
         _validate_meanings(db, payload['meanings'])
+        _validate_native_meaning(db, word.course_id, payload['meanings'])
         changed = changed or {m['language_id']: m.get('value') for m in payload['meanings']} != {m.language_id: m.value for m in word.meanings}
     if changed:
         from app.services.lesson_changes import invalidate

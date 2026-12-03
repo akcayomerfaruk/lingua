@@ -27,7 +27,7 @@ def test_new_attempt_reuses_content_and_resets_progress_without_provider(client,
     if kind == 'word':
         source = {'word_id': new_word(client, english)}
     else:
-        topic = client.post(f'/languages/{english}/topics', json={'title':'Present tense', 'level':'A2'}).json()
+        topic = client.post(f'/languages/{english}/topics', json={'title':'Present tense','description':'Present tense usage', 'level':'A2'}).json()
         source = {'topic_id': topic['id']}
     initial = client.post(url, json=source).json()
     lesson = action(client, english, initial, 'next').json()
@@ -117,7 +117,7 @@ def test_preparation_rejects_reused_questions_without_changing_attempt(client, e
     assert client.get(f"/languages/{english}/learning-path/lessons/{fresh['id']}").json() == fresh
 
 
-def test_late_preparation_cannot_overwrite_a_newer_attempt(client, english, provider, monkeypatch):
+def test_late_preparation_cannot_overwrite_a_newer_attempt(client, english, provider, monkeypatch, caplog):
     from app.schemas.learning_path import LessonExercises
     lesson = start(client, english, new_word(client, english))
     fresh = action(client, english, lesson, 'review').json()
@@ -136,6 +136,8 @@ def test_late_preparation_cannot_overwrite_a_newer_attempt(client, english, prov
     current = client.get(f"/languages/{english}/learning-path/lessons/{fresh['id']}").json()
     assert current['attempt_id'] == newer[0]['attempt_id'] != fresh['attempt_id']
     assert current['practice_pending'] and current['progress'] == [0,0]
+    assert 'AI_LESSON_DISCARDED' in caplog.text and 'action=prepare stage=before_save rule=stale_revision' in caplog.text
+    assert f"requested_revision={fresh['revision']} current_revision={current['revision']}" in caplog.text
 
 
 def test_new_attempt_after_completion_keeps_schedule_and_cached_content(client, english, provider, monkeypatch):
@@ -174,7 +176,7 @@ def test_restart_resets_progress_and_reuses_updated_questions(client, english, p
     if kind == 'word':
         source = {'word_id': new_word(client, english)}
     else:
-        topic = client.post(f'/languages/{english}/topics', json={'title':'Present tense'}).json()
+        topic = client.post(f'/languages/{english}/topics', json={'title':'Present tense','description':'Present tense usage'}).json()
         source = {'topic_id': topic['id']}
     lesson = client.post(base, json=source).json()
     lesson = action(client, english, lesson, 'next').json()

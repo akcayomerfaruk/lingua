@@ -37,7 +37,14 @@ def test_opt_in_practice_history_reopens_only_saved_work(client, language, monke
     assert client.get(f'{path}/history-page').json()['total'] == 0
     assert client.get(history + '&search=morning').json()['total'] == 1
     assert client.get(history + '&status=active').json()['total'] == 0
-    assert client.get(history).json()['items'][0]['id'] == archive['archive_id']
+    item = client.get(history).json()['items'][0]
+    assert item['id'] == archive['archive_id']
+    if mode == 'writing':
+        assert item['word_count'] == 2
+    if mode in ('shadowing', 'pronunciation'):
+        assert item['word_count'] == 4
+    if mode == 'speaking':
+        assert item['speaking_duration_ms'] is None
 
     detail = f"{path}/{archive['archive_id']}"
     session = client.get(detail).json()

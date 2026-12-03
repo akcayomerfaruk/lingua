@@ -25,10 +25,11 @@ export function setStudyProgressPrompt(prompt: ProgressChoice) {
   return () => {if (progressPrompt === prompt) progressPrompt = undefined}
 }
 
-async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal, timeoutMs = 120_000): Promise<T> {
+  const timeoutSignal = AbortSignal.timeout(timeoutMs)
   const res = await fetch(`${BASE_URL}${path}`, {
     method,
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(120000)]) : AbortSignal.timeout(120000),
+    signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal,
     headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
@@ -50,7 +51,7 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
     const error = new ApiError(res.status, detail, rawDetail)
     if (error.code === 'study_progress_choice' && progressPrompt && body && typeof body === 'object' && !('study_progress' in body)) {
       const choice = await progressPrompt()
-      if (choice) return request<T>(method, path, {...body, study_progress:choice}, signal)
+      if (choice) return request<T>(method, path, {...body, study_progress:choice}, signal, timeoutMs)
     }
     throw error
   }
@@ -61,7 +62,7 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
 
 export const api = {
   get: <T>(path: string, signal?: AbortSignal) => request<T>('GET', path, undefined, signal),
-  post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
+  post: <T>(path: string, body?: unknown, timeoutMs?: number) => request<T>('POST', path, body, undefined, timeoutMs),
   patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
   delete: <T>(path: string) => request<T>('DELETE', path),
 }

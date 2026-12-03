@@ -1,5 +1,6 @@
 import { GoogleGenAI, Modality, type Session, type LiveServerMessage } from '@google/genai'
 import {PLAYBACK_RATES,claimPlayback,releasePlayback} from './playback'
+import {SpeechActivityMeter} from './speechActivity'
 
 export type VoicePhase='idle'|'connecting'|'reconnecting'|'listening'|'thinking'|'speaking'|'paused'|'stopping'|'error'
 export interface SpeechSegment {id:string;sequence:number;role:'user'|'assistant';text:string;message_revision:number;transcript_status:'final'|'partial';interrupted:boolean;created_at:string;model:string}
@@ -30,6 +31,7 @@ export class LiveConversation {
   private reconnects=0
   private inputDrain:(()=>void)|null=null
   private pendingAudio:number[]=[]
+  private speechActivity=new SpeechActivityMeter()
   private setupTimer:ReturnType<typeof setTimeout>|null=null
   private stableTimer:ReturnType<typeof setTimeout>|null=null
   private view:VoiceState={phase:'idle',muted:false,level:0,model:''}
@@ -37,6 +39,7 @@ export class LiveConversation {
   private replySequence:number|null=null
   private options:Options
   constructor(options:Options){this.options=options;this.sequence=options.nextSequence}
+  get estimatedSpeechDurationMs(){return this.speechActivity.durationMs}
   setPlaybackRate(rate:number){if(PLAYBACK_RATES.some(value=>value===rate))this.playbackRate=rate}
   muteOutput(muted:boolean){this.outputMuted=muted;if(this.output)this.output.gain.value=muted?0:1}
   private state(patch:Partial<VoiceState>){this.view={...this.view,...patch};this.options.onState(this.view)}
@@ -67,7 +70,7 @@ export class LiveConversation {
     this.media?.getTracks().forEach(track=>{track.onended=null;track.stop()});this.media=null
     const connection=this.connection;this.connection=null;try{connection?.close()}catch{/* Closed. */}
     for(const node of this.nodes){node.onended=null;try{node.stop()}catch{/* Ended. */}node.disconnect()}
-    this.nodes=[];this.nextTime=0;this.pendingAudio=[];this.turnRate=null;releasePlayback(this)
+    this.nodes=[];this.nextTime=0;this.pendingAudio=[];this.speechActivity.endBurst();this.turnRate=null;releasePlayback(this)
     this.output?.disconnect();this.output=null
     const audio=this.audio;this.audio=null;if(audio)void audio.close().catch(()=>{})
     this.state({level:0})
@@ -148,7 +151,9 @@ export class LiveConversation {
       const silent=audio.createGain();silent.gain.value=0;capture.connect(silent);silent.connect(audio.destination)
       capture.port.onmessage=(event:MessageEvent<Float32Array>)=>{
         if(attempt!==this.generation||this.muted||this.closing)return
-        let peak=0;for(const value of event.data)peak=Math.max(peak,Math.abs(value))
+        let peak=0,power=0
+        for(const value of event.data){peak=Math.max(peak,Math.abs(value));power+=value*value}
+        if(event.data.length)this.speechActivity.addFrame(Math.sqrt(power/event.data.length),1000*event.data.length/audio.sampleRate,this.nodes.length>0)
         this.pendingAudio.push(...event.data);if(this.pendingAudio.length<audio.sampleRate/10)return
         this.state({level:Math.min(1,peak*5)});try{this.sendAudio()}catch{this.fail('connection_error')}
       }
@@ -159,7 +164,7 @@ export class LiveConversation {
   pause(){
     if(!this.connection)return
     try{this.sendAudio();this.connection.sendRealtimeInput({audioStreamEnd:true})}catch{this.fail('connection_error');return}
-    this.muted=true;this.media?.getTracks().forEach(track=>{track.enabled=false});this.state({phase:this.nodes.length?'speaking':'paused',muted:true,level:0})
+    this.muted=true;this.speechActivity.endBurst();this.media?.getTracks().forEach(track=>{track.enabled=false});this.state({phase:this.nodes.length?'speaking':'paused',muted:true,level:0})
   }
   resume(){if(!this.connection)return;this.muted=false;this.suppress=false;this.media?.getTracks().forEach(track=>{track.enabled=true});this.state({phase:'listening',muted:false})}
   async stop(){

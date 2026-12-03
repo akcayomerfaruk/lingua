@@ -237,9 +237,10 @@
 .lesson-open-error-symbol {display:grid;place-items:center;width:80px;height:80px;flex-shrink:0;border-radius:50%;background:#f3eee5;color:#8b7354}
 .lesson-open-error-symbol svg {width:52px;height:52px}
 .lesson-open-error h1 {margin:0;font:400 clamp(24px,3vw,29px)/1.3 Georgia,serif;color:#35463e;overflow-wrap:anywhere}
-.lesson-open-error>p {max-width:48ch;margin:0;color:#66716b;font-size:15px;line-height:1.75;overflow-wrap:anywhere}
 .lesson-practice-preparation {font-size:13px;color:#66716b;line-height:1.7;margin-top:12px}
 .lesson-practice-preparation p {margin:0 0 8px}
+.lesson-open-error > .lesson-practice-preparation {max-width:48ch;margin:0;font-size:15px;line-height:1.75;overflow-wrap:anywhere}
+.lesson-open-error .path-actions {justify-content:center}
 .lesson-teaching,.lesson-examples {min-width:0}
 .notebook-lesson h2 {font:400 23px/1.35 Georgia,serif;color:#35463e;margin:0 0 14px;overflow-wrap:anywhere}
 .notebook-lesson .study-explanation {line-height:1.8;margin:0;font-size:15px}

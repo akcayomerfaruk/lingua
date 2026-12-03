@@ -49,8 +49,12 @@ olarak kapalıdır. Seçilirse `archive_finish` bir tamamlanmış PracticeSessio
 varsa telaffuz kayıtlarını onayla aynı işlemde saklar. Onay kayıt kimliğini
 döndürür. İlgili alana özel geçmiş yerel güne göre gruplanır ve başlık araması,
 sıralama, yeniden açma ve onaylı silme sunar. Arşiv açıldığında mikrofon,
-Live bağlantısı ve yeni ses üretimi başlamaz. Konuşma için saklanan içerik
-uygulamaya ulaşmış transkripttir.
+Live bağlantısı ve yeni ses üretimi başlamaz. Konuşmada mevcut transkript ve
+varsa tarayıcıda mikrofon seviyesinden tahmin edilen aktif konuşma süresi saklanır.
+Kısa sözcük araları süreye katılır. Mikrofon kapalıyken ölçüm durur. Geçmiş
+toplam süreyi milisaniye olarak saklar. Eski kayıtlarda süre alanı boş kalır.
+Yazı kelime sayısını kaydedilen son taslaktan, Shadowing ve Telaffuz örnek
+metinden alır. Sohbet sayısı kullanıcı ve YZ'nin kaydedilen mesajlarının toplamıdır.
 
 İstatistik tercihi varsayılan kapalıdır; ayarlardaki kontrol kaldırılmıştır.
 Mevcut tercih korunur. Teknik `/settings/privacy` API'si hâlâ vardır.
@@ -99,8 +103,9 @@ anahtarı backend yeniden başladığında değişir. Okumanın tamamlanması ay
 UUID run_id ile `/reading/finish` üzerinden idempotent içeriksiz olay olabilir.
 Bu token'lar, CompletionReceipt tablosundaki onayla aynı mekanizma değildir.
 
-Okuma girişindeki **Okuma geçmişi** deftere ait kayıtları en yeni önce gösterir.
-Listede başlık araması, tarih, kelime sayısı, varsa seviye ve soru sonucu yer alır.
+Okuma girişindeki **Okuma geçmişi** deftere ait kayıtları varsayılan olarak
+en yeni önce gösterir. Liste başlık araması ve yeni/eski sıralaması sunar.
+Satırda kelime sayısı ve varsa seviye görünür.
 **Geçmişe ekle** bitirme penceresinde varsayılan olarak kapalıdır. Seçilirse
 aynı UUID ile özgün metin, hazır sorular, seçili yanıtlar ve varsa sonuç korunur.
 Kullanıcının kendi metninin başlığı ilk dolu satırdan alınır. Arşivde sorular ve
@@ -113,10 +118,13 @@ Onaylı geçmiş silme kelime, konu ve çalışma günlüğü kayıtlarını etk
 Dinleme girişindeki iki çalışma seçeneğinin üstünde Dinleme geçmişi bağlantısı
 bulunur. Geçmiş `study/listening/history` görünümünde açılır; eski
 `study/listening?view=history` bağlantıları bu görünüme yönlenir.
-Tek başlangıç eylemi metin/soru ve ses hazırlığını yürütür. Eksik ses hazırlığı
-kalıcı içerikte tekrar denenebilir. Geçmiş arama, durum/sıra, yeniden açma,
-metin ve kayıtlı ses bilgisi, onaylı silme sunar. Saatler yerel biçimlenir.
-Bitirme dinleme geçmişine döner. Bu içerik ve ses DB yedeğine dahildir.
+Tek başlangıç eylemi metin/soru ve ses hazırlığını yürütür. Yeni çalışmalar
+ses kaydı tamamlanınca açılır ve geçmişte görünür. Hazırlık hatasında aynı
+oturumun eksik adımı tekrar denenir. Geçmiş başlık araması, tarih grupları,
+kayıtlı sesin gerçek süresi, seviye ve onaylı silme sunar. Sesi olmayan
+kayıtların süre alanı görünmez. Çalışma satırdan açılır.
+Geri, çalışmanın açıldığı hazırlık ekranına veya önceki arama, sıralama ve sayfaya döner.
+Bu içerik ve ses DB yedeğine dahildir.
 
 ## AI, API ve doğrulama
 
@@ -231,20 +239,37 @@ kontrol eder. Seçili modelde en fazla bir onarım vardır; doğrulanmayan içer
 kaydedilmez. Eski metin/soru/sesler yeniden üretilmez.
 
 Kaynak bağlamı seçili kelimelerin ana dil anlamlarını içerir. Dinlemede otomatik
-seviye kelime ve konu seviyelerinden seçilir; bilgi yoksa A2 kullanılır ve UI
-bunu açıklar. Kendi metni yolu saklı defter seçimlerini üretime taşımaz.
+seviye kelime ve konu seviyelerinden seçilir; bilgi yoksa A2 kullanılır.
+Kendi metni yolu saklı defter seçimlerini üretime taşımaz. Girilen isteğe bağlı
+başlık model başlığının üzerine yazılır.
 
-İlk cevap değerlendirmesi değişmez; aynı cevapların tekrar gönderilmesi aynı
-sonucu döndürür. Farklı cevaplarla mevcut sonuç değiştirilemez. Tamamlanmış
-dinlemenin finish isteği tekrarlandığında mevcut onay döner. İlerleme hızı
+YZ ile hazırlanan dinlemede tema, metin türü ve yaklaşık süre seçilebilir.
+Süre seçenekleri 30 saniye, 1, 2, 3 ve 5 dakikadır. Varsayılan süre 2 dakikadır.
+Seçimler hem Serbest çalışma hem Defterimden ile kullanılır. Süre doğal okuma
+hızı için bir hedeftir. Oynatıcı üretilen sesin gerçek süresini gösterir. Yeni
+seslerde başlık önce okunur, ardından transkripte geçilir. Soruların kanıtı
+transkript gövdesinden gelir.
+
+2, 3 ve 5 dakikalık YZ üretiminde başlık ve metin, WAV ve sorular ayrı
+aşamalarda saklanır. Süre hedefinden fark 30 saniyeyi veya hedefin %20'sini
+geçiyorsa (hangisi büyükse) bir düzeltme denenir. Daha yakın kayıt seçilir.
+Belirgin fark kalırsa hedef ve gerçek süre hazırlık ekranında gösterilir.
+Bu sesle devam et son metnin sorularını hazırlar. Sorular hazır olana dek
+çalışma geçmişte görünmez. Soru aşamasını yeniden denemek kayıtlı sesi kullanır.
+
+Her soru kendi `listening_answer` eylemiyle kontrol edilip saklanır. İlk cevap
+değişmez. Aynı cevap tekrar gönderilirse mevcut sonucu döner. Son cevapla
+tamamlanma ve etkinlik aynı işlemde kaydedilir. Eski `finish` çağrıları
+uyumluluk için korunur. İlerleme hızı
 0.25–4 aralığında kabul edilir, native ve özel hız kontrolü aynı değeri paylaşır.
 Kaydetme hatası görünürdür; yeniden deneme ve kaydedilmemiş ilerleme için çıkış
-uyarısı vardır. Bitirme önce bekleyen ilerlemeyi kaydeder.
+uyarısı vardır. Transkriptteki seçimin açıklaması ve deftere eklenmesi Okuma
+API'sini kullanır.
 
-Geçmiş grupları/sırası created_at kullanır; son dinleme updated_at bilgisini
-çalışmanın tarihi yerine kullanmaz. q/status/sort/page/size URL'de korunur,
-çalışmadan geri dönüş aynı filtrelere gelir. Arama 300ms bekler ve önceki istek
-iptal edilebilir. Boşalmış son sayfa backend'de geçerli sayfaya sıkıştırılır.
+Geçmiş `created_at` değerine göre tarihe gruplanır. En yeni veya en eski önce
+gösterilebilir. `q`, `sort` ve `page` URL'de korunur. Eski durum ve sayfa boyutu parametreleri Dinleme
+geçmişinde yok sayılır. Arama 300ms bekler ve önceki istek iptal edilebilir.
+Boşalmış son sayfa backend'de geçerli sayfaya sıkıştırılır.
 
 Doğrulama: 395 backend testi, 31 Edge E2E senaryosu ve frontend build geçti.
 Son ses yükleme düzenlemesinden sonra üç dinleme senaryosu ve değişen TS/TSX

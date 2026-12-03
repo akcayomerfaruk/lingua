@@ -1,3 +1,4 @@
+from conftest import native_meaning, seed_legacy_entry
 from datetime import date, timedelta
 
 from app.crud.learning_session import (
@@ -10,10 +11,11 @@ from app.crud.learning_session import (
 def _word(client, course, term, meaning=None):
     payload = {"term": term}
     if meaning:
-        payload["meanings"] = [
-            {"language_id": course["native_language"]["id"], "value": meaning}
-        ]
-    word = client.post(f"/languages/{course['id']}/words", json=payload).json()
+        payload["meanings"] = native_meaning(course, meaning)
+        word = client.post(f"/languages/{course['id']}/words", json=payload).json()
+    else:
+        from app.models.word import Word
+        word = {"id": seed_legacy_entry(Word, course_id=course["id"], term=term)}
     client.patch(
         f"/languages/{course['id']}/words/{word['id']}/status",
         json={"status": "learning"},
@@ -57,7 +59,7 @@ def test_word_enters_learning_without_backend_restart_after_empty_result(client,
 
     word = client.post(
         f"/languages/{language['id']}/words",
-        json={"term": "immediate"},
+        json={"term": "immediate", "meanings": native_meaning(language)},
     ).json()
     changed = client.patch(
         f"/languages/{language['id']}/words/{word['id']}/status",

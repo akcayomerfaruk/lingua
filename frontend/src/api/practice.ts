@@ -26,10 +26,14 @@ export interface PracticeSession {
     versions: {text: string; feedback: Feedback}[]
     material?: {title: string; passage: string; focus_note?:string; questions: {question: string; options: string[]; answer?: number; explanation?: string; evidence?: string; option_feedback?: string[]}[]}
     results?: {selected: number; correct: boolean}[]
+    listening_checks?: Record<string, {selected: number; correct: boolean}>
+    listening_options?: {duration_seconds: number; theme: string; format: string}
+    listening_duration_check?: {target: number; actual: number} | null
+    listening_questions_pending?: boolean
     selections?: (number | null)[]; audio_position?: number; audio_speed?: number
   }
 }
-export interface PracticeHistory {id: number; mode: PracticeMode; topic: string; status: string; updated_at: string; archived?: boolean; title?: string; level?: string; has_audio?: boolean; excerpt?: string; correct?: number | null; question_count?: number; created_at?: string}
+export interface PracticeHistory {id: number; mode: PracticeMode; topic: string; status: string; updated_at: string; archived?: boolean; title?: string; level?: string; has_audio?: boolean; excerpt?: string; correct?: number | null; question_count?: number; word_count?: number; message_count?: number; audio_duration_seconds?: number | null; speaking_duration_ms?: number | null; created_at?: string}
 export interface PracticeHistoryPage {items: PracticeHistory[]; total: number; page: number; page_size: number}
 export interface PracticeHistoryQuery {
   page: number; pageSize: number; search: string; statuses: string[]; modes: PracticeMode[]; sort: 'newest' | 'oldest'
@@ -80,13 +84,17 @@ export function getPreparedListeningAudio(course: number, id: number) {
 }
 
 /** Resume only missing preparation stages; existing text and audio are reused. */
-export async function prepareListening(course: number, initial: PracticeSession, onStage: (stage: 'text' | 'audio') => void): Promise<PracticeSession> {
+export type ListeningStage = 'text' | 'passage' | 'audio' | 'questions'
+export async function prepareListening(course: number, initial: PracticeSession, onStage: (stage: ListeningStage) => void,
+  {isCurrent = () => true, acceptDuration = false}: {isCurrent?: () => boolean; acceptDuration?: boolean} = {}): Promise<PracticeSession> {
   let session = await practiceApi.get(course, initial.id)
+  if (!isCurrent()) throw new DOMException('Listening preparation was cancelled', 'AbortError')
   if (!session.state.material) {
-    onStage('text')
+    onStage((session.state.listening_options?.duration_seconds ?? 0) >= 120 ? 'passage' : 'text')
     session = await practiceApi.action(course, session, 'generate')
   }
   if (!session.has_audio) {
+    if (!isCurrent()) throw new DOMException('Listening preparation was cancelled', 'AbortError')
     onStage('audio')
     const response = await fetch(`${backendUrl}${practicePath(course)}/${session.id}/audio`, {method: 'POST'})
     if (!response.ok) {
@@ -95,6 +103,13 @@ export async function prepareListening(course: number, initial: PracticeSession,
     }
     preparedAudio = {course, id:session.id, blob:await response.blob()}
     session = await practiceApi.get(course, session.id)
+  }
+  if (!session.state.material || !session.has_audio) throw new Error('Listening preparation was not saved')
+  if (session.state.listening_questions_pending) {
+    if (!isCurrent()) throw new DOMException('Listening preparation was cancelled', 'AbortError')
+    if (session.state.listening_duration_check && !acceptDuration) return session
+    onStage('questions')
+    session = await practiceApi.action(course, session, 'listening_questions')
   }
   return session
 }

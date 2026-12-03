@@ -21,4 +21,5 @@ class ReadingHistory(Base):
     correct_count: Mapped[int | None]
     questions: Mapped[list[dict]] = mapped_column(JSON)
     selections: Mapped[list[int | None]] = mapped_column(JSON)
+    checked_answers: Mapped[list[int | None] | None] = mapped_column(JSON(none_as_null=True))
     finished_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

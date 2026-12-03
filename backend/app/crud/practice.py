@@ -1,9 +1,11 @@
 import copy
+import io
 import json
 import os
 import threading
+import wave
 
-from sqlalchemy import and_, or_, select, update, func
+from sqlalchemy import and_, case, or_, select, update, func
 from sqlalchemy.orm import Session, defer
 
 from app.models.practice import AISettings, PracticeSession
@@ -17,8 +19,9 @@ audio_lock = threading.Lock()
 
 
 class PracticeError(Exception):
-    def __init__(self, code, status=400):
+    def __init__(self, code, status=400, *, entry_id=None):
         self.code, self.status = code, status
+        self.entry_id = entry_id
 
 
 def settings(db):
@@ -79,7 +82,9 @@ def view(row):
         state['sound'] = material(state)
         state['sound_ready'] = list(dict.fromkeys([*state.get('sound_ready',[]), *(['all'] if row.audio else [])]))
     if 'material' in state and 'results' not in state:
-        for q in state['material']['questions']:
+        for index, q in enumerate(state['material']['questions']):
+            if str(index) in state.get('listening_checks', {}):
+                continue
             for field in ('answer', 'explanation', 'evidence', 'option_feedback'):
                 q.pop(field, None)
     return {'id': row.id, 'mode': row.mode, 'status': row.status, 'revision': row.revision,
@@ -97,12 +102,24 @@ def history_item(row):
             'updated_at': row.updated_at.isoformat(), 'archived': bool(row.state.get('program'))}
 
 
+def _wav_duration(audio):
+    try:
+        with wave.open(io.BytesIO(audio), 'rb') as wav:
+            frames = wav.getnframes()
+            return frames / wav.getframerate() if frames else None
+    except (EOFError, wave.Error):
+        return None
+
+
 def history_page(db, course_id, page, page_size, search='', statuses=None, modes=None, sort='newest'):
     course(db, course_id)
     query = select(PracticeSession).where(
         PracticeSession.course_id == course_id,
         PracticeSession.mode.in_(modes or ['listening']),
-        or_(PracticeSession.mode == 'listening',
+        or_(and_(PracticeSession.mode == 'listening',
+                 or_(func.coalesce(func.json_extract(PracticeSession.state, '$.publish_when_ready'), 0) == 0,
+                     and_(PracticeSession.audio.is_not(None),
+                          func.coalesce(func.json_extract(PracticeSession.state, '$.listening_questions_pending'), 0) == 0))),
             and_(PracticeSession.mode.in_(transient_practice.MODES), PracticeSession.status == 'completed',
                  func.json_extract(PracticeSession.state, '$.saved_to_history') == 1)),
     )
@@ -115,17 +132,38 @@ def history_page(db, course_id, page, page_size, search='', statuses=None, modes
     total = db.scalar(select(func.count()).select_from(query.subquery()))
     order = (PracticeSession.created_at.asc(), PracticeSession.id.asc()) if sort == 'oldest' else (PracticeSession.created_at.desc(), PracticeSession.id.desc())
     page = min(page, max(1, (total + page_size - 1) // page_size))
-    rows = db.execute(query.options(defer(PracticeSession.audio)).add_columns(PracticeSession.audio.is_not(None))
+    # The WAV header carries duration. Read only a prefix for the history page.
+    header_size = 4096
+    audio_header = case((PracticeSession.mode == 'listening', func.substr(PracticeSession.audio, 1, header_size)))
+    rows = db.execute(query.options(defer(PracticeSession.audio)).add_columns(PracticeSession.audio.is_not(None), audio_header)
                       .order_by(*order).offset((page - 1) * page_size).limit(page_size))
     items = []
-    for row, has_audio in rows:
+    for row, has_audio, header in rows:
         material = row.state.get('material', {})
         results = row.state.get('results')
-        items.append({**history_item(row), 'title': row.state.get('history_title') or material.get('title') or row.state.get('topic') or '',
-                      'level': row.state.get('level', 'A2'), 'has_audio': has_audio,
-                      'excerpt': row.state.get('history_excerpt', material.get('passage', row.state.get('input_material', '')))[:220],
-                      'correct': sum(r['correct'] for r in results) if results is not None else None,
-                      'question_count': len(material.get('questions', [])), 'created_at': row.created_at.isoformat()})
+        passage = material.get('passage', row.state.get('input_material', ''))
+        item = {**history_item(row), 'title': row.state.get('history_title') or material.get('title') or row.state.get('topic') or '',
+                'level': row.state.get('level', 'A2'), 'has_audio': has_audio,
+                'excerpt': row.state.get('history_excerpt', passage)[:220],
+                'correct': sum(r['correct'] for r in results) if results is not None else None,
+                'question_count': len(material.get('questions', [])), 'created_at': row.created_at.isoformat()}
+        if row.mode == 'listening':
+            item['word_count'] = len(passage.split())
+            duration = _wav_duration(header) if header else None
+            if duration is None and header and len(header) == header_size:
+                # A WAV with extra metadata chunks can have a longer header.
+                duration = _wav_duration(row.audio)
+            item['audio_duration_seconds'] = duration
+        elif row.mode == 'writing':
+            item['word_count'] = len((row.state.get('draft') or '').split())
+        elif row.mode in ('shadowing', 'pronunciation'):
+            item['word_count'] = len((passage or '').split())
+        elif row.mode == 'chat':
+            item['message_count'] = sum(message.get('role') in ('user', 'assistant') and bool((message.get('text') or '').strip())
+                                        for message in row.state.get('messages', []))
+        elif row.mode == 'speaking':
+            item['speaking_duration_ms'] = row.state.get('speaking_duration_ms')
+        items.append(item)
     return {'items': items, 'total': total, 'page': page, 'page_size': page_size}
 
 
@@ -183,12 +221,16 @@ def create(db, course_id, data):
         level = levels.most_common(1)[0][0] if levels else 'A2'
         if data.mode == 'writing' and material.strip():
             level = ''
-    state = {**data.model_dump(exclude={'material'}), 'level': level, 'input_material': material, 'target': c.target_language.name,
+    state = {**data.model_dump(exclude={'material', 'listening_title', 'listening_options', 'publish_when_ready'}), 'level': level, 'input_material': material, 'target': c.target_language.name,
               'native': c.native_language.name, 'words': [w.term for w in words],
               'word_context': [{'term': w.term, 'meaning': next((m.value for m in w.meanings if m.language_id == c.native_language_id), '')} for w in words],
               'topics': [t.title for t in topics], 'topic_context': [{'title': t.title, 'description': t.description, **({'level':t.level} if data.mode == 'listening' else {})} for t in topics],
              'draft': material if data.mode == 'writing' and not data.parent_id else '',
              'messages': [], 'versions': [], 'active_model': None}
+    if data.mode == 'listening':
+        state.update(listening_title=data.listening_title.strip(), publish_when_ready=data.publish_when_ready)
+        if data.listening_options and not material.strip():
+            state.update(listening_options=data.listening_options.model_dump(), target_code=c.target_language.code)
     if data.mode in ('shadowing', 'pronunciation') and material.strip():
         if len(material) > 3000:
             raise PracticeError('invalid_selection')
@@ -244,6 +286,12 @@ def act(db: Session, course_id, session_id, data):
         return view(row)
     if row.mode == 'listening' and data.action == 'finish' and row.status == 'completed':
         return view(row)
+    if row.mode == 'listening' and data.action == 'listening_answer':
+        previous = row.state.get('listening_checks', {}).get(str(data.question_index))
+        if previous is not None:
+            if previous['selected'] == data.option_index:
+                return view(row)
+            raise PracticeError('invalid_answers', 409)
     if row.state.get('program'):
         raise PracticeError('invalid_action')
     if row.revision != data.revision:
@@ -287,7 +335,8 @@ def act(db: Session, course_id, session_id, data):
             questions = state.get('material', {}).get('questions', [])
             if 'results' in state or len(data.selections) != len(questions) or any(a is not None and (a < 0 or a >= len(q['options'])) for a, q in zip(data.selections, questions)):
                 raise PracticeError('invalid_answers')
-            state['selections'] = data.selections
+            state['selections'] = [state.get('listening_checks', {}).get(str(i), {}).get('selected', option)
+                                   for i, option in enumerate(data.selections)]
         if data.position is not None:
             state['audio_position'] = data.position
         if data.speed is not None:
@@ -298,6 +347,8 @@ def act(db: Session, course_id, session_id, data):
             if action == 'archive_finish':
                 if row.mode in ('writing', 'chat') and 'text' in data.model_fields_set:
                     state['draft'] = data.text
+                if row.mode == 'speaking' and data.speaking_duration_ms is not None:
+                    state['speaking_duration_ms'] = data.speaking_duration_ms
                 return transient_practice.persist(db, row, data.revision, state, {'status': 'completed'}, archive=True)
             return persist(db, row, data.revision, state, status='completed')
         if action == 'archive_finish':
@@ -330,6 +381,32 @@ def act(db: Session, course_id, session_id, data):
         config[kind] = {'models': [data.text], 'auto_fallback': False}
         saved.config = ai_config.resolve(config)
         state['live_model' if row.mode == 'speaking' else 'active_model'] = data.text
+    elif action == 'listening_questions':
+        from app.services.listening_quality import complete_questions, listening_context
+        material = state.get('material')
+        if row.mode != 'listening' or not row.audio or not material:
+            raise PracticeError('invalid_action')
+        if material['questions']:
+            return view(row)
+        if not state.get('listening_questions_pending'):
+            raise PracticeError('invalid_action')
+        state['material'], state['active_model'] = complete_questions(settings(db)['text'], listening_context(state), material)
+        state.pop('listening_questions_pending')
+    elif action == 'listening_answer':
+        questions = state.get('material', {}).get('questions', [])
+        index, option = data.question_index, data.option_index
+        if (row.mode != 'listening' or not row.audio or index is None or option is None
+                or index >= len(questions) or option >= len(questions[index]['options']) or 'results' in state):
+            raise PracticeError('invalid_answers')
+        checked = state.setdefault('listening_checks', {})
+        checked[str(index)] = {'selected': option, 'correct': option == questions[index]['answer']}
+        selections = state.setdefault('selections', [None] * len(questions))
+        selections[index] = option
+        if len(checked) == len(questions):
+            from app.services.study import practice_completion
+            state['results'] = [checked[str(i)] for i in range(len(questions))]
+            practice_completion(db, row)
+            return persist(db, row, data.revision, state, status='completed')
     elif action == 'answers':
         if 'results' in state:
             if data.answers == [result['selected'] for result in state['results']]:
@@ -338,6 +415,8 @@ def act(db: Session, course_id, session_id, data):
         questions = state.get('material', {}).get('questions', [])
         if not questions or len(data.answers) != len(questions) or any(a < 0 or a >= len(q['options']) for a, q in zip(data.answers, questions)):
             raise PracticeError('invalid_answers')
+        if any(data.answers[int(i)] != result['selected'] for i, result in state.get('listening_checks', {}).items()):
+            raise PracticeError('invalid_answers', 409)
         state['results'] = [{'selected': a, 'correct': a == q['answer']} for a, q in zip(data.answers, questions)]
         state['selections'] = data.answers
     else:
@@ -419,9 +498,17 @@ def act(db: Session, course_id, session_id, data):
             from app.services.sound import generate
             result, model = generate(chain,state)
         elif action == 'generate' and row.mode == 'listening':
-            from app.services.listening_quality import prepare
-            context = {key:state.get(key) for key in ('target', 'native', 'level', 'topic', 'words', 'word_context', 'topics', 'topic_context')}
-            result, model = prepare(chain, context, state['input_material'])
+            from app.services.listening_quality import listening_context, prepare, prepare_passage
+            context = listening_context(state)
+            options = state.get('listening_options')
+            if options and options['duration_seconds'] >= 120:
+                result, model = prepare_passage(chain, context, options, target_code=state.get('target_code', ''))
+                state['listening_questions_pending'] = True
+            else:
+                result, model = prepare(chain, context, state['input_material'], options=options,
+                                        target_code=state.get('target_code', ''))
+            if state['input_material'].strip() and state.get('listening_title'):
+                result['title'] = state['listening_title']
         else:
             result, model = practice_ai.generate(chain, prompt, schema)
         state['active_model'] = model
@@ -489,13 +576,30 @@ def _audio(db, course_id, session_id):
         return row.audio
     if row.status != 'active':
         raise PracticeError('session_completed', 409)
-    passage = row.state.get('material', {}).get('passage')
+    material = row.state.get('material', {})
+    passage = material.get('passage')
     if row.mode not in ('listening', 'shadowing', 'pronunciation', 'daily') or not passage:
         raise PracticeError('invalid_action')
-    value, model = practice_ai.speech(settings(db)['speech'], passage)
+    speech_options = {}
+    config = settings(db)
+    corrected_material = None
+    duration_check = None
+    if row.mode == 'listening':
+        from app.services.listening_quality import fit_duration, narration
+        passage = narration(material)
+        options = row.state.get('listening_options')
+        if options:
+            speech_options['timeout'] = max(40, min(180, options['duration_seconds']))
+    value, model = practice_ai.speech(config['speech'], passage, **speech_options)
+    if row.mode == 'listening' and row.state.get('listening_questions_pending'):
+        value, model, corrected_material, duration_check = fit_duration(
+            config, row.state, material, value, model, _wav_duration, timeout=speech_options['timeout'])
     db.expire_all()
     row = get(db, course_id, session_id)
     state = {**row.state, 'audio_model': model}
+    if corrected_material is not None:
+        state['material'] = corrected_material
+        state['listening_duration_check'] = duration_check
     persist(db, row, row.revision, state, audio=value)
     return value
 

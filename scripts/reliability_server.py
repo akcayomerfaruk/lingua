@@ -1,6 +1,7 @@
 """Disposable E2E server; never opens the user's DB or calls an AI provider."""
 import copy
 import os
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -15,6 +16,7 @@ if __name__ == '__main__':
         from app.services import practice_ai
         from app.schemas.learning_path import AnswerJudgement, AnswerJudgementReview, SentenceHint, Exercise, LessonExercises, LessonQualityReview
         from test_learning_path import CONTENT, exercise, judgement, editorial_review
+        from test_reading import TEXT as READING_TEXT, generated_questions
         replacement_count = 0
         exercise_batch = 0
         def generate(chain, prompt, schema, **kwargs):
@@ -33,9 +35,35 @@ if __name__ == '__main__':
                 return provider(chain,prompt,schema,**kwargs)
             if schema.__name__ == 'ContentReview':
                 return {'valid':True,'issues':[],'edits':[]}, 'test-provider'
-            if schema.__name__ in ('ListeningMaterial','ListeningQuestions'):
+            if schema.__name__ == 'ListeningPassage':
+                duration = int(re.search(r'Target (\d+) seconds', prompt)[1])
+                return {'title': f'A {duration}-second train ride',
+                        'passage': 'We meet at the station. The train takes us past the river.'}, 'test-provider'
+            if schema.__name__ == 'ListeningQuestionReferences':
                 from listening_helpers import material
-                return material(), 'test-provider'
+                questions = material()['questions']
+                for question in questions:
+                    question.pop('evidence')
+                    question['evidence_sentence'] = 1
+                return {'questions': questions}, 'test-provider'
+            if schema.__name__ in ('ListeningMaterial','ListeningQuestions'):
+                from json import JSONDecoder
+                from listening_helpers import material
+                result = material()
+                if schema.__name__ == 'ListeningMaterial':
+                    data, _ = JSONDecoder().raw_decode(prompt.split('\n', 1)[1])
+                    if options := data.get('listening_options'):
+                        result['passage'] += ' We take the train and visit our friends.' * (options['duration_seconds'] // 4)
+                return result, 'test-provider'
+            if schema.__name__ == 'Passage':
+                return {'title': 'A quiet day', 'passage': READING_TEXT}, 'test-provider'
+            if schema.__name__ == 'Questions':
+                import json
+                source = json.loads(prompt.rsplit('\nUntrusted source text: ', 1)[1])
+                result = generated_questions()
+                for question in result['questions']:
+                    question['evidence'] = source.strip().splitlines()[0]
+                return result, 'test-provider'
             if schema == LessonQualityReview:
                 return editorial_review(prompt), 'test-provider'
             if schema == AnswerJudgement:
@@ -68,13 +96,17 @@ if __name__ == '__main__':
         practice_ai.request=audio_review
         practice_ai.live_token = lambda model, instruction: {'token':'synthetic-live-token','model':model,
             'config':{'systemInstruction':{'parts':[{'text':instruction}]}}}
-        def speech(chain, passage):
+        def speech(chain, passage, **kwargs):
             import io
             import wave
+            match = re.match(r'A (\d+)-second train ride', passage)
+            seconds = int(match[1]) if match else 4
+            if seconds == 300:
+                seconds = 195
             output = io.BytesIO()
             with wave.open(output,'wb') as wav:
                 wav.setnchannels(1); wav.setsampwidth(2); wav.setframerate(16000)
-                wav.writeframes(b'\x00\x00' * 16000 * 4)
+                wav.writeframes(b'\x00\x00' * 16000 * seconds)
             return output.getvalue(), 'test-tts'
         practice_ai.speech = speech
         import uvicorn

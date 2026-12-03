@@ -5,7 +5,7 @@ import pytest
 
 from app.schemas.learning_path import AnswerJudgement, AnswerJudgementReview, LessonQualityReview
 from app.services import practice_ai
-from app.services.answer_evaluation import judge, sentence_hint, verified_structure_hint
+from app.services.answer_evaluation import judge, sentence_hint
 from test_learning_path import english, provider, new_word, start, action, ordered_indexes, ARRANGE, WRITE, CONTENT, judgement, editorial_review
 
 CONTEXT = {'term':'example','sense':'örnek','target':'English','native':'Turkish','level':'A1'}
@@ -94,7 +94,7 @@ def test_generated_alternative_cannot_bypass_the_judge(client,english,provider,m
     content['run']['queues'][1][0]['accepted'].append('Completely unrelated.')
     row.content=content;db.commit();dep.close()
     checked = action(client,english,lesson,'answer',answer='Completely unrelated.').json()
-    assert checked['progress'] == [0,0] and checked['feedback']['verdict'] == 'try_again'
+    assert checked['progress'] == [0,0] and checked['retry'] and checked['feedback'] is None
 
 
 def test_unreviewed_legacy_reference_is_not_an_unchecked_scoring_shortcut(client,english,provider):
@@ -107,7 +107,7 @@ def test_unreviewed_legacy_reference_is_not_an_unchecked_scoring_shortcut(client
     content['run']['queues'][0][0].pop('quality_policy')
     row.content=content;db.commit();dep.close()
     checked=action(client,english,lesson,'answer',token_indexes=ordered_indexes(lesson,ARRANGE[0])).json()
-    assert checked['feedback']['verdict']=='try_again' and checked['progress']==[0,0]
+    assert checked['retry'] and checked['feedback'] is None and checked['progress']==[0,0]
 
 
 def test_hint_and_answer_reveal_have_distinct_counts(client,english,provider):
@@ -162,7 +162,7 @@ def test_editorial_copyedits_are_applied_only_to_native_fields(client,english,pr
     assert sorted(lesson['exercise']['tokens'])==sorted(ARRANGE[0].split())
 
 
-def test_incomplete_native_review_cannot_shift_translations_between_fields(client,english,provider,monkeypatch):
+def test_incomplete_native_review_cannot_shift_translations_between_fields(client,english,provider,monkeypatch,caplog):
     original=practice_ai.generate
     def generate(chain,prompt,schema,**kwargs):
         if schema == LessonQualityReview:
@@ -173,6 +173,8 @@ def test_incomplete_native_review_cannot_shift_translations_between_fields(clien
     response=client.post(f'/languages/{english}/learning-path/lessons',json={'word_id':new_word(client,english)})
     assert response.status_code==503
     assert client.get(f'/languages/{english}/learning-path/lessons').json()==[]
+    assert 'stage=editor rule=editor_native_text_count' in caplog.text
+    assert 'field=native_texts observed=17 expected=18' in caplog.text
 
 
 def test_rejected_editorial_material_never_creates_a_lesson(client,english,provider,monkeypatch):
@@ -226,11 +228,6 @@ def test_old_content_upgrade_preserves_open_answer_and_schedule(client,english,p
         monkeypatch.setattr(practice_ai,'generate',original)
         advanced=action(client,english,opened,'next').json()
         assert 'again.' in advanced['exercise']['tokens']
-
-
-@pytest.mark.parametrize('sentence',['I have a bath every evening.','She has a cold.'])
-def test_have_idioms_are_not_labelled_as_possession(sentence):
-    assert verified_structure_hint({'target':'English','native':'Turkish'},sentence) is None
 
 
 def test_hint_answer_leak_is_checked_across_all_structured_fields(monkeypatch):

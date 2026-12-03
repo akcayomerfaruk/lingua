@@ -135,7 +135,7 @@ Eski learned_at ve ReviewEvent verilerinden yalnız kanıtlanabilen geçmiş ba�
 
 Öğrenme tamamlanınca +1; planlı tekrarlar +3, +7, +14, +30; son +30 tekrarı tamamlanınca learned, next_review_date=null. İleri tarihli ek çalışma takvimi hızlandırmaz. Learned kayda isteğe bağlı çalışma takvim zorunluluğu eklemez.
 
-Tekrarda en az 3 yanlış veya 3 yardım kullanımı varsa tamamlamadan önce normal devam / önceki basamağa dön seçimi sunulur. Cevabı göster de yardım sayılır, doğru ilerleme sayılmaz. +7 basamağından geri dönmek +3 gün planlar. Bu eşik ürün kuralıdır; bilimsel olarak kalibre edilmiş bir hafıza ölçümü değildir. İlk öğrenmede destekle ilerleme korunur. İpucu kullanımı açıldığı anda, aynı soruda bir kez sayılır. Yazma bölümünde ilk denemede ipucusuz doğru sayısı ve yanıt denemeleri ayrı tutulur; kelime dizme bağımsız hatırlama sayılmaz. Eski olaylarda bu ölçümler null kalır. Tamamlanmış ders arayüzden yeniden açıldığında yeni bir 5+5 alıştırma seti hazırlanır. Üretim başarısızsa önceki set sunulmaz. Bu oturum ölçümüdür, bilimsel kalıcılık puanı değildir.
+28 Kasım — Günü gelen tamamlanmış tekrar yanlış ve yardım kullanımından bağımsız normal basamağa ilerler. Takvim ve aktivite son gerekli doğru yanıtla birlikte kaydedilir. Son inceleme açık kalır ve özet geçişi kaydı yinelemez. Cevabı göster de yardım sayılır, doğru ilerleme sayılmaz. Yardım ve yanlış sayıları ilerleme özeti için korunur. İlk öğrenmede destekle ilerleme korunur. İpucu kullanımı açıldığı anda, aynı soruda bir kez sayılır. Yazma bölümünde ilk denemede ipucusuz doğru sayısı ve yanıt denemeleri ayrı tutulur; kelime dizme bağımsız hatırlama sayılmaz. Eski olaylarda bu ölçümler null kalır. Tamamlanmış ders arayüzden yeniden açıldığında yeni bir 5+5 alıştırma seti hazırlanır. Üretim başarısızsa önceki set sunulmaz. Bu oturum ölçümüdür, bilimsel kalıcılık puanı değildir.
 
 ## Ders ve defter değişiklikleri
 
@@ -213,12 +213,16 @@ Cevapta NFKC, harf boyutu ve cümle sonu noktalaması normalleştirilir. Kesme, 
 
 ## Geçici çalışmalar
 
-Yazı, sohbet, konuşma, shadowing ve telaffuzun etkin oturumu işlem belleğinde kalır. Heartbeat 30 saniye, bağlantısız kalma sınırı 30 dakika; backend yeniden başlatması/yenileme/çıkış etkin oturumu geri getirmez. Uyanınca heartbeat yenilenir, süresi dolmuş oturum açıkça bildirilir. SPA çıkış ve beforeunload uyarıları vardır. Etkin okuma tarayıcı belleğinde kalır; aynı çıkış sözleşmesi ve mevcut deftere toplama koruması uygulanır.
+Yazı, sohbet, konuşma, shadowing ve telaffuzun etkin oturumu işlem belleğinde kalır. Heartbeat 30 saniye, bağlantısız kalma sınırı 30 dakika. Backend yeniden başlatması, yenileme ve çıkış etkin oturumu geri getirmez. Uyanınca heartbeat yenilenir, süresi dolmuş oturum açıkça bildirilir. SPA çıkış ve beforeunload uyarıları vardır. Okuma kartı soruların ve otomatik geçmiş kaydının ardından açılır. Hazırlık ekranındaki Geri, geç gelen yanıtların ekranı açmasını engeller ve formu korur. Geçmiş kaydı hatasında aynı kimlik ve soru makbuzuyla kayıt yeniden denenir. Makbuz geçersizse sorular yeniden hazırlanır. 30 kelimeden kısa metin formda kalır. Kaydedilmemiş form taslağı ve deftere henüz alınmamış öğeler için çıkış uyarısı uygulanır.
 
-Okuma bitirilirken açıkça seçilen geçmiş kaydı kurs ve run_id ile tek kez
-oluşturulur. Metin, sorular ve sonuç SQLite yedeğine dahildir. İmzalı soru
-paketi kayıt sırasında metin ve kursla eşleşir. Sonradan yapılan değerlendirme
-arşivdeki soruları kullanır. Arşivi açmak yeni çalışma olayı oluşturmaz.
+Metin ve dört soru hazır olduğunda geçmiş kaydı kurs ve run_id ile tek kez
+oluşturulur. İmzalı soru paketi kayıt sırasında metin ve kursla eşleşir. Kayıt
+hatasında aynı paket yeniden denenebilir. 30 sözcükten kısa metin okunabilir
+ve soru üretimine gönderilmez. Metin, sorular ve kontrol edilen cevaplar SQLite
+yedeğine dahildir. Her kontrol yalnız o sorunun ilk kabul edilen yanıtını
+yazar. Eski taslak seçimler ve tamamlanmış sonuçlar korunur. Bekleyen sorunun
+doğru seçeneği açıklanmaz. Son soru, etkinse çalışma günlüğünü aynı işlemde
+bir kez günceller. Geçmişi açmak yeni çalışma olayı oluşturmaz.
 Arşivi silmek çalışma günlüğünden bağımsızdır. Kurs silinince geçmişi de silinir.
 
 Yazı, sohbet, konuşma, shadowing ve telaffuzda `archive_finish` kullanıcının
@@ -518,14 +522,15 @@ ve entries-label-save-result.txt, backend sonucu output/pytest-entry-library/res
 
 ## 23 Kasım — Kalıcı dinleme sonuçları ve devam
 
-Dinlemede ilk kontrol edilen yanıtlar/sonuçlar korunur. Aynı yanıt isteği
-idempotenttir; farklı yanıtlarla puan değiştirilemez. Tamamlanmış finish
-isteğinin tekrarında kayıt/olay yeniden oluşturulmaz. Kaynak ve sorular ancak
-şema, kanıt, farklı seçenekler ve editör kontrolünden sonra birlikte saklanır.
-Eski kayıtların içerik/sonuç/sesleri topluca değiştirilmez; şema göçü yoktur.
-Geçmiş sırası oluşturma tarihiyle sabittir; tamamlanmış kaydın konum/hız
-kaydı sürer. Kaydetme hatası kullanıcıya görünür, aynı bekleyen veri yeniden
-denenebilir. Bitirme bekleyen ilerlemenin kaydı başarısızsa devam etmez.
+Dinlemede her kontrol edilen yanıt hemen saklanır ve yalnız o sorunun cevap
+anahtarı açılır. Aynı yanıt idempotenttir ve farklı seçenekle puan değiştirilemez.
+Son yanıtta sonuç, tamamlanma ve varsa etkinlik birlikte kaydedilir. Hazırlanan
+metin ve sorular ses hatasında korunur. Yeni kayıt ses tamamlanana kadar
+geçmişte görünmez ve oynatıcı açılmaz. Hazırlıkta Geri, formu korur. Başlatılmış
+ses isteği tamamlanırsa sonradan geçmişe kaydolabilir. Eski ses kaydı olmayan
+tamamlanmış çalışmanın metni ve mevcut sonuçları açılabilir. Eski `finish`
+çağrıları korunur. Geçmiş sırası oluşturma tarihine dayanır.
+Tamamlanan kayıtta konum/hız kaydı sürer. Kaydetme hatası tekrar denenebilir.
 
 
 ## 23 Kasım — Yazma doğrulaması ve geriye uyumluluk
@@ -674,3 +679,12 @@ deneme kimliğiyle aynı soru setini kullanır ve Tanı'ya döner. Hazır soru s
 için prepare gerekmez. Eski refresh_content API'si teknik uyumluluk içindir, UI'da yoktur.
 Kayıtlı anlam/terim/seviye/tür değişikliği denetimi sürer. Şema göçü veya kullanıcı
 DB'sine toplu müdahale yoktur.
+
+## 28 Kasım — Tamamlama ve sağlayıcı hatasında devam
+
+Yanıt kaydı, çalışma denemesi, takvim ve benzersiz aktivite aynı transaction
+içindedir. Kaydedilmiş isteğin yanıtı ağda kaybolursa aynı request_id ile
+yeniden denemek mevcut sonucu döndürür. Kota ve model erişimi hatasında
+alternatif model yalnız başarısız işlem içindir. Doğrulanamayan yanıt ya da
+sağlayıcı kesintisi ilk yanlışın düzeltme hakkını tüketmez. Tam referans,
+tam düzeltme ve hata maddeleri ilk yanlış DTO'sunda gönderilmez.

@@ -1,3 +1,4 @@
+from conftest import native_meaning
 def _ids(language):
     return language["native_language"]["id"], language["helper_languages"][0]["id"]
 
@@ -55,7 +56,7 @@ def test_import_replace_overwrites_existing_word(client, language):
     lid = language["id"]
     tr_id, _ = _ids(language)
     existing = client.post(
-        f"/languages/{lid}/words", json={"term": "gatto", "phonetic": "old"}
+        f"/languages/{lid}/words", json={"term": "gatto", "phonetic": "old", "meanings": native_meaning(language, "kedi")}
     ).json()
 
     r = client.post(
@@ -126,7 +127,7 @@ def test_import_replace_word_from_other_course_reported_as_error(client, languag
             "native": {"code": "tr", "name": "Turkish", "native_name": "Türkçe"},
         },
     ).json()
-    other_word = client.post(f"/languages/{other['id']}/words", json={"term": "hola"}).json()
+    other_word = client.post(f"/languages/{other['id']}/words", json={"term": "hola", "meanings": native_meaning(other, "merhaba")}).json()
 
     r = client.post(
         f"/languages/{lid}/words/import",

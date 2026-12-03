@@ -1,3 +1,4 @@
+from conftest import native_meaning, seed_legacy_entry
 from datetime import date, timedelta
 import uuid
 
@@ -23,7 +24,7 @@ def update_row(model, id, **fields):
 
 def test_review_failure_retry_success_and_final_mastery(client, language):
     lid = language['id']
-    word = client.post(f'/languages/{lid}/words', json={'term':'cat'}).json()
+    word = {'id': seed_legacy_entry(Word, course_id=lid, term='cat')}
     seed_word_status(client, lid, word['id'])
     update_row(Word, word['id'], review_stage=1, next_review_date=date.today()-timedelta(days=1))
     root = f'/languages/{lid}/review-sessions'
@@ -61,7 +62,7 @@ def test_topic_program_persists_requires_success_and_respects_revision(client, l
         {'question':'Yesterday I ...', 'options':['walked','walk'], 'answer':0, 'explanation':'Past action.', 'evidence':''}]}
     monkeypatch.setattr(topic_study.practice_ai, 'generate', lambda *args: (material, 'test-model'))
     for n in range(6):
-        client.post(f'/languages/{lid}/topics', json={'title':f'Past {n}', 'status':'learning'})
+        client.post(f'/languages/{lid}/topics', json={'title':f'Past {n}', 'description':'Past events', 'status':'learning'})
     root = f'/languages/{lid}/topic-study'
     session = client.post(root+'/current?kind=learn').json()
     assert len(session['state']['items']) == 5
@@ -94,8 +95,8 @@ def test_topic_program_persists_requires_success_and_respects_revision(client, l
 
 def test_free_practice_only_selects_reviewing_and_learned(client, language):
     lid = language['id']
-    new = client.post(f'/languages/{lid}/words', json={'term':'new'}).json()
-    ready = client.post(f'/languages/{lid}/words', json={'term':'ready'}).json()
+    new = client.post(f'/languages/{lid}/words', json={'term':'new', 'meanings':native_meaning(language)}).json()
+    ready = client.post(f'/languages/{lid}/words', json={'term':'ready', 'meanings':native_meaning(language)}).json()
     seed_word_status(client, lid, ready['id'])
     root = f'/languages/{lid}/practice'
     assert client.post(root,json={'mode':'listening','source':'selected','word_ids':[new['id']]}).status_code == 400
@@ -108,7 +109,7 @@ def test_free_practice_only_selects_reviewing_and_learned(client, language):
 
 def test_missing_initial_word_data_cannot_graduate(client, language):
     lid = language['id']
-    word = client.post(f'/languages/{lid}/words', json={'term':'unknown'}).json()
+    word = {'id': seed_legacy_entry(Word, course_id=lid, term='unknown')}
     client.patch(f"/languages/{lid}/words/{word['id']}/status", json={'status':'learning'})
     root = f'/languages/{lid}/learning-sessions'
     session = client.post(root+'/current').json()
@@ -124,7 +125,7 @@ def test_topic_review_decision_and_replay(client, language, monkeypatch):
     lid = language['id']
     material = {'title':'Review', 'passage':'A rule.', 'questions':[{'question':'Choose', 'options':['a','b'], 'answer':0, 'explanation':'a is correct', 'evidence':''}]}
     monkeypatch.setattr(topic_study.practice_ai, 'generate', lambda *args:(material,'test-model'))
-    topic = client.post(f'/languages/{lid}/topics', json={'title':'Topic'}).json()
+    topic = client.post(f'/languages/{lid}/topics', json={'title':'Topic','description':'Past events'}).json()
     update_row(Topic, topic['id'], status='reviewing', review_stage=1, next_review_date=date.today()-timedelta(days=1))
     root = f'/languages/{lid}/topic-study'
     session = client.post(root+'/current?kind=review').json()

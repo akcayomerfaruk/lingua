@@ -31,3 +31,11 @@ export async function installVoiceHarness(page:Page,earlyClose=false){
 export async function voiceEvent(page:Page,serverContent:unknown){
   await page.evaluate(content=>{const w=window as unknown as {voiceConnections:{options:{callbacks:{onmessage:(event:unknown)=>void}}}[]};w.voiceConnections.at(-1)!.options.callbacks.onmessage({serverContent:content})},serverContent)
 }
+
+export async function voiceSamples(page:Page, level:number, frames:number){
+  await page.evaluate(({level,frames})=>{
+    const {voiceCapture} = window as unknown as {voiceCapture:{onmessage:(event:{data:Float32Array})=>void}}
+    const data = new Float32Array(128).fill(level)
+    for(let i=0;i<frames;i++) voiceCapture.onmessage({data})
+  }, {level,frames})
+}

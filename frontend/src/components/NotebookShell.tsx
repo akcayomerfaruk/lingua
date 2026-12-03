@@ -38,9 +38,9 @@ export function NotebookShell({ children }: { children: ReactNode }) {
       {activeLesson && <button className="lesson-nav-toggle" type="button" aria-expanded={navigationOpen} aria-controls="lesson-notebook-navigation" onClick={() => setNavigationOpen(value => !value)}>{t('desk.navigation')}<NotebookChevron/></button>}
       <div id={activeLesson ? 'lesson-notebook-navigation' : undefined} className={`desk-sidebar-content ${navigationOpen ? 'is-open' : ''}`}>
       <CurrentNotebook selected={selected} courses={courses} loading={isLoading} error={isError}/>
-      <nav aria-label={t('desk.navigation')} className="desk-navigation">
+      {(!isError || selected) && <nav aria-label={t('desk.navigation')} className="desk-navigation">
         {items.filter((_,i)=>selected || i===0).map(item=><Link key={item.label} to={item.to} aria-current={item.active ? 'page' : undefined} className={`desk-nav-item ${item.active ? 'is-active' : ''}`}>{item.label}</Link>)}
-      </nav>
+      </nav>}
       </div>
     </aside>
     <div className="desk-content">

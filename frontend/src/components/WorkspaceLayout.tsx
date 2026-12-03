@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Navigate, Outlet, useParams } from 'react-router-dom'
 import { useLanguages } from '../hooks/useLanguages'
 import { LoadingState } from './LoadingBar'
+import { NotebookLoadError } from './NotebookLoadError'
 import { courseSlug, findCourseBySlug } from '../lib/courseSlug'
 import { clearSelectedCourseSlug, getSelectedCourseSlug, setSelectedCourseSlug } from '../lib/selectedLanguage'
 
@@ -10,14 +11,14 @@ import { clearSelectedCourseSlug, getSelectedCourseSlug, setSelectedCourseSlug }
 export function WorkspaceLayout() {
   const { t } = useTranslation()
   const { courseSlug: slug } = useParams()
-  const { data: languages, isLoading, isError, refetch } = useLanguages()
+  const { data: languages, isLoading, isError, isFetching, refetch } = useLanguages()
   const language = findCourseBySlug(languages ?? [], slug)
   useEffect(() => {
     if (language) setSelectedCourseSlug(courseSlug(language))
     else if (!isLoading && !isError && getSelectedCourseSlug() === slug) clearSelectedCourseSlug()
   }, [language, isLoading, isError, slug])
   if (isLoading) return <LoadingState label={t('common.loading')} />
-  if (isError) return <div role="alert"><p>{t('desk.loadError')}</p><button className="btn-secondary" onClick={() => void refetch()}>{t('insights.retry')}</button></div>
+  if (isError) return <NotebookLoadError retrying={isFetching} onRetry={() => void refetch()} />
   if (!language) {
     return <Navigate to="/languages" replace />
   }

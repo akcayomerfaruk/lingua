@@ -146,6 +146,11 @@ def test_opt_in_history_reopens_exact_text_and_keeps_notebook_entries(client, la
     assert detail['selections'] == [0, 0, 0, 1]
     assert detail['results'][1]['evidence'] == 'She gave up trying'
 
+    newer_id = str(uuid4())
+    assert client.post(url + '/history', json={**archive, 'run_id': newer_id, 'title': 'Another Quiet Afternoon'}).is_success
+    assert [item['run_id'] for item in client.get(url + '/history', params={'q': 'quiet'}).json()['items']] == [newer_id, run_id]
+    assert [item['run_id'] for item in client.get(url + '/history', params={'q': 'quiet', 'sort': 'oldest'}).json()['items']] == [run_id, newer_id]
+
     second = client.post('/languages', json={
         'target': {'code': 'en', 'name': 'English', 'native_name': 'English'},
         'native': {'code': 'tr', 'name': 'Turkish', 'native_name': 'Türkçe'},
@@ -186,6 +191,41 @@ def test_archived_questions_are_bound_to_passage_and_grade_without_provider(clie
     assert all(result['correct'] for result in response.json()['results'])
     assert client.post(path + '/answers', json={'answers': [1, 0, 1, 0]}).json() == response.json()
     assert client.get(path).json()['results'] == response.json()['results']
+
+
+def test_ready_reading_archives_once_then_records_each_checked_question(client, language, monkeypatch):
+    fake_provider(monkeypatch)
+    client.patch('/settings/privacy', json={'record_practice_activity': True})
+    url = base(language)
+    stats = f"/languages/{language['id']}/stats/daily"
+    before = client.get(stats).json()[-1]['practiced']
+    token = client.post(url + '/questions', json={'passage': TEXT}).json()['token']
+    monkeypatch.setattr(practice_ai, 'generate', lambda *a, **kw: pytest.fail('Archive or answer generated content'))
+    run = {'run_id': str(uuid4()), 'source': 'own', 'title': ' My reading ', 'passage': TEXT, 'question_token': token}
+    assert client.post(url + '/history', json={**run, 'passage': TEXT + 'Changed.'}).status_code == 400
+    saved = client.post(url + '/history', json=run)
+    assert saved.status_code == 200
+    assert saved.json()['title'] == 'My reading'
+    assert saved.json()['passage'] == TEXT
+    assert saved.json()['results'] == []
+    assert all('answer' not in question for question in saved.json()['questions'])
+    assert client.post(url + '/history', json={**run, 'question_token': 'expired'}).json() == saved.json()
+    assert len(client.get(url + '/history?q=My+reading').json()['items']) == 1
+    assert client.get(stats).json()[-1]['practiced'] == before
+
+    detail = f"{url}/history/{run['run_id']}"
+    wrong = client.post(detail + '/answer', json={'index': 2, 'option': 1}).json()['result']
+    assert wrong['correct'] is False
+    assert client.post(detail + '/answer', json={'index': 2, 'option': 0}).json()['result'] == wrong
+    assert client.post(detail + '/answer', json={'index': 0, 'option': 3}).status_code == 400
+    partial = client.get(detail).json()
+    assert partial['results'] == [None, None, wrong, None]
+    assert partial['selections'] == [None, None, 1, None]
+    assert client.get(stats).json()[-1]['practiced'] == before
+    for index, option in [(3, 1), (0, 0), (1, 1), (1, 0)]:
+        assert client.post(detail + '/answer', json={'index': index, 'option': option}).json()['result']['correct']
+    assert client.get(stats).json()[-1]['practiced'] == before + 1
+    assert client.get(url + '/history').json()['items'][0]['correct_count'] == 3
 
 
 def test_passage_length_repair_is_bounded_and_keeps_requested_level(client, language, monkeypatch):
@@ -232,7 +272,10 @@ def test_contextual_collection_complete_details_and_idempotent_save(client, lang
     assert client.get(f"/languages/{language['id']}/words").json() == []
     saved = client.post(base(language) + '/save', json={'tokens': [prepared['token']]})
     assert saved.status_code == 200
-    assert client.post(base(language) + '/save', json={'tokens': [prepared['token']]}).json() == saved.json()
+    repeated = client.post(base(language) + '/save', json={'tokens': [prepared['token']]}).json()
+    assert repeated['saved'] == saved.json()['saved']
+    assert saved.json()['added'] == {'words': 1, 'topics': 0}
+    assert repeated['added'] == {'words': 0, 'topics': 0}
     words = client.get(f"/languages/{language['id']}/words").json()
     assert len(words) == 1 and words[0]['term'] == 'give up'
     assert words[0]['learning_status'] == 'new' and words[0]['next_review_date'] is None
@@ -240,6 +283,21 @@ def test_contextual_collection_complete_details_and_idempotent_save(client, lang
     assert len(words[0]['meanings']) == 2
     assert words[0]['phonetic'] == DETAILS['phonetic']
     assert client.get(f"/languages/{language['id']}/practice").json() == []
+
+
+def test_reading_save_counts_new_words_and_topics_separately(client, language, monkeypatch):
+    from app.crud.reading import seal
+
+    fake_provider(monkeypatch)
+    phrase = prepare(client, language)
+    topic = {**ANALYSIS, 'kind': 'topic', 'term': 'Verb patterns', 'description': 'Bu kalıptan sonra eylem -ing alır.'}
+    token = seal(language['id'], 'candidate', topic)
+    prepared_topic = client.post(base(language) + '/prepare', json={'token': token}).json()
+    payload = {'tokens': [phrase['token'], prepared_topic['token'], phrase['token']]}
+    first = client.post(base(language) + '/save', json=payload).json()
+    assert first['added'] == {'words': 1, 'topics': 1}
+    assert [item['kind'] for item in first['saved']] == ['phrase', 'topic', 'phrase']
+    assert client.post(base(language) + '/save', json=payload).json()['added'] == {'words': 0, 'topics': 0}
 
 
 def test_same_term_different_sense_remains_distinct(client, language, monkeypatch):
@@ -296,6 +354,44 @@ def test_partial_word_selection_is_guidance_without_ai(client, language, monkeyp
         assert response.status_code == 200
         assert response.json()['reason'] == 'incomplete_selection'
         assert not response.json()['reliable'] and response.json()['token'] is None
+
+
+def test_complete_sentence_with_relative_clause_repairs_generic_rejection(client, monkeypatch):
+    english = client.post('/languages', json={
+        'target': {'code': 'en', 'name': 'English', 'native_name': 'English'},
+        'native': {'code': 'tr', 'name': 'Turkish', 'native_name': 'Türkçe'},
+    }).json()
+    sentence = 'He is a young man who loves science and wants to help other people.'
+    selection = sentence[:-1]
+    operations = []
+
+    def generate(chain, prompt, schema, **kwargs):
+        operations.append(schema.__name__)
+        if schema.__name__ == 'ContentReview':
+            assert 'most useful grammar' in prompt
+            return {'valid': True}, 'test'
+        assert 'defining relative clause' in prompt
+        assert 'The selection covers a full source sentence' in prompt
+        if operations == ['Analysis']:
+            return {'kind': 'word', 'reliable': False, 'reason': 'insufficient_context',
+                    'explanation': 'Seçilen cümle bir ana cümledir.'}, 'test'
+        assert 'Repair these problems:' in prompt
+        return {
+            'kind': 'topic', 'reliable': True, 'term': 'Defining relative clauses', 'level': 'B1',
+            'meaning': 'Bir ismi tanımlayan yan cümle.',
+            'explanation': 'Who loves science and wants to help other people sözü young man ifadesini niteliyor.',
+            'description': 'Who ile başlayan yan cümle, bahsedilen kişinin özelliklerini belirtiyor.',
+            'example': sentence, 'translation': 'Bilimi seven ve başkalarına yardım etmek isteyen genç bir adamdır.',
+        }, 'test'
+
+    monkeypatch.setattr(practice_ai, 'generate', generate)
+    response = client.post(base(english) + '/explain', json={
+        'passage': sentence + ' His name is Peter.', 'selection': selection, 'start': 0, 'end': len(selection),
+    })
+    assert response.status_code == 200, response.text
+    assert response.json()['kind'] == 'topic' and response.json()['token']
+    assert response.json()['example'] == sentence
+    assert operations == ['Analysis', 'Analysis', 'ContentReview']
 
 
 def test_unsuitable_kind_accepts_explanation_without_fake_entry_details(client, language, monkeypatch):

@@ -1,3 +1,4 @@
+from conftest import native_meaning
 from conftest import seed_word_status
 import time
 
@@ -39,26 +40,25 @@ def test_create_full_card(client, language):
     assert values == {"kedi", "cat"}
 
 
-def test_only_term_required(client, language):
-    r = client.post(f"/languages/{language['id']}/words", json={"term": "cane"})
-    assert r.status_code == 201
-    assert r.json()["meanings"] == []
+def test_native_meaning_required_even_if_target_definition_exists(client, language):
+    r = client.post(f"/languages/{language['id']}/words", json={"term": "cane", "definition_target": "animale"})
+    assert r.status_code == 422
+    assert r.json()["detail"]["code"] == "missing_meaning"
 
 
 def test_empty_meanings_skipped(client, language):
-    tr_id, _ = _ids(language)
-    r = client.post(
-        f"/languages/{language['id']}/words",
-        json={"term": "cane", "meanings": [{"language_id": tr_id, "value": "  "}]},
-    )
+    tr_id, en_id = _ids(language)
+    url = f"/languages/{language['id']}/words"
+    assert client.post(url, json={"term": "cane", "meanings": [{"language_id": tr_id, "value": "  "}, {"language_id": en_id, "value": "dog"}]}).status_code == 422
+    r = client.post(url, json={"term": "cane", "meanings": [*native_meaning(language, "kopek"), {"language_id": en_id, "value": "  "}]})
     assert r.status_code == 201
-    assert r.json()["meanings"] == []
+    assert r.json()["meanings"] == native_meaning(language, "kopek")
 
 
 def test_duplicates_allowed(client, language):
     lid = language["id"]
-    client.post(f"/languages/{lid}/words", json={"term": "gatto"})
-    r = client.post(f"/languages/{lid}/words", json={"term": "gatto"})
+    client.post(f"/languages/{lid}/words", json={"term": "gatto", "meanings": native_meaning(language, "kedi")})
+    r = client.post(f"/languages/{lid}/words", json={"term": "gatto", "meanings": native_meaning(language, "kedi")})
     assert r.status_code == 201  # unique yok
 
 
@@ -80,7 +80,7 @@ def test_filter_by_level_and_part_of_speech(client, language):
     client.post(f"/languages/{lid}/words", json=_full(language))
     client.post(
         f"/languages/{lid}/words",
-        json={"term": "veloce", "part_of_speech": "adjective", "level": "B1"},
+        json={"term": "veloce", "meanings": native_meaning(language, "hizli"), "part_of_speech": "adjective", "level": "B1"},
     )
 
     by_level = client.get(f"/languages/{lid}/words", params={"level": "B1"}).json()
@@ -153,7 +153,7 @@ def test_multiple_filters_use_or_within_groups_and_and_between_groups(client, la
         ("foxtrot", "A1", "noun", [first_label, second_label], "new"),
     ]
     for term, level, position, label_ids, status in examples:
-        word = client.post(path, json={"term": term, "level": level, "part_of_speech": position}).json()
+        word = client.post(path, json={"term": term, "level": level, "part_of_speech": position, "meanings": native_meaning(language)}).json()
         for label_id in label_ids:
             client.post(f"{path}/{word['id']}/labels/{label_id}")
         if status != "new":
@@ -180,9 +180,9 @@ def test_multiple_filters_use_or_within_groups_and_and_between_groups(client, la
 
 def test_word_page_size_validation_and_counts(client, language):
     lid = language["id"]
-    new_word = client.post(f"/languages/{lid}/words", json={"term": "new"}).json()
-    learning_word = client.post(f"/languages/{lid}/words", json={"term": "learning"}).json()
-    learned_word = client.post(f"/languages/{lid}/words", json={"term": "learned"}).json()
+    new_word = client.post(f"/languages/{lid}/words", json={"term": "new", "meanings": native_meaning(language)}).json()
+    learning_word = client.post(f"/languages/{lid}/words", json={"term": "learning", "meanings": native_meaning(language)}).json()
+    learned_word = client.post(f"/languages/{lid}/words", json={"term": "learned", "meanings": native_meaning(language)}).json()
     client.patch(
         f"/languages/{lid}/words/{learning_word['id']}/status",
         json={"status": "learning"},

@@ -4,17 +4,27 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { useTranslation } from 'react-i18next'
 import { practiceApi, type ArchivedPracticeMode, type PracticeHistory, type PracticeHistoryQuery } from '../api/practice'
 import SearchField from './SearchField'
-import { ReadingSelect } from './ReadingSelect'
 import { PageSizeSelect } from './PageSizeSelect'
 import { ConfirmationDialog } from './ConfirmationDialog'
 import { NavigationIcon } from './NavigationIcon'
 import { StudyBackControl } from './StudyBackControl'
-import { StudyHistoryDays } from './StudyHistoryDays'
+import { StudyHistoryDays, StudyHistorySort } from './StudyHistoryDays'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
+import { formatPlaybackTime } from '../lib/playback'
 
 function historyTimestamp(row: PracticeHistory) {
   const date = row.created_at || row.updated_at
   return /(?:Z|[+-]\d\d:\d\d)$/.test(date) ? date : `${date}Z`
+}
+
+function formatSpokenDuration(milliseconds: number, locale?: string) {
+  const total = milliseconds > 0 ? Math.max(1, Math.round(milliseconds / 1000)) : 0
+  const minutes = Math.floor(total / 60)
+  const seconds = total % 60
+  const parts = []
+  if (minutes) parts.push(new Intl.NumberFormat(locale, {style:'unit', unit:'minute'}).format(minutes))
+  if (seconds || !minutes) parts.push(new Intl.NumberFormat(locale, {style:'unit', unit:'second'}).format(seconds))
+  return parts.join(' ')
 }
 
 export function PracticeHistoryPage({courseId, mode}: {courseId: number; mode: 'listening' | ArchivedPracticeMode}) {
@@ -23,24 +33,31 @@ export function PracticeHistoryPage({courseId, mode}: {courseId: number; mode: '
   const listening = mode === 'listening'
   const modeName = t(`studio.modes.${mode}`)
   const heading = t(listening ? 'listening.history' : 'practiceArchive.title', {mode: modeName})
-  const newActivity = t(listening ? 'listening.newListening' : 'practiceArchive.newActivity')
+  const titleFallback = listening ? modeName : t('studio.blankPage')
+  const searchLabel = t(listening ? 'reading.history.search' : 'listening.search')
   const base = `/languages/${courseSlug}/study/${mode}`
   const target = useCurrentCourse()?.target_language.code
   const qc = useQueryClient()
   const [params, setParams] = useSearchParams()
   const search = params.get('q')?.slice(0,100) ?? ''
-  const status = ['active','completed'].includes(params.get('status') ?? '') ? params.get('status')! : 'all'
+  const requestedStatus = params.get('status')
+  const status = !listening && (requestedStatus === 'active' || requestedStatus === 'completed') ? requestedStatus : null
   const sort = params.get('sort') === 'oldest' ? 'oldest' : 'newest'
   const requested = Number(params.get('page'))
   const page = Number.isSafeInteger(requested) && requested > 0 ? requested : 1
   const requestedSize = Number(params.get('size'))
-  const pageSize = [5,10,25].includes(requestedSize) ? requestedSize : 5
+  const pageSize = listening ? 8 : [5,10,25].includes(requestedSize) ? requestedSize : 5
   const [debouncedSearch, setDebouncedSearch] = useState(search)
   useEffect(()=>{const timer=setTimeout(()=>setDebouncedSearch(search),300); return ()=>clearTimeout(timer)},[search])
-  function change(values: Record<string,string | number>) {
+  function historyParams() {
     const next = new URLSearchParams(params)
+    if (listening) ['status', 'size'].forEach(key => next.delete(key))
+    return next
+  }
+  function change(values: Record<string,string | number>) {
+    const next = historyParams()
     for (const [key,value] of Object.entries(values)) {
-      if (value === '' || key === 'page' && value === 1) next.delete(key)
+      if (value === '' || (key === 'page' && value === 1) || (key === 'sort' && value === 'newest')) next.delete(key)
       else next.set(key,String(value))
     }
     setParams(next,{replace:true})
@@ -48,13 +65,12 @@ export function PracticeHistoryPage({courseId, mode}: {courseId: number; mode: '
   const [removing, setRemoving] = useState<PracticeHistory | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const query: PracticeHistoryQuery = {page, pageSize, search:debouncedSearch, statuses: status === 'all' ? [] : [status], modes: [mode], sort}
+  const query: PracticeHistoryQuery = {page, pageSize, search:debouncedSearch, statuses:status ? [status] : [], modes: [mode], sort}
   const history = useQuery({queryKey: ['practice-history', courseId, query], queryFn: ({signal}) => practiceApi.historyPage(courseId, query, signal), enabled:courseId > 0, placeholderData: keepPreviousData})
   const total = history.data?.total ?? 0
   const pages = Math.max(1, Math.ceil(total / pageSize))
-  const filtered = Boolean(search.trim() || status !== 'all')
+  const filtered = Boolean(search.trim() || status)
   const showTools = Boolean(search || filtered || total || history.isPlaceholderData || history.isError)
-  const time = new Intl.DateTimeFormat(i18n.resolvedLanguage, {timeStyle: 'short'})
   async function remove() {
     if (!removing) return
     setBusy(true); setError('')
@@ -66,24 +82,21 @@ export function PracticeHistoryPage({courseId, mode}: {courseId: number; mode: '
       await qc.invalidateQueries({queryKey: ['practice-history', courseId]})
     } catch {setError(t('studio.error'))} finally {setBusy(false)}
   }
+  const currentPage = history.data?.page ?? page
+  const pagination = (pages > 1 || (!listening && page > 1)) && <nav aria-label={heading} className={listening ? 'reading-history-pagination' : undefined}>
+    <button type="button" className="btn-icon" disabled={currentPage <= 1} onClick={() => change({page:currentPage - 1})} aria-label={t('words.previousPage')}>‹</button>
+    <span>{currentPage} / {pages}</span>
+    <button type="button" className="btn-icon" disabled={currentPage >= pages} onClick={() => change({page:currentPage + 1})} aria-label={t('words.nextPage')}>›</button>
+  </nav>
   return <div className="reading-page reading-history-page">
     <StudyBackControl to={base}/>
     <header className="reading-history-header">
       <h1 className="desk-title">{heading}</h1>
-      {showTools && <Link to={base} className="btn-secondary"><NavigationIcon name="plus"/>{newActivity}</Link>}
     </header>
     <section className="reading-history-paper" aria-label={heading} aria-busy={history.isFetching}>
-    {listening && showTools && <p className="listening-history-note">{t('listening.savedHint')}</p>}
     {showTools && <div className="study-search-row study-history-search-row">
-      <SearchField value={search} maxLength={100} onChange={e => change({q:e.target.value,page:1})} placeholder={t('listening.search')} aria-label={t('listening.search')}/>
-      <div className="study-search-options">
-        {listening && <ReadingSelect label={t('listening.status')} value={status}
-          options={['all','active','completed'].map(value => ({value, label: t(`listening.${value}`)}))}
-          onChange={value => change({status:value,page:1})}/>}
-        <ReadingSelect label={t('listening.sort')} value={sort}
-          options={['newest','oldest'].map(value => ({value, label: t(`listening.${value}`)}))}
-          onChange={value => change({sort:value,page:1})}/>
-      </div>
+      <SearchField value={search} maxLength={100} onChange={e => change({q:e.target.value,page:1})} placeholder={searchLabel} aria-label={searchLabel}/>
+      <StudyHistorySort value={sort} onChange={value => change({sort:value,page:1})}/>
     </div>}
     {history.isError ? <div className="studio-error" role="alert">{t('studio.error')} <button className="btn-secondary" onClick={() => void history.refetch()}>{t('insights.retry')}</button></div>
       : history.isPending ? <p role="status">{t('common.loading')}</p>
@@ -92,54 +105,49 @@ export function PracticeHistoryPage({courseId, mode}: {courseId: number; mode: '
         <div>
           <h2>{t(listening ? 'listening.empty' : 'practiceArchive.empty')}</h2>
           <p>{t(listening ? 'listening.emptyHint' : 'practiceArchive.emptyHint')}</p>
-          <Link to={base} className="btn-primary"><NavigationIcon name="plus"/>{newActivity}</Link>
         </div>
       </div>
       : !total ? <div className="listening-history-empty">
         <h2>{t('listening.noMatches')}</h2>
-        {listening && <p>{t('listening.noMatchesHint')}</p>}
       </div> : <>
       <StudyHistoryDays items={history.data.items} locale={i18n.resolvedLanguage} timestamp={historyTimestamp}
         renderEntry={row => {
-          const title = row.title || t('studio.blankPage')
+          const title = row.title || titleFallback
           const titleId = `practice-history-title-${row.id}`
-          const timestamp = historyTimestamp(row)
+          const next = historyParams()
+          let metric: string | undefined
+          if (listening && row.audio_duration_seconds != null) metric = formatPlaybackTime(row.audio_duration_seconds)
+          else if (row.word_count != null && !listening) metric = t('reading.wordCount',{count:row.word_count})
+          else if (row.message_count != null) metric = t('practiceArchive.messageCount',{count:row.message_count})
+          else if (row.speaking_duration_ms != null) {
+            metric = t('practiceArchive.spokenFor',{duration:formatSpokenDuration(row.speaking_duration_ms,i18n.resolvedLanguage)})
+          }
           return <li key={row.id}>
-            <Link className="study-history-entry" to={`${base}/${row.id}${params.size ? '?' + params : ''}`} aria-labelledby={titleId}
+            <Link className="study-history-entry" to={`${base}/${row.id}${next.size ? '?' + next : ''}`} aria-labelledby={titleId}
               aria-disabled={history.isPlaceholderData || search !== debouncedSearch || undefined}
               onClick={event=>{if (history.isPlaceholderData || search !== debouncedSearch) event.preventDefault()}}>
               <div className="study-history-copy">
                 <h3 id={titleId} lang={row.title ? target : undefined} dir="auto">{title}</h3>
                 <div className="study-history-meta">
-                  <time dateTime={timestamp}>{time.format(new Date(timestamp))}</time>
-                  {row.level && <span className="lesson-level">{row.level}</span>}
-                  {listening && <span className={`listening-status ${row.status === 'completed' ? 'is-completed' : ''}`}>{t(`listening.${row.status}`)}</span>}
-                  {(listening || row.has_audio) && <span>{t(row.has_audio ? 'listening.audioSaved' : 'listening.noAudio')}</span>}
-                  {row.correct != null && <span>{t('listening.result', {correct: row.correct, total: row.question_count})}</span>}
+                  {metric && <span>{metric}</span>}
+                  {row.level && <span className={listening ? 'lesson-level reading-history-level' : 'lesson-level'} aria-label={`${t('reading.level')} ${row.level}`}>{row.level}</span>}
                 </div>
-                {row.excerpt && row.excerpt !== title && <p className="listening-history-excerpt" lang={target} dir="auto">{row.excerpt}</p>}
+                {(mode === 'chat' || mode === 'speaking') && row.excerpt && row.excerpt !== title && <p className="listening-history-excerpt" lang={target} dir="auto">{row.excerpt}</p>}
               </div>
-              <span className="study-history-open" aria-hidden="true">
-                <span>{t(row.status === 'active' ? 'listening.resume' : 'listening.open')}</span><NavigationIcon name="forward"/>
-              </span>
             </Link>
             <button type="button" className="study-history-delete" disabled={history.isPlaceholderData || search !== debouncedSearch} onClick={() => {setError(''); setRemoving(row)}}
               aria-label={t('listening.deleteNamed', {title})}>{t('listening.delete')}</button>
           </li>
         }}/>
-      <footer className="listening-history-footer">
+      {listening ? pagination : <footer className="listening-history-footer">
         <span>{t('listening.count', {count: total})}</span>
         <div>
             <PageSizeSelect value={pageSize} sizes={[5,10,25]} label={t('words.perPage')} onChange={value => change({size:value,page:1})}/>
-          {(pages > 1 || page > 1) && <nav aria-label={heading}>
-            <button className="btn-icon" disabled={(history.data?.page ?? page) <= 1} onClick={() => change({page:(history.data?.page ?? page) - 1})} aria-label={t('words.previousPage')}>‹</button>
-            <span>{history.data?.page ?? page} / {pages}</span>
-            <button className="btn-icon" disabled={(history.data?.page ?? page) >= pages} onClick={() => change({page:(history.data?.page ?? page) + 1})} aria-label={t('words.nextPage')}>›</button>
-          </nav>}
+          {pagination}
         </div>
-      </footer>
+      </footer>}
     </>}
-    {removing && <ConfirmationDialog title={t('listening.delete')} danger busy={busy} onCancel={() => setRemoving(null)} onConfirm={() => void remove()}><p>{t(listening ? 'listening.deleteConfirm' : 'practiceArchive.deleteConfirm', {title: removing.title || t('studio.blankPage')})}</p>{error && <p className="studio-error" role="alert">{error}</p>}</ConfirmationDialog>}
+    {removing && <ConfirmationDialog title={t('listening.delete')} danger busy={busy} onCancel={() => setRemoving(null)} onConfirm={() => void remove()}><p>{t(listening ? 'listening.deleteConfirm' : 'practiceArchive.deleteConfirm', {title: removing.title || titleFallback})}</p>{error && <p className="studio-error" role="alert">{error}</p>}</ConfirmationDialog>}
     </section>
   </div>
 }

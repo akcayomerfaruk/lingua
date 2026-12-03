@@ -1,4 +1,17 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { ReadingSelect } from './ReadingSelect'
+
+export type StudyHistoryOrder = 'newest' | 'oldest'
+
+export function StudyHistorySort({value, onChange}: {value: StudyHistoryOrder; onChange: (value: StudyHistoryOrder) => void}) {
+  const {t} = useTranslation()
+  return <div className="study-search-options">
+    <ReadingSelect label={t('listening.sort')} value={value}
+      options={(['newest', 'oldest'] as const).map(order => ({value:order, label:t(`listening.${order}`)}))}
+      onChange={order => onChange(order === 'oldest' ? 'oldest' : 'newest')}/>
+  </div>
+}
 
 export function StudyHistoryDays<T>({items, locale, timestamp, renderEntry}: {
   items: T[]

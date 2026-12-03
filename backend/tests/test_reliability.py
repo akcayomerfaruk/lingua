@@ -1,3 +1,4 @@
+from conftest import native_meaning
 import copy
 import json
 import os
@@ -25,7 +26,7 @@ def test_complete_lifecycle_and_statistics(client, english, provider, kind):
     if kind == 'word':
         eid = new_word(client, english)
     else:
-        eid = client.post(f'/languages/{english}/topics', json={'title':'Personal topic'}).json()['id']
+        eid = client.post(f'/languages/{english}/topics', json={'title':'Personal topic','description':'Study description'}).json()['id']
     model = Word if kind == 'word' else Topic
     for cycle in range(6):
         if cycle:
@@ -107,20 +108,18 @@ def test_failed_refresh_never_serves_old_content(client, english, provider, monk
     assert client.get(path).status_code == 409
 
 
-def test_difficult_review_has_explicit_retreat_and_idempotent_completion(client, english, provider):
-    wid=new_word(client,english)
-    complete(client,english,start(client,english,wid))
-    update_row(Word,wid,review_stage=2,next_review_date=date.today())
-    done=complete(client,english,start(client,english,wid),hint=True)
-    assert done['stage']==4 and done['retreat_days']==3
-    assert client.get(f'/languages/{english}/words/{wid}').json()['review_stage']==2
-    path=f"/languages/{english}/learning-path/lessons/{done['id']}/actions"
-    body={'revision':done['revision'],'request_id':'retreat-once','action':'retreat'}
-    first=client.post(path,json=body)
-    assert first.status_code==200
-    assert client.post(path,json=body).json()==first.json()
-    row=client.get(f'/languages/{english}/words/{wid}').json()
-    assert row['review_stage']==1 and (date.fromisoformat(row['next_review_date'])-date.today()).days==3
+@pytest.mark.parametrize('kind,model', [('word',Word),('topic',Topic)])
+def test_difficult_review_follows_normal_plan(client, english, provider, kind, model):
+    eid = (new_word(client, english) if kind == 'word' else
+           client.post(f'/languages/{english}/topics', json={'title':'Past tense','description':'Past events'}).json()['id'])
+    base = f'/languages/{english}'
+    body = {f'{kind}_id':eid}
+    complete(client, english, client.post(f'{base}/learning-path/lessons', json=body).json())
+    update_row(model, eid, review_stage=2, next_review_date=date.today())
+    done = complete(client, english, client.post(f'{base}/learning-path/lessons', json=body).json(), hint=True)
+    assert done['stage'] == 3 and done['assisted'] >= 3
+    row = client.get(f'{base}/{kind}s/{eid}').json()
+    assert row['review_stage'] == 3 and (date.fromisoformat(row['next_review_date'])-date.today()).days == 14
 
 
 @pytest.mark.parametrize('left,right,equal', [("We're here.",'Were here.',False),('I play.','i play!',True),("I’m here", "I'm here",True),('re-sign','resign',False),('café','cafe',False)])
@@ -228,13 +227,13 @@ def test_create_does_not_publish_content_if_source_changes_during_generation(cli
     assert client.get(f'/languages/{english}/learning-path/lessons').json()==[]
 
 
-def test_retreat_decision_survives_source_refresh(client,english,provider):
+def test_completed_schedule_survives_source_refresh(client,english,provider):
     wid=new_word(client,english);complete(client,english,start(client,english,wid))
     update_row(Word,wid,review_stage=2,next_review_date=date.today())
-    decision=complete(client,english,start(client,english,wid),hint=True)
-    assert client.patch(f'/languages/{english}/words/{wid}',json={'level':'B2','study_progress':'preserve'}).status_code==200
-    refreshed=client.post(f"/languages/{english}/learning-path/lessons/{decision['id']}/open").json()
-    assert refreshed['stage']==4 and refreshed['retreat_days']==3
+    done=complete(client,english,start(client,english,wid),hint=True)
+    assert client.patch(f'/languages/{english}/words/{wid}',json={'level':'B2'}).status_code==200
+    refreshed=client.post(f"/languages/{english}/learning-path/lessons/{done['id']}/open").json()
+    assert refreshed['stage']==0 and refreshed['next_review']==done['next_review']
 
 
 def test_restore_rejects_future_schema_and_invalid_structure(tmp_path):
@@ -273,7 +272,7 @@ def test_reveal_is_assistance_but_never_correct_progress(client,english,provider
 @pytest.mark.parametrize('kind', ['word', 'topic'])
 def test_recreated_entry_never_inherits_deleted_history(client, english, provider, kind):
     def create():
-        return new_word(client, english) if kind == 'word' else client.post(f'/languages/{english}/topics', json={'title':'Topic'}).json()['id']
+        return new_word(client, english) if kind == 'word' else client.post(f'/languages/{english}/topics', json={'title':'Topic','description':'Study description'}).json()['id']
     eid = create()
     lesson = client.post(f'/languages/{english}/learning-path/lessons', json={f'{kind}_id':eid}).json()
     complete(client, english, lesson)
@@ -374,7 +373,7 @@ def test_production_edits_do_not_invoke_retired_engines(client, english, monkeyp
 
 def test_topic_page_filters_sorting_and_clamps_page(client, english):
     for title,level in [('Zulu','A2'),('Alpha','A1'),('Beta','A1')]:
-        client.post(f'/languages/{english}/topics',json={'title':title,'level':level})
+        client.post(f'/languages/{english}/topics',json={'title':title,'level':level,'description':'Study description'})
     url = f'/languages/{english}/topics/page?level=A1&sort=term_desc&page_size=1'
     data = client.get(url).json()
     assert data['total'] == 2 and data['items'][0]['title'] == 'Beta'
@@ -480,7 +479,7 @@ def test_production_lifespan_initializes_and_preserves_database(tmp_path, monkey
     production = main.create_app()
     with TestClient(production) as client:
         cid = client.post('/languages',json={'target':{'code':'en'},'native':{'code':'tr'}}).json()['id']
-        word = client.post(f'/languages/{cid}/words',json={'term':'persisted'}).json()
+        word = client.post(f'/languages/{cid}/words',json={'term':'persisted','meanings':native_meaning(client.get(f'/languages/{cid}').json())}).json()
         assert client.post(f'/languages/{cid}/learning-sessions/current').status_code == 410
     with TestClient(production) as client:
         assert client.get(f"/languages/{cid}/words/{word['id']}").json()['term'] == 'persisted'
@@ -489,7 +488,7 @@ def test_production_lifespan_initializes_and_preserves_database(tmp_path, monkey
 
 @pytest.mark.parametrize('kind,field', [('topics','title'),('topics','label_ids'),('topics','order_index'),('topics','status'),('labels','name'),('labels','order_index')])
 def test_explicit_null_cannot_clear_required_fields(client, english, kind, field):
-    body = {'title':'Topic'} if kind == 'topics' else {'name':'Label'}
+    body = {'title':'Topic','description':'Study description'} if kind == 'topics' else {'name':'Label'}
     created = client.post(f'/languages/{english}/{kind}',json=body).json()
     path = f"/languages/{english}/{kind}/{created['id']}"
     assert client.patch(path,json={field:None}).status_code == 422
@@ -501,16 +500,16 @@ def test_missing_meaning_language_is_validation_error(client, english):
     assert client.post(f'/languages/{english}/words',json=body).status_code == 422
     wid = new_word(client,english)
     assert client.patch(f'/languages/{english}/words/{wid}',json={'meanings':body['meanings']}).status_code == 422
-    assert client.patch(f'/languages/{english}/words/{wid}',json={'meanings':[]}).json()['meanings'] == []
+    assert client.patch(f'/languages/{english}/words/{wid}',json={'meanings':[]}).json()['detail']['code'] == 'missing_meaning'
 
 
 def test_invalid_restore_releases_write_gate(client, english):
     assert client.post('/settings/restore',json={'token':'invalid'}).status_code == 400
-    assert client.post(f'/languages/{english}/topics',json={'title':'After failed restore'}).status_code == 201
+    assert client.post(f'/languages/{english}/topics',json={'title':'After failed restore','description':'Study description'}).status_code == 201
 
 
 def test_topic_counts_are_course_scoped(client, english):
-    client.post(f'/languages/{english}/topics',json={'title':'One'})
+    client.post(f'/languages/{english}/topics',json={'title':'One','description':'Study description'})
     assert client.get(f'/languages/{english}/topics/counts').json() == {'total':1,'new':1,'learning':0,'reviewing':0,'learned':0}
 
 
@@ -534,7 +533,7 @@ def test_restore_drains_inflight_writes_and_blocks_new_ones(client, english, mon
     monkeypatch.setattr(backups,'queue_restore',queue)
     monkeypatch.setattr(app.state,'restore_pending',False)
     with ThreadPoolExecutor(max_workers=2) as pool:
-        first = pool.submit(client.post,f'/languages/{english}/topics',json={'title':'In flight'})
+        first = pool.submit(client.post,f'/languages/{english}/topics',json={'title':'In flight','description':'Study description'})
         assert entered.wait(5)
         restoring = pool.submit(client.post,'/settings/restore',json={'token':'0'*32})
         try:
@@ -542,7 +541,7 @@ def test_restore_drains_inflight_writes_and_blocks_new_ones(client, english, mon
             while not app.state.restore_pending and time.monotonic() < deadline:
                 time.sleep(.01)
             assert app.state.restore_pending and not restoring.done()
-            assert client.post(f'/languages/{english}/topics',json={'title':'Blocked'}).status_code == 409
+            assert client.post(f'/languages/{english}/topics',json={'title':'Blocked','description':'Study description'}).status_code == 409
         finally:
             release.set()
         assert first.result(timeout=10).status_code == 201

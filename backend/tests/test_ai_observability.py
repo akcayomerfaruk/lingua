@@ -1,6 +1,7 @@
 from collections import defaultdict, deque
 from datetime import datetime
 import io
+import json
 import logging
 from types import SimpleNamespace
 
@@ -9,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
+from app.schemas.learning_path import LessonExercises
 from app.services import ai_observability as logs, practice_ai
 
 
@@ -94,7 +96,29 @@ def test_invalid_success_response_is_logged_separately(monkeypatch, caplog):
     with pytest.raises(practice_ai.AIUnavailable) as failure:
         practice_ai.request({'models': ['gemini-test']}, {}, lambda data: data, credential='test')
     assert failure.value.code == 'invalid_response'
+    assert failure.value.reason == 'invalid_json' and 'reason=invalid_json' in caplog.text
     assert 'http_status=200' in caplog.text and 'AI_INVALID_RESPONSE' in caplog.text
+    assert 'SECRET' not in caplog.text
+
+
+def test_invalid_lesson_schema_logs_structure_and_provider_metadata_without_payload(monkeypatch, caplog):
+    caplog.set_level(logging.INFO, logger='uvicorn.error')
+    monkeypatch.setenv('GEMINI_API_KEY', 'SECRET_API_KEY')
+    generated = {'arrange':[{'sentence':'SECRET_SENTENCE', 'translation':None, 'accepted':['SECRET_ANSWER']}],
+                 'write':[]}
+    body = {'candidates':[{'finishReason':'MAX_TOKENS',
+                           'content':{'parts':[{'text':json.dumps(generated)}]}}],
+            'usageMetadata':{'promptTokenCount':123, 'candidatesTokenCount':5, 'thoughtsTokenCount':6000}}
+    monkeypatch.setattr(practice_ai.httpx, 'post', lambda url, **kwargs:
+                        httpx.Response(200, json=body, request=httpx.Request('POST', url)))
+    with pytest.raises(practice_ai.AIUnavailable) as failure:
+        practice_ai.generate({'models':['gemini-test']}, 'SECRET_PROMPT', LessonExercises, timeout=25)
+    assert failure.value.reason == 'response_schema'
+    assert 'arrange.0.translation:string_type' in failure.value.fields
+    assert 'write:too_short' in failure.value.fields
+    for metadata in ('timeout_s=25', 'reason=response_schema', 'finish_reason=MAX_TOKENS',
+                     'input_tokens=123', 'output_tokens=5', 'thinking_tokens=6000'):
+        assert metadata in caplog.text
     assert 'SECRET' not in caplog.text
 
 

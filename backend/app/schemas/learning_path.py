@@ -6,6 +6,7 @@ class LessonRequest(BaseModel):
     word_id: int | None = None
     topic_id: int | None = None
     new_attempt: bool = False
+    text_model: str | None = Field(default=None, max_length=107)
 
     @model_validator(mode='after')
     def one_entry(self):
@@ -17,6 +18,7 @@ class LessonRequest(BaseModel):
 class LessonOpenRequest(BaseModel):
     new_attempt: bool = False
     refresh_content: bool = False
+    text_model: str | None = Field(default=None, max_length=107)
 
 
 class Example(BaseModel):
@@ -30,7 +32,8 @@ class Exercise(BaseModel):
     translation: str = Field(min_length=1, max_length=600)
     # Legacy payloads may contain a hint. Current hints are generated on demand.
     hint: str = Field(default='', max_length=400)
-    accepted: list[str] = Field(min_length=1, max_length=8)
+    # The server includes sentence itself. The model may return only alternatives.
+    accepted: list[str] = Field(default_factory=list, max_length=8)
 
 
 class UsagePattern(BaseModel):
@@ -82,6 +85,7 @@ class LessonAction(BaseModel):
     action: Literal['next', 'prepare', 'answer', 'review', 'help', 'reveal', 'replace', 'dev_arrange', 'dev_write', 'restart', 'advance', 'retreat']
     answer: str = Field(default='', max_length=1000)
     token_indexes: list[int] | None = Field(default=None, max_length=60)
+    text_model: str | None = Field(default=None, max_length=107)
 
 
 class AnswerChecks(BaseModel):
@@ -104,6 +108,7 @@ class AnswerJudgement(BaseModel):
     checks: AnswerChecks
     issues: list[FeedbackIssue] = Field(max_length=3)
     corrected: str = Field(max_length=500)
+    retry_hint: str = Field(default='', max_length=240)
 
 
 class AnswerJudgementReview(BaseModel):

@@ -25,21 +25,25 @@ export function ReadingNotebookSources({courseId, source, setSource, wordMode, s
     <div className="reading-source" role="group" aria-label={t('studio.source')}>
       {['free','notebook'].map(x => <button type="button" key={x} aria-pressed={source === x} className={source === x ? 'is-active' : ''} onClick={() => setSource(x)}>{t(`studio.sources.${x}`)}</button>)}
     </div>
-    <p className="reading-muted">{t(source === 'free' ? ['writing','chat','speaking'].includes(mode) ? `reading.freeHint_${mode}` : 'reading.freeHint' : 'reading.chooseNotebook')}</p>
+    {mode !== 'reading' && <p className="reading-muted">{t(source === 'free' ? ['writing','chat','speaking'].includes(mode) ? `reading.freeHint_${mode}` : 'reading.freeHint' : 'reading.chooseNotebook')}</p>}
+    {mode === 'reading' && source === 'notebook' && wordMode === 'none' && topicMode === 'none' && <p className="reading-source-required">{t('reading.enableSource')}</p>}
     {source === 'notebook' && <div className="reading-source-cards">{(['words', 'topics'] as const).map(group => {
       const isWord = group === 'words'
-      const mode = isWord ? wordMode : topicMode
+      const selection = isWord ? wordMode : topicMode
       const changeMode = isWord ? setWordMode : setTopicMode
       const ids = isWord ? wordIds : topicIds
       const changeIds = isWord ? setWordIds : setTopicIds
       const max = isWord ? 20 : 5
-      const enabled = mode !== 'none'
+      const enabled = selection !== 'none'
       return <section className={`reading-source-card ${enabled ? 'is-included' : ''}`} key={group}>
         <header><h3>{t(`reading.${group}`)}</h3><button type="button" className="reading-include-toggle" role="switch" aria-checked={enabled} aria-label={t(`reading.include.${group}`)} onClick={() => changeMode(enabled ? 'none' : 'auto')}><i aria-hidden="true"/></button></header>
         {!enabled ? <p className="reading-muted">{t(`reading.without.${group}`)}</p> : <>
-          <div className="reading-selection-mode" role="group" aria-label={t(`reading.selectionFor.${group}`)}>{['auto','manual'].map(value => <button type="button" key={value} aria-pressed={mode === value} className={mode === value ? 'is-active' : ''} onClick={() => changeMode(value)}>{t(`reading.options.${value}`)}</button>)}</div>
-          {mode === 'auto' ? <p className="reading-muted">{t('reading.autoCount', {count: max})}</p> : <div className="reading-picks">
+          <div className="reading-selection-mode" role="group" aria-label={t(`reading.selectionFor.${group}`)}>{['auto','manual'].map(value => <button type="button" key={value} aria-pressed={selection === value} className={selection === value ? 'is-active' : ''} onClick={() => changeMode(value)}>{t(`reading.options.${value}`)}</button>)}</div>
+          {selection === 'auto' ? mode === 'reading'
+            ? <span className="reading-source-limit">{t(isWord ? 'reading.autoWordsLimit' : 'reading.autoTopicsLimit', {count: max})}</span>
+            : <p className="reading-muted">{t('reading.autoCount', {count: max})}</p> : <div className="reading-picks">
             <div className="reading-pick-heading"><span>{t('reading.selectedCount', {count: ids.length, max})}</span>{ids.length > 0 && <button type="button" onClick={() => changeIds([])}>{t('reading.clearSelection')}</button>}</div>
+            {mode === 'reading' && !ids.length && <p className="reading-source-required">{t(isWord ? 'reading.selectWord' : 'reading.selectTopic')}</p>}
             {ids.length > 0 && <div className="reading-picked-chips">{ids.map(id => {
               const term = isWord ? names[id] ?? words.data?.items.find(x => x.id === id)?.term ?? String(id) : availableTopics.find(x => x.id === id)?.title ?? String(id)
               return <button type="button" key={id} aria-label={t('reading.remove', {term})} onClick={() => changeIds(ids.filter(i => i !== id))}>{term}<span aria-hidden="true">×</span></button>

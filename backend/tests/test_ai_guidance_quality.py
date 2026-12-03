@@ -1,27 +1,31 @@
 import pytest
 
 from app.services import practice_ai
-from app.services.answer_evaluation import hint_reveals_answer, sentence_hint, verified_structure_hint
+from app.services.answer_evaluation import hint_reveals_answer, sentence_hint
 
 
-@pytest.mark.parametrize('sentence,expected', [
-    ('I have two books.', 'özneyi'),
-    ('Could you send me the address?', 'modal yardımcı fiil'),
-    ('Although it was raining, we went out.', 'geçmişte devam eden'),
+@pytest.mark.parametrize('sentence', [
+    'I have two books.',
+    'Could you send me the address?',
+    'Although it was raining, we went out.',
+    'I have a bath every evening.',
 ])
-def test_observed_wrong_hints_use_verified_structure_without_provider(monkeypatch, sentence, expected):
-    def unexpected(*args, **kwargs):
-        pytest.fail('Verified structure must not require a provider request')
-    monkeypatch.setattr(practice_ai, 'generate', unexpected)
+def test_first_hint_always_uses_provider_for_the_specific_sentence(monkeypatch, sentence):
+    import json
+    from app.schemas.learning_path import SentenceHint
+
     item = {'sentence': sentence, 'translation': 'Türkçe kaynak'}
-    result, _ = sentence_hint({}, {'target': 'English', 'native': 'Turkish'}, item)
-    assert expected in result['hint']
+    context = {'target': 'English', 'native': 'Turkish'}
+    calls = []
+    def generate(chain, prompt, schema, **kwargs):
+        calls.append(json.loads(prompt))
+        assert schema is SentenceHint
+        assert 'ACTUAL target-language clause structure' in kwargs['system_instruction']
+        return {'hint': 'Cümlenin öğelerinin görevlerini düşün.'}, 'selected'
+    monkeypatch.setattr(practice_ai, 'generate', generate)
+    result, model = sentence_hint({}, context, item)
+    assert model == 'selected' and calls == [{'context':context, **item}]
     assert not hint_reveals_answer(result['hint'], item)
-
-
-@pytest.mark.parametrize('sentence', ['I have to go.', 'Although tired, I went out.', 'You could go.', 'The bank is open.'])
-def test_verified_hints_do_not_guess_unsupported_structures(sentence):
-    assert verified_structure_hint({'target': 'English', 'native': 'Turkish'}, sentence) is None
 
 
 @pytest.mark.parametrize('hint', [

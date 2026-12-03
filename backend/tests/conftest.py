@@ -73,3 +73,19 @@ def seed_word_status(client, course_id, word_id, status="reviewing"):
     finally:
         dependency.close()
     return client.get(f"/languages/{course_id}/words/{word_id}")
+
+
+def native_meaning(course, value="ornek"):
+    return [{"language_id": course["native_language"]["id"], "value": value}]
+
+
+def seed_legacy_entry(model, **fields):
+    dependency = app.dependency_overrides[get_db]()
+    db = next(dependency)
+    try:
+        row = model(**fields)
+        db.add(row)
+        db.commit()
+        return row.id
+    finally:
+        dependency.close()

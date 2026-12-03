@@ -2,7 +2,7 @@ from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
-from app.schemas.practice import PracticeCreate, Question
+from app.schemas.practice import PassageFormat, PassageTheme, PracticeCreate, Question
 
 Kind = Literal['word', 'phrase', 'topic']
 
@@ -10,8 +10,8 @@ Kind = Literal['word', 'phrase', 'topic']
 class ReadingCreate(PracticeCreate):
     mode: Literal['reading'] = 'reading'
     length: Literal['tiny', 'short', 'medium', 'long', 'extended'] = 'medium'
-    theme: Literal['auto', 'daily', 'science', 'fantasy', 'sport', 'cinema'] = 'auto'
-    format: Literal['auto', 'story', 'article', 'news', 'dialogue', 'informative'] = 'auto'
+    theme: PassageTheme = 'auto'
+    format: PassageFormat = 'auto'
 
     @model_validator(mode='after')
     def separate_sources(self):
@@ -55,6 +55,25 @@ class ReadingSnapshot(Passage):
 class ReadingFinish(BaseModel):
     run_id: UUID
     archive: ReadingSnapshot | None = None
+
+
+class ReadingArchive(ReadingText):
+    run_id: UUID
+    source: Literal['generate', 'own']
+    title: str = Field(default='', max_length=200)
+    level: Literal['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] | None = None
+    question_token: str = Field(min_length=1, max_length=140000)
+
+    @model_validator(mode='after')
+    def meaningful(self):
+        if not self.passage.strip() or (self.source == 'generate' and not self.title.strip()):
+            raise ValueError('Empty reading text or generated title')
+        return self
+
+
+class ReadingQuestionAnswer(BaseModel):
+    index: int = Field(ge=0, lt=4)
+    option: int = Field(ge=0, lt=4)
 
 
 class ArchivedAnswers(BaseModel):

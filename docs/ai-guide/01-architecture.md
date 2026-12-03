@@ -29,7 +29,7 @@ oluşturmaz; şema, kurtarma ve aktivite aktarımı `main.lifespan` içindedir.
 | Ekleme/görüntüleme/düzenleme | `EntryDialog`, `NotebookDetail`, `WordForm`, `TopicForm`, `AddWordDialog` |
 | Onay ve taslak | `ConfirmProvider`, `Modal`, `hooks/useConfirm.ts`, `useDraftGuard.ts`, `TransientNotice` |
 | Ders ekranı | `ContextVocabularyPage`, `ContextTopicPage`, `NotebookLesson` |
-| Diğer çalışmalar | `PracticeHubPage`, `PracticePage`, `ReadingPage`, `ReadingHistoryPage`, `SoundPracticePage`, `LivePractice`, `ListeningHistory` |
+| Diğer çalışmalar | `PracticeHubPage`, `PracticePage`, `ReadingPage`, `ReadingHistoryPage`, `ListeningPage`, `PracticeHistoryPage`, `SoundPracticePage`, `LivePractice` |
 | İstatistik/ayar | `pages/StatsPage.tsx`, `AISettingsPage.tsx` |
 | Stil/çeviri | `index.css`, `learning-path.css`, `reading.css`, `i18n/` |
 | Regresyon | `backend/tests/`, `frontend/e2e/reliability.spec.ts`, `scripts/reliability_server.py` |
@@ -48,7 +48,8 @@ istemcileri kaldırılmıştır. Güncel geliştirmede bunlara referans eklenmez
 - `completion_receipts`, `user_preferences`: kısa ömürlü onay ve korunmuş tercih.
 - Eski `learning_*` ve `review_*` tabloları tarihsel uyumluluk içindir.
 
-Okuma içeriği React belleğinde, bağımsız geçici pratik backend işlem
+Hazırlanan okuma ve doğrulanmış dört soru SQLite okuma geçmişine yazılır.
+Hazırlık taslağı React belleğinde, bağımsız geçici pratik backend işlem
 belleğindedir. Kalıcı dinleme ayrı tutulur. Silinen kaydın aktivite sayısı
 korunur; silinen içerik gün ayrıntısında gösterilmez. Kurs silme kendi
 aktivitelerini de kaldırır.
@@ -57,6 +58,11 @@ aktivitelerini de kaldırır.
 
 API prefix'i `/languages/{course_id}` bir kursu belirtir. Güncel aileler:
 `words`, `topics`, `labels`, `stats`, `learning-path`, `practice`, `reading`.
+Okuma `POST /reading/questions` ile soruları hazırlar, `POST /reading/history`
+ile kaydı tamamlar ve ardından okuma kartını açar.
+`POST /reading/history/{run_id}/answer` tek soruyu kontrol edip kaydeder.
+`GET /practice/history-page` dinleme satırlarında `audio_duration_seconds` alanını
+kayıtlı WAV başlığından hesaplar. Geçerli bir süre yoksa alan null döner.
 Global yollar: `/health`, `/settings/ai`, teknik `/settings/privacy`,
 `/settings/backup`, `/settings/restore/inspect`, `/settings/restore`.
 Kesin yöntem/parametre şeması çalışan servisin `/docs` ekranından okunur.

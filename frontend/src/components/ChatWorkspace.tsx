@@ -50,6 +50,7 @@ export function ChatWorkspace({initial,courseId}:{initial:PracticeSession;course
   const [finishOpen,setFinishOpen]=useState(false), [archive,setArchive]=useState(false)
   const [newMessages,setNewMessages]=useState(false)
   const messagesRef=useRef<HTMLDivElement>(null), editor=useRef<HTMLTextAreaElement>(null), review=useRef<HTMLHeadingElement>(null)
+  const focusReview=useRef(false)
   const following=useRef(true), leaving=useRef(false), mounted=useRef(true), composing=useRef(false)
   const queue=useRef(Promise.resolve()), timer=useRef<ReturnType<typeof setTimeout>|null>(null)
   const retryId=useRef<{action:string;id:string}|null>(null)
@@ -58,6 +59,12 @@ export function ChatWorkspace({initial,courseId}:{initial:PracticeSession;course
   const analysisCurrent=!!feedback && !state.feedback_stale
   const errorText=(cause:unknown)=>t(cause instanceof ApiError && cause.code==='chat_limit' ? 'chat.limit' : `studio.errors.${cause instanceof ApiError ? cause.code : 'provider_unavailable'}`,{defaultValue:t('studio.error')})
   useEffect(()=>{mounted.current=true; return ()=>{mounted.current=false;if(timer.current)clearTimeout(timer.current)}},[])
+  useEffect(()=>{
+    if(focusReview.current && !busy && !finishOpen && review.current){
+      focusReview.current=false
+      review.current.focus()
+    }
+  },[busy, feedback, finishOpen])
   function update(next:PracticeSession) {
     current.current=next
     if(!mounted.current)return
@@ -108,7 +115,7 @@ export function ChatWorkspace({initial,courseId}:{initial:PracticeSession;course
     if(timer.current)clearTimeout(timer.current)
     const id=retryId.current?.action==='evaluate' ? retryId.current.id : crypto.randomUUID()
     retryId.current={action:'evaluate',id};busyRef.current=true;setBusy(true);setError('')
-    try {await action('evaluate',{request_id:id});retryId.current=null;setFinishOpen(false);requestAnimationFrame(()=>review.current?.focus())}
+    try {await action('evaluate',{request_id:id});retryId.current=null;focusReview.current=true;setFinishOpen(false)}
     catch(cause){if(mounted.current)setError(errorText(cause))}
     finally{busyRef.current=false;if(mounted.current)setBusy(false)}
   }

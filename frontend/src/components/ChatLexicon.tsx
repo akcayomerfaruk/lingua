@@ -6,6 +6,7 @@ import { readingApi, type ReadingCandidate, type ReadingSelection } from '../api
 import { ApiError } from '../api/client'
 import { Modal } from './Modal'
 import { ReadingCollection } from './ReadingCollection'
+import { useNotebookSaveNotification } from '../hooks/useNotebookSaveNotification'
 
 type Selection = ReadingSelection & {messageId:string; message_revision?:number; x:number; y:number}
 
@@ -13,6 +14,7 @@ export function ChatLexicon({courseId, sessionId, container, target, disabled=fa
   courseId:number; sessionId:number; container:RefObject<HTMLDivElement | null>; target?:string; disabled?:boolean
 }) {
   const {t} = useTranslation()
+  const notifySaved = useNotebookSaveNotification()
   const qc = useQueryClient()
   const [selection,setSelection] = useState<Selection | null>(null)
   const [selected,setSelected] = useState<Selection | null>(null)
@@ -76,7 +78,8 @@ export function ChatLexicon({courseId, sessionId, container, target, disabled=fa
   async function save() {
     setSaving(true); setError('')
     try {
-      await readingApi.save(courseId,items.map(item=>item.token!)); setItems([])
+      const {added} = await readingApi.save(courseId,items.map(item=>item.token!))
+      notifySaved(added); setItems([])
       void qc.invalidateQueries({queryKey:['words']}); void qc.invalidateQueries({queryKey:['topics']}); void qc.invalidateQueries({queryKey:['languages']})
     } catch(cause) {setError(errorText(cause))} finally {setSaving(false)}
   }

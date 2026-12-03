@@ -23,6 +23,7 @@ export function TopicForm({ formId, courseId, initial, onSubmit, saveError }: {
   const [labelIds, setLabelIds] = useState<number[]>(initial?.labels.map(label => label.id) ?? [])
   useDraftGuard({title, description, level, labelIds: [...labelIds].sort((a,b) => a-b)})
   const editRevision = useRef(0)
+  const descriptionInput = useRef<HTMLTextAreaElement>(null)
   const [suggesting, setSuggesting] = useState(false)
   const [aiError, setAiError] = useState('')
 
@@ -37,7 +38,10 @@ export function TopicForm({ formId, courseId, initial, onSubmit, saveError }: {
         level: (level || null) as WordLevel | null,
       })
       if (revision !== editRevision.current) return
-      if (!description.trim()) setDescription(result.description)
+      if (!description.trim()) {
+        descriptionInput.current?.setCustomValidity('')
+        setDescription(result.description)
+      }
       if (!level) setLevel(result.level)
     } catch (error) {
       const code = error instanceof ApiError
@@ -51,7 +55,13 @@ export function TopicForm({ formId, courseId, initial, onSubmit, saveError }: {
 
   function submit(event: React.FormEvent) {
     event.preventDefault()
-    if (!title.trim()) return
+    if (!title.trim() || !description.trim()) {
+      const form = event.currentTarget as HTMLFormElement
+      const field = form.elements.namedItem(!title.trim() ? 'title' : 'description') as HTMLInputElement | HTMLTextAreaElement
+      field.setCustomValidity(t(!title.trim() ? 'topics.titlePlaceholder' : 'lessonNotebook.missingDescription'))
+      field.reportValidity()
+      return
+    }
     onSubmit({ title: title.trim(), description: description.trim() || null,
       level: (level || null) as WordLevel | null, label_ids: labelIds })
   }
@@ -62,7 +72,7 @@ export function TopicForm({ formId, courseId, initial, onSubmit, saveError }: {
       <label className="block sm:col-span-6">
         <span className="field-label">{t('topics.titlePlaceholder')} <span className="text-sage-500">*</span></span>
         <div className="flex gap-2">
-          <input value={title} onChange={event => setTitle(event.target.value)}
+          <input name="title" value={title} onChange={event => {event.target.setCustomValidity(''); setTitle(event.target.value)}}
             className="input" required maxLength={200} />
           <button type="button" onClick={() => void suggest()}
             disabled={!title.trim() || suggesting || (!!description.trim() && !!level)}
@@ -74,9 +84,9 @@ export function TopicForm({ formId, courseId, initial, onSubmit, saveError }: {
       </label>
       {aiError && <div className="studio-error sm:col-span-6" role="alert">{aiError} <button type="button" className="btn-secondary" onClick={() => void suggest()}>{t('insights.retry')}</button> <Link to="/settings">{t('studio.settings')}</Link></div>}
       <label className="block sm:col-span-6">
-        <span className="field-label">{t('topics.descPlaceholder')}</span>
-        <textarea value={description} onChange={event => setDescription(event.target.value)}
-          className="input min-h-28" rows={4} maxLength={4000} />
+        <span className="field-label">{t('topics.descPlaceholder')} <span className="text-sage-500">*</span></span>
+        <textarea ref={descriptionInput} name="description" value={description} onChange={event => {event.target.setCustomValidity(''); setDescription(event.target.value)}}
+          className="input min-h-28" rows={4} maxLength={4000} required />
       </label>
     </div>
     </section><section className="entry-form-section"><h3>{t('editor.classification')}</h3>

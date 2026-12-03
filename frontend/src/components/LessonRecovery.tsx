@@ -1,0 +1,49 @@
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { practiceApi } from '../api/practice'
+import { Modal } from './Modal'
+
+const changeableModelErrors = ['quota_exceeded', 'model_not_found']
+const recoverableErrors = [...changeableModelErrors, 'provider_unavailable', 'provider_timeout', 'provider_busy', 'invalid_response']
+
+export function LessonRecovery({code, model, onRetry, onRepair, allowOtherErrors = false}: {
+  code: string
+  model?: string
+  onRetry: (model?: string) => void
+  onRepair?: () => void
+  allowOtherErrors?: boolean
+}) {
+  const {t} = useTranslation()
+  const [choosing, setChoosing] = useState(false)
+  const settings = useQuery({queryKey:['ai-settings'], queryFn:practiceApi.settings, enabled:choosing, retry:false})
+  const failedModel = model ?? settings.data?.text.models[0]
+  const alternatives = settings.data?.catalog?.text.filter(candidate => candidate !== failedModel) ?? []
+  const missing = code === 'missing_meaning' || code === 'missing_description'
+  const message = code === 'missing_meaning' ? t('path.missingMeaning')
+    : code === 'missing_description' ? t('lessonNotebook.missingDescription')
+    : t(`studio.errors.${code}`, {defaultValue:t('path.error')})
+  return <div className="lesson-practice-preparation">
+    <p role="alert">{message}</p>
+    <div className="path-actions">
+      {missing && onRepair && <button type="button" className="btn-primary" onClick={onRepair}>
+        {t(code === 'missing_meaning' ? 'lessonNotebook.addMeaning' : 'lessonNotebook.addDescription')}
+      </button>}
+      {!missing && (allowOtherErrors || recoverableErrors.includes(code)) &&
+        <button type="button" className="btn-secondary" onClick={() => onRetry(model)}>{t('insights.retry')}</button>}
+      {changeableModelErrors.includes(code) && <button type="button" className="btn-secondary"
+        onClick={() => setChoosing(true)}>{t('lessonNotebook.chooseOtherModel')}</button>}
+    </div>
+    {choosing && <Modal title={t('lessonNotebook.chooseOtherModel')} subtitle={t('lessonNotebook.modelForRequest')}
+      onClose={() => setChoosing(false)} inertBackground>
+      {settings.isPending ? <p role="status">{t('common.loading')}</p> : settings.isError
+        ? <div role="alert"><p>{t('path.error')}</p><button type="button" className="btn-secondary"
+          onClick={() => void settings.refetch()}>{t('insights.retry')}</button></div>
+        : <div className="grid gap-2">
+          {alternatives.map(candidate => <button type="button" key={candidate} className="btn-secondary"
+            onClick={() => {setChoosing(false); onRetry(candidate)}}>{candidate}</button>)}
+          {alternatives.length === 0 && <p>{t('lessonNotebook.noOtherModel')}</p>}
+        </div>}
+    </Modal>}
+  </div>
+}

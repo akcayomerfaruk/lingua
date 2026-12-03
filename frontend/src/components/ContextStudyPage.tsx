@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { learningPathApi, type ContextLesson } from '../api/learningPath'
+import { learningPathApi, lessonErrorCode, type ContextLesson } from '../api/learningPath'
 import { wordsApi } from '../api/words'
 import { topicsApi } from '../api/topics'
 import { ApiError } from '../api/client'
@@ -10,6 +10,8 @@ import { useCurrentCourse, useLanguageId } from '../hooks/useCurrentCourse'
 import { studyMode, type StudyMode } from '../lib/studyMode'
 import { StudyBackControl } from './StudyBackControl'
 import { NotebookLesson } from './NotebookLesson'
+import { LessonRecovery } from './LessonRecovery'
+import { Modal } from './Modal'
 import { StudyModeChoice } from './StudyModeChoice'
 import { ListPagination, type ListPageSize } from './ListPagination'
 import { LoadingBar, LoadingState } from './LoadingBar'
@@ -54,14 +56,17 @@ function StudyWorkspace({kind}: {kind:Kind}) {
   const pageSize = ([5,10,25,50,100].includes(requestedSize) ? requestedSize : 10) as ListPageSize
   const [debounced, setDebounced] = useState(search)
   useEffect(() => {const timer = window.setTimeout(() => setDebounced(search),300); return () => window.clearTimeout(timer)}, [search])
-  const [openingKey, setOpeningKey] = useState(() => crypto.randomUUID())
+  const [openingRequest, setOpeningRequest] = useState<{key:string; model?:string}>(() => ({key:crypto.randomUUID()}))
   const [error, setError] = useState('')
+  const [repairId, setRepairId] = useState<number | null>(null)
+  const [repairOpen, setRepairOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
   const [historyDay, setHistoryDay] = useState('')
   const [lesson, setLesson] = useState<ContextLesson | null>(null)
   const [opening, setOpening] = useState(lessonId > 0 || entryId > 0)
   const grid = useRef<HTMLDivElement>(null)
   const focusPage = useRef(false)
+  const savedTerm = useRef<string | null>(null)
   const qc = useQueryClient()
   const base = `/languages/${courseSlug}`
   const isWord = kind === 'word'
@@ -86,26 +91,44 @@ function StudyWorkspace({kind}: {kind:Kind}) {
     }
     if (focusPage.current && !fetching) {focusPage.current = false; grid.current?.focus({preventScroll:true})}
   }, [entries.data, entries.isPlaceholderData, fetching, page, setParams])
-  function failure(cause:unknown) {
-    return cause instanceof ApiError ? cause.code ?? 'provider_unavailable' : 'provider_unavailable'
-  }
-  const errorMessage = error ? t(error === 'missing_meaning' ? 'path.missingMeaning' : `studio.errors.${error}`,{defaultValue:t('path.error')}) : ''
-  function retryOpening() {
+  useEffect(() => {
+    if (addOpen || !savedTerm.current) return
+    const term = savedTerm.current
+    savedTerm.current = null
+    // The saved form's navigation blocker is removed when its dialog unmounts.
+    setParams(current => {
+      const next = new URLSearchParams(current)
+      next.set('q', term)
+      for (const key of ['page','level','pos']) next.delete(key)
+      return next
+    }, {replace:true})
+  }, [addOpen, setParams])
+  function retryOpening(model?:string) {
     setError('')
+    setRepairOpen(false)
     setOpening(true)
-    setOpeningKey(crypto.randomUUID())
+    setOpeningRequest({key:crypto.randomUUID(), model})
   }
   useEffect(() => {
     let active = true
-    if (isLesson) {
-      qc.fetchQuery({queryKey:['learning-path',id,'open',kind,lessonId,entryId,openingKey], queryFn:() => lessonId > 0 ? learningPathApi.open(id,lessonId,{new_attempt:true}) : learningPathApi.create(id,isWord ? {word_id:entryId,new_attempt:true} : {topic_id:entryId,new_attempt:true}), staleTime:0, retry:false})
+    if (isLesson && id > 0) {
+      const options = {new_attempt:true, text_model:openingRequest.model}
+      qc.fetchQuery({queryKey:['learning-path',id,'open',kind,lessonId,entryId,openingRequest.key],
+        queryFn:() => lessonId > 0 ? learningPathApi.open(id,lessonId,options)
+          : learningPathApi.create(id,{...options, ...(isWord ? {word_id:entryId} : {topic_id:entryId})}),
+        staleTime:0, retry:false})
         .then(value => {if (active) {setLesson(value); void qc.invalidateQueries({queryKey:['languages',id]})}})
-        .catch(cause => {if (active) setError(failure(cause))})
+        .catch(cause => {
+          if (!active) return
+          setError(lessonErrorCode(cause))
+          const sourceId = cause instanceof ApiError ? (cause.detail as {entry_id?:unknown} | undefined)?.entry_id : undefined
+          setRepairId(typeof sourceId === 'number' ? sourceId : entryId > 0 ? entryId : null)
+        })
         .finally(() => {if (active) setOpening(false)})
     }
     return () => {active = false}
     // Translation changes must not reopen a finished lesson or discard its state.
-  }, [id, kind, lessonId, entryId, isLesson, isWord, qc, openingKey])
+  }, [id, kind, lessonId, entryId, isLesson, isWord, qc, openingRequest])
   function update(values:Record<string,string | null>, replace = false) {
     setParams(current => {const next = new URLSearchParams(current); for (const [key,value] of Object.entries(values)) {if (value) next.set(key,value); else next.delete(key)} return next}, {replace})
   }
@@ -122,8 +145,8 @@ function StudyWorkspace({kind}: {kind:Kind}) {
   function changeMode(value:StudyMode) {update({mode:value,page:null})}
   function changePage(value:number) {focusPage.current = true; grid.current?.focus({preventScroll:true}); update({page:value > 1 ? String(value) : null})}
   function onEntryCreated(term: string) {
+    if (mode === 'learn') savedTerm.current = term
     void qc.invalidateQueries({queryKey:['learning-path',id,'picker',kind]})
-    if (mode === 'learn') update({q:term,page:null,level:null,pos:null},true)
   }
   function start(entry:Entry) {
     const next = new URLSearchParams(params)
@@ -133,8 +156,10 @@ function StudyWorkspace({kind}: {kind:Kind}) {
   return <div className="learning-path study-directory">
     <StudyBackControl to={isLesson ? pickerUrl : `${base}/study`} state={isLesson ? returnState : undefined}/>
     {isLesson ? <div className="study-lesson-content">
-      {opening ? <section className="studio-paper lesson-preparing" role="status"><h1 className="desk-title">{(location.state as {studyTitle?:string} | null)?.studyTitle || t(isWord ? 'studio.modes.words' : 'studio.modes.topics')}</h1><p>{t('lessonNotebook.preparing')}</p><LoadingState label={t('lessonNotebook.preparing')}/></section> : lesson ? <NotebookLesson initial={lesson} courseId={id} langCode={course?.target_language.code ?? 'en'} onClose={closeLesson}/> : <LessonOpenError message={errorMessage} onRetry={retryOpening}/>}
-      {lesson && errorMessage && <p role="alert" className="studio-error">{errorMessage}</p>}
+      {opening ? <section className="studio-paper lesson-preparing" role="status"><h1 className="desk-title">{(location.state as {studyTitle?:string} | null)?.studyTitle || t(isWord ? 'studio.modes.words' : 'studio.modes.topics')}</h1><p>{t('lessonNotebook.preparing')}</p><LoadingState label={t('lessonNotebook.preparing')}/></section> : lesson ? <NotebookLesson initial={lesson} courseId={id} langCode={course?.target_language.code ?? 'en'} onClose={closeLesson}/> : <LessonOpenError code={error} model={openingRequest.model} onRetry={retryOpening}
+        onRepair={course && repairId ? () => setRepairOpen(true) : undefined}/>}
+      {repairOpen && course && repairId && <LessonSourceRepair kind={kind} course={course} entryId={repairId}
+        onClose={() => setRepairOpen(false)} onSaved={() => retryOpening(openingRequest.model)}/>}
     </div> : <>
       <header className="study-directory-header"><h1 className="desk-title">{t(isWord ? 'studio.modes.words' : 'studio.modes.topics')}</h1><p className="notebook-description">{t(isWord ? 'lessonNotebook.wordIntro' : 'lessonNotebook.topicIntro')}</p></header>
       <div className="study-picker-sheet">
@@ -165,7 +190,6 @@ function StudyWorkspace({kind}: {kind:Kind}) {
             </article>) : <p role="status" className="vocabulary-picker-empty">{t(emptyMessage)}</p>}
           </div>
           {!!entries.data?.total && <ListPagination kind={isWord ? 'words' : 'topics'} page={page} pageSize={pageSize} total={entries.data.total} totalPages={entries.data.total_pages} onPage={changePage} onPageSize={value => update({size:String(value),page:null})} hideSinglePageNav/>}
-          {errorMessage && <p role="alert" className="studio-error">{errorMessage}</p>}
         </section>
       </div>
     </>}
@@ -176,15 +200,63 @@ function StudyWorkspace({kind}: {kind:Kind}) {
   </div>
 }
 
-function LessonOpenError({message, onRetry}: {message:string; onRetry:()=>void}) {
+function LessonOpenError({code, model, onRetry, onRepair}: {
+  code:string; model?:string; onRetry:(model?:string)=>void; onRepair?:()=>void
+}) {
   const {t} = useTranslation()
   const title = useId()
-  return <section className="studio-paper lesson-open-error" role="alert" aria-labelledby={title}>
+  return <section className="studio-paper lesson-open-error" aria-labelledby={title}>
     <span className="lesson-open-error-symbol" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M31 20c-5-4-12-5-21-3v31c9-2 16-1 21 3 5-4 12-5 21-3V32M31 20v31M14 11l3 1M8 8l-2-2"/><path d="M35 18c2-1 4-2 6-2"/><circle cx="49" cy="17" r="10"/><path d="M49 12v6m0 4h.01"/></svg></span>
     <h1 id={title}>{t('lessonNotebook.openFailed')}</h1>
-    {message && <p>{message}</p>}
-    <button type="button" className="btn-primary" onClick={onRetry}>{t('insights.retry')}</button>
+    <LessonRecovery code={code} model={model} onRetry={onRetry} onRepair={onRepair} allowOtherErrors/>
   </section>
+}
+
+function LessonSourceRepair({kind, course, entryId, onClose, onSaved}: {
+  kind:Kind; course:NonNullable<ReturnType<typeof useCurrentCourse>>; entryId:number; onClose:()=>void; onSaved:()=>void
+}) {
+  const {t} = useTranslation()
+  const qc = useQueryClient()
+  const [text, setText] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const isWord = kind === 'word'
+  const title = t(isWord ? 'lessonNotebook.addMeaning' : 'lessonNotebook.addDescription')
+  async function save() {
+    const value = text.trim()
+    if (!value || saving) return
+    setSaving(true)
+    setFailed(false)
+    try {
+      if (isWord) {
+        const word = await wordsApi.get(course.id, entryId)
+        const meaning = {language_id:course.native_language.id, value}
+        await wordsApi.update(course.id, entryId, {meanings:[...word.meanings.filter(item => item.language_id !== meaning.language_id), meaning]})
+      } else {
+        await topicsApi.update(course.id, entryId, {description:value})
+      }
+      void qc.invalidateQueries({queryKey:['learning-path',course.id]})
+      void qc.invalidateQueries({queryKey:[isWord ? 'words' : 'topics']})
+      onSaved()
+    } catch {
+      setFailed(true)
+    } finally {
+      setSaving(false)
+    }
+  }
+  return <Modal title={title} onClose={onClose} busy={saving} inertBackground>
+    <form onSubmit={event => {event.preventDefault(); void save()}}>
+      <label>
+        <span className="field-label">{isWord ? t('words.meaningIn', {lang:course.native_language.native_name}) : t('topics.descPlaceholder')}</span>
+        {isWord ? <input className="input" value={text} onChange={event => setText(event.target.value)} required/>
+          : <textarea className="input" value={text} onChange={event => setText(event.target.value)} rows={4} maxLength={4000} required/>}
+      </label>
+      {failed && <p role="alert">{t('desk.saveError')}</p>}
+      <div className="path-actions">
+        <button type="submit" className="btn-primary" disabled={!text.trim() || saving}>{t(saving ? 'common.saving' : 'common.save')}</button>
+      </div>
+    </form>
+  </Modal>
 }
 
 function DailyEntryPanel({course, kind, day, mode, onClose}: {

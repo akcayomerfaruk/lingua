@@ -8,7 +8,7 @@ import { NavigationIcon } from './NavigationIcon'
 export function ReadingCollection({items, saving, error, targetCode, onClose, onRemove, onSave, onRevise}: {
   items:ReadingCandidate[]; saving:boolean; error:string; targetCode?:string;
   onClose:()=>void; onRemove:(index:number)=>void; onSave:()=>void;
-  onRevise:(index:number, changes:ReadingRevision)=>Promise<void>;
+  onRevise?:(index:number, changes:ReadingRevision)=>Promise<void>;
 }) {
   const {t} = useTranslation()
   const [editing,setEditing] = useState<number | null>(null)
@@ -17,20 +17,27 @@ export function ReadingCollection({items, saving, error, targetCode, onClose, on
   const [editError,setEditError] = useState('')
   const busy = saving || revising
   async function revise() {
-    if (editing === null) return
+    if (editing === null || !onRevise) return
     setRevising(true); setEditError('')
     try {await onRevise(editing,draft); setEditing(null)}
     catch (cause) {setEditError(cause instanceof Error ? cause.message : t('studio.error'))}
     finally {setRevising(false)}
   }
-  return <Modal title={t('reading.reviewCollection')} onClose={onClose} busy={busy || editing !== null} maxWidth="max-w-2xl" className="reading-dialog reading-collection-dialog" footer={
+  return <Modal title={t(onRevise ? 'reading.reviewCollection' : 'reading.pendingRecords')} onClose={onClose} busy={busy || editing !== null} maxWidth="max-w-2xl" className="reading-dialog reading-collection-dialog" footer={
     <div className="reading-collection-footer">{error && <p role="alert" className="reading-error">{error}</p>}
       <button type="button" className="btn-primary" disabled={!items.length || busy || editing !== null} onClick={onSave}>{saving && <span className="lexicon-spinner" aria-hidden="true"/>}<NavigationIcon name="notebooks"/>{t(saving ? 'common.loading' : 'reading.saveNotebook')}</button>
     </div>
   }>
-    <p className="reading-muted">{t('reading.reviewHint')}</p>
+    {onRevise && <p className="reading-muted">{t('reading.reviewHint')}</p>}
     {!items.length && <p>{t('reading.collectionEmpty')}</p>}
-    <ul className="reading-collected-list">{items.map((item,index)=><li key={index}>
+    {!onRevise ? <div className="reading-record-groups">{(['word', 'topic'] as const).map(group => {
+      const entries = items.map((item, index) => ({item, index})).filter(({item}) => group === 'topic' ? item.kind === 'topic' : item.kind !== 'topic')
+      if (!entries.length) return null
+      return <section key={group}>
+        <h3>{t(`reading.destinations.${group}`)} <span>{entries.length}</span></h3>
+        <ul>{entries.map(({item,index}) => <li key={index}><div><strong lang={targetCode} dir="auto">{item.term}</strong><p>{item.meaning}</p></div><button type="button" className="btn-icon reading-remove" aria-label={t('reading.remove',{term:item.term})} disabled={saving} onClick={()=>onRemove(index)}>×</button></li>)}</ul>
+      </section>
+    })}</div> : <ul className="reading-collected-list">{items.map((item,index)=><li key={index}>
       <div className="reading-collected-copy">
         <div className="reading-collected-heading"><span className="notebook-eyebrow">{t(`reading.destinations.${item.kind === 'topic' ? 'topic' : 'word'}`)} · {t(`reading.kinds.${item.kind}`)} · {item.level}</span>
           <div className="reading-collected-actions">
@@ -54,6 +61,6 @@ export function ReadingCollection({items, saving, error, targetCode, onClose, on
           </details>
         </>}
       </div>
-    </li>)}</ul>
+    </li>)}</ul>}
   </Modal>
 }

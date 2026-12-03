@@ -18,9 +18,7 @@ export interface ReadingArchiveInput {
   passage: string
   source: 'generate' | 'own'
   level?: string
-  question_token?: string
-  selections: (number | null)[]
-  graded: boolean
+  question_token: string
 }
 export interface ReadingHistoryItem {
   run_id: string
@@ -39,22 +37,21 @@ export interface ArchivedReading {
   finished_at: string
   questions: ReadingQuestion[]
   selections: (number | null)[]
-  results: ReadingResult[]
+  results: (ReadingResult | null)[]
 }
 const path = (id: number) => `/languages/${id}/reading`
 export const readingApi = {
-  finish: (id: number, runId: string, archive?:ReadingArchiveInput) =>
-    api.post<{completed:boolean; archived?:boolean}>(`${path(id)}/finish`, {run_id: runId, archive}),
-  history: (id:number, search:string, page:number, signal:AbortSignal) =>
-    api.get<{items:ReadingHistoryItem[]; page:number; total_pages:number}>(`${path(id)}/history?${new URLSearchParams({q:search,page:String(page)})}`, signal),
+  archive: (id: number, runId: string, archive: ReadingArchiveInput) =>
+    api.post<ArchivedReading>(`${path(id)}/history`, {run_id: runId, ...archive}),
+  history: (id:number, search:string, page:number, sort:'newest' | 'oldest', signal:AbortSignal) =>
+    api.get<{items:ReadingHistoryItem[]; page:number; total_pages:number}>(`${path(id)}/history?${new URLSearchParams({q:search,page:String(page),sort})}`, signal),
   openHistory: (id:number, runId:string, signal:AbortSignal) => api.get<ArchivedReading>(`${path(id)}/history/${encodeURIComponent(runId)}`,signal),
-  answerHistory: (id:number, runId:string, answers:(number | null)[]) => api.post<{results:ReadingResult[]}>(`${path(id)}/history/${runId}/answers`,{answers}),
+  answer: (id:number, runId:string, index:number, option:number) => api.post<{result:ReadingResult}>(`${path(id)}/history/${runId}/answer`,{index, option}),
   deleteHistory: (id:number, runId:string) => api.delete<void>(`${path(id)}/history/${runId}`),
   passage: (id: number, data: Record<string, unknown>) => api.post<{title: string; passage: string; level: string}>(`${path(id)}/passage`, data),
   questions: (id: number, passage: string) => api.post<{questions: ReadingQuestion[]; token: string}>(`${path(id)}/questions`, {passage}),
-  answers: (id: number, token: string, answers: (number | null)[]) => api.post<{results: ReadingResult[]}>(`${path(id)}/answers`, {token, answers}),
   explain: (id: number, passage: string, selection: ReadingSelection, kind?: ReadingKind) => api.post<ReadingCandidate>(`${path(id)}/explain`, {passage, ...selection, kind}),
-  save: (id: number, tokens: string[]) => api.post<{saved: {kind: ReadingKind; id: number}[]}>(`${path(id)}/save`, {tokens}),
+  save: (id: number, tokens: string[]) => api.post<{saved: {kind: ReadingKind; id: number}[]; added?: {words: number; topics: number}}>(`${path(id)}/save`, {tokens}),
   prepare: (id: number, token: string) => api.post<ReadingCandidate>(`${path(id)}/prepare`, {token}),
   revise: (id: number, token:string, changes:ReadingRevision) => api.post<ReadingCandidate>(`${path(id)}/revise`, {token,...changes}),
 }

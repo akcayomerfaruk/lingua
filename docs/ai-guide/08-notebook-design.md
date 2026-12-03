@@ -22,6 +22,11 @@ Kapak paleti sage/sand/blue'dur; diller ve renk yalnız oluştururken seçilir.
 Düzenle kartı yoktur. Yönetim sürükleme tutamacı ve önce/sonra düğmeleriyle
 sıralama, ayrıca onaylı silme sunar. Dil/kapak düzenleme formu geri eklenmez.
 
+Defterler yüklenemediğinde ilk ekran, raf ve açık defter aynı kâğıt durum
+kartını kullanır. Yeniden dene düğmesi defter listesini ve bağlantı durumunu
+yeniler. Üst çubuk erişilemeyen servisi kısa, kum tonlu bildirimle gösterir.
+Sol menü ayrıntılı hata mesajını tekrarlamaz. Kart dar ekranda tek sütundur.
+
 Kelime ve konular aynı liste hiyerarşisini kullanır: başlık/ekleme,
 arama/aktarım, filtreler, sonuç/temizleme, satırlar/sayfalama ve detay paneli.
 Konu üst etiketi Konu defteri'dir. Başlangıç sayfa boyutu 10; seçenekler
@@ -65,6 +70,14 @@ yer tutucu/banka/ipucunu kaldırıp cevabı ve yeni soru eylemini gösterir.
 klavye odağıyla erişilebilirdir; azaltılmış harekette çizim/kelime giriş
 animasyonu kaldırılır, onay işareti sabit görünür.
 
+28 Kasım: İlk yanlışta düzenleme alanı ve kullanıcının cevabı korunur.
+Kısa tüyo aynı soruda gösterilir ve bir düzeltme hakkı verilir. İkinci yanlışta
+tam inceleme kartı açılır. Son doğru incelemesi, tamamlanma yazıldıktan sonra
+okunabilir. Sağlayıcı hata eylemleri açık dersin içinde kalır. Geçici model
+seçimi ve eksik defter alanını doldurma ortak Modal kullanır.
+Açılış hatası kartında açıklama ve eylem grubu ortalanır. Model seçimi
+gerektirmeyen hatalarda tek yeniden deneme düğmesi de ortada kalır.
+
 ## Çalışma hazırlığı ve okuma
 
 21 Kasım: Kelime/konu seçicileri ContextStudyPage ile ortak yüzey kullanır.
@@ -105,7 +118,7 @@ yanlış, yazma yanıtı, ipucu ve gösterilen cevapları ayırır; tekrar tarih
 göre biçimlenir, mezun kayda tekrar ediliyor denmez.
 
 ReadingSelect ortak yuvarlatılmış, klavye erişimli özel menüdür.
-StudioInputChoice YZ hazırlasın/Kendi metnim girişini Dinleme, Shadowing ve
+StudioInputChoice YZ hazırlasın/Kendi metnim girişini Shadowing ve
 Telaffuz için paylaşır. Yazı atölyesi, Sohbet ve Konuşma başlığın hemen
 altında hazırlık formunu gösterir. Yazı atölyesinin yeni editörü boş açılır.
 
@@ -115,24 +128,45 @@ grupların başlangıç seçimi auto'dur. Kullanıcı tercihi modlar arasında k
 Okuma metni doğal paragraflar, sınırlı okuma genişliği ve seçilebilir metinle
 gösterilir. Masaüstünde Açıkla seçime 20px mesafe bırakır; mobilde alt eylem
 kullanılır. Belirsiz seçim boş kayıt kartı yerine yeniden seçim önerir.
+Kendi metni için isteğe bağlı Başlık ve yazılabilir/yapıştırılabilir metin
+alanı vardır. Metin üretimindeki seviye, okuma kartının sağ üstündedir. Okuma
+kaynak kartlarında otomatik kelime ve konu üst sınırları kısa etiketlerdir.
+Okuma hazırlığında metin kaynağı, kelime çalışmasıyla aynı kâğıda bağlı
+sekme görünümünü kullanır. Dar ekranda sekme başlıkları kırılabilir.
+Başlık ve metin alanı aynı kâğıt yüzeyini, iç etiketi ve odak geçişini
+kullanır. Başlık alanında tek çizgi, metin alanında tekrarlanan çizgiler vardır.
+Okuma ve Dinleme'de Konu etiketi kutunun üstündedir. Konu kutusunun kenarlığı
+odakta metin alanıyla aynı yeşil tonu alır.
+Okumaya başla, metin, soru ve geçmiş kaydı aşamalarını hazırlık kartında gösterir.
+Bu karttaki Geri, formdaki metni ve seçimleri koruyarak hazırlığa döner.
+Okuma kartı geçmiş kaydı onaylandığında açılır. Sorular başlangıçta kapalıdır.
 22 Kasım: Paragraf aralığı 1em'dir; kaynak ayırıcıları textContent içinde korunurken
-ek boş satır kutuları oluşturmaz. Açıklama hedefi Kelimeler/Konular olarak seçilir;
-anlam, kullanım ve metindeki örnek ayrı hiyerarşidedir. Toplama listesinde hedef,
-kalıp niteliği ve seviye görünür; düzenleme formu ve sabit alt Kaydet eylemi vardır.
-Kaldırma 36px kare kontroldür. Soru sonucunda yanlış seçim sıcak renk ve Senin cevabın,
-doğru seçenek adaçayı ve Doğru cevap etiketi taşır; kanıt bağlantısı ilgili sonuçtadır.
+ek boş satır kutuları oluşturmaz. Açıkla türü kendisi belirler. Kısa durum
+metninden sonra başlık, anlam, kullanım ve kaynak örneği tek kartta görünür.
+Topla altta sabittir ve geçici kayıt kuyruğuna ekler. Ayrı
+sayaçlı Kayıtları incele eylemi kelimeleri ve konuları gruplar. Satırda başlık,
+kısa anlam ve çıkarma yer alır. Ayırıcı yalnız aynı gruptaki satırların
+arasında görünür. Deftere kaydet altta sabittir.
+Sorular, her zaman açık olan okuma metninin altındaki tek ayrı kartta açılıp
+gizlenebilir. Bu kart Dinleme ile aynı yükseklik ve saydamlık geçişini kullanır.
+Açma düğmesiyle soru başlığı arasında boşluk vardır.
+Her soru ayrı kontrol edilir. Yanlış seçim sıcak
+renk, doğru seçenek adaçayı ile işaretlenir. Açıklama ve alıntı sorunun altında
+görünür. Belge ve büyüteç simgeli Metinde göster geçişi vurgular ve Soruya dön eylemi aynı sonucu açar.
+Dört soru kontrol edilince sonuç sayısı ve sıralı tik/çarpılar görünür.
 
 Okuma geçmişi, Okuma başlığının yanındaki bağlantıdan açılır. Kâğıt yüzeyde
-yerel tarihe göre gruplama, başlık araması ve gerektiğinde sayfalama kullanır. Boş durumda
-arama gizlenir ve Yeni okuma eylemi metnin yanında sunulur. Arama ortak
-SearchField hizasını ve soluk alt çizgiyi kullanır, satır genişliğini doldurur.
+yerel tarihe göre gruplama, başlık araması, yeni/eski sıralaması ve gerektiğinde
+sayfalama kullanır. Boş durumda arama gizlenir. Geri okuma hazırlığına döner.
+Arama soluk alt çizgiyi kullanır ve sıralama açılır menüsüyle aynı satırı paylaşır.
 Tarih masaüstünde grubun solunda, dar ekranda üstünde görünür.
 İnce ayırıcı yalnız tarih gruplarının arasına yerleşir.
-Satırda başlığın altında kelime sayısı ve varsa seviye ile sonuç görünür.
-Başlık ve üst bilgiler tek bir bağlantı olarak okumayı açar. Satır, üzerine
-gelindiğinde ve klavye odağında hafif adaçayı zemini alır. Sil ayrı düğmedir.
-Bir kayıt açıldığında aynı okuma yüzeyi kullanılır, geri dönüş aramayı korur.
-Bitirme penceresindeki geçmiş seçimi, deftere ekleme eyleminden ayrı bir onay kutusudur.
+Satırda başlığın altında önce kelime sayısı ve varsa ardından seviye etiketi görünür.
+Okuma satırına tıklamak metni açar. Satır, üzerine gelindiğinde ve klavye
+odağında hafif adaçayı zemini alır. Satırın sağında Sil düğmesi yer alır.
+Geri, yeni okumadan hazırlığa, geçmişten açılan okumadan aynı arama, sıralama ve sayfaya
+döner. Hazır okuma otomatik kaydedilir. Kayıt beklerken veya deftere alınmamış
+öğeler varken çıkış uyarısı vardır.
 
 Kendi metni yüzeyi çizgilidir. Çok satırlı metin alanlarında elle boyutlandırma
 kapalıdır ve taşan metin kutunun içinde kaydırılır. Form alanları ve Yazı atölyesi
@@ -141,12 +175,18 @@ devre dışıdır; seçenek açılması odağı yukarı sıçratmaz.
 Shadowing ve telaffuz sis mavisi kart paletini, hover'da ortak adaçayını kullanır.
 Dinleme geçmişi başlığın yanındaki bağlantıdan ayrı bir görünüm olarak açılır.
 Okuma geçmişiyle aynı tarih gruplarını, tıklanabilir satırları ve adaçayı
-vurgusunu kullanır. Arama ve filtreler ortak çalışma arama satırına yerleşir. Satırlarda yerel
-saat, durum, seviye, kayıtlı ses ve varsa sonuç ile kısa alıntı görünür.
-Durum filtresi, sıralama, sayfa boyutu ve onaylı silme desteklenir.
+vurgusunu kullanır. Başlık araması ve yeni/eski sıralaması yan yanadır. Satır başlığının altında
+kayıtlı sesin süresi oynatıcıdaki dakika:saniye biçimiyle ve ardından varsa
+seviye görünür. Sağda onaylı Sil eylemi yer alır.
+Yeni kayıtlar üstte görünür. Sekiz kayıttan sonra sayfalama gösterilir.
 Yazı atölyesi, Sohbet, Konuşma, Shadowing ve Telaffuz geçmişleri de kendi
 başlıklarının yanından açılır ve aynı arama satırı, tarih grupları ve
-adaçayı vurgulu satırları kullanır. Kayıt seçimi bitirme penceresindedir.
+adaçayı vurgulu satırları kullanır. Geri bağlantısı çalışma hazırlığına döner.
+Kayıt satıra tıklanarak açılır. Yazı,
+Shadowing ve Telaffuz için kelime sayısı, Sohbet için mesaj sayısı, Konuşma
+için varsa tahmini aktif konuşma süresi başlığın altında yer alır. Yazı,
+Shadowing ve Telaffuz satırlarında metin önizlemesi yoktur. Kayıt seçimi
+bitirme penceresindedir.
 
 ## İstatistik ve ayarlar
 
@@ -161,9 +201,11 @@ tek açık panel, kayıtlı model ve Kaydet/İptal eylemleri vardır. Veri ve
 gizlilik kartı, checkbox, yedek paragrafı, indirme ve restore alanları yoktur.
 Etkin yetenek sekmeleri, tıklanabilir kullanılan model kartı ve alternatif
 model seçenekleri el imleci kullanır; seçenek bulunmayan statik kart kullanmaz.
-Model ayarı kaydedilince ekranın üst ortasında kısa bir Kaydedildi bildirimi
-çıkar. Önce adaçayı yeşili halka, ardından tik çizilir. Hareket azaltma
-tercihinde ikisi de anında görünür. Kayıt hatası eylemlerin altında bildirilir.
+Ortak işlem bildirimleri model ayarı tasarımını kullanır. Ekranın üst ortasında
+kâğıt kart açılır. Başarıda önce adaçayı yeşili halka, ardından tik çizilir.
+Uyarı ve hata kartları kendi renk ve simgesini kullanır. Hareket azaltma
+tercihinde simge anında görünür. Deftere ekleme sonucu kelime ve konu sayılarını
+aynı kartta ayrı satırlarda verir.
 Geçici çalışma uyarısı içeriksiz 24 saatlik onayı sade bir cümleyle açıklar.
 
 ## Kontrol
@@ -267,7 +309,7 @@ ona bağlı seçimler temizlenir. Yeni dilde Kod ve Ad yıldızlı/zorunlu; Yere
 isteğe bağlıdır. Yardımcı dil eklememek geçerli bir oluşturma yoludur.
 
 Defter silmede yerelleştirilmiş hedef/ana/yardımcı kombinasyonu gösterilir.
-Sağ altta 8 saniyelik Geri al bildirimi vardır; birden fazla işlem ayrı karttır.
+Üst ortada 8 saniyelik Geri al bildirimi vardır. Birden fazla işlem ayrı karttır.
 Bildirim sayfa yenilense de sunucudan kalan süresiyle geri gelir. Dar ekranda
 kenarlara 16px bırakır. Ortak ikili onay ve bu bildirimler mevcut kâğıt/adaçayı
 temasını, sakin tehlike rengini ve görünür klavye odağını kullanır. Dinleme silme
@@ -649,20 +691,25 @@ senaryosu ve 349 backend testi geçti. Kanıt: output/playwright/chevron-refinem
 
 ## 23 Kasım — Dinleme yüzeyi
 
-Dinleme hazırlığında konu ve seviye masaüstünde aynı satırdadır; kaynak seçimi
-altında kalır. Mobilde tek sütun kullanılır. Ana eylem içeriği kadar geniştir;
-üretim aşaması tek durum satırında görünür. Ortak kompakt SearchField ve hafif
-adaçayı hover davranışı korunur.
+Dinleme hazırlığı Okuma ile forma bitişik sekmeleri ve çizgili başlık/metin
+alanlarını paylaşır. Seviye, Tema ve Metin türü, Konu ile Serbest çalışma /
+Defterimden arasındaki üç sütunlu ayar ızgarasında yer alır. Dinleme süresi aynı
+formda beş hedefle gösterilir. Mobilde açılır menüler tam genişliğe yayılır.
+Üretim aşamaları ve Yeniden dene eylemi hazırlık kartında görünür.
 
-Dinleme oynatıcısı masaüstünde sorular boyunca sticky kalır; mobilde normal
-akışta kısa bir yüzeydir. Yüklü ses için tekrar yükle eylemi gösterilmez. Hız
-kontrolü ve ilerleme/kayıt hatası oynatıcıdadır. Masaüstünde seçenekler iki,
-mobilde tek sütundur. Doğru seçenek adaçayı dolgusu, seçilen yanlış seçenek
-nötr kesik kenarlık taşır; Senin cevabın/Doğru cevap metinleri renk ayrımını
-tamamlar. Sonuç özeti soruların başındadır ve aria-live ile bildirilir.
+Başlık, seviye ve oynatıcı tek karttadır. Kart geniş ve yüksek ekranlarda
+kaydırma sırasında sabit kalır. Yüklü ses için tekrar yükle eylemi gösterilmez. Hız
+kontrolü ve kayıt hatası oynatıcıdadır. Sorular kapalı başlar, Okuma ile tek
+sütunlu şıkları, soru başına Kontrol et eylemini, dönüt kartını ve sıralı
+tik/çarpı özetini paylaşır. Başarılı otomatik kayıt için durum yazısı gösterilmez.
 
-Kaynakta göster eylemi transkripti açar, doğrulanmış alıntıyı vurgular ve odağı
-kaynağa taşır. Başlık, soru/seçenek, kanıt ve transkript hedef dilde lang taşır.
+Metin ve Sorular oynatıcının altında, bu sırayla ve ayrı kartlarda açılır.
+Transkriptte kayıtlı başlık metnin hemen üstünde görünür. Arada ayırıcı çizgi yoktur.
+İki kart aynı yükseklik ve saydamlık geçişini kullanır. Düğmeler sayfayı
+kaydırmadan kendi bölümünü açar. Hareket azaltma tercihi geçişleri kapatır.
+Metinde göster eylemi transkripti açar, doğrulanmış
+alıntıyı vurgular ve odağı kaynağa taşır. Soruya dön aynı dönütü odaklar.
+Transkript seçimi Okuma ile Açıkla, Topla ve Deftere kaydet akışını paylaşır.
 Eski sorularda seçenek dönütü yoksa saklanan genel açıklama gösterilir.
 
 

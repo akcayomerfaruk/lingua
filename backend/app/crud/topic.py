@@ -26,7 +26,11 @@ def get_topic(db: Session, topic_id: int) -> Topic | None:
 def create_topic(db: Session, course_id: int, data: TopicCreate) -> Topic:
     if data.status not in (TopicStatus.new, TopicStatus.learning):
         raise PracticeError("complete_learning_first", 409)
-    topic = Topic(course_id=course_id, **data.model_dump(exclude={"label_ids"}))
+    description = (data.description or '').strip()
+    if not description:
+        raise PracticeError('missing_description', 422)
+    topic = Topic(course_id=course_id, description=description,
+                  **data.model_dump(exclude={"label_ids", "description"}))
     topic.labels = _labels(db, course_id, data.label_ids)
     _sync_completed_at(topic)
     db.add(topic)
@@ -37,6 +41,10 @@ def create_topic(db: Session, course_id: int, data: TopicCreate) -> Topic:
 
 def update_topic(db: Session, topic: Topic, data: TopicUpdate) -> Topic:
     payload = data.model_dump(exclude_unset=True)
+    if 'description' in payload:
+        payload['description'] = (payload['description'] or '').strip()
+        if not payload['description']:
+            raise PracticeError('missing_description', 422)
     if any(k in payload and payload[k] != getattr(topic, k) for k in ('title', 'description', 'level')):
         from app.services.lesson_changes import invalidate
         invalidate(db, topic, data.study_progress)
@@ -49,8 +57,9 @@ def update_topic(db: Session, topic: Topic, data: TopicUpdate) -> Topic:
         topic.lesson_json = None
     if data.label_ids is not None:
         topic.labels = _labels(db, topic.course_id, data.label_ids)
-    for field, value in data.model_dump(exclude_unset=True, exclude={"label_ids", "study_progress"}).items():
-        setattr(topic, field, value)
+    for field, value in payload.items():
+        if field not in ('label_ids', 'study_progress'):
+            setattr(topic, field, value)
     _sync_completed_at(topic)
     db.commit()
     db.refresh(topic)

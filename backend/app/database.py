@@ -112,6 +112,9 @@ def ensure_schema() -> None:
     if 'courses' in tables:
         from app.models.reading_history import ReadingHistory
         ReadingHistory.__table__.create(engine, checkfirst=True)
+        if 'reading_history' in tables and 'checked_answers' not in {c['name'] for c in inspector.get_columns('reading_history')}:
+            with engine.begin() as conn:
+                conn.execute(text('ALTER TABLE reading_history ADD COLUMN checked_answers JSON'))
     if "languages" not in tables:
         return
 

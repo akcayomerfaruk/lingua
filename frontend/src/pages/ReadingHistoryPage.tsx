@@ -7,9 +7,10 @@ import { ApiError } from '../api/client'
 import { StudyBackControl } from '../components/StudyBackControl'
 import { NavigationIcon } from '../components/NavigationIcon'
 import SearchField from '../components/SearchField'
-import { StudyHistoryDays } from '../components/StudyHistoryDays'
+import { StudyHistoryDays, StudyHistorySort } from '../components/StudyHistoryDays'
 import { useConfirm } from '../hooks/useConfirm'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
+import { useOperationNotification } from '../hooks/useOperationNotification'
 import { ReadingPage } from './ReadingPage'
 
 export function ReadingHistoryPage({courseId}: {courseId:number}) {
@@ -52,16 +53,17 @@ function ReadingHistoryList({courseId,base}: {courseId:number; base:string}) {
   const [params,setParams] = useSearchParams()
   const qc = useQueryClient()
   const confirm = useConfirm()
+  const notify = useOperationNotification()
   const [removing,setRemoving] = useState(false)
-  const [removeError,setRemoveError] = useState(false)
   const search = params.get('q')?.slice(0,200) ?? ''
+  const sort = params.get('sort') === 'oldest' ? 'oldest' : 'newest'
   const deferred = useDeferredValue(search)
   const requested = Number(params.get('page'))
   const page = Number.isSafeInteger(requested) && requested > 0 ? requested : 1
   const key = ['reading-history',courseId]
   const history = useQuery({
-    queryKey:[...key,deferred,page],
-    queryFn:({signal})=>readingApi.history(courseId,deferred,page,signal),
+    queryKey:[...key,deferred,page,sort],
+    queryFn:({signal})=>readingApi.history(courseId,deferred,page,sort,signal),
     enabled:courseId > 0,
     placeholderData:keepPreviousData,
   })
@@ -70,13 +72,13 @@ function ReadingHistoryList({courseId,base}: {courseId:number; base:string}) {
     if (removing) return
     const accepted = await confirm({title:t('reading.history.deleteTitle'),message:t('reading.history.deleteHint',{title:item.title}),danger:true})
     if (!accepted) return
-    setRemoving(true); setRemoveError(false)
+    setRemoving(true)
     try {
       await readingApi.deleteHistory(courseId,item.run_id)
       qc.removeQueries({queryKey:['reading-archive',courseId,item.run_id]})
       await qc.invalidateQueries({queryKey:key})
     } catch {
-      setRemoveError(true)
+      notify(t('reading.history.deleteError'), 'error')
     } finally {
       setRemoving(false)
     }
@@ -89,6 +91,14 @@ function ReadingHistoryList({courseId,base}: {courseId:number; base:string}) {
     setParams(next)
   }
 
+  function changeList(key: 'q' | 'sort', value: string) {
+    const next = new URLSearchParams(params)
+    next.delete('page')
+    if (!value || (key === 'sort' && value === 'newest')) next.delete(key)
+    else next.set(key, value)
+    setParams(next, {replace:true})
+  }
+
   const items = history.data?.items ?? []
   const visiblePage = history.data?.page ?? page
   const pages = history.data?.total_pages ?? 1
@@ -98,14 +108,13 @@ function ReadingHistoryList({courseId,base}: {courseId:number; base:string}) {
     <StudyBackControl to={base}/>
     <header className="reading-history-header">
       <h1 className="desk-title">{t('reading.history.title')}</h1>
-      {(showSearch || history.isError) && <Link to={base} className="btn-secondary"><NavigationIcon name="plus"/>{t('reading.history.newReading')}</Link>}
     </header>
     <section className="reading-history-paper" aria-busy={history.isFetching || search !== deferred}>
       {showSearch && <div className="study-search-row study-history-search-row">
         <SearchField maxLength={200} value={search} aria-label={t('reading.history.search')} placeholder={t('reading.history.search')}
-          onChange={event=>{const value=event.target.value;setParams(value ? {q:value} : {},{replace:true})}}/>
+          onChange={event=>changeList('q',event.target.value)}/>
+        <StudyHistorySort value={sort} onChange={order=>changeList('sort',order)}/>
       </div>}
-      {removeError && <p className="reading-error" role="alert">{t('reading.history.deleteError')}</p>}
       {history.isError ? <div className="reading-history-empty"><p role="alert">{t('reading.history.loadError')}</p>
         <button type="button" className="btn-secondary" onClick={()=>void history.refetch()}>{t('insights.retry')}</button></div>
         : history.isPending || history.isPlaceholderData ? <p className="reading-history-empty" role="status">{t('common.loading')}</p>
@@ -114,7 +123,6 @@ function ReadingHistoryList({courseId,base}: {courseId:number; base:string}) {
           <div>
             <h2>{t('reading.history.empty')}</h2>
             <p>{t('reading.history.emptyHint')}</p>
-            <Link to={base} className="btn-primary"><NavigationIcon name="plus"/>{t('reading.history.newReading')}</Link>
           </div>
         </div>
         : items.length === 0 ? <div className="reading-history-empty"><h2>{t('reading.history.noMatches')}</h2></div>
@@ -129,12 +137,10 @@ function ReadingHistoryList({courseId,base}: {courseId:number; base:string}) {
                     <div className="study-history-copy">
                       <h3 id={titleId} lang={target} dir="auto">{item.title}</h3>
                       <div className="study-history-meta">
-                        {item.level && <span className="lesson-level">{item.level}</span>}
                         <span>{t('reading.wordCount',{count:item.word_count})}</span>
-                        {item.correct_count !== null && <span>{t('reading.score',{count:item.correct_count})}</span>}
+                        {item.level && <span className="lesson-level reading-history-level" aria-label={`${t('reading.level')} ${item.level}`}>{item.level}</span>}
                       </div>
                     </div>
-                    <span className="study-history-open" aria-hidden="true"><span>{t('reading.history.open')}</span><NavigationIcon name="forward"/></span>
                   </Link>
                   <button className="study-history-delete" type="button" disabled={removing} onClick={()=>void remove(item)}
                     aria-label={t('reading.history.deleteNamed',{title:item.title})}>{t('common.delete')}</button>

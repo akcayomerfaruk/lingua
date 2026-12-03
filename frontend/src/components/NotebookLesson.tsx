@@ -1,17 +1,20 @@
 import { useLayoutEffect, useRef, useState, type ClipboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { learningPathApi, type ContextLesson } from '../api/learningPath'
+import { learningPathApi, lessonErrorCode, type ContextLesson } from '../api/learningPath'
 import { ApiError } from '../api/client'
 import { SpeakButton } from './SpeakButton'
 import { LessonExercise } from './LessonExercise'
 import { LessonLexicon } from './LessonLexicon'
+import { LessonRecovery } from './LessonRecovery'
 import { focusStudy } from '../lib/studyFocus'
 import { lessonQuestion } from '../hooks/useLessonDraft'
 import { useLessonReadingProgress } from '../hooks/useLessonReadingProgress'
 import { lessonFocusPattern } from '../lib/lessonFocus'
 
 export type LessonAct = (action: string, answer?: string, order?: number[]) => Promise<void>
+type LessonRequest = {action:string; answer:string; order:number[]; requestId:string; model?:string}
+type FailedAction = {code:string; request:LessonRequest}
 
 export function NotebookLesson({initial, courseId, langCode, onClose}: {initial: ContextLesson; courseId: number; langCode: string; onClose: () => void}) {
   const {t} = useTranslation()
@@ -21,14 +24,16 @@ export function NotebookLesson({initial, courseId, langCode, onClose}: {initial:
   const busyRef = useRef(false)
   const moveFocus = useRef(false)
   const article = useRef<HTMLElement>(null)
-  const [error, setError] = useState('')
+  const [failed, setFailed] = useState<FailedAction | null>(null)
+  const preparationRequest = useRef<{revision:number; requestId:string} | null>(null)
   const {content, stage, exercise} = lesson
   const readingSurface = useRef<HTMLElement>(null)
   const readingProgress = useLessonReadingProgress(readingSurface, stage)
   const preparation = useQuery({
     queryKey:['lesson-exercises',courseId,lesson.id,lesson.attempt_id],
     queryFn:async () => {
-      const prepared = await learningPathApi.action(courseId, lesson, 'prepare')
+      const requestId = getPreparationId(lesson)
+      const prepared = await learningPathApi.action(courseId, lesson, 'prepare', '', [], {requestId})
       setLesson(current => current.practice_pending && current.attempt_id === prepared.attempt_id ? prepared : current)
       return prepared
     },
@@ -41,14 +46,30 @@ export function NotebookLesson({initial, courseId, langCode, onClose}: {initial:
       focusStudy(article.current?.querySelector<HTMLElement>('[data-study-prompt]') ?? article.current?.querySelector<HTMLElement>('h1') ?? null)
     }
   }, [lesson])
+  function getPreparationId(current: ContextLesson) {
+    if (preparationRequest.current?.revision !== current.revision) {
+      preparationRequest.current = {revision:current.revision, requestId:crypto.randomUUID()}
+    }
+    return preparationRequest.current.requestId
+  }
   async function act(action: string, answer = '', order: number[] = []) {
+    const previous = failed?.request
+    if (previous?.action === action && previous.answer === answer && previous.order.length === order.length &&
+      previous.order.every((index, position) => index === order[position])) {
+      await runAction(previous)
+      return
+    }
+    await runAction({action, answer, order, requestId:crypto.randomUUID()})
+  }
+  async function runAction(request: LessonRequest) {
     if (busyRef.current) return
-    busyRef.current = true; setBusyAction(action); setError('')
+    const {action, answer, order, requestId, model} = request
+    busyRef.current = true; setBusyAction(action); setFailed(null)
     try {
-      const next = await learningPathApi.action(courseId, lesson, action, answer, order)
+      const next = await learningPathApi.action(courseId, lesson, action, answer, order, {requestId, model})
       moveFocus.current = ['next','replace','restart','review'].includes(action)
       setLesson(next)
-      if (next.stage === 3) {
+      if (!lesson.completed && (next.completed || next.stage === 3)) {
         // The picker is unmounted while the lesson is open. Do not show its pre-completion page on return.
         qc.removeQueries({queryKey:['learning-path',courseId,'picker',content.kind === 'topic' ? 'topic' : 'word'], type:'inactive'})
         await Promise.all([
@@ -56,7 +77,7 @@ export function NotebookLesson({initial, courseId, langCode, onClose}: {initial:
         ])
       }
     } catch (cause) {
-      setError(t(`studio.errors.${cause instanceof ApiError ? cause.code : 'provider_unavailable'}`, {defaultValue:t('path.error')}))
+      setFailed({code:lessonErrorCode(cause), request})
       if (cause instanceof ApiError && ['stale_session','lesson_refresh_required'].includes(cause.code ?? '')) {
         try {setLesson(await learningPathApi.open(courseId, lesson.id))} catch { /* The draft stays available. */ }
       }
@@ -64,6 +85,8 @@ export function NotebookLesson({initial, courseId, langCode, onClose}: {initial:
   }
   const busy = !!busyAction
   const canSwitch = import.meta.env.DEV && lesson.development_stage_switch
+  const preparationFailure = failed?.request.action === 'prepare' ? failed : null
+  const preparationError = preparationFailure?.code ?? (preparation.error ? lessonErrorCode(preparation.error) : null)
   function copySource(event:ClipboardEvent<HTMLElement>) {
     if ((event.target as Element).closest('textarea,input,[contenteditable]')) return
     const selection = window.getSelection()
@@ -92,17 +115,20 @@ export function NotebookLesson({initial, courseId, langCode, onClose}: {initial:
         const label = t(value === 0 ? 'lessonNotebook.discover' : value === 1 ? 'studyFlow.arrange' : value === 2 ? 'studyFlow.write' : 'lessonNotebook.completedStep')
         return <li key={value} className={`lesson-step ${current === value ? 'is-current' : ''} ${done ? 'is-done' : ''}`} aria-current={current === value ? 'step' : undefined}>
           <span className="lesson-step-marker" aria-hidden="true"><svg className="lesson-step-ring" viewBox="0 0 32 32" fill="none"><circle className="lesson-step-track" cx="16" cy="16" r="13.5"/><circle className="lesson-step-fill" cx="16" cy="16" r="13.5" pathLength="100" strokeDasharray="100" strokeDashoffset={100-fraction*100} opacity={fraction > 0 ? 1 : 0}/></svg>{done ? <svg className="lesson-step-check" viewBox="0 0 20 20" fill="none"><path d="m4 10 4 4 8-8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg> : <span className="lesson-step-number">{value+1}</span>}</span>
-          <div className="lesson-step-copy">{canSwitch && (value === 1 || value === 2) && stage < 3 ? <button type="button" disabled={busy || stage === value} onClick={() => void act(value === 1 ? 'dev_arrange' : 'dev_write')}>{label}</button> : <span>{label}</span>}
+          <div className="lesson-step-copy">{canSwitch && (value === 1 || value === 2) && stage < 3 && !lesson.completed ? <button type="button" disabled={busy || stage === value} onClick={() => void act(value === 1 ? 'dev_arrange' : 'dev_write')}>{label}</button> : <span>{label}</span>}
           {(value === 1 || value === 2) && <small aria-label={t('lessonNotebook.completedCount', {count:lesson.progress?.[value-1] ?? 0})}>{lesson.progress?.[value-1] ?? 0}/5</small>}</div>
         </li>
       })}
     </ol>
     {stage === 0 ? <section ref={readingSurface} className="lesson-introduction"><LessonIntroduction lesson={lesson} langCode={langCode} busy={busy} blocked={!!lesson.practice_pending} onBegin={() => void act('next')}/>
-      {lesson.practice_pending && (preparation.isError ? <div className="lesson-practice-preparation" role="alert"><p>{t(`studio.errors.${preparation.error instanceof ApiError ? preparation.error.code : 'provider_unavailable'}`, {defaultValue:t('path.error')})}</p><button type="button" className="btn-secondary" onClick={() => void preparation.refetch()}>{t('insights.retry')}</button></div> : <p className="lesson-practice-preparation" role="status">{t('lessonNotebook.practicePreparing')}</p>)}
+      {lesson.practice_pending && (preparationError && !busy
+        ? <LessonRecovery code={preparationError} model={preparationFailure?.request.model} onRetry={model => void runAction({
+          action:'prepare', answer:'', order:[], requestId:getPreparationId(lesson), model,
+        })}/>
+        : <p className="lesson-practice-preparation" role="status">{t('lessonNotebook.practicePreparing')}</p>)}
     </section>
       : stage === 4 ? <section className="lesson-summary">
-        <h2>{t('reliability.reviewChoice')}</h2><p>{t('lessonNotebook.reviewSummary', {mistakes:lesson.mistakes ?? 0, support:lesson.assisted ?? 0, days:lesson.retreat_days})}</p>
-        <div className="path-actions"><button className="btn-primary" disabled={busy} onClick={() => void act('retreat')}>{t(busyAction === 'retreat' ? 'common.loading' : 'reliability.retreat', {days:lesson.retreat_days})}</button><button className="btn-secondary" disabled={busy} onClick={() => void act('advance')}>{t(busyAction === 'advance' ? 'common.loading' : 'reliability.advance')}</button></div>
+        <div className="path-actions"><button className="btn-primary" disabled={busy} onClick={() => void act('next')}>{t('studyFlow.finishStage')}</button></div>
       </section> : stage === 3 ? <section ref={readingSurface} className="lesson-summary">
         <h2>{t('studyFlow.completed')}</h2>
         <p>{t('lessonNotebook.finishedPractice')}</p>
@@ -114,7 +140,8 @@ export function NotebookLesson({initial, courseId, langCode, onClose}: {initial:
         </dl>
         <div className="path-actions"><button type="button" className="btn-primary" onClick={onClose}>{t(content.kind === 'topic' ? 'lessonNotebook.returnTopics' : 'lessonNotebook.returnWords')}</button></div>
       </section> : exercise && <LessonExercise key={`exercise:${lesson.attempt_id}:${lessonQuestion(lesson)}`} lesson={lesson} langCode={langCode} busyAction={busyAction} act={act}/>}
-    {error && <p role="alert" className="studio-error">{error}</p>}
+    {failed && failed.request.action !== 'prepare' && <LessonRecovery code={failed.code} model={failed.request.model}
+      onRetry={model => void runAction({...failed.request, model})}/>}
     <LessonLexicon key={`${lesson.attempt_id}:${lessonQuestion(lesson)}`} courseId={courseId} container={article} target={langCode} disabled={busy}/>
   </article>
 }

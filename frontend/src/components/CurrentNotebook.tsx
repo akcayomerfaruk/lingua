@@ -10,9 +10,10 @@ export function CurrentNotebook({ selected, loading, error, courses = [] }: {
   error: boolean
 }) {
   const { t } = useTranslation()
+  if (error && !selected) return null
   return <div className="current-notebook">
     <p className="notebook-eyebrow">{t('desk.current')}</p>
-    {loading ? <p role="status">{t('common.loading')}</p> : error ? <p role="alert">{t('desk.loadError')}</p> : selected &&
+    {loading ? <p role="status">{t('common.loading')}</p> : selected &&
       <div className="current-notebook-details">
         <NotebookIdentity course={selected}/>
         {(courses.length ? courses : [selected]).map(course => <NotebookIdentity key={course.id} course={course} measure/>)}

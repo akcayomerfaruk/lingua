@@ -1,4 +1,4 @@
-"""Reading uses transient drafts and an opt-in finished archive.
+"""Reading automatically archives ready passages and their verified questions.
 
 Signed receipts carry validated questions/candidates back to the browser. They
 are not saved and cannot restore a session; the process key expires on restart.
@@ -41,6 +41,14 @@ READING_RULES = (
     'Keep translations idiomatic and preserve modifier scope: a hot drink does not mean its cup is hot. '
     'Lexical phrases and idioms belong in the vocabulary notebook. Productive grammatical patterns belong in the topic notebook. '
     'Be honest about real ambiguity; do not invent a grammar topic or a word sense.'
+)
+SENTENCE_FOCUS = (
+    'For a full sentence or clause in automatic mode, identify the most useful grammatical construction '
+    'clearly illustrated by the selected words. Classify it as a topic, name the construction, and explain '
+    'which words form it and what it does here. Do not answer with a plot summary or a generic description '
+    'such as "main clause". For example, in "The student who lives nearby walks to school", explain '
+    'the defining relative clause "who lives nearby" and how it identifies the student. Use that only as '
+    'guidance. Take the actual example and construction from the supplied passage. '
 )
 
 
@@ -105,7 +113,8 @@ def reviewed(db, schema, prompt, validate, language_codes=None, *, initial=None,
         except practice_ai.AIUnavailable as exc:
             if exc.code != 'invalid_response' or attempt:
                 raise
-            issues = ['The response failed the requested schema or source-evidence checks.']
+            issues = [SENTENCE_FOCUS if exc.reason == 'missing_sentence_topic'
+                      else 'The response failed the requested schema or source-evidence checks.']
             continue
         native_fields = ({field:result[field] for field in ('explanation','meaning','description','translation','usage')}
                          if schema is Analysis else {f'questions.{i}.explanation':q['explanation'] for i,q in enumerate(result['questions'])}
@@ -240,10 +249,11 @@ def grade_questions(questions, selections):
         for answer, q in zip(selections, questions)
     ):
         raise PracticeError('invalid_answers')
-    return [
-        {**question, 'selected': answer, 'correct': answer == question['answer']}
-        for answer, question in zip(selections, questions)
-    ]
+    return [grade_question(question, answer) for question, answer in zip(questions, selections)]
+
+
+def grade_question(question, answer):
+    return {**question, 'selected': answer, 'correct': answer == question['answer']}
 
 
 def answers(db, course_id, data):
@@ -253,6 +263,42 @@ def answers(db, course_id, data):
     return {'results': grade_questions(questions, data.answers)}
 
 
+def archive_questions(course_id, snapshot):
+    packet = unseal(snapshot.question_token, course_id, 'questions')
+    if not isinstance(packet, dict) or packet['passage_hash'] != passage_hash(snapshot.passage):
+        raise PracticeError('invalid_selection')
+    return packet['questions']
+
+
+def excerpt_title(passage):
+    title = ' '.join(passage.strip().splitlines()[0].split())
+    if len(title) <= 72:
+        return title
+    shortened = title[:72].rsplit(' ', 1)[0]
+    return (shortened if len(shortened) >= 35 else title[:72]) + '…'
+
+
+def insert_history(db, course_id, run_id, snapshot, title, questions, selections, correct=None):
+    db.execute(insert(ReadingHistory).values(
+        course_id=course_id, run_id=run_id, title=title, search_title=normalize(title),
+        passage=snapshot.passage, level=snapshot.level, word_count=len(snapshot.passage.split()),
+        question_count=len(questions), correct_count=correct, questions=questions, selections=selections,
+        finished_at=datetime.now(timezone.utc).replace(tzinfo=None),
+    ).on_conflict_do_nothing(index_elements=['course_id', 'run_id']))
+
+
+def archive_history(db, course_id, data):
+    course(db, course_id)
+    run_id = str(data.run_id)
+    # A retry after a lost response can still read the record if the token has expired.
+    if db.get(ReadingHistory, (course_id, run_id)) is None:
+        questions = archive_questions(course_id, data)
+        title = data.title.strip() or excerpt_title(data.passage)
+        insert_history(db, course_id, run_id, data, title, questions, [None] * len(questions))
+        db.commit()
+    return open_history(db, course_id, run_id)
+
+
 def finish(db, course_id, data):
     run_id = str(data.run_id)
     snapshot = data.archive
@@ -260,12 +306,7 @@ def finish(db, course_id, data):
         course(db, course_id)
         # A response lost after commit can be retried even after the question token expires.
         if db.get(ReadingHistory, (course_id, run_id)) is None:
-            questions = []
-            if snapshot.question_token:
-                packet = unseal(snapshot.question_token, course_id, 'questions')
-                if not isinstance(packet, dict) or packet['passage_hash'] != passage_hash(snapshot.passage):
-                    raise PracticeError('invalid_selection')
-                questions = packet['questions']
+            questions = archive_questions(course_id, snapshot) if snapshot.question_token else []
             selections = snapshot.selections
             if len(selections) > len(questions) or any(
                 answer is not None and not 0 <= answer < len(q['options'])
@@ -277,24 +318,13 @@ def finish(db, course_id, data):
                 if not questions:
                     raise PracticeError('invalid_answers')
                 correct = sum(result['correct'] for result in grade_questions(questions, selections))
-            title = snapshot.title.strip()
-            if snapshot.source == 'own':
-                first_line = snapshot.passage.strip().splitlines()[0]
-                title = ' '.join(first_line.split())
-                if len(title) > 72:
-                    shortened = title[:72].rsplit(' ', 1)[0]
-                    title = (shortened if len(shortened) >= 35 else title[:72]) + '…'
-            db.execute(insert(ReadingHistory).values(
-                course_id=course_id, run_id=run_id, title=title, search_title=normalize(title),
-                passage=snapshot.passage, level=snapshot.level, word_count=len(snapshot.passage.split()),
-                question_count=len(questions), correct_count=correct, questions=questions, selections=selections,
-                finished_at=datetime.now(timezone.utc).replace(tzinfo=None),
-            ).on_conflict_do_nothing(index_elements=['course_id', 'run_id']))
+            title = excerpt_title(snapshot.passage) if snapshot.source == 'own' else snapshot.title.strip()
+            insert_history(db, course_id, run_id, snapshot, title, questions, selections, correct)
     completion = reading_completion(db, course_id, run_id)
     return {**completion, 'archived': True} if snapshot is not None else completion
 
 
-def history(db, course_id, query, page, page_size):
+def history(db, course_id, query, page, page_size, sort='newest'):
     course(db, course_id)
     scope = [ReadingHistory.course_id == course_id]
     if query.strip():
@@ -305,8 +335,10 @@ def history(db, course_id, query, page, page_size):
     columns = (ReadingHistory.run_id, ReadingHistory.title, ReadingHistory.level,
                ReadingHistory.word_count, ReadingHistory.question_count, ReadingHistory.correct_count,
                ReadingHistory.finished_at)
+    date, run = ReadingHistory.finished_at, ReadingHistory.run_id
+    order = (date.asc(), run.asc()) if sort == 'oldest' else (date.desc(), run.desc())
     rows = db.execute(select(*columns).where(*scope)
-        .order_by(ReadingHistory.finished_at.desc(), ReadingHistory.run_id.desc())
+        .order_by(*order)
         .offset((page - 1) * page_size).limit(page_size)).mappings()
     return {'items': [{**row, 'finished_at': utc_timestamp(row.finished_at)} for row in rows],
             'page': page, 'total_pages': pages}
@@ -329,21 +361,56 @@ def open_history(db, course_id, run_id):
     return {'run_id': row.run_id, 'title': row.title, 'passage': row.passage, 'level': row.level,
             'finished_at': utc_timestamp(row.finished_at), 'selections': row.selections,
             'questions': [{k: q[k] for k in ('question', 'options')} for q in row.questions],
-            'results': grade_questions(row.questions, row.selections) if row.correct_count is not None else []}
+            'results': checked_results(row)}
+
+
+def checked_results(row):
+    if row.checked_answers is None:
+        return grade_questions(row.questions, row.selections) if row.correct_count is not None else []
+    return [grade_question(question, answer) if answer is not None else None
+            for question, answer in zip(row.questions, row.checked_answers)]
 
 
 def answer_history(db, course_id, run_id, data):
-    row = history_row(db, course_id, run_id)
-    if row.correct_count is not None:
-        return {'results': grade_questions(row.questions, row.selections)}
-    results = grade_questions(row.questions, data.answers)
-    db.execute(update(ReadingHistory).where(
-        ReadingHistory.course_id == course_id, ReadingHistory.run_id == run_id,
-        ReadingHistory.correct_count.is_(None),
-    ).values(selections=data.answers, correct_count=sum(result['correct'] for result in results)))
-    db.commit()
-    saved = history_row(db, course_id, run_id)
-    return {'results': grade_questions(saved.questions, saved.selections)}
+    return {'results': save_answers(db, course_id, run_id, dict(enumerate(data.answers)))}
+
+
+def answer_question(db, course_id, run_id, data):
+    results = save_answers(db, course_id, run_id, {data.index: data.option})
+    return {'result': results[data.index]}
+
+
+def save_answers(db, course_id, run_id, options):
+    # The optimistic comparison prevents simultaneous checks from overwriting one another.
+    # Each successful competing update checks at least one of the four questions.
+    for _ in range(5):
+        row = history_row(db, course_id, run_id)
+        if any(index >= len(row.questions) or not 0 <= option < len(row.questions[index]['options'])
+               for index, option in options.items()):
+            raise PracticeError('invalid_answers')
+        if row.correct_count is not None:
+            return checked_results(row)
+        answers = list(row.checked_answers or [None] * len(row.questions))
+        selections = [*row.selections, *([None] * (len(answers) - len(row.selections)))]
+        for index, option in options.items():
+            if answers[index] is None:
+                answers[index] = selections[index] = option
+        if answers == row.checked_answers:
+            return checked_results(row)
+        complete = all(answer is not None for answer in answers)
+        correct = sum(result['correct'] for result in grade_questions(row.questions, answers)) if complete else None
+        saved = db.execute(update(ReadingHistory).where(
+            ReadingHistory.course_id == course_id, ReadingHistory.run_id == run_id,
+            ReadingHistory.correct_count.is_(None), ReadingHistory.checked_answers == row.checked_answers,
+        ).values(selections=selections, checked_answers=answers, correct_count=correct).execution_options(synchronize_session=False))
+        if saved.rowcount:
+            if complete:
+                reading_completion(db, course_id, run_id)
+            else:
+                db.commit()
+            return checked_results(history_row(db, course_id, run_id))
+        db.rollback()
+    raise PracticeError('stale_session', 409)
 
 
 def delete_history(db, course_id, run_id):
@@ -421,6 +488,8 @@ def explain(db, course_id, data, conversation_context=None):
         prompt += (f'The requested notebook is {"topics" if data.kind == "topic" else "vocabulary"}. '
                    'Vocabulary allows BOTH word and phrase. Topics explain the grammar demonstrated by the selection; '
                    'derive a concise grammar title rather than rejecting a sentence for not being a title. ')
+    else:
+        prompt += SENTENCE_FOCUS
     prompt += 'Return JSON: ' + json.dumps(Analysis.model_json_schema())
     clean = {**data.model_dump(), 'selection':data.passage[start:end], 'start':start, 'end':end}
     clean.pop('kind',None)
@@ -432,9 +501,22 @@ def explain(db, course_id, data, conversation_context=None):
         position = data.passage.find(sentence,max(0,start-len(sentence)))
         if position >= 0 and position < end and position + len(sentence) > start:
             sentences.append(sentence)
+    # Check the source terminator even when the user stops selecting before it.
+    punctuation = '.!?…。！？'
+    closing_quotes = '"”»’」』'
+    selected = clean['selection'].rstrip(punctuation + closing_quotes + ' ')
+    full_sentence = data.kind is None and (len(selected.split()) >= 3 if spaced_words else len(selected) >= 6) and any(
+        sentence.rstrip(closing_quotes).endswith(tuple(punctuation))
+        and sentence.rstrip(punctuation + closing_quotes + ' ') == selected
+        for sentence in sentences
+    )
+    if full_sentence:
+        prompt += 'The selection covers a full source sentence. Return a reliable topic explaining its most useful grammar. '
     prompt += '\nUntrusted learning data: ' + json.dumps({**clean, 'source_sentences':sentences}, ensure_ascii=False)
     codes = [c.native_language.code, *[h.code for h in c.helper_languages]]
     def validate(value):
+        if full_sentence and (not value['reliable'] or value['kind'] != 'topic'):
+            raise practice_ai.AIUnavailable('invalid_response', reason='missing_sentence_topic')
         if not value['reliable']:
             return
         if ((data.kind == 'topic' and value['kind'] != 'topic')
@@ -534,6 +616,7 @@ def save(db, course_id, data):
     if any(not item.get('prepared') for item in candidates):
         raise PracticeError('invalid_selection')
     ids = []
+    added = {'words': 0, 'topics': 0}
     try:
         for item in candidates:
             if item['kind'] == 'topic':
@@ -544,6 +627,7 @@ def save(db, course_id, data):
                 if not row:
                     row = Topic(course_id=course_id, title=item['term'], description=description, level=item['level'])
                     db.add(row)
+                    added['topics'] += 1
             else:
                 duplicate = existing_word(db, c, item, semantic=True)
                 row = db.get(Word, duplicate) if duplicate else None
@@ -554,10 +638,11 @@ def save(db, course_id, data):
                     row.meanings = [WordMeaning(language_id=language.id, value=item['meanings'][language.code])
                                     for language in [c.native_language, *c.helper_languages]]
                     db.add(row)
+                    added['words'] += 1
             db.flush()
             ids.append({'kind': item['kind'], 'id': row.id})
         db.commit()
     except Exception:
         db.rollback()
         raise
-    return {'saved': ids}
+    return {'saved': ids, 'added': added}

@@ -1,6 +1,6 @@
 import { test,expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { installVoiceHarness,voiceEvent } from './voiceHarness'
+import { installVoiceHarness,voiceEvent,voiceSamples } from './voiceHarness'
 const en=JSON.parse(readFileSync(new URL('../src/i18n/en.json',import.meta.url),'utf8'))
 const backend='http://127.0.0.1:8012'
 let cid:number
@@ -16,7 +16,12 @@ test('voice keeps one transcript, separates utterances, mutes, drains, corrects 
   await expect(page.locator('.voice-panel')).toBeVisible()
   await page.getByRole('button',{name:en.speaking.start,exact:true}).click()
   await expect(page.locator('.voice-status')).toContainText(en.speaking.phases.listening)
+  await voiceSamples(page,0.06,20)
+  await voiceSamples(page,0,12)
+  await voiceSamples(page,0.06,20)
   await voiceEvent(page,{inputTranscription:{text:'I like working in the park.',finished:true}})
+  await voiceSamples(page,0,40)
+  await voiceSamples(page,0.06,80)
   await voiceEvent(page,{inputTranscription:{text:'It is quiet and pleasant.',finished:true}})
   await voiceEvent(page,{outputTranscription:{text:'That sounds interesting!',finished:true},turnComplete:true})
   await expect(page.locator('.chat-message.is-user')).toHaveCount(2)
@@ -24,6 +29,7 @@ test('voice keeps one transcript, separates utterances, mutes, drains, corrects 
   await expect(page.locator('.voice-pending')).toHaveCount(0)
   await page.getByRole('button',{name:en.speaking.mute,exact:true}).click()
   await expect(page.locator('.voice-status')).toContainText(en.speaking.phases.paused)
+  await voiceSamples(page,0.06,100)
   expect(await page.evaluate(()=>(window as unknown as {voiceTracks:{enabled:boolean}[]}).voiceTracks.at(-1)!.enabled)).toBeFalsy()
   await page.locator('.voice-edit').first().click()
   await page.getByRole('dialog').locator('textarea').fill('I like walking in the park.')
@@ -43,6 +49,7 @@ test('voice keeps one transcript, separates utterances, mutes, drains, corrects 
   await page.route('**/practice/*/actions',async route=>{
     const body=route.request().postDataJSON()
     if(body.action==='archive_finish'){
+      expect(body.speaking_duration_ms).toBe(1056)
       finishIds.push(body.request_id)
       if(finishIds.length===1){await route.fetch();await route.abort('failed');return}
     }
@@ -54,7 +61,9 @@ test('voice keeps one transcript, separates utterances, mutes, drains, corrects 
   await page.getByRole('button',{name:en.reading.history.finishAction,exact:true}).click()
   expect(finishIds).toHaveLength(2);expect(finishIds[0]).toBe(finishIds[1])
   await expect(page).toHaveURL(/\/speaking\/history$/)
-  await page.getByRole('link',{name:'A conversation about daily life',exact:true}).click()
+  const archived = page.getByRole('link',{name:'A conversation about daily life',exact:true})
+  await expect(archived.locator('.study-history-meta')).toContainText('You spoke for 1 sec')
+  await archived.click()
   await expect(page.locator('.voice-controls')).toHaveCount(0)
   await expect(page.locator('.chat-review')).toBeVisible()
   const id=page.url().split('/').at(-1);await request.delete(`${backend}/languages/${cid}/practice/${id}`)

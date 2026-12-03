@@ -5,6 +5,7 @@ import { readingApi, type ReadingCandidate, type ReadingSelection } from '../api
 import { ApiError } from '../api/client'
 import { Modal } from './Modal'
 import { ReadingCollection } from './ReadingCollection'
+import { useNotebookSaveNotification } from '../hooks/useNotebookSaveNotification'
 import { NavigationIcon } from './NavigationIcon'
 import '../reading.css'
 
@@ -15,6 +16,7 @@ export function LessonLexicon({courseId, container, target, disabled}: {
   courseId:number; container:RefObject<HTMLElement | null>; target:string; disabled:boolean
 }) {
   const {t} = useTranslation()
+  const notifySaved = useNotebookSaveNotification()
   const qc = useQueryClient()
   const [selection,setSelection] = useState<Selection | null>(null)
   const [selected,setSelected] = useState<Selection | null>(null)
@@ -90,8 +92,9 @@ export function LessonLexicon({courseId, container, target, disabled}: {
     const id=++request.current
     setSaving(true); setError('')
     try {
-      await readingApi.save(courseId,items.map(item=>item.token!))
+      const {added} = await readingApi.save(courseId,items.map(item=>item.token!))
       if (id!==request.current) return
+      notifySaved(added)
       setItems([]); dialogOpen.current=false; cache.current.clear()
       void qc.invalidateQueries({queryKey:['words']}); void qc.invalidateQueries({queryKey:['topics']}); void qc.invalidateQueries({queryKey:['languages']})
       void qc.invalidateQueries({queryKey:['learning-path',courseId,'picker','word']})

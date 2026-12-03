@@ -114,6 +114,7 @@ def test_archive_ignores_unsent_title_and_can_be_analyzed(client, chat):
     archived = client.get(f"{path}/{receipt['archive_id']}").json()
     assert archived['state']['history_title'] == 'Today I went to the park with my friends.'
     assert 'UNSENT' not in archived['state']['history_excerpt']
+    assert client.get(path+'/history-page?mode=chat').json()['items'][0]['message_count'] == 4
     endpoint = f"{path}/{archived['id']}/actions"
     assert client.post(endpoint, json={'revision': archived['revision'], 'action': 'message', 'text': 'No editing archives'}).status_code == 409
     response = client.post(endpoint, json={'revision': archived['revision'], 'action': 'evaluate'})

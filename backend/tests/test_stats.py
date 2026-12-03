@@ -1,3 +1,4 @@
+from conftest import native_meaning
 from conftest import seed_word_status
 from datetime import datetime, timezone, date
 from test_study_program import update_row
@@ -10,8 +11,8 @@ def _today_local() -> str:
 
 def test_daily_stats_counts_learned_and_unique_reviewed_words(client, language):
     lid = language["id"]
-    client.post(f"/languages/{lid}/words", json={"term": "uno"})
-    w = client.post(f"/languages/{lid}/words", json={"term": "due"}).json()
+    client.post(f"/languages/{lid}/words", json={"term": "uno", "meanings": native_meaning(language)})
+    w = client.post(f"/languages/{lid}/words", json={"term": "due", "meanings": native_meaning(language)}).json()
     # Yalniz ogrenilen kelime sayilir; ayni kelimenin iki tekrar olayi tek kelime sayilir.
     seed_word_status(client, lid, w["id"])
     update_row(Word, w["id"], next_review_date=date.today())

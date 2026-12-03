@@ -183,13 +183,36 @@ test('word practice starts fresh, restarts, completes, and updates statistics', 
     }
     await page.getByRole('button',{name:i===4 ? en.studyFlow.nextStage : en.studyFlow.continue,exact:true}).click()
   }
+  const lastAnswerIds: string[] = []
+  await page.route('**/learning-path/lessons/*/actions', async route => {
+    const body = route.request().postDataJSON()
+    if (body.action !== 'answer' || body.answer !== currentWrite.at(-1)) return route.continue()
+    lastAnswerIds.push(body.request_id)
+    if (lastAnswerIds.length > 1) return route.continue()
+    const saved = await route.fetch()
+    expect(saved.ok()).toBeTruthy()
+    return route.abort('connectionreset')
+  })
   for (const sentence of currentWrite) {
     await page.locator('textarea.study-writing-input').fill(sentence)
-    const response = page.waitForResponse(r => r.url().endsWith('/actions') && r.request().method()==='POST')
-    await page.getByRole('button',{name:en.lessonNotebook.check,exact:true}).click(); expect((await response).ok()).toBeTruthy()
+    const check = page.getByRole('button',{name:en.lessonNotebook.check,exact:true})
+    if (sentence === currentWrite.at(-1)) {
+      await check.click()
+      await page.getByRole('button',{name:en.insights.retry,exact:true}).click()
+      expect(lastAnswerIds).toHaveLength(2)
+      expect(lastAnswerIds[0]).toBe(lastAnswerIds[1])
+    } else {
+      const response = page.waitForResponse(r => r.url().endsWith('/actions') && r.request().method()==='POST')
+      await check.click()
+      expect((await response).ok()).toBeTruthy()
+    }
     await expect(page.locator('.study-result-sentence')).toHaveText(sentence)
     await expect(rings.nth(2)).toHaveAttribute('stroke-dashoffset',String(100-(currentWrite.indexOf(sentence)+1)*20))
-    if (sentence===currentWrite.at(-1)) await page.setViewportSize({width:320,height:500})
+    if (sentence===currentWrite.at(-1)) {
+      const savedWord = await (await request.get(`${backend}/languages/${cid}/words/${word.id}`)).json()
+      expect(savedWord.learning_status).toBe('reviewing')
+      await page.setViewportSize({width:320,height:500})
+    }
     await page.getByRole('button',{name:sentence===currentWrite.at(-1) ? en.studyFlow.finishStage : en.studyFlow.continue,exact:true}).click()
   }
   await expect(page.getByRole('heading',{name:en.studyFlow.completed,exact:true})).toBeVisible()
@@ -251,6 +274,63 @@ test('word examples highlight noun plurals without marking unrelated words', asy
   term='goat cheese';part='noun';sentences=Array(6).fill('Goat cheese and goats cheese.')
   await open()
   await expect(page.locator('.lesson-focus-word')).toHaveText(Array(6).fill('Goat cheese'))
+})
+
+test('lesson retries a quota failure with a temporary model and gives one correction', async ({page, request}) => {
+  const word = await (await request.post(`${backend}/languages/${cid}/words`, {
+    data:{term:'play',meanings:[{language_id:native,value:'oynamak'}]},
+  })).json()
+  const selected = (await (await request.get(`${backend}/settings/ai`)).json()).text.models[0]
+  const attempts: {request_id:string; text_model?:string; token_indexes:number[]}[] = []
+  await page.route('**/learning-path/lessons/*/actions', route => {
+    const body = route.request().postDataJSON()
+    if (body.action !== 'answer') return route.continue()
+    attempts.push(body)
+    return attempts.length === 1
+      ? route.fulfill({status:503,json:{detail:{code:'quota_exceeded'}}})
+      : route.continue()
+  })
+  await page.setViewportSize({width:390,height:820})
+  await page.goto(`/languages/en-tr/study/vocabulary?word=${word.id}&mode=learn`)
+  await page.getByRole('button',{name:en.studyFlow.begin,exact:true}).click()
+  const bank = page.locator('.study-word-bank button')
+  const chosen = page.locator('.study-tile-selected')
+  for (const token of arrange[0].split(' ').reverse()) await bank.filter({hasText:new RegExp('^'+token.replace('.', '\\.')+'$')}).click()
+  await page.getByRole('button',{name:en.lessonNotebook.check,exact:true}).click()
+  await page.getByRole('button',{name:en.lessonNotebook.chooseOtherModel,exact:true}).click()
+  const dialog = page.getByRole('dialog',{name:en.lessonNotebook.chooseOtherModel,exact:true})
+  const option = dialog.getByRole('button',{name:/^gemini-/}).first()
+  const model = await option.textContent()
+  expect(model).not.toBe(selected)
+  await option.click()
+  await expect(page.getByRole('button',{name:en.lessonNotebook.tryAgain,exact:true})).toBeVisible()
+  await expect(page.locator('.study-result-reference')).toHaveCount(0)
+  await expect(chosen).toHaveCount(arrange[0].split(' ').length)
+  expect(attempts[1]).toEqual({...attempts[0],text_model:model})
+  while (await chosen.count()) await chosen.first().click()
+  for (const token of arrange[0].split(' ')) await bank.filter({hasText:new RegExp('^'+token.replace('.', '\\.')+'$')}).click()
+  await page.getByRole('button',{name:en.lessonNotebook.tryAgain,exact:true}).click()
+  await expect(page.locator('.study-result-words')).toHaveAttribute('aria-label',arrange[0])
+  expect(attempts[2].text_model).toBeUndefined()
+  expect((await (await request.get(`${backend}/settings/ai`)).json()).text.models[0]).toBe(selected)
+})
+
+test('a legacy word can get its missing meaning in the study screen', async ({page, request}) => {
+  const library = `${backend}/languages/${cid}/words`
+  const imported = await request.post(library + '/import', {data:{rows:[{term:'play'}]}})
+  expect(imported.ok()).toBeTruthy()
+  const words = await (await request.get(library)).json()
+  const old = words.findLast((word: {term:string; meanings:unknown[]}) => word.term === 'play' && !word.meanings.length)
+  expect(old).toBeTruthy()
+  await page.goto(`/languages/en-tr/study/vocabulary?word=${old.id}&mode=learn`)
+  await page.getByRole('button',{name:en.lessonNotebook.addMeaning,exact:true}).click()
+  const dialog = page.getByRole('dialog',{name:en.lessonNotebook.addMeaning,exact:true})
+  await dialog.getByRole('textbox').fill('oynamak')
+  await dialog.getByRole('button',{name:en.common.save,exact:true}).click()
+  await expect(page.getByRole('button',{name:en.studyFlow.begin,exact:true})).toBeEnabled()
+  await expect(page).toHaveURL(new RegExp(`word=${old.id}`))
+  const repaired = await (await request.get(library + '/' + old.id)).json()
+  expect(repaired.meanings).toEqual([{language_id:native,value:'oynamak'}])
 })
 
 test('dirty topic draft survives canceling close and is discarded explicitly', async ({page}) => {
@@ -404,6 +484,8 @@ test('inline label colors open on a semicircle and persist in both forms', async
     await editor.getByRole('button',{name:en.labels.add,exact:true}).click()
     expect((await (await labelResponse).json()).color).toBe(item.hex)
     await expect(form.getByRole('button',{name:'Inline color tag',exact:true})).toHaveAttribute('aria-pressed','true')
+    if (item.path === 'words') await form.locator('input[required]').nth(1).fill('Sample meaning')
+    else await form.locator('textarea[required]').fill('Sample description')
     const entryResponse = page.waitForResponse(response => response.url().endsWith(`/languages/${cid}/${item.path}`) && response.request().method() === 'POST')
     await page.locator('.entry-dialog-save button[type=submit]').click()
     const entry = await (await entryResponse).json()
@@ -418,6 +500,24 @@ test('settings starts with the study assistant without data or backup controls',
   await expect(page.locator('.studio-settings input[type=checkbox],.studio-settings input[type=file],.studio-settings a[download]')).toHaveCount(0)
   await expect(page.getByRole('navigation',{name:en.studio.aiTitle,exact:true})).toBeVisible()
   await page.screenshot({path:'../output/playwright/settings-simplified.png',fullPage:true})
+})
+
+test('model settings use the shared success and error notices', async ({page}) => {
+  let saves = 0
+  await page.route('**/settings/ai', route => {
+    if (route.request().method() !== 'PATCH') return route.continue()
+    if (++saves === 1) return route.fulfill({status:503,json:{detail:{code:'provider_unavailable'}}})
+    return route.fulfill({json:route.request().postDataJSON()})
+  })
+  await page.goto('/settings')
+  await page.getByRole('button',{name:new RegExp(en.studio.chooseModel)}).click()
+  await page.locator('.ai-model-options button').first().click()
+  const save = page.getByRole('button',{name:en.common.save,exact:true})
+  await save.click()
+  await expect(page.locator('.operation-notification-card.is-error').getByRole('alert')).toBeVisible()
+  await expect(save).toBeEnabled()
+  await save.click()
+  await expect(page.locator('.operation-notification-card.is-success').getByRole('status')).toHaveText(en.studio.settingsSaved)
 })
 
 test('editing an active topic requires a progress choice and updates the lesson', async ({page, request}) => {
@@ -435,61 +535,183 @@ test('editing an active topic requires a progress choice and updates the lesson'
   const fresh = await (await request.post(`${backend}/languages/${cid}/learning-path/lessons/${lesson.id}/open`)).json()
   expect(fresh.content.meaning).toBe('Updated explanation'); expect(fresh.stage).toBe(1)
 })
-test('temporary reading warns on exit and explicit finish adds only metadata', async ({page,request}) => {
-  await request.patch(backend+'/settings/privacy',{data:{record_practice_activity:true}})
-  const before = await (await request.get(`${backend}/languages/${cid}/stats/daily`)).json()
+test('a short reading stays in setup without generating questions', async ({page}) => {
+  const generated: string[] = []
+  page.on('request', request => {if (request.method() === 'POST' && /reading\/(questions|history)$/.test(request.url())) generated.push(request.url())})
+  await page.setViewportSize({width:320,height:800})
   await page.goto('/languages/en-tr/study/reading')
-  await page.getByRole('button',{name:en.reading.own,exact:false}).click()
-  await page.locator('textarea').first().fill('A short private text.')
+  const choice = page.getByRole('group',{name:en.reading.chooseEntry})
+  const generatedTab = choice.getByRole('button',{name:en.reading.generate,exact:true})
+  const ownTab = choice.getByRole('button',{name:en.reading.own,exact:true})
+  await expect(generatedTab).toHaveAttribute('aria-pressed','true')
+  await page.getByRole('button',{name:en.reading.topicCustom,exact:true}).click()
+  const topic = page.getByRole('textbox',{name:en.reading.topic,exact:true})
+  await page.keyboard.press('Tab')
+  await expect(topic).toBeFocused()
+  await expect(topic).toHaveCSS('border-top-color','rgb(139, 166, 128)')
+  await expect(topic).toHaveCSS('outline-style','none')
+  await expect(page.locator('.reading-topic-heading > span')).toHaveText(en.reading.topic)
+  await ownTab.focus()
+  await page.keyboard.press('Enter')
+  await expect(ownTab).toHaveAttribute('aria-pressed','true')
+  const tab = (await ownTab.boundingBox())!
+  const form = (await page.locator('#reading-setup').boundingBox())!
+  expect(Math.abs(tab.y + tab.height - form.y)).toBeLessThanOrEqual(1)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
+  await choice.screenshot({path:'../output/playwright/reading-source-tabs-mobile.png',animations:'disabled'})
+  const title = page.getByRole('textbox',{name:en.reading.ownTitleLabel,exact:true})
+  const text = page.getByRole('textbox',{name:en.reading.paste,exact:true})
+  await title.focus()
+  await expect(title.locator('..')).toHaveCSS('border-top-color','rgb(139, 166, 128)')
+  await text.focus()
+  await expect(text.locator('..')).toHaveCSS('border-top-color','rgb(139, 166, 128)')
+  await text.fill('A short private text.')
   await page.getByRole('button',{name:en.reading.start,exact:false}).click()
-  await expect(page.locator('.reading-passage')).toContainText('A short private text.')
-  await page.getByRole('link',{name:en.common.back,exact:true}).click()
-  await expect(page.getByText(en.reliability.leaveHint,{exact:true})).toBeVisible()
-  await page.getByRole('button',{name:en.reading.return,exact:true}).click()
-  await page.getByRole('button',{name:en.reading.finish,exact:true}).click()
-  await expect(page.getByRole('checkbox',{name:new RegExp(en.reading.history.keep)})).not.toBeChecked()
-  await page.getByRole('dialog').getByRole('button',{name:en.reading.history.finishAction,exact:true}).click()
-  await expect(page).toHaveURL(/\/study$/)
-  const after = await (await request.get(`${backend}/languages/${cid}/stats/daily`)).json()
-  expect(after.at(-1).practiced).toBe(before.at(-1).practiced+1)
+  await expect(page.locator('.reading-passage')).toHaveCount(0)
+  await expect(page.getByRole('alert')).toHaveText(en.reading.tooShort)
+  await expect(page.getByRole('button',{name:en.reading.showQuestions,exact:true})).toHaveCount(0)
+  await expect(text).toHaveValue('A short private text.')
+  expect(generated).toEqual([])
+})
+
+test('reading back during question preparation keeps the form without a warning', async ({page}) => {
+  const passage = 'A quiet morning by the lake near our village. The quiet water reflects the trees. During our visit we watched birds fly along the water and heard wind moving softly through the tall trees.'
+  let releaseQuestions!: () => void
+  const heldQuestions = new Promise<void>(resolve => {releaseQuestions = resolve})
+  await page.route('**/reading/questions', async route => {
+    await heldQuestions
+    await route.continue()
+  })
+  await page.goto('/languages/en-tr/study/reading')
+  await page.getByRole('button',{name:en.reading.own,exact:true}).click()
+  const title = page.getByRole('textbox',{name:en.reading.ownTitleLabel,exact:true})
+  const text = page.getByRole('textbox',{name:en.reading.paste,exact:true})
+  await title.fill('Morning by the lake')
+  await text.fill(passage)
+  const request = page.waitForRequest('**/reading/questions')
+  await page.getByRole('button',{name:en.reading.start,exact:false}).click()
+  const questions = await request
+  try {
+    await expect(page.getByRole('status')).toHaveText(en.reading.preparingQuestions)
+    await page.getByRole('button',{name:en.common.back,exact:true}).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(title).toHaveValue('Morning by the lake')
+  } finally {
+    releaseQuestions()
+  }
+  const response = await questions.response()
+  expect(response?.ok()).toBeTruthy()
+  await response?.finished()
+  await expect(text).toHaveValue(passage)
+  await expect(page.locator('.reading-passage')).toHaveCount(0)
 })
 
 test('reading history saves an exact passage and supports search, reopening and deletion', async ({page, request}, testInfo) => {
   const base = '/languages/en-tr/study/reading'
-  const title = 'A quiet morning by the lake near our village.'
-  const passage = `${title}\n\n  The quiet water reflects the trees.  `
+  const title = 'Morning by the lake'
+  const firstLine = 'A quiet morning by the lake near our village.'
+  const passage = `${firstLine}\n\n  The quiet water reflects the trees. During our visit we watched birds fly along the water and heard wind moving softly through the tall trees.  `
   const search = page.getByRole('searchbox',{name:en.reading.history.search})
   const newReading = page.getByRole('link',{name:en.reading.history.newReading,exact:true})
   await page.setViewportSize({width:1440,height:920})
   await page.goto(base)
+  await page.getByRole('group',{name:en.reading.chooseEntry}).screenshot({path:'../output/playwright/reading-source-tabs-desktop.png',animations:'disabled'})
   await page.getByRole('link',{name:en.reading.history.title,exact:true}).click()
   await expect(page.getByRole('heading',{name:en.reading.history.empty,exact:true})).toBeVisible()
   await expect(search).toHaveCount(0)
   await testInfo.attach('reading-history-empty',{body:await page.screenshot(),contentType:'image/png'})
-  await newReading.click()
+  await expect(newReading).toHaveCount(0)
+  await page.getByRole('link',{name:en.common.back,exact:true}).click()
   await page.getByRole('button',{name:en.reading.own,exact:false}).click()
+  await page.getByRole('textbox',{name:en.reading.ownTitleLabel,exact:true}).fill(title)
+  await expect(page.getByRole('button',{name:en.reading.start,exact:false})).toBeDisabled()
   await page.locator('textarea').first().fill(passage)
+  let questionRequests = 0
+  page.on('request', req => {if (req.method() === 'POST' && req.url().endsWith('/reading/questions')) questionRequests++})
+  let releaseQuestions!: () => void
+  const heldQuestions = new Promise<void>(resolve => {releaseQuestions = resolve})
+  let releaseArchive!: () => void
+  const heldArchive = new Promise<void>(resolve => {releaseArchive = resolve})
+  await page.route('**/reading/questions', async route => {
+    await heldQuestions
+    await route.continue()
+  }, {times:1})
+  await page.route('**/reading/history', async route => {
+    await heldArchive
+    await route.fulfill({status:503,json:{detail:{code:'provider_unavailable'}}})
+  }, {times:1})
   await page.getByRole('button',{name:en.reading.start,exact:false}).click()
-  await expect(page.locator('.reading-passage')).toBeVisible()
-  await page.getByRole('button',{name:en.reading.finish,exact:true}).click()
-  await page.getByRole('checkbox',{name:new RegExp(en.reading.history.keep)}).check()
-  const finish = page.getByRole('dialog').getByRole('button',{name:en.reading.history.finishAction,exact:true})
-  await page.route('**/reading/finish',route=>route.fulfill({json:{completed:true}}),{times:1})
-  await finish.click()
-  await expect(page.getByRole('dialog').getByRole('alert')).toHaveText(en.reading.history.saveError)
-  await finish.click()
-  await expect(page).toHaveURL(/\/history$/)
+  try {
+    try {
+      await expect(page.getByRole('status')).toHaveText(en.reading.preparingQuestions)
+      await expect(page.locator('.reading-passage')).toHaveCount(0)
+    } finally {
+      releaseQuestions()
+    }
+    await expect(page.getByRole('status')).toHaveText(en.reading.savingHistory)
+    await expect(page.locator('.reading-passage')).toHaveCount(0)
+  } finally {
+    releaseArchive()
+  }
+  await expect(page.getByRole('alert')).toContainText(en.reading.history.saveError)
+  await expect(page.locator('.reading-passage')).toHaveCount(0)
+  const saving = page.waitForResponse(response => response.url().endsWith('/reading/history') && response.request().method() === 'POST' && response.ok())
+  await page.getByRole('button',{name:en.insights.retry,exact:true}).click()
+  await saving
+  expect(questionRequests).toBe(1)
+  await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible()
+  await expect(page.getByRole('heading',{name:en.reading.questions,exact:true})).toBeHidden()
+  await page.getByRole('button',{name:en.common.back,exact:true}).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('textbox',{name:en.reading.ownTitleLabel,exact:true})).toHaveValue(title)
+  await page.getByRole('link',{name:en.reading.history.title,exact:true}).click()
   const open = page.getByRole('link',{name:title,exact:true})
+  await open.click()
+  const passageCard = page.locator('article.reading-paper')
+  const questionCard = page.locator('article.reading-paper + .study-disclosure')
+  const questionPanel = page.locator('#reading-question-panel')
+  const showQuestions = questionCard.getByRole('button',{name:en.reading.showQuestions,exact:true})
+  await expect(page.locator('.study-disclosure')).toHaveCount(1)
+  await expect(passageCard.locator('.reading-passage')).toBeVisible()
+  await expect(passageCard.getByRole('button',{name:en.reading.showQuestions,exact:true})).toHaveCount(0)
+  await expect(showQuestions).toHaveAttribute('aria-expanded','false')
+  await expect(questionPanel).toHaveAttribute('inert','')
+  await expect(questionPanel).toHaveCSS('transition-duration','0.24s, 0.2s, 0s')
+  await showQuestions.click()
+  await expect(questionPanel.locator('.reading-questions')).toHaveCSS('border-top-width','0px')
+  const questions = page.locator('.reading-question')
+  const first = questions.first()
+  await first.getByRole('radio').nth(1).check()
+  await first.getByRole('button',{name:en.reading.checkQuestion,exact:true}).click()
+  await expect(first.getByRole('status')).toContainText(en.reading.verdictWrong)
+  await expect(questions.nth(1).getByRole('radio').first()).toBeEnabled()
+  await expect(page.locator('.reading-score')).toHaveCount(0)
+  await first.getByRole('button',{name:en.reading.locateEvidence,exact:true}).click()
+  await expect(page.locator('.reading-passage mark')).toHaveText(firstLine)
+  await page.getByRole('button',{name:en.reading.backToQuestion,exact:true}).click()
+  await expect(first.locator('.reading-question-feedback')).toBeFocused()
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await expect(questionPanel).toHaveCSS('transition-property','none')
+  await questionCard.getByRole('button',{name:en.reading.hideQuestions,exact:true}).click()
+  await expect(first).toBeHidden()
+  await expect(passageCard.locator('.reading-passage')).toBeVisible()
+  await showQuestions.click()
+  await expect(first.getByRole('status')).toContainText(en.reading.verdictWrong)
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.getByRole('link',{name:en.common.back,exact:true}).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page).toHaveURL(/\/history$/)
   await expect(open).toBeVisible()
   const row = page.getByRole('listitem').filter({has:open})
   const searchLine = await search.evaluate(input=>getComputedStyle(input).borderBottomColor)
-  await newReading.focus()
-  await page.keyboard.press('Tab')
+  await search.focus()
   await expect(search).toBeFocused()
   await expect(search).toHaveCSS('outline-style','none')
   await expect(search).toHaveCSS('box-shadow','none')
   await expect(search).toHaveCSS('border-bottom-color',searchLine)
   const rowBackground = await row.evaluate(element=>getComputedStyle(element).backgroundColor)
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('combobox',{name:new RegExp(en.listening.sort)})).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(open).toBeFocused()
   await expect(row).not.toHaveCSS('background-color',rowBackground)
@@ -507,11 +729,26 @@ test('reading history saves an exact passage and supports search, reopening and 
   await open.click()
   await expect(page.locator('.reading-passage')).toBeVisible()
   expect(await page.locator('.reading-passage').textContent()).toBe(passage)
+  await page.getByRole('button',{name:en.reading.showQuestions,exact:true}).click()
+  await expect(first.getByRole('status')).toContainText(en.reading.verdictWrong)
   await page.reload()
   await expect(page.locator('.reading-passage')).toBeVisible()
   expect(await page.locator('.reading-passage').textContent()).toBe(passage)
+  await page.getByRole('button',{name:en.reading.showQuestions,exact:true}).click()
+  await expect(first.getByRole('status')).toContainText(en.reading.verdictWrong)
+  for (const [index, option] of [[1,1],[2,0],[3,1]]) {
+    const question = questions.nth(index)
+    await question.getByRole('radio').nth(option).check()
+    await question.getByRole('button',{name:en.reading.checkQuestion,exact:true}).click()
+    await expect(question.getByRole('status')).toContainText(en.reading.verdictCorrect)
+  }
+  await expect(page.locator('.reading-score')).toContainText('3 / 4 correct')
+  await expect(page.locator('.reading-score li')).toHaveCount(4)
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.screenshot({path:'../output/playwright/reading-graded-desktop.png',fullPage:true,animations:'disabled'})
   await page.getByRole('link',{name:en.common.back,exact:true}).click()
   await expect(search).toHaveValue('LAKE')
+  await expect(row).not.toContainText('3 / 4')
 
   await page.setViewportSize({width:390,height:840})
   await expect(open).toBeVisible()
@@ -528,26 +765,102 @@ test('reading history saves an exact passage and supports search, reopening and 
   expect(history.items).toEqual([])
   await search.clear()
   await expect(search).toHaveCount(0)
-  await expect(newReading).toBeVisible()
+  await expect(newReading).toHaveCount(0)
 })
 
-test('reading history groups the same date and fills the search row', async ({page}, testInfo) => {
+test('reading groups collected words and topics and shows both in the top notice', async ({page}) => {
+  const url = `${backend}/languages/${cid}/reading`
+  const choices = [
+    {word: 'gave up', term: 'give up', kind: 'phrase', meaning: 'Stop trying'},
+    {word: 'trying to repair', term: 'Try to + verb', kind: 'topic', meaning: 'Express an attempt'},
+  ]
+  const responses = choices.map(choice => ({...choice, reliable:true, level:'A2', existing_id:null,
+    description:'A short explanation of this verb pattern.', explanation:'This describes an attempt in the passage.',
+    example:'She gave up trying to repair the old bicycle.', translation:'Bisikleti tamir etmeye çalışmaktan vazgeçti.', token:choice.kind}))
+  await page.route(`${url}/explain`, route => {
+    const payload = route.request().postDataJSON()
+    expect(payload.kind).toBeUndefined()
+    return route.fulfill({json:responses.find(item => item.word === payload.selection)})
+  })
+  await page.route(`${url}/prepare`, route => route.fulfill({json:responses.find(item=>item.token === route.request().postDataJSON().token)}))
+  await page.route(`${url}/save`, route => {
+    expect(route.request().postDataJSON().tokens).toEqual(['phrase', 'topic'])
+    return route.fulfill({json:{added:{words:1,topics:1}}})
+  })
+  await page.setViewportSize({width:390,height:840})
+  await page.goto('/languages/en-tr/study/reading')
+  await page.getByRole('button',{name:new RegExp(en.reading.options.tiny)}).click()
+  await page.getByRole('button',{name:new RegExp(en.reading.start)}).click()
+  const passage = page.locator('.reading-passage')
+  await expect(page.locator('.reading-paper-level')).toHaveText('A2')
+  for (const choice of choices) {
+    await passage.evaluate((node, word) => {
+      const text = node.querySelector('p')!.firstChild!
+      const start = text.textContent!.indexOf(word)
+      const range = document.createRange()
+      range.setStart(text,start); range.setEnd(text,start+word.length)
+      window.getSelection()!.removeAllRanges(); window.getSelection()!.addRange(range)
+    },choice.word)
+    await page.getByRole('button',{name:en.reading.explain,exact:true}).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByText(choice.meaning,{exact:true})).toBeVisible()
+    await expect(dialog.getByRole('group',{name:en.reading.classification})).toHaveCount(0)
+    if (choice.kind === 'phrase') {
+      await expect(dialog.locator('.modal-footer').getByRole('button',{name:en.reading.collectForReading,exact:true})).toBeVisible()
+      await dialog.screenshot({path:'../output/playwright/reading-explain-mobile.png',animations:'disabled'})
+    }
+    await dialog.getByRole('button',{name:en.reading.collectForReading,exact:true}).click()
+    await expect(dialog).toHaveCount(0)
+  }
+  await page.getByRole('button',{name:`${en.reading.reviewRecords} 2`,exact:true}).click()
+  const collection = page.getByRole('dialog',{name:en.reading.pendingRecords})
+  await expect(collection.getByRole('heading',{name:`${en.reading.destinations.word} 1`})).toBeVisible()
+  await expect(collection.getByRole('heading',{name:`${en.reading.destinations.topic} 1`})).toBeVisible()
+  const entries = collection.locator('.reading-record-groups li')
+  await expect(entries).toHaveCount(2)
+  for (const entry of await entries.all()) {
+    await expect(entry).toHaveCSS('border-bottom-width','0px')
+  }
+  await expect(collection.getByRole('button',{name:en.common.edit})).toHaveCount(0)
+  await page.screenshot({path:'../output/playwright/reading-collection-mobile.png',animations:'disabled'})
+  await collection.getByRole('button',{name:en.reading.saveNotebook,exact:true}).click()
+  const toast = page.locator('.operation-notification-card')
+  await expect(toast).toHaveCount(1)
+  await expect(toast.getByText(en.reading.wordsAdded_one.replace('{{count}}','1'),{exact:true})).toBeVisible()
+  await expect(toast.getByText(en.reading.topicsAdded_one.replace('{{count}}','1'),{exact:true})).toBeVisible()
+  const geometry = await toast.evaluate(card => {
+    const box = card.getBoundingClientRect()
+    const stack = card.parentElement!.getBoundingClientRect()
+    return {offset:Math.abs(box.x + box.width / 2 - stack.x - stack.width / 2), top:box.y}
+  })
+  expect(geometry.offset).toBeLessThanOrEqual(1)
+  expect(geometry.top).toBeLessThan(50)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
+  await page.screenshot({path:'../output/playwright/reading-notification-mobile.png',animations:'disabled'})
+})
+
+test('reading history groups dates and changes order with the sort control', async ({page}, testInfo) => {
   const entry = {level:'A2', word_count:206, question_count:0, correct_count:null}
-  await page.route('**/reading/history?*', route => route.fulfill({json:{page:1,total_pages:1,items:[
+  const items = [
     {...entry,run_id:'a',title:'A Day in the City',finished_at:'2026-11-23T16:00:00Z'},
     {...entry,run_id:'b',title:'A Wonderful Saturday at the Park',finished_at:'2026-11-23T15:00:00Z'},
     {...entry,run_id:'c',title:'An Afternoon at the Library',finished_at:'2026-11-21T15:00:00Z'},
-  ]}}))
+  ]
+  await page.route('**/reading/history?*', route => {
+    const sort = new URL(route.request().url()).searchParams.get('sort')
+    return route.fulfill({json:{page:1,total_pages:1,items:sort === 'oldest' ? [...items].reverse() : items}})
+  })
   await page.setViewportSize({width:1440,height:920})
   await page.goto('/languages/en-tr/study/reading/history')
   const groups = page.locator('.study-history-day')
-  const search = page.getByRole('searchbox',{name:en.reading.history.search})
+  const sort = page.getByRole('combobox',{name:new RegExp(en.listening.sort)})
   await expect(groups).toHaveCount(2)
   await expect(groups.first().getByRole('listitem')).toHaveCount(2)
   await expect(groups.last().getByRole('listitem')).toHaveCount(1)
-  const searchBox = (await search.boundingBox())!
-  const groupBox = (await groups.first().boundingBox())!
-  expect(Math.abs(searchBox.width - groupBox.width)).toBeLessThanOrEqual(1)
+  await sort.click()
+  await page.getByRole('option',{name:en.listening.oldest,exact:true}).click()
+  await expect(page).toHaveURL(/\?sort=oldest$/)
+  await expect(groups.first().getByRole('heading',{level:3})).toHaveText('An Afternoon at the Library')
   await testInfo.attach('reading-history-date-groups',{body:await page.screenshot(),contentType:'image/png'})
   await page.setViewportSize({width:390,height:840})
   expect(await page.evaluate(()=>document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBeTruthy()
@@ -582,8 +895,16 @@ test('study pages share the same Back position and history search layout', async
       expect(Math.abs(modeBack.y - expected.y),mode).toBeLessThanOrEqual(1)
       if (mode === 'topics') {
         const row = page.locator('.study-search-row')
-        const search = row.getByRole('searchbox')
-        expect(Math.abs((await search.boundingBox())!.width - (await row.boundingBox())!.width)).toBeLessThanOrEqual(1)
+        const search = (await row.getByRole('searchbox').boundingBox())!
+        const filter = (await row.getByRole('combobox').boundingBox())!
+        const bounds = (await row.boundingBox())!
+        expect(Math.abs(filter.x + filter.width - bounds.x - bounds.width)).toBeLessThanOrEqual(1)
+        if (width === 1440) {
+          expect(Math.abs(filter.x - search.x - search.width - 24)).toBeLessThanOrEqual(1)
+        } else {
+          expect(Math.abs(search.width - bounds.width)).toBeLessThanOrEqual(1)
+          expect(filter.y).toBeGreaterThan(search.y + search.height)
+        }
       }
       if (!historyModes.includes(mode)) continue
 
@@ -600,16 +921,12 @@ test('study pages share the same Back position and history search layout', async
       const searchBox = (await search.boundingBox())!
       const rowBox = (await row.boundingBox())!
       const options = row.locator('.study-search-options')
-      if (mode === 'reading') {
-        expect(Math.abs(searchBox.width - rowBox.width)).toBeLessThanOrEqual(1)
+      const optionBox = (await options.boundingBox())!
+      expect(Math.abs(optionBox.x + optionBox.width - rowBox.x - rowBox.width)).toBeLessThanOrEqual(1)
+      if (width === 1440) {
+        expect(Math.abs(optionBox.x - searchBox.x - searchBox.width - 24)).toBeLessThanOrEqual(1)
       } else {
-        const optionBox = (await options.boundingBox())!
-        expect(Math.abs(optionBox.x + optionBox.width - rowBox.x - rowBox.width)).toBeLessThanOrEqual(1)
-        if (width === 1440) {
-          expect(Math.abs(optionBox.x - searchBox.x - searchBox.width - 24)).toBeLessThanOrEqual(1)
-        } else {
-          expect(optionBox.y).toBeGreaterThan(searchBox.y + searchBox.height)
-        }
+        expect(optionBox.y).toBeGreaterThan(searchBox.y + searchBox.height)
       }
       await back.click()
       await expect(page).toHaveURL(modeUrl)
@@ -741,7 +1058,7 @@ test('word study extends search to the right-aligned filters and shares the add 
 })
 
 test('topic pages navigate across boundaries without loading the full list', async ({page,request}) => {
-  for (let i=0;i<12;i++) await request.post(`${backend}/languages/${cid}/topics`,{data:{title:`Paged ${String(i).padStart(2,'0')}`}})
+  for (let i=0;i<12;i++) await request.post(`${backend}/languages/${cid}/topics`,{data:{title:`Paged ${String(i).padStart(2,'0')}`,description:'Pagination topic'}})
   const listRequests: string[] = []
   page.on('request',req => {if (req.url() === `${backend}/languages/${cid}/topics` && req.method() === 'GET') listRequests.push(req.url())})
   await page.goto('/languages/en-tr/topics')
@@ -794,7 +1111,9 @@ test('each independent practice has an opt-in history and reopens its original c
     await page.goto(base)
     await page.getByRole('link',{name:title,exact:true}).click()
     await expect(page.getByRole('heading',{name:en.practiceArchive.empty,exact:true})).toBeVisible()
-    await page.getByRole('link',{name:en.practiceArchive.newActivity,exact:true}).click()
+    await expect(page.locator('.reading-history-welcome').getByRole('link')).toHaveCount(0)
+    await page.getByRole('link',{name:en.common.back,exact:true}).click()
+    await expect(page).toHaveURL(new RegExp(`${base}$`))
     if (mode === 'shadowing' || mode === 'pronunciation') {
       await page.getByRole('button',{name:en.reading.own,exact:false}).click()
       await page.locator('textarea').first().fill(source)
@@ -820,7 +1139,15 @@ test('each independent practice has an opt-in history and reopens its original c
     await keep.check()
     await dialog.getByRole('button',{name:mode === 'chat' || mode === 'speaking' ? en.chat.skipReview : en.reading.history.finishAction,exact:true}).click()
     await expect(page).toHaveURL(`${page.url().split('/languages')[0]}${base}/history`)
+    await expect(page.locator('.reading-history-header').getByRole('link')).toHaveCount(0)
     const row = page.getByRole('link',{name:archivedTitle,exact:true})
+    await expect(row.locator('.study-history-meta time, .study-history-open')).toHaveCount(0)
+    if (mode === 'writing' || mode === 'shadowing' || mode === 'pronunciation') {
+      const wordCount = (mode === 'writing' ? latest : source).split(' ').length
+      await expect(row.locator('.study-history-meta')).toContainText(en.reading.wordCount.replace('{{count}}',String(wordCount)))
+      await expect(row.locator('.listening-history-excerpt')).toHaveCount(0)
+      await expect(row.locator('.study-history-meta')).not.toContainText(en.listening.audioSaved)
+    }
     await row.click()
     await expect(page.getByRole('heading',{name:archivedTitle,exact:true})).toBeVisible()
     await page.reload()
@@ -946,21 +1273,31 @@ test('word fields filter typed searches, support keyboard selection and clearing
 
 test('topic lesson opening can be retried in place after a provider error', async ({page,request}) => {
   const topic = await (await request.post(`${backend}/languages/${cid}/topics`, {
-    data:{title:'Retry topic opening'},
+    data:{title:'Retry topic opening',description:'Practise a grammatical pattern'},
   })).json()
   const endpoint = `${backend}/languages/${cid}/learning-path/lessons`
   const calls:unknown[] = []
   await page.route(endpoint, route => {
     calls.push(route.request().postDataJSON())
     return calls.length <= 2
-      ? route.fulfill({status:503,json:{detail:{code:'provider_unavailable'}}})
+      ? route.fulfill({status:503,json:{detail:{code:calls.length === 1 ? 'invalid_response' : 'provider_unavailable'}}})
       : route.continue()
   })
+  await page.setViewportSize({width:390,height:820})
   await page.goto(`/languages/en-tr/study/topics?mode=learn&topic=${topic.id}`)
-  const retry = page.locator('.lesson-open-error').getByRole('button',{name:en.insights.retry,exact:true})
-  await expect(retry).toBeVisible()
+  const card = page.locator('.lesson-open-error')
+  const retry = card.getByRole('button',{name:en.insights.retry,exact:true})
+  async function expectRetryCentered() {
+    await expect(retry).toBeVisible()
+    const bounds = (await card.boundingBox())!
+    const button = (await retry.boundingBox())!
+    expect(Math.abs(button.x + button.width / 2 - bounds.x - bounds.width / 2)).toBeLessThanOrEqual(1)
+    await expect(card.getByRole('button',{name:en.lessonNotebook.chooseOtherModel,exact:true})).toHaveCount(0)
+  }
+  await expectRetryCentered()
+  await page.setViewportSize({width:1440,height:900})
   await retry.click()
-  await expect(retry).toBeVisible()
+  await expectRetryCentered()
   await retry.click()
   await expect(page.getByRole('heading',{name:topic.title,exact:true})).toBeVisible()
   await expect(page.getByRole('button',{name:en.studyFlow.begin,exact:true})).toBeEnabled()
@@ -973,6 +1310,9 @@ test('topic picker adds in place, filters by level, and starts fresh after reloa
   await page.locator('.study-word-actions').getByRole('button',{name:en.topics.add,exact:true}).click()
   const form = page.locator('#topic-add-form')
   await form.locator('input').first().fill('Topic practice parity')
+  await page.getByRole('dialog').getByRole('button',{name:en.topics.add,exact:true}).click()
+  await expect(form.locator('textarea')).toBeFocused()
+  await form.locator('textarea').fill('Practice using a topic in sentences')
   await page.getByRole('dialog').getByRole('button',{name:en.topics.add,exact:true}).click()
   await expect(form).toHaveCount(0)
   await expect(page).toHaveURL(/study\/topics\?/)
@@ -1195,30 +1535,47 @@ test('writing renders evidence and derived task status instead of contradictory 
 
 test('listening history opens from the heading and groups clickable records by date', async ({page,request}, testInfo) => {
   const topic = 'Morning conversations around the train station'
+  const passage = 'We meet at the station. The train leaves after lunch.'
   const practicePath = `${backend}/languages/${cid}/practice`
-  const first = await request.post(practicePath,{data:{mode:'listening',source:'free',level:'A2',topic}})
+  const first = await request.post(practicePath,{data:{mode:'listening',source:'free',level:'A2',listening_title:topic,material:passage}})
   const second = await request.post(practicePath,{data:{mode:'listening',source:'free',level:'B1',topic:'An evening at the library'}})
   expect(first.ok()).toBeTruthy()
   expect(second.ok()).toBeTruthy()
   const {id} = await first.json()
   const other = await second.json()
   try {
+    const generated = await request.post(`${practicePath}/${id}/actions`,{data:{action:'generate',revision:0}})
+    expect(generated.ok()).toBeTruthy()
+    const audio = await request.post(`${practicePath}/${id}/audio`)
+    expect(audio.ok()).toBeTruthy()
+    const finished = await request.post(`${practicePath}/${other.id}/actions`,{data:{action:'finish',revision:other.revision}})
+    expect(finished.ok()).toBeTruthy()
     await page.setViewportSize({width:1440,height:1000})
     await page.goto('/languages/en-tr/study/listening')
-    await expect(page.locator('.reading-entry').getByRole('button')).toHaveCount(2)
-    await page.locator('.studio-setup > header').getByRole('link',{name:en.listening.history,exact:true}).click()
+    await expect(page.locator('.listening-setup .study-mode-choice').getByRole('button')).toHaveCount(2)
+    await page.locator('.listening-setup > header').getByRole('link',{name:en.listening.history,exact:true}).click()
     await expect(page).toHaveURL(/\/listening\/history$/)
     await expect(page.getByRole('heading',{name:en.listening.history,level:1})).toBeVisible()
-    await expect(page.locator('.reading-entry')).toHaveCount(0)
+    await expect(page.locator('.reading-history-header a')).toHaveCount(0)
+    await page.goto('/languages/en-tr/study/listening/history?status=completed&size=25')
     const history = page.getByRole('region',{name:en.listening.history})
-    const search = history.getByRole('searchbox',{name:en.listening.search})
+    const search = history.getByRole('searchbox',{name:en.reading.history.search})
     const open = history.getByRole('link',{name:topic,exact:true})
     const row = history.getByRole('listitem').filter({has:page.getByRole('link',{name:topic,exact:true})})
     await expect(history.locator('.study-history-day').filter({has:page.getByRole('link',{name:topic,exact:true})})
       .getByRole('heading',{level:2})).toBeVisible()
-    await expect(row.getByText(en.listening.active,{exact:true})).toBeVisible()
-    await expect(row.getByText(en.listening.noAudio,{exact:true})).toBeVisible()
-    await expect(row.getByText(en.listening.resume,{exact:true})).toBeVisible()
+    await expect(history.getByRole('listitem')).toHaveCount(2)
+    await expect(history.getByRole('combobox')).toHaveCount(1)
+    await expect(history.getByRole('listitem').first()).toContainText('An evening at the library')
+    await history.getByRole('combobox',{name:new RegExp(en.listening.sort)}).click()
+    await history.getByRole('option',{name:en.listening.oldest,exact:true}).click()
+    await expect(history.getByRole('listitem').first()).toContainText(topic)
+    await expect(history.locator('.study-history-open, .listening-history-excerpt, .study-history-meta time')).toHaveCount(0)
+    await expect(row.locator('.study-history-meta > *')).toHaveText(['0:04','A2'])
+    await expect(history.getByRole('listitem').filter({hasText:'An evening at the library'})
+      .locator('.study-history-meta > *')).toHaveText(['B1'])
+    await expect(open).toHaveAttribute('href',new RegExp(`/listening/${id}\\?sort=oldest$`))
+    await search.hover()
     const background = await row.evaluate(element=>getComputedStyle(element).backgroundColor)
     await open.hover()
     await expect(row).not.toHaveCSS('background-color',background)
@@ -1245,16 +1602,16 @@ test('listening history opens from the heading and groups clickable records by d
     await open.scrollIntoViewIfNeeded()
     await testInfo.attach('listening-history-mobile',{body:await page.screenshot(),contentType:'image/png'})
     await open.click()
-    await expect(page).toHaveURL(new RegExp(`/listening/${id}\\?q=train`))
+    await expect(page).toHaveURL(new RegExp(`/listening/${id}\\?sort=oldest&q=train`))
     await expect(page.getByRole('heading',{name:topic,exact:true})).toBeVisible()
     await page.getByRole('link',{name:en.common.back,exact:true}).click()
-    await expect(page).toHaveURL(/\/listening\/history\?q=train/)
+    await expect(page).toHaveURL(/\/listening\/history\?sort=oldest&q=train/)
     await history.getByRole('button',{name:en.listening.deleteNamed.replace('{{title}}',topic),exact:true}).click()
     await page.getByRole('dialog').getByRole('button',{name:en.common.yes,exact:true}).click()
     await expect(open).toHaveCount(0)
     await page.goto('/languages/en-tr/study/listening?view=history')
     await expect(page).toHaveURL(/\/listening\/history$/)
-    await page.getByRole('link',{name:en.listening.newListening,exact:true}).click()
+    await page.getByRole('link',{name:en.common.back,exact:true}).click()
     await expect(page).toHaveURL(/\/listening$/)
   } finally {
     await request.delete(`${practicePath}/${id}`)
@@ -1289,6 +1646,83 @@ test('changing interface language preserves the loaded listening audio', async (
   expect(audioRequests).toBe(count)
 })
 
+test('listening prepares a generated passage and returns to setup without opening the questions', async ({page,request}) => {
+  await page.goto('/languages/en-tr/study/listening')
+  await expect(page.getByRole('button',{name:en.studio.input.generate,exact:true})).toHaveAttribute('aria-pressed','true')
+  await page.getByRole('button',{name:en.reading.topicCustom,exact:true}).click()
+  const topic = page.getByRole('textbox',{name:en.reading.topic,exact:true})
+  await topic.click()
+  await expect(topic).toHaveCSS('border-top-color','rgb(139, 166, 128)')
+  await expect(topic).toHaveCSS('outline-style','none')
+  await page.getByRole('button',{name:en.reading.topicAutomatic,exact:true}).click()
+  const durations = page.getByRole('group',{name:en.listening.duration,exact:true})
+  await expect(durations.getByRole('button')).toHaveCount(5)
+  await expect(durations.getByRole('button',{name:/2 min/})).toHaveAttribute('aria-pressed','true')
+  await durations.getByRole('button',{name:/3 min/}).click()
+  await page.getByRole('combobox',{name:new RegExp('^' + en.reading.theme + ' ')}).click()
+  await page.getByRole('option',{name:en.reading.options.science,exact:true}).click()
+  await page.getByRole('combobox',{name:new RegExp('^' + en.reading.format + ' ')}).click()
+  await page.getByRole('option',{name:en.reading.options.news,exact:true}).click()
+  let audioRequests = 0
+  page.on('request', req => {
+    if (req.method() === 'POST' && /\/practice\/\d+\/audio$/.test(req.url())) audioRequests++
+  })
+  await page.route('**/practice/*/actions', async route => {
+    if (route.request().postDataJSON()?.action === 'listening_questions') {
+      await route.fulfill({status:503,json:{detail:{code:'provider_unavailable'}}})
+    } else await route.continue()
+  })
+  await page.getByRole('button',{name:en.listening.start,exact:true}).click()
+  const preparation = page.locator('.listening-preparation')
+  await expect(preparation.getByRole('alert')).toHaveText(en.studio.errors.provider_unavailable)
+  await page.unroute('**/practice/*/actions')
+  await preparation.getByRole('button',{name:en.insights.retry,exact:true}).click()
+  await expect(page.locator('audio')).toHaveAttribute('src',/^blob:/)
+  expect(audioRequests).toBe(1)
+  const id = Number(new URL(page.url()).pathname.split('/').at(-1))
+  const url = `${backend}/languages/${cid}/practice/${id}`
+  try {
+    const saved = await (await request.get(url)).json()
+    expect(saved.has_audio).toBe(true)
+    expect(saved.state.listening_options).toEqual({duration_seconds:180,theme:'science',format:'news'})
+    expect(saved.state.material.questions).toHaveLength(4)
+    await expect(page.locator('#listening-questions')).toBeHidden()
+    await page.getByRole('link',{name:en.common.back,exact:true}).click()
+    await expect(page).toHaveURL(/\/listening$/)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  } finally {await request.delete(url)}
+})
+
+test('listening offers the closest recording when the duration misses the target', async ({page,request}) => {
+  await page.goto('/languages/en-tr/study/listening')
+  await page.getByRole('group',{name:en.listening.duration,exact:true}).getByRole('button',{name:/5 min/}).click()
+  await page.getByRole('button',{name:en.listening.start,exact:true}).click()
+  await expect(page.getByRole('status')).toContainText(en.listening.durationDifference.replace('{{target}}','5:00').replace('{{actual}}','3:15'))
+  await expect(page.locator('audio')).toHaveCount(0)
+  await page.getByRole('button',{name:en.listening.acceptDuration,exact:true}).click()
+  await expect(page.locator('audio')).toHaveAttribute('src',/^blob:/)
+  const id = Number(new URL(page.url()).pathname.split('/').at(-1))
+  await request.delete(`${backend}/languages/${cid}/practice/${id}`)
+})
+
+test('legacy completed listening still shows results when there is no saved audio', async ({page,request}) => {
+  const practice = `${backend}/languages/${cid}/practice`
+  const created = await request.post(practice,{data:{mode:'listening'}})
+  expect(created.ok()).toBeTruthy()
+  const {id, revision} = await created.json()
+  const url = `${practice}/${id}`
+  try {
+    const prepared = await (await request.post(`${url}/actions`,{data:{action:'generate',revision}})).json()
+    const graded = await (await request.post(`${url}/actions`,{data:{action:'answers',revision:prepared.revision,answers:[0,0,0,0]}})).json()
+    const completed = await request.post(`${url}/actions`,{data:{action:'finish',revision:graded.revision}})
+    expect(completed.ok()).toBeTruthy()
+    await page.goto(`/languages/en-tr/study/listening/${id}`)
+    await expect(page.getByText(en.listening.noAudio,{exact:true})).toBeVisible()
+    await page.getByRole('button',{name:en.reading.showQuestions,exact:true}).click()
+    await expect(page.locator('.reading-score')).toContainText('4 / 4 correct')
+  } finally {await request.delete(url)}
+})
+
 
 test('writing requirements are visible before the first evaluation', async ({page}) => {
   await page.goto(`/languages/notebook-${cid}/study/writing`)
@@ -1314,25 +1748,85 @@ test('writing requirements are visible before the first evaluation', async ({pag
 
 test('listening preserves own text, saves native playback rates and explains chosen answers', async ({page,request}) => {
   const source = '  We meet at the station.\n\nAnna brings her notebook. We talk about our plans and then take the train home.  '
+  const title = 'Our train ride'
   await page.setViewportSize({width:1440,height:1000})
   await page.goto('/languages/en-tr/study/listening')
-  await expect(page.locator('.studio-setup .reading-entry')).toBeVisible()
+  await expect(page.locator('.listening-setup .study-mode-choice')).toBeVisible()
   await page.screenshot({path:'../output/playwright/listening-setup-refined.png',fullPage:true})
-  await page.getByRole('button',{name:en.reading.own,exact:false}).click()
+  await page.getByRole('button',{name:en.studio.input.own,exact:true}).click()
+  await expect(page.getByRole('group',{name:en.listening.duration,exact:true})).toHaveCount(0)
+  await page.getByRole('textbox',{name:en.reading.ownTitleLabel,exact:true}).fill(title)
+  await expect(page.getByRole('button',{name:en.listening.start,exact:true})).toBeDisabled()
   await page.locator('.reading-own-text').fill(source)
-  let audioGets=0, audioPosts=0
-  page.on('request',req=>{if (/\/practice\/\d+\/audio$/.test(req.url())) {
-    if(req.method()==='GET') audioGets++
-    if(req.method()==='POST') audioPosts++
-  }})
+  let audioGets=0, audioPosts=0, materialRequests=0
+  page.on('request',req=>{
+    if (/\/practice\/\d+\/audio$/.test(req.url())) {
+      if(req.method()==='GET') audioGets++
+      if(req.method()==='POST') audioPosts++
+    }
+    if (req.method() === 'POST' && req.url().endsWith('/actions') && req.postDataJSON()?.action === 'generate') materialRequests++
+  })
+  let releaseAudio!: () => void
+  const heldAudio = new Promise<void>(resolve => {releaseAudio = resolve})
+  await page.route('**/practice/*/audio', async route => {
+    await heldAudio
+    await route.fulfill({status:503,json:{detail:{code:'provider_unavailable'}}})
+  }, {times:1})
   await page.getByRole('button',{name:en.listening.start,exact:true}).click()
+  try {
+    await expect(page.getByRole('status').filter({hasText:en.listening.preparing.audio})).toBeVisible()
+    await expect(page.locator('.listening-player')).toHaveCount(0)
+    const history = await request.get(`${backend}/languages/${cid}/practice/history-page`,{params:{mode:'listening',search:title}})
+    expect((await history.json()).items).toEqual([])
+  } finally {releaseAudio()}
+  const preparation = page.locator('.listening-preparation')
+  await expect(preparation.getByRole('alert')).toHaveText(en.studio.errors.provider_unavailable)
+  await expect(page).toHaveURL(/\/listening$/)
+  await preparation.getByRole('button',{name:en.insights.retry,exact:true}).click()
   await expect(page.locator('audio')).toHaveAttribute('src',/^blob:/)
-  expect(audioPosts).toBe(1)
+  expect(audioPosts).toBe(2)
   expect(audioGets).toBe(0)
+  expect(materialRequests).toBe(1)
   const sid=Number(new URL(page.url()).pathname.split('/').at(-1))
   const path=`${backend}/languages/${cid}/practice/${sid}`
   try {
-    expect((await (await request.get(path)).json()).state.material.passage).toBe(source)
+    const saved = await (await request.get(path)).json()
+    expect(saved.state.material.passage).toBe(source)
+    expect(saved.state.listening_options).toBeUndefined()
+    await expect(page.locator('.listening-player').getByRole('heading',{name:title,exact:true})).toBeVisible()
+    await expect(page.getByRole('button',{name:en.studio.finish,exact:true})).toHaveCount(0)
+    await expect(page.getByRole('button',{name:en.studio.hint,exact:true})).toHaveCount(0)
+    await expect(page.locator('#listening-transcript')).toHaveAttribute('inert','')
+    await expect(page.locator('#listening-questions')).toBeHidden()
+    const transcriptButton = page.getByRole('button',{name:en.studio.transcript,exact:true})
+    const questionButton = page.getByRole('button',{name:en.reading.showQuestions,exact:true})
+    const transcriptCard = page.locator('.study-disclosure').filter({has:page.locator('#listening-transcript')})
+    const questionCard = page.locator('.study-disclosure').filter({has:questionButton})
+    const transcriptBox = (await transcriptCard.boundingBox())!
+    const questionBox = (await questionCard.boundingBox())!
+    expect(questionBox.y).toBeGreaterThan(transcriptBox.y + transcriptBox.height)
+    const questionPanel = page.locator('#listening-question-panel')
+    await expect(questionPanel).toHaveCSS('transition-duration','0.24s, 0.2s, 0s')
+    await expect(page.locator('#listening-transcript')).toHaveCSS('transition-duration','0.24s, 0.2s, 0s')
+    await page.screenshot({path:'../output/playwright/listening-panels-closed.png',fullPage:true,animations:'disabled'})
+    await transcriptButton.click()
+    const transcript = page.locator('#listening-transcript')
+    const transcriptTitle = transcript.getByRole('heading',{name:title,level:2,exact:true})
+    await expect(transcriptTitle).toBeVisible()
+    const transcriptText = transcript.locator('.listening-transcript-title + .listening-source')
+    await expect(transcriptText).toHaveCSS('border-top-width','0px')
+    expect(await transcriptText.textContent()).toBe(source)
+    await transcriptCard.screenshot({path:'../output/playwright/listening-transcript-title.png',animations:'disabled'})
+    await expect(questionPanel).toHaveAttribute('inert','')
+    await questionButton.scrollIntoViewIfNeeded()
+    const beforeQuestions = await page.evaluate(() => window.scrollY)
+    await questionButton.click()
+    await expect(page.getByRole('heading',{name:en.reading.questions,exact:true})).toBeVisible()
+    expect(await page.evaluate(() => window.scrollY)).toBe(beforeQuestions)
+    await expect(page.getByRole('button',{name:en.listening.hideTranscript,exact:true})).toHaveAttribute('aria-expanded','true')
+    await page.getByRole('button',{name:en.reading.hideQuestions,exact:true}).click()
+    await expect(page.locator('#listening-questions')).toBeHidden()
+    await page.getByRole('button',{name:en.listening.hideTranscript,exact:true}).click()
     const speeds=page.getByRole('group',{name:en.studio.speed,exact:true})
     await expect(page.locator('audio')).toBeHidden()
     const playerBox=(await page.locator('.listening-player').boundingBox())!
@@ -1363,13 +1857,18 @@ test('listening preserves own text, saves native playback rates and explains cho
     expect(await page.locator('audio').evaluate((a:HTMLAudioElement)=>a.currentTime)).toBe(0)
     await page.getByRole('button',{name:en.audioPlayer.forward,exact:true}).click()
     expect(await page.locator('audio').evaluate((a:HTMLAudioElement)=>a.currentTime)).toBe(4)
-    await expect(page.locator('.listening-save-state')).toHaveText(en.listening.saved)
+    await expect(page.locator('.listening-save-state')).toHaveCount(0)
+    await page.getByRole('button',{name:en.reading.showQuestions,exact:true}).click()
+    const questions=page.locator('#listening-questions fieldset')
     await page.route(`${path}/actions`,route=>route.fulfill({status:503,json:{detail:{code:'provider_unavailable'}}}),{times:1})
-    await page.locator('.listening-questions fieldset').first().getByRole('radio').nth(1).check()
+    const first=questions.first()
+    await first.getByRole('radio').nth(1).check()
     await expect(page.locator('.listening-save-state')).toContainText(en.listening.saveError)
     await page.locator('.listening-save-state').getByRole('button',{name:en.insights.retry,exact:true}).click()
-    await expect(page.locator('.listening-save-state')).toHaveText(en.listening.saved)
-    for(let i=1;i<4;i++) await page.locator('.listening-questions fieldset').nth(i).getByRole('radio').first().check()
+    await expect(page.locator('.listening-save-state')).toHaveCount(0)
+    await first.getByRole('button',{name:en.reading.checkQuestion,exact:true}).click()
+    await expect(first.getByRole('status')).toContainText(en.reading.verdictWrong)
+    await expect(questions.nth(1).getByRole('radio').first()).toBeEnabled()
     await page.locator('audio').evaluate(element=>{
       const audio=element as HTMLAudioElement
       audio.playbackRate=1.5
@@ -1382,23 +1881,67 @@ test('listening preserves own text, saves native playback rates and explains cho
     await expect.poll(()=>page.locator('audio').evaluate((a:HTMLAudioElement)=>a.currentTime)).toBe(2)
     expect(await page.locator('audio').evaluate((a:HTMLAudioElement)=>a.playbackRate)).toBe(1.5)
     await expect(page.getByRole('group',{name:en.studio.speed,exact:true}).getByRole('button',{name:'1.5×',exact:true})).toHaveAttribute('aria-pressed','true')
-    await page.getByRole('button',{name:en.studio.check,exact:true}).click()
-    await expect(page.locator('.listening-question-heading')).toContainText(en.listening.result.replace('{{correct}}','3').replace('{{total}}','4'))
-    const first=page.locator('.listening-questions fieldset').first()
-    await expect(first.locator('.is-chosen-wrong')).toContainText(en.reading.yourAnswer)
+    await page.getByRole('button',{name:en.reading.showQuestions,exact:true}).click()
+    await expect(first.locator('.is-wrong').first()).toContainText(en.reading.yourAnswer)
     await expect(first.locator('.is-correct')).toContainText(en.reading.correctAnswer)
-    await expect(first.locator('.studio-answer')).toContainText('Metinde kafede buluşulduğu söylenmiyor.')
-    await first.getByRole('button',{name:en.reading.showEvidence,exact:true}).click()
-    await expect(page.locator('.listening-source')).toBeFocused()
+    await expect(first.locator('.reading-question-feedback')).toContainText('Metinde kafede buluşulduğu söylenmiyor.')
+    for(let i=1;i<4;i++) {
+      await questions.nth(i).getByRole('radio').first().check()
+      await questions.nth(i).getByRole('button',{name:en.reading.checkQuestion,exact:true}).click()
+      await expect(questions.nth(i).getByRole('status')).toContainText(en.reading.verdictCorrect)
+    }
+    await expect(page.locator('.reading-score')).toContainText('3 / 4 correct')
+    await expect(page.locator('.reading-score li')).toHaveCount(4)
+    expect((await (await request.get(path)).json()).status).toBe('completed')
+    await first.getByRole('button',{name:en.reading.locateEvidence,exact:true}).click()
+    await expect(page.locator('.listening-source mark')).toBeFocused()
     await expect(page.locator('.listening-source mark')).toHaveText('at the station')
     expect(await page.locator('.listening-source').textContent()).toBe(source)
+    await page.getByRole('button',{name:en.reading.backToQuestion,exact:true}).click()
+    await expect(first.locator('.reading-question-feedback')).toBeFocused()
+    const candidate = {kind:'word', term:'notebook', meaning:'Defter', explanation:'Yazı yazmak için kullanılır.',
+      reliable:true, existing_id:null, level:'A1', description:'', example:'Anna brings her notebook.', translation:'Anna defterini getiriyor.', token:'listening-word'}
+    const lexicon = `${backend}/languages/${cid}/reading`
+    await page.route(`${lexicon}/explain`,route=>{
+      const selection = route.request().postDataJSON()
+      expect(selection.passage).toBe(source)
+      expect(source.slice(selection.start,selection.end)).toBe('notebook')
+      return route.fulfill({json:candidate})
+    })
+    await page.route(`${lexicon}/prepare`,route=>route.fulfill({json:candidate}))
+    await page.route(`${lexicon}/save`,route=>{
+      expect(route.request().postDataJSON().tokens).toEqual(['listening-word'])
+      return route.fulfill({json:{added:{words:1,topics:0}}})
+    })
+    const paragraph = page.locator('.listening-source p').nth(1)
+    await paragraph.scrollIntoViewIfNeeded()
+    await paragraph.evaluate(node=>{
+      const content=node.firstChild!
+      const offset=content.textContent!.indexOf('notebook')
+      const range=document.createRange()
+      range.setStart(content,offset); range.setEnd(content,offset+8)
+      window.getSelection()!.removeAllRanges(); window.getSelection()!.addRange(range)
+    })
+    await page.getByRole('button',{name:en.reading.explain,exact:true}).click()
+    await page.getByRole('dialog').getByRole('button',{name:en.reading.collectForReading,exact:true}).click()
+    await page.getByRole('button',{name:`${en.reading.reviewRecords} 1`,exact:true}).click()
+    await expect(page.getByRole('dialog').getByText('notebook',{exact:true})).toBeVisible()
+    await page.getByRole('dialog').getByRole('button',{name:en.reading.saveNotebook,exact:true}).click()
+    await expect(page.locator('.operation-notification-card')).toBeVisible()
+    await page.getByRole('button',{name:en.listening.hideTranscript,exact:true}).click()
+    await expect(page.locator('#listening-transcript')).toHaveAttribute('inert','')
     await page.evaluate(()=>window.scrollTo(0,0))
     await page.screenshot({path:'../output/playwright/listening-results-refined.png',fullPage:true})
     await page.setViewportSize({width:390,height:844})
+    await transcriptButton.click()
+    await expect(transcriptTitle).toBeVisible()
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
     await page.screenshot({path:'../output/playwright/listening-results-refined-mobile.png',fullPage:true})
-    await page.getByRole('button',{name:en.studio.finish,exact:true}).click()
-    await expect(page).toHaveURL(/\/listening\/history$/)
+    await page.emulateMedia({reducedMotion:'reduce'})
+    await expect(questionPanel).toHaveCSS('transition-property','none')
+    await page.getByRole('link',{name:en.common.back,exact:true}).click()
+    await expect(page).toHaveURL(/\/listening$/)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
   } finally {await request.delete(path)}
 })
 

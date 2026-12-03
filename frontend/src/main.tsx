@@ -6,6 +6,7 @@ import App from './App.tsx'
 import { StudyProgressPrompt } from './components/StudyProgressPrompt'
 import { ConfirmProvider } from './components/ConfirmProvider'
 import { DeletionNotifications } from './components/DeletionNotifications'
+import { OperationNotifications } from './components/OperationNotifications'
 import { NotebookNavigationBoundary } from './components/NotebookNavigationBoundary'
 import './flags.css'
 import { i18nReady } from './i18n'
@@ -16,7 +17,7 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 })
 
-const router = createBrowserRouter([{path: '*', element: <ConfirmProvider><NotebookNavigationBoundary><App /></NotebookNavigationBoundary><StudyProgressPrompt /><DeletionNotifications /></ConfirmProvider>}])
+const router = createBrowserRouter([{path: '*', element: <OperationNotifications persistent={<DeletionNotifications />}><ConfirmProvider><NotebookNavigationBoundary><App /></NotebookNavigationBoundary><StudyProgressPrompt /></ConfirmProvider></OperationNotifications>}])
 
 void i18nReady.then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>

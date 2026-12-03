@@ -3,9 +3,19 @@ import json
 from pydantic import ValidationError
 from app.schemas.learning_path import LessonQualityReview, response_schema
 from app.services import practice_ai
+from app.services.ai_observability import schema_error_details
 
 CONTENT_POLICY = 3
-HINT_POLICY = 3
+HINT_POLICY = 4
+
+
+class LessonValidationError(practice_ai.AIUnavailable):
+    def __init__(self, rule, instruction, *, field=None, related=None, observed=None, expected=None, fields=()):
+        super().__init__('invalid_response', reason=rule, fields=fields)
+        self.instruction = instruction
+        self.metadata = {key: value for key, value in
+                         {'field':field, 'related':related, 'observed':observed, 'expected':expected}.items()
+                         if value is not None}
 
 TOPIC_SCOPE = (
     'If the topic title names a specific target-language expression or construction, teach and '
@@ -62,15 +72,28 @@ def review_content(chain, context, content):
     schema = response_schema(LessonQualityReview)
     schema['properties']['native_texts'].update(minItems=len(fields), maxItems=len(fields))
     result, _ = practice_ai.generate(chain, json.dumps({'context': context, 'content': content, 'native_texts': native_texts}, ensure_ascii=False),
-        LessonQualityReview, response_schema=schema, system_instruction=REVIEW_INSTRUCTION, timeout=20)
+        LessonQualityReview, response_schema=schema, system_instruction=REVIEW_INSTRUCTION, timeout=30)
     try:
         result = LessonQualityReview.model_validate(result)
-    except ValidationError:
-        raise practice_ai.AIUnavailable('invalid_response') from None
+    except ValidationError as error:
+        raise LessonValidationError(
+            'editor_schema', 'Keep the lesson complete for the bilingual editor.',
+            fields=schema_error_details(error),
+        ) from None
     if result.valid and result.issues:
-        raise practice_ai.AIUnavailable('invalid_response')
-    if len(result.native_texts) != len(fields) or any(not value.strip() for value in result.native_texts):
-        raise practice_ai.AIUnavailable('invalid_response')
+        raise LessonValidationError(
+            'editor_conflicting_verdict', 'Recheck the material and resolve any bilingual editing issues.',
+            field='valid', related='issues', observed=len(result.issues), expected=0,
+        )
+    if len(result.native_texts) != len(fields):
+        raise LessonValidationError(
+            'editor_native_text_count', 'Keep all teaching and translation fields aligned with their source sentences.',
+            field='native_texts', observed=len(result.native_texts), expected=len(fields),
+        )
+    for index, value in enumerate(result.native_texts):
+        if not value.strip():
+            raise LessonValidationError('editor_blank_native_text', 'Give each item a complete native-language text.',
+                                        field=f'native_texts[{index}]')
     if result.valid:
         for (item, key), value in zip(fields, result.native_texts):
             item[key] = value.strip()

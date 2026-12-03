@@ -301,7 +301,7 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
-    if (!scalars.term.trim()) return
+    if (!scalars.term.trim() || !meanings[nativeLang.id]?.trim()) return
     const payload: WordInput = { term: scalars.term.trim(), label_ids: labelIds }
     const scalarKeys: Exclude<ScalarField, 'term' | 'level'>[] = [
       'part_of_speech', 'phonetic', 'phonetic_native',
@@ -375,9 +375,11 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
         {/* Anlamlar: ana dil + yardimci diller */}
         {meaningLangs.map((lang, i) => (
           <label key={lang.id} className="block sm:col-span-3">
-            <span className="field-label">{meaningLabel(lang, i === 0)}</span>
+            <span className="field-label">{meaningLabel(lang, i === 0)}{i === 0 && <span className="text-sage-500"> *</span>}</span>
             <input
               value={meanings[lang.id] ?? ''}
+              required={i === 0}
+              pattern={i === 0 ? '.*\\S.*' : undefined}
               onChange={(e) => setMeanings((m) => ({ ...m, [lang.id]: e.target.value }))}
               className="input"
             />

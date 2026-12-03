@@ -170,7 +170,8 @@ kontrol eder. Üretim + inceleme tek onarım turuyla en fazla dört çağrı yap
 Ana dil metinlerinin son düzeltilmiş halleri aynı incelemede sıralı listeyle döner;
 ek bir sağlayıcı çağrısı değildir. Alan sayısı ve izin verilen öğretim/çeviri
 alanları sunucuda doğrulanır; hedef cümleler ve kaydedilmiş anlam korunur. Çağrılar
-25/20 saniyelik ayrı sınırlardadır. Yanlış içeriğin düzeltilmeden yayımlanması yoktur.
+üretimde 45, editör incelemesinde 30 saniyelik ayrı HTTP zaman aşımı ayarları
+kullanır. Yanlış içeriğin düzeltilmeden yayımlanması yoktur.
 Değerlendirme anlam/dilbilgisi/odak kontrolü, sorun parçaları ve düzeltme döndürür;
 çelişkide tek onarım, ardından uncertain kullanılır (çağrı başına 20 saniye).
 İpucu 25 saniye ile sınırlıdır. Ayrıntılı güncel içerik/geçiş sözleşmesi [12](12-learning-path-contract.md).
@@ -214,8 +215,11 @@ sırasıyla `gemini-3.8-flash` ve `gemini-3.6-flash` olarak çözümlenir.
 
 Dinleme metni/soruları ve TTS WAV `practice_sessions` içinde saklanır. Kayıt
 GET ile yeniden açılıp dinlenirken sağlayıcı çağrılmaz; kota yalnız ilk ses
-üretiminde kullanılır. Metin ve ses üretimi hâlâ ortak Practice API akışıdır;
-yeni okuma üretim/toplama API'lerine taşınmamıştır. Dinleme için çalışma geçmişi
+üretiminde kullanılır. Dinleme metni ve ses üretimi Practice API akışındadır.
+Model başlığı ve metni ayrı alanlarda döndürür. Yeni WAV için başlık ve metin
+bu sırayla, aralarında boş satırla tek TTS isteğine gönderilir. Özgün metin aynı
+başlıkla başlıyorsa seslendirmede başlık bir kez okunur.
+Transkriptte Açıkla, Topla ve Deftere kaydet Okuma API akışını paylaşır. Dinleme geçmişi
 ve kısmi cevap/konum devamı eklendi; ayrıntılar 09-practice-studio.md içindedir.
 Bu davranış dış sağlayıcının dakika/gün kota değerlerini belirlemez.
 
@@ -249,7 +253,15 @@ başarısızlığında en fazla bir onarım vardır. Uzunluk düzeltmesi bu onar
 tüketir. Sağlayıcı/ağ hatasında model değişmez ve otomatik tekrar yapılmaz.
 Denetim dilsel doğruluk garantisi değildir; gerçek sağlayıcı kabulü ayrı raporlanır.
 Sorularda yinelenen seçenekler reddedilir; seçimde başka bir kullanıma ait örnek
-ve cümle parçası kabul edilmez. Soru açıklaması/kanıtı imzalı cevap paketinden gelir.
+ve cümle parçası kabul edilmez. İmzalı soru paketi metinle eşleştirilerek
+otomatik arşivlenir. Soru başına kontrol, doğru seçenek, açıklama ve kanıtı
+saklanan paketten okur. Arşivleme, başlık girişi ve kontrol sağlayıcı çağrısı
+yapmaz. Okumadaki Açıkla seçimi türü otomatik belirler. Tam cümlede seçili
+sözcüklerin gösterdiği belirgin dilbilgisi konusunu bulup açıklar. Noktalaması
+seçilmeyen tam kaynak cümle de tanınır. Genel ret veya kelime sınıflaması,
+mevcut tek onarım turunda kaynak cümleye bağlı konu açıklamasıyla düzeltilir.
+Topla, kelime ve kalıpta mevcut ayrıntı ve telaffuz denetimini çalıştırır.
+Konu için hazır açıklamayı kullanır.
 Konu eşleştirmesi aynı normalize başlığın dilbilgisel kapsamını da karşılaştırır;
 farklı kapsam ve belirsizlikte birleştirme yapılmaz. Revizyon helper anlamlarını
 ve telaffuz ayrıntılarını aynı kayıtlı model zinciriyle yeniler.
@@ -274,12 +286,19 @@ her dildeki dilbilgisel doğruluk için tam denetim değildir.
 ## 23 Kasım — Dinleme içerik incelemesi
 
 `listening_quality.prepare` sağlayıcıya responseSchema, ayrı systemInstruction,
-0.2 temperature ve çağrı başına 25s sınır gönderir. Normal yol içerik üretimi +
+0.2 temperature ve çağrı başına 25 saniye sınır gönderir. 3 ve 5 dakikalık dinleme
+hedeflerinde metin ve inceleme çağrılarının sınırı 45 saniyedir. Açık süre seçimi
+olan TTS çağrısının sınırı hedefe göre 40–180 saniyedir. Normal yol içerik üretimi +
 ContentReview çağrısıdır. En fazla bir onarım turu vardır; kota/bağlantı hatası
 başka modele veya düşük kaliteli içeriğe düşmez. Kanıt/tekrar/indeks/şema
 kontrolleri backend'de, anlam ve ana dil editörlüğü ayrı incelemede yapılır.
 Kaynak metin sağlayıcı cevabından alınmaz. Soru anahtarı, kanıt, açıklama ve
 seçenek dönütleri ilk değerlendirmeden önce DTO'dan çıkarılır.
+
+2, 3 ve 5 dakikalık YZ dinlemelerinde `ListeningPassage` ayrı üretilir ve
+WAV süresi ölçülür. Metin ve ses için en fazla bir süre düzeltmesi yapılır.
+`ListeningQuestionReferences` son metindeki cümle numarasını döndürür.
+Uygulama alıntıyı kaynaktan aynen alır ve soruları editör çağrısına gönderir.
 
 Hazırlıkta dönen ses Blob'u yalnız en son hazırlanan çalışma için bellekte
 tutulur ve çalışma ekranında kullanılır; ilk açılışta ikinci ses indirmesi yoktur.
@@ -376,3 +395,35 @@ buffer.duration / rate olarak hesaplanır; parçalar aynı oynatma saatinde
 birleştirilir. Bu yöntem pitch-preserving değildir. UI bu sınırı açıklar.
 Kesme/çıkış/reconnect tüm planlanmış düğümleri ve sahipliği temizler; hız ve
 hoparlör tercihi aynı monte edilmiş kontrol içinde yeniden bağlantıda korunur.
+
+## 28 Kasım — Ders içi sağlayıcı seçimi ve ipucu
+
+Kelime ve konu alıştırmalarında ilk açık ipucu isteği cümleye özel model
+çağrısı yapar. Aynı soruda v4 ipucu yeniden kullanılır. İlk yanlışın kısa
+düzeltme tüyosu yanıt değerlendirme şemasıyla birlikte gelir; tam cevabı
+içeren tüyo yayımlanmaz. Kota ve model erişimi hatasında arayüz mevcut
+katalogdan geçici model seçtirir. Ders açma/aksiyon API'sindeki text_model
+yalnız o istek için geçerlidir ve kayıtlı metin tercihine yazılmaz.
+
+## 28 Kasım — Ders üretiminde ret nedenleri
+
+`AI_LESSON_ATTEMPT` ders türünü, yerel kayıt kimliklerini, içerik sürümünü,
+işlemi ve üretim turunu gösterir. `AI_LESSON_REJECTED` üretim, yerel kontrol,
+editör veya editör sonrası doğrulama aşamasını ve durduran kuralı yazar.
+Kural türüne göre alan/indeks, ilişkili alan veya beklenen ve görülen sayı
+görünür. Editör içerik reddinde yalnız sorun sayısı loglanır.
+`AI_LESSON_INTERRUPTED` sağlayıcı hatasını aşamasıyla, `AI_LESSON_ACCEPTED`
+ise geçerli içeriğin hangi turda alındığını belirtir. Kaydetme öncesinde
+kaynak veya deneme değişmişse `AI_LESSON_DISCARDED` nedenini gösterir.
+
+`AI_SEND` çağrı zaman aşımı ayarını taşır. `AI_INVALID_RESPONSE` JSON, şema
+ve yanıt kapsayıcısı hatalarını ayırır. Şema sorunlarında yalnız izinli alan
+adları, indeksler ve hata kategorileri yazılır. Sağlayıcı gönderirse güvenli
+bitiş/engelleme kodları ve sayısal token özetleri de görünür. Terminale
+ham prompt, model yanıtı, ders cümlesi, editör metni veya API anahtarı yazılmaz.
+Dersin `round` alanı içerik onarımını, transport `attempt` alanı fiziksel
+yeniden denemeyi sayar.
+
+`AI_LESSON_NORMALIZED canonical_answers_added=N`, referans cümlesi varsayılan
+kabul listesine backend tarafından eklenen soru sayısıdır. Normalleştirme
+tek başına model çağrısı veya onarım turu başlatmaz. İçerik denetimi sürer.

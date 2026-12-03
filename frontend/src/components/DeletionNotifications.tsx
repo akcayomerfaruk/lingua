@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { languagesApi, type PendingCourseDeletion } from '../api/languages'
 import { courseSlug } from '../lib/courseSlug'
 import { langName } from '../lib/langName'
 import { getSelectedCourseSlug, setSelectedCourseSlug } from '../lib/selectedLanguage'
+import { OperationNotificationCard } from './OperationNotifications'
 
 export function DeletionNotifications() {
   const {t} = useTranslation()
@@ -48,12 +48,12 @@ export function DeletionNotifications() {
     } finally {setBusy(value => value.filter(id => id !== token))}
   }
 
-  return createPortal(<div className="notification-stack" aria-live="polite" aria-relevant="additions removals">
-    {(rows ?? []).filter(row => Date.parse(row.expires_at) > now || busy.includes(row.token)).map(row => <section className="notification-card" key={row.token} aria-label={t('languages.deleted')}>
-      <span className="notification-symbol" aria-hidden="true">✓</span>
-      <div className="notification-content"><strong>{t('languages.deleted')}</strong><span>{langName(t, row.course.code, row.course.name)} · {langName(t, row.course.native_language.code, row.course.native_language.name)}{row.course.helper_languages.length > 0 && ` · ${row.course.helper_languages.map(h => langName(t, h.code, h.name)).join(', ')}`}</span>{errors[row.token] && <p role="alert">{errors[row.token]}</p>}</div>
-      <button className="notification-action" disabled={busy.includes(row.token)} onClick={() => void undo(row.token)}>{t('languages.undo')}</button>
-      <div className="notification-time" aria-hidden="true" style={{transform: `scaleX(${Math.max(0, Math.min(1, (Date.parse(row.expires_at) - now) / 8000))})`}}/>
-    </section>)}
-  </div>, document.body)
+  return <>{(rows ?? []).filter(row => Date.parse(row.expires_at) > now || busy.includes(row.token)).map(row =>
+    <OperationNotificationCard key={row.token} tone={errors[row.token] ? 'error' : 'success'}
+      remaining={Math.max(0, Math.min(1, (Date.parse(row.expires_at) - now) / 8000))}
+      action={<button className="notification-action" disabled={busy.includes(row.token)} onClick={() => void undo(row.token)}>{t('languages.undo')}</button>}>
+      <strong>{t('languages.deleted')}</strong>
+      <span>{langName(t, row.course.code, row.course.name)} · {langName(t, row.course.native_language.code, row.course.native_language.name)}{row.course.helper_languages.length > 0 && ` · ${row.course.helper_languages.map(h => langName(t, h.code, h.name)).join(', ')}`}</span>
+      {errors[row.token] && <p>{errors[row.token]}</p>}
+    </OperationNotificationCard>)}</>
 }

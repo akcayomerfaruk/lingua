@@ -8,18 +8,19 @@ import { labelsApi } from '../api/labels'
 import type { Topic } from '../types'
 import { parseTopicsCsv, type TopicCsvRow } from '../lib/topicCsv'
 import { Modal } from './Modal'
+import { useOperationNotification } from '../hooks/useOperationNotification'
 
 
 export function ImportTopicsModal({ courseId, topics, onClose, loading = false, loadError = false, onRetry }: { courseId: number; topics: Topic[]; loading?: boolean; loadError?: boolean; onRetry?: () => void; onClose: () => void }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
+  const notify = useOperationNotification()
   const fileRevision = useRef(0)
   const [reading, setReading] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
   const [rows, setRows] = useState<TopicCsvRow[]>([])
   const [error, setError] = useState(false)
   const [pending, setPending] = useState(false)
-  const [created, setCreated] = useState(0)
   const [done, setDone] = useState(false)
   const existing = new Set(topics.map(topic => topic.title.trim().toLocaleLowerCase()))
   const seen = new Set(existing)
@@ -31,7 +32,7 @@ export function ImportTopicsModal({ courseId, topics, onClose, loading = false, 
   })
   async function read(file: File) {
     const revision = ++fileRevision.current
-    setReading(true); setError(false); setDone(false); setCreated(0); setRows([])
+    setReading(true); setError(false); setDone(false); setRows([])
     try { const parsed = parseTopicsCsv(await file.text()); if (revision !== fileRevision.current) return; if (!parsed.length) throw new Error(); setRows(parsed) }
     catch { if (revision === fileRevision.current) setError(true) }
     finally { if (revision === fileRevision.current) setReading(false) }
@@ -55,10 +56,11 @@ export function ImportTopicsModal({ courseId, topics, onClose, loading = false, 
           labelIds.push(id)
         }
         await topicsApi.create(courseId, { title: row.title, description: row.description, level: row.level, label_ids: labelIds, status: 'new', order_index: order++ })
-        known.add(row.title.toLocaleLowerCase()); added++; setCreated(added)
+        known.add(row.title.toLocaleLowerCase()); added++
       }
       setDone(true)
     } catch { setError(true) } finally {
+      if (added) notify(t('topics.importSuccess', { n: added }))
       await qc.invalidateQueries({ queryKey: ['languages', courseId] })
       setPending(false)
     }
@@ -72,7 +74,6 @@ export function ImportTopicsModal({ courseId, topics, onClose, loading = false, 
       <button type="button" disabled={pending} className="w-full cursor-pointer rounded-xl border-2 border-dashed border-slate-200 p-8 text-center text-sm text-slate-500 hover:border-sage-400" onClick={() => fileInput.current?.click()} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); if (!pending && event.dataTransfer.files[0]) void read(event.dataTransfer.files[0]) }}>{t('words.importDropHint')}</button>
       {rows.length > 0 && !done && <><p className="text-sm text-slate-600">{t('topics.importSummary', { n: newRows.length, skipped: rows.length - newRows.length })}</p><ImportPreview rows={newRows.map(row => ({title:row.title, fields:[{label:t('topics.descPlaceholder'),value:row.description ?? ''},{label:t('words.fields.level'),value:row.level ?? ''},{label:t('nav.labels'),value:row.labels.join(', ')}]}))}/></>}
       {reading && <p role="status">{t('common.loading')}</p>}
-      {created > 0 && <p role="status" className="text-sm text-sage-700">{t('topics.importSuccess', { n: created })}</p>}
       {error && <p role="alert" className="text-sm text-rose-600">{t(rows.length ? 'library.importPartialError' : 'topics.importError')}</p>}
       <div className="flex justify-end gap-2"><button type="button" disabled={pending} className="btn-ghost" onClick={onClose}>{t('common.close')}</button>{!done && <button type="button" className="btn-primary" disabled={pending || reading || loading || loadError || !newRows.length} onClick={() => void submit()}>{pending ? t('common.adding') : t('topics.importConfirm', { n: newRows.length })}</button>}</div>
     </div>

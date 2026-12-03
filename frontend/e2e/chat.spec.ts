@@ -67,7 +67,10 @@ test('chat keeps pending messages and the next draft, separates notes, reviews a
   const history=(await(await request.get(`${backend}/languages/${cid}/practice/history-page?mode=chat`)).json()).items
   const archive=history.find((x:{title:string})=>x.title==='A conversation about daily life')
   expect(archive).toBeTruthy()
-  await page.getByRole('link',{name:'A conversation about daily life',exact:true}).click()
+  expect(archive.message_count).toBe(4)
+  const row=page.getByRole('link',{name:'A conversation about daily life',exact:true})
+  await expect(row.locator('.study-history-meta')).toContainText(en.practiceArchive.messageCount_other.replace('{{count}}','4'))
+  await row.click()
   await expect(page.locator('#chat-composer')).toHaveCount(0)
   await expect(page.locator('.chat-review')).toBeVisible()
   await page.getByRole('button',{name:en.chat.analyze,exact:true}).click()
@@ -106,7 +109,7 @@ test('chat retries the same message once and looks up a selected expression thro
     await route.fulfill({json:candidate})
   })
   await page.route('**/reading/prepare',route=>route.fulfill({json:candidate}))
-  await page.route('**/reading/save',async route=>{saved=true;await route.fulfill({json:{saved:[{kind:'word',id:123}]}})})
+  await page.route('**/reading/save',async route=>{saved=true;await route.fulfill({json:{saved:[{kind:'word',id:123}],added:{words:1,topics:0}}})})
   await page.locator('#chat-composer').fill('Keep my next draft.')
   await page.locator('.chat-message.is-partner [data-message-id]').evaluate(el=>{
     const text=el.firstChild!, start=text.textContent!.indexOf('interesting'), range=document.createRange()

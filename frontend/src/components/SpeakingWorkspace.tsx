@@ -118,7 +118,12 @@ export function SpeakingWorkspace({initial,courseId}:{initial:PracticeSession;co
     const action=archive?'archive_finish':'finish',request_id=retryFinish.current?.action===action?retryFinish.current.id:crypto.randomUUID()
     retryFinish.current={action,id:request_id}
     try{
-      const result=await practiceApi.action(courseId,current.current,action,{request_id})
+      const duration = controller.current?.estimatedSpeechDurationMs ?? 0
+      const hasUserSpeech = current.current.state.messages.some(message=>message.role==='user' && message.text.trim())
+      const result=await practiceApi.action(courseId,current.current,action,{
+        request_id,
+        ...(archive && hasUserSpeech && duration > 0 ? {speaking_duration_ms:Math.min(86_400_000,duration)} : {}),
+      })
       if(archive&&!result.archive_id)throw new Error('Missing archive acknowledgement')
       leaving.current=true;void qc.invalidateQueries({queryKey:['practice-history',courseId]});void qc.invalidateQueries({queryKey:['languages']})
       navigate(archive?history:base,{replace:true})

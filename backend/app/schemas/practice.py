@@ -2,6 +2,8 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 Mode = Literal['reading', 'listening', 'grammar', 'chat', 'writing', 'speaking', 'shadowing', 'pronunciation']
+PassageTheme = Literal['auto', 'daily', 'science', 'fantasy', 'sport', 'cinema']
+PassageFormat = Literal['auto', 'story', 'article', 'news', 'dialogue', 'informative']
 
 
 class Chain(BaseModel):
@@ -23,6 +25,12 @@ class SettingsUpdate(BaseModel):
     speech: Chain
 
 
+class ListeningOptions(BaseModel):
+    duration_seconds: Literal[30, 60, 120, 180, 300] = 120
+    theme: PassageTheme = 'auto'
+    format: PassageFormat = 'auto'
+
+
 class PracticeCreate(BaseModel):
     mode: Mode
     level: Literal['auto', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'] = 'auto'
@@ -34,6 +42,9 @@ class PracticeCreate(BaseModel):
     word_ids: list[int] = Field(default_factory=list, max_length=20)
     topic_ids: list[int] = Field(default_factory=list, max_length=5)
     material: str = Field(default='', max_length=15000)
+    listening_title: str = Field(default='', max_length=200)
+    listening_options: ListeningOptions | None = None
+    publish_when_ready: bool = False
     parent_id: int | None = None
     sound_focus: Literal['sounds', 'stress', 'rhythm'] = 'rhythm'
     sound_target: str = Field(default='', max_length=120)
@@ -42,7 +53,7 @@ class PracticeCreate(BaseModel):
 class PracticeAction(BaseModel):
     request_id: str | None = Field(default=None, min_length=1, max_length=100)
     revision: int = Field(ge=0)
-    action: Literal['draft', 'generate', 'message', 'evaluate', 'answers', 'finish', 'archive_finish', 'transcript', 'revise_transcript', 'select_model', 'hint', 'explain', 'listening_progress']
+    action: Literal['draft', 'generate', 'message', 'evaluate', 'answers', 'finish', 'archive_finish', 'transcript', 'revise_transcript', 'select_model', 'hint', 'explain', 'listening_progress', 'listening_answer', 'listening_questions']
     text: str = Field(default='', max_length=20000)
     answers: list[int] = Field(default_factory=list, max_length=10)
     role: Literal['user', 'assistant'] = 'user'
@@ -55,7 +66,10 @@ class PracticeAction(BaseModel):
     model: str | None = Field(default=None, max_length=100)
     position: float | None = Field(default=None, ge=0, le=86400, allow_inf_nan=False)
     speed: float | None = Field(default=None, ge=0.25, le=4, allow_inf_nan=False)
+    speaking_duration_ms: int | None = Field(default=None, ge=0, le=86_400_000, strict=True)
     selections: list[int | None] | None = Field(default=None, max_length=6)
+    question_index: int | None = Field(default=None, ge=0, le=5)
+    option_index: int | None = Field(default=None, ge=0, le=4)
 
 
 class Question(BaseModel):
@@ -96,6 +110,24 @@ class ListeningQuestions(BaseModel):
 
 class ListeningMaterial(ListeningQuestions):
     passage: str = Field(min_length=1, max_length=15000)
+
+
+class ListeningPassage(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    passage: str = Field(min_length=1, max_length=15000)
+
+
+class ListeningQuestionReference(BaseModel):
+    question: str = Field(min_length=1, max_length=1500)
+    options: list[str] = Field(min_length=2, max_length=5)
+    answer: int = Field(ge=0)
+    explanation: str = Field(min_length=1, max_length=2000)
+    option_feedback: list[str] = Field(min_length=2, max_length=5)
+    evidence_sentence: int = Field(ge=1)
+
+
+class ListeningQuestionReferences(BaseModel):
+    questions: list[ListeningQuestionReference] = Field(min_length=4, max_length=4)
 
 
 class SoundMaterial(BaseModel):

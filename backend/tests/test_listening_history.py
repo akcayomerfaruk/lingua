@@ -1,3 +1,6 @@
+import io
+import wave
+
 from app import database
 from app.services import practice_ai, transient_practice
 from app.models.practice import PracticeSession
@@ -18,9 +21,15 @@ def prepare(client, language, monkeypatch):
 def test_resume_partial_answers_audio_and_completed_study_without_provider(client, language, monkeypatch):
     path, url, sid = prepare(client, language, monkeypatch)
     calls = []
-    monkeypatch.setattr(practice_ai, 'speech', lambda *args: (calls.append(1) or b'RIFF-recording', 'test-tts'))
+    output = io.BytesIO()
+    with wave.open(output, 'wb') as wav:
+        wav.setparams((1, 2, 8000, 0, 'NONE', 'not compressed'))
+        wav.writeframes(b'\0\0' * 542000)
+    recording = output.getvalue()
+    monkeypatch.setattr(practice_ai, 'speech', lambda *args: (calls.append(1) or recording, 'test-tts'))
     assert client.get(f'{url}/audio').status_code == 404
-    assert client.post(f'{url}/audio').content == b'RIFF-recording'
+    assert client.get(f'{path}/history-page').json()['items'][0]['audio_duration_seconds'] is None
+    assert client.post(f'{url}/audio').content == recording
     revision = client.get(url).json()['revision']
     row = client.post(f'{url}/actions', json={'action': 'listening_progress', 'revision': revision,
         'selections': [0, 0, 0, 0], 'position': 12.5, 'speed': 0.75}).json()
@@ -34,20 +43,21 @@ def test_resume_partial_answers_audio_and_completed_study_without_provider(clien
     dependency = client.app.dependency_overrides[database.get_db]()
     db = next(dependency)
     try:
-        assert db.get(PracticeSession, sid).audio == b'RIFF-recording'
+        assert db.get(PracticeSession, sid).audio == recording
     finally:
         dependency.close()
     checked = client.post(f'{url}/actions', json={'action': 'answers', 'revision': row['revision'], 'answers': [0, 0, 0, 0]}).json()
     finished = client.post(f'{url}/actions', json={'action': 'finish', 'revision': checked['revision']}).json()
     assert finished['status'] == 'completed'
-    assert client.get(f'{url}/audio').content == b'RIFF-recording'
-    assert client.post(f'{url}/audio').content == b'RIFF-recording'
+    assert client.get(f'{url}/audio').content == recording
+    assert client.post(f'{url}/audio').content == recording
     assert len(calls) == 1
     assert client.get(url).json()['state']['results'][0]['correct']
     replay = client.post(f'{url}/actions', json={'action': 'listening_progress', 'revision': finished['revision'], 'position': 0})
     assert replay.status_code == 200
     item = client.get(f'{path}/history-page').json()['items'][0]
     assert item['has_audio'] and item['correct'] == 4 and item['title'] == 'A train journey'
+    assert item['audio_duration_seconds'] == 67.75
     assert client.get(f'{path}/history-page?status=active').json()['total'] == 0
     assert client.get(f'{path}/history-page?status=completed').json()['total'] == 1
 

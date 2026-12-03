@@ -46,8 +46,8 @@ aynı NotebookLesson yüzeyini kullanır.
 ## Kaynak ve ders üretimi
 
 POST `/languages/{course_id}/learning-path/lessons`, kayıtlı word_id veya
-topic_id alır. Kelimenin kursun ana dilindeki anlamı, konunun açıklaması veya
-başlığı kaynak olur. Kaynak kursa ait olmalıdır. Anlam/terim/seviye/tür uygun
+topic_id alır. Kelimenin kursun ana dilindeki anlamı, konunun zorunlu
+açıklaması ve başlığı çalışma kaynağıdır. Kaynak kursa ait olmalıdır. Anlam/terim/seviye/tür uygun
 mevcut ders içeriği yeniden kullanılır. Kelime ve konu UI girişleri new_attempt=true ile yeni deneme açar. Kaynak değişmişse gerekli içerik yenilenir. UI'dan anlam override
 ile ayrı, kayıtsız bir ders kurulmaz.
 
@@ -64,7 +64,6 @@ geçer; bu kontroller tam dilbilimsel doğruluk garantisi değildir.
 | 1 | Beş doğru kelime dizme |
 | 2 | Beş doğru cümle kurma |
 | 3 | Tamamlandı: çalışma özeti ve ilgili seçiciye dönüş |
-| 4 | Destek/yanlış eşiğinde tekrara ilişkin devam/önceki basamak seçimi |
 
 Yanıt, ipucu, cevabı göster ve yeni soru ayrı aksiyonlardır. Cevabı göstermek
 doğru ilerleme sayılmaz; yeni soruyla devam edilir. Aynı soruda ipucu bir kez
@@ -72,19 +71,18 @@ sayılır. Dizme bağımsız hatırlama kanıtı değildir. Yazmada ilk denemede
 doğru ve toplam yanıt sayıları ayrı tutulur. Birebir olmayan cevap ortak
 anlam değerlendirmesine gider; belirsizlik doğru varsayılmaz.
 
-16 Kasım: Doğru veya yanlış yanıt, aynı soruda inceleme ekranı açar. Doğru
-ilerleme yanıt anında bir kez sayılır; cümle ve seçilen sıra `run.result`
-içinde saklanır. `next` basılana kadar soru/bölüm değişmez; son yazma yanıtı
-sonrası tamamlanma ve takvim işlemi de bu düğmeyi bekler. Açık oturumda sonuç
-korunur; kelime sayfasını yenilemek veya yeniden girmek yeni deneme başlatır.
-Konu sayfasını yeniden açmak veya yenilemek de yeni deneme başlatır. Sonuç açıkken answer/help/reveal/replace
-reddedilir. Doğruda Sonraki cümle, bölüm sonunda ilgili devam düğmesi;
-yanlışta Yeni soruya geç kullanılır. Yanlış sorunun benzeri yalnız `next`
-ile üretilir; üretim hatasında mevcut sıra ve açıklama korunur. Belirsiz
-sonuçta düzenlenebilir soru ve taslak korunur.
+İlk yanlışta soru ve giriş aynı kalır, kısa düzeltme tüyosu gösterilir ve
+tek bir puanlanabilir yeniden deneme sunulur. Tam referans ve düzeltme ilk
+yanlışın DTO'sundan çıkarılır. İkinci yanlış sonuç kartı açar. Benzer yeni
+soru yalnız `next` ile üretilir. Belirsiz karar veya sağlayıcı hatası hakkı
+tüketmez. Doğru yanıt incelemesi `next` basılana kadar korunur. Beşinci yazma
+doğrusu iki bölümü tamamladığı anda takvim ve aktivite yazılır. Son incelemeden
+sonraki `next` yalnızca özet aşamasına geçer. Sayfayı yenilemek veya yeniden
+girmek yeni deneme açar.
 
-İpucu, ilk `help` sırasında seçili modelden o cümlenin dilbilgisel kuruluş
-sırasını ister; `run.hint_text` aynı soruda yeniden kullanılır. Tam cevabı
+İpucu, ilk `help` sırasında her soru için seçili modelden o cümlenin
+dilbilgisel kuruluş sırasını ister. `run.hint_text` aynı soruda yeniden kullanılır.
+Güncel ipucu politikası 4'tür. Tam cevabı
 vermez. Yanlış açıklaması kullanıcının gerçek cümlesindeki belirli sırayı
 ele alır, olası düşünceyi yalnız ihtimal olarak belirtir ve doğru yapının
 ilişkilerini açıklar; düşünceyi bildiğini iddia etmez. Bu istem sözleşmesi
@@ -147,9 +145,9 @@ Başarılı planlı tekrarlar +3/+7/+14/+30 gün sonra planlanır; son +30 tekra
 tamamlanınca learned ve next_review_date=null olur. İleri tarihli ek çalışma
 takvimi hızlandırmaz. Geçmişte bulunmayan aktivite sonradan uydurulmaz.
 
-Tekrarda en az üç yanlış veya üç yardım varsa tamamlamadan önce devam/geri
-basamak seçimi sunulur. +7 basamağından geri dönüş +3 gün planlar.
-Bu eşik ve aralıklar ürün kuralıdır; bilimsel kalıcılık puanı değildir.
+Günü gelen tamamlanmış tekrar, yanlış ve yardım sayısından bağımsız olarak
+normal basamağa ilerler. İstatistikler yardım ve performansı özette gösterir.
+Eski seçim aşamasında kalmış denemede tek tamamlama eylemi normal planı uygular.
 
 Günlük sayılar kelime/konu UID'leriyle benzersizdir; ayrı denemeler aynı
 gün aynı kaydı çoğaltmaz. Eski learned_at/ReviewEvent verisi yalnız kanıtlanabilen
@@ -346,3 +344,30 @@ Tekrar et'te yeni konu programa dahil olmadığı için görünüm korunur.
 Konu seviye filtresi sayfalamadan önce sunucuda uygulanır. İki sekmenin
 günlük konu paneli numaraları, başlığı, açıklamayı ve türüne göre son
 tamamlanma saatini mevcut günlük etkinliklerden gösterir.
+
+## 28 Kasım — Ortak alıştırma ve hata kurtarma
+
+Kelime ekleme/düzenlemede ana dilde anlam, konu ekleme/düzenlemede açıklama
+formda ve normal kayıt API'sinde doğrulanır. Eksik kaynaklı eski kayıtlar
+açılışta kayıt kimliğiyle birlikte güvenli hata kodu alır. Ders içindeki kısa
+düzenleme penceresi alanı kaydedip aynı derse döner.
+
+Açılış, hazırlık, yanıt, ipucu ve yeni soru sağlayıcı hatası aynı işlemde
+yeniden denenebilir. Kota ve model erişim hatasında işlem başına katalogdan
+metin modeli seçilebilir. Ders aksiyonlarında istek kimliği ve taslak korunur. Kalıcı Ayarlar
+tercihi değişmez. Aynı tamamlanma isteği, tekrar tarihini ikinci kez ilerletmez.
+
+İlk üretimin yerel doğrulamasında bir kural takılırsa, mevcut tek onarım
+turuna kuralın somut düzeltme tarifi ve ilgili alan konumu verilir.
+İlk üretim ve onarım, editör dahil, aynı kalite kontrollerinden geçer.
+Sağlayıcı zaman aşımı ayarı içerik üretiminde çağrı başına 45 saniye, editör
+incelemesinde 30 saniyedir. Tarayıcı, tek onarım turuna da süre tanımak için
+içerik üretebilen ders isteklerini 180 saniyeye kadar bekler.
+Konsoldaki `AI_LESSON_REJECTED` anahtarları [05](05-ai-infrastructure.md)
+rehberinde açıklanır.
+
+Alıştırmanın referans cümlesi `sentence` alanından alınır ve editör
+denetiminden önce backend tarafından `accepted` listesine konur. Model bu
+listede isteğe bağlı eşdeğer alternatifler verir. Referansın listeye
+eklenmemiş olması tek başına yeni üretim gerektirmez. Referans ve alternatifler
+aynı editör ve tekrar kontrollerinden geçmeye devam eder.

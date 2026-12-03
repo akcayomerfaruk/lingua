@@ -50,6 +50,9 @@ JUDGEMENT_POLICY = ('Evaluate the actual sentence exercise. Accept grammatical a
               'correct/valid_alternative. corrected is a natural minimal correction of the learner sentence '
               '(not necessarily the canonical wording); empty when there is nothing to correct. '
               'Keep the summary to 1–2 useful native-language sentences, without repeating the issues. '
+              'For try_again, also return retry_hint: one short native-language cue about the specific error. '
+              'Tell the learner what to reconsider without supplying the rewritten fragment, the target '
+              'word they need to insert, or the complete correction. Leave retry_hint empty for other verdicts. '
               'Copyedit all native-language text for spelling, natural terminology and respectful consistency. '
               'Prefer accessible descriptions or actual target-language forms over literal translations of '
               'grammar terminology. Never infer a keyboard mistake, carelessness, intention or other cause; '
@@ -68,6 +71,7 @@ FEEDBACK_REVIEW_POLICY = (
     'for Turkish O alone. Do not confuse synonyms or natural optional wording with missing meaning. '
     'Still reject real lost source details, changed actions versus states, tense/negation/quantity errors, '
     'ungrammatical structure or missing studied focus. A broad noun cannot erase an EXPLICIT source subtype. '
+    'Check that retry_hint, if present, guides the learner toward an actual error without giving the answer. '
     'The correction must repair only demonstrated errors without adding unsupported meaning or replacing '
     'unrelated valid parts. valid=true requires that the verdict, EACH alleged error and the complete '
     'correction are all supported; otherwise valid=false and list specific unsupported claims for repair. '
@@ -164,23 +168,7 @@ def hint_reveals_answer(hint, item):
     return False
 
 
-def verified_structure_hint(context, sentence):
-    # Deliberately narrow grammar families; never guess a parse outside them.
-    if context.get('target') != 'English' or context.get('native') != 'Turkish':
-        return None
-    if re.match(r"^(I|you|we|they|he|she|it) (have|has) (two|three|four|five|some|many)\b", sentence, re.I):
-        return 'Bu örnekte önce özneyi, ardından have/has fiilini yerleştir. Miktar bildiren sözcük, fiilden sonra gelen isim grubunun başında bulunur.'
-    if re.match(r"^(could|would|can|will|may|might|should|must) (I|you|we|they|he|she|it)\b", sentence, re.I) and sentence.rstrip().endswith('?'):
-        return 'Bu soruda önce modal yardımcı fiil, sonra özne ve asıl fiilin yalın hâli gelir. Eylemden etkilenen kişi ve nesne gibi diğer ögeler fiilden sonra yerleşir; yardımcı fiilin anlamına göre soru veya rica kurulur.'
-    if re.match(r"^although .+ \b(was|were) \w+ing\b[^,]*,", sentence, re.I):
-        return 'Bu örnekte önce karşıtlık bildiren yan cümleyi kur: özne ve geçmişte devam eden olayı anlatan yardımcı fiil ile -ing biçimi birlikte kullanılır. Virgülden sonra ana cümlenin öznesi ve kendi zamanına uygun fiil grubu gelir; yan cümle başka bir doğru dizilimde sona da gelebilir.'
-    return None
-
-
 def sentence_hint(chain, context, item):
-    verified = verified_structure_hint(context, item['sentence'])
-    if verified:
-        return {'hint': verified, 'steps': [], 'note': ''}, None
     prompt = ('Give a sentence-building hint in the native language for this translation exercise. '
               'First identify the ACTUAL target-language clause structure; never copy native-language word order. '
               'For English, declaratives normally use subject, finite verb, complements; modal questions use '

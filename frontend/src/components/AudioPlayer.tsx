@@ -2,9 +2,7 @@ import {useEffect,useRef,useState,type RefObject} from 'react'
 import {useTranslation} from 'react-i18next'
 import '../listening-player.css'
 import {PlaybackRates,PlayerIcon} from './PlaybackControls'
-import {claimPlayback,releasePlayback} from '../lib/playback'
-
-function clock(seconds:number){const value=Math.max(0,Math.floor(Number.isFinite(seconds)?seconds:0));return `${Math.floor(value/60)}:${String(value%60).padStart(2,'0')}`}
+import {claimPlayback,formatPlaybackTime as clock,releasePlayback} from '../lib/playback'
 export function AudioPlayer({src,title,audioRef,speed,position,onProgress,onSpeed,onReload,loading=false,disabled=false,onEnded,onPause,onError,onYield}:{
   src:string;title:string;audioRef:RefObject<HTMLAudioElement|null>;speed:number;position:number;loading?:boolean;disabled?:boolean;
   onProgress?:(force?:boolean)=>void;onSpeed:(speed:number)=>void;onReload?:()=>void;onEnded?:()=>void;onPause?:()=>void;onError?:()=>void;onYield?:()=>void

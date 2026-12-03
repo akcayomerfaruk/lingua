@@ -1,5 +1,7 @@
+from conftest import native_meaning
 def _word(client, lid, term="gatto"):
-    return client.post(f"/languages/{lid}/words", json={"term": term}).json()
+    course = client.get(f"/languages/{lid}").json()
+    return client.post(f"/languages/{lid}/words", json={"term": term, "meanings": native_meaning(course)}).json()
 
 
 def test_create_label_with_color(client, language):
@@ -87,7 +89,7 @@ def test_word_and_topic_labels_are_separate(client, language):
     assert [item["id"] for item in client.get(f"/languages/{lid}/labels?scope=topic").json()] == [topic_label["id"]]
 
     word = _word(client, lid)
-    topic = client.post(f"/languages/{lid}/topics", json={"title": "Clauses", "label_ids": [topic_label["id"]]})
+    topic = client.post(f"/languages/{lid}/topics", json={"title": "Clauses", "description": "Clause structure", "label_ids": [topic_label["id"]]})
     assert topic.status_code == 201
     assert topic.json()["labels"][0]["id"] == topic_label["id"]
     assert client.post(f"/languages/{lid}/words/{word['id']}/labels/{topic_label['id']}").status_code == 404

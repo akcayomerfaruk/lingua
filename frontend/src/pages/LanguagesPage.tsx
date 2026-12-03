@@ -8,7 +8,9 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useConfirm } from '../hooks/useConfirm'
+import { useOperationNotification } from '../hooks/useOperationNotification'
 import { LoadingState } from '../components/LoadingBar'
+import { NotebookLoadError } from '../components/NotebookLoadError'
 import { Modal } from '../components/Modal'
 import { useCatalog, useDeleteLanguage, useLanguages, useUpdateLanguage } from '../hooks/useLanguages'
 import { courseSlug, findCourseBySlug } from '../lib/courseSlug'
@@ -40,12 +42,13 @@ export function LanguagesPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const confirm = useConfirm()
-  const { data: languages, isLoading, isError, refetch } = useLanguages()
+  const notify = useOperationNotification()
+  const { data: languages, isLoading, isError, isFetching, refetch } = useLanguages()
   const catalog = useCatalog()
   const updateLang = useUpdateLanguage()
   const deleteLang = useDeleteLanguage()
   const [manage, setManage] = useState(false)
-  const [orderStatus, setOrderStatus] = useState<'idle'|'saving'|'saved'|'error'>('idle')
+  const [orderStatus, setOrderStatus] = useState<'idle'|'saving'|'error'>('idle')
   const [pendingOrder, setPendingOrder] = useState<number[] | null>(null)
   const lastOrder = useRef<Language[]>([])
   const [search, updateSearch] = useState(() => libraryView.search)
@@ -87,7 +90,9 @@ export function LanguagesPage() {
     setOrderStatus('saving')
     const results = await Promise.allSettled(reordered.map((lang,pos) => updateLang.mutateAsync({id:lang.id,data:{order_index:pos}})))
     setPendingOrder(null)
-    setOrderStatus(results.some(result => result.status === 'rejected') ? 'error' : 'saved')
+    const failed = results.some(result => result.status === 'rejected')
+    setOrderStatus(failed ? 'error' : 'idle')
+    if (!failed) notify(t('notebookLibrary.orderSaved'))
   }
   function move(from: number, to: number) {
     if (from < 0 || to < 0 || to >= organizerList.length || from === to || busy) return
@@ -116,11 +121,11 @@ export function LanguagesPage() {
       <span role="status">{search.trim() ? t('notebookLibrary.filtered',{visible:visible.length,total:list.length}) : t('notebookLibrary.total',{count:list.length})}</span>
     </div>}
     {deleteLang.isError && <p role="alert" className="notebook-field-error">{t('desk.saveError')}</p>}
-    {isLoading ? <LoadingState label={t('common.loading')}/> : isError ? <div className="notebook-library-empty" role="alert"><p>{t('desk.loadError')}</p><button className="btn-secondary" onClick={() => void refetch()}>{t('insights.retry')}</button></div>
+    {isLoading ? <LoadingState label={t('common.loading')}/> : isError ? <NotebookLoadError retrying={isFetching} onRetry={() => void refetch()} />
       : list.length === 0 ? <div className="notebook-library-empty"><h2>{t('notebookLibrary.emptyTitle')}</h2><p>{t('notebookLibrary.emptyDescription')}</p><button className="btn-primary" onClick={() => setAddOpen(true)}>+ {t('notebookLibrary.new')}</button></div>
       : manage ? <section className="notebook-organizer">
         <div className="notebook-order-status" role={orderStatus === 'error' ? 'alert' : 'status'}>
-          {orderStatus !== 'idle' && <span>{t(`notebookLibrary.order${orderStatus === 'saving' ? 'Saving' : orderStatus === 'saved' ? 'Saved' : 'Failed'}`)}</span>}
+          {orderStatus !== 'idle' && <span>{t(`notebookLibrary.order${orderStatus === 'saving' ? 'Saving' : 'Failed'}`)}</span>}
           {orderStatus === 'error' && <button type="button" className="notebook-order-retry" onClick={() => void saveOrder(lastOrder.current)}>{t('insights.retry')}</button>}
         </div>
         <DndContext sensors={sensors} collisionDetection={shelfCollision} modifiers={[keepInsideShelf]} autoScroll={false} onDragEnd={handleDragEnd}>

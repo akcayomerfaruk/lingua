@@ -194,7 +194,10 @@ def create_app(*, initialize_db=True, legacy_study=False):
 
     @app.exception_handler(PracticeError)
     async def practice_error(request, exc):
-        return JSONResponse(status_code=exc.status, content={'detail': {'code': exc.code, 'message': exc.code}})
+        detail = {'code': exc.code, 'message': exc.code}
+        if exc.entry_id is not None:
+            detail['entry_id'] = exc.entry_id
+        return JSONResponse(status_code=exc.status, content={'detail': detail})
 
 
     @app.exception_handler(AIUnavailable)

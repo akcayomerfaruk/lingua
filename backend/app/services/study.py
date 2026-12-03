@@ -16,22 +16,24 @@ def record(db, *, key, course_id, kind, mode, entry_id=None, hints=0, mistakes=0
                   entry_id=entry_id, entry_uid=uid, hints=hints, mistakes=mistakes, recall_correct=recall_correct, recall_attempts=recall_attempts)
     if occurred_at is not None:
         values['occurred_at'] = occurred_at
-    db.execute(insert(StudyActivity).values(**values).on_conflict_do_nothing(index_elements=['event_key']))
+    return db.execute(insert(StudyActivity).values(**values).on_conflict_do_nothing(index_elements=['event_key'])).rowcount == 1
 
 
-def complete(db, entry, lesson, run, *, retreat=False):
+def complete(db, entry, lesson, run):
     today = date.today()
     is_word = isinstance(entry, Word)
     status = entry.learning_status if is_word else entry.status
     kind = 'word' if is_word else 'topic'
     mode = 'review' if status in ('reviewing', 'learned') else 'learn'
+    if not record(db, key=f'lesson:{lesson.id}:{run["id"]}', course_id=entry.course_id,
+                  kind=kind, mode=mode, entry_id=entry.id,
+                  hints=run.get('assisted', 0), mistakes=run.get('mistakes', 0),
+                  recall_correct=run.get('recall_correct'), recall_attempts=run.get('recall_attempts')):
+        return
     if status not in ('reviewing', 'learned'):
         next_stage, due = 0, today + timedelta(days=INTERVALS[0])
     elif status == 'learned' or (entry.next_review_date and entry.next_review_date > today):
         next_stage, due = entry.review_stage, entry.next_review_date
-    elif retreat:
-        next_stage = max(0, entry.review_stage - 1)
-        due = today + timedelta(days=INTERVALS[next_stage])
     else:
         next_stage, due = advance(entry.review_stage, today)
     new_status = 'learned' if due is None else 'reviewing'
@@ -46,10 +48,6 @@ def complete(db, entry, lesson, run, *, retreat=False):
     entry.learned_at = entry.learned_at or now
     entry.review_stage, entry.next_review_date = next_stage, due
     lesson.review_stage, lesson.next_review = min(next_stage + 1, 5), due
-    record(db, key=f'lesson:{lesson.id}:{run["id"]}', course_id=entry.course_id,
-           kind=kind, mode=mode, entry_id=entry.id,
-           hints=run.get('assisted', 0), mistakes=run.get('mistakes', 0),
-           recall_correct=run.get('recall_correct'), recall_attempts=run.get('recall_attempts'))
 
 
 def practice_completion(db, row):

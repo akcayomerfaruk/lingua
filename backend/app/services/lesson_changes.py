@@ -9,7 +9,7 @@ def invalidate(db, entry, choice):
     from app.crud.practice import PracticeError
     pointer = ContextLesson.word_id if isinstance(entry, Word) else ContextLesson.topic_id
     rows = list(db.scalars(select(ContextLesson).where(pointer == entry.id)))
-    active = any(r.stage in (1, 2, 4) for r in rows)
+    active = any(r.stage in (1, 2, 4) and not r.content.get('run', {}).get('completed') for r in rows)
     if active and choice not in ('preserve', 'reset'):
         raise PracticeError('study_progress_choice', 409)
     for row in rows:

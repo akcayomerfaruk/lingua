@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { practiceApi, type AISettings, type Chain } from '../api/practice'
 import { ApiError } from '../api/client'
+import { useOperationNotification } from '../hooks/useOperationNotification'
 
 
 export function AISettingsPage() {
@@ -12,27 +12,19 @@ export function AISettingsPage() {
   const qc = useQueryClient()
   const [draft, setDraft] = useState<AISettings | null>(null)
   const [busy, setBusy] = useState(false)
-  const [saveError, setSaveError] = useState('')
-  const [saved, setSaved] = useState(false)
+  const notify = useOperationNotification()
   const [section, setSection] = useState<'text' | 'live' | 'speech'>('text')
   const value = draft ?? query.data
-  useEffect(() => {
-    if (!saved) return
-    const timeout = window.setTimeout(() => setSaved(false), 3200)
-    return () => window.clearTimeout(timeout)
-  }, [saved])
 
   async function save() {
     if (!value) return
     setBusy(true)
-    setSaveError('')
-    setSaved(false)
     try {
       const result = await practiceApi.saveSettings(value)
       qc.setQueryData(['ai-settings'], result)
       setDraft(null)
-      setSaved(true)
-    } catch (e) { setSaveError(t(`studio.errors.${e instanceof ApiError ? e.code : 'provider_unavailable'}`, {defaultValue: t('studio.error')})) }
+      notify(t('studio.settingsSaved'))
+    } catch (e) { notify(t(`studio.errors.${e instanceof ApiError ? e.code : 'provider_unavailable'}`, {defaultValue: t('studio.error')}), 'error') }
     finally { setBusy(false) }
   }
   return <div className="studio-settings">
@@ -45,20 +37,6 @@ export function AISettingsPage() {
       </section>)}
       <div className="studio-actions ai-save-bar"><button className="btn-secondary" disabled={busy || !draft} onClick={() => setDraft(null)}>{t('common.cancel')}</button><button className="btn-primary" disabled={busy || !draft} onClick={() => void save()}>{t('common.save')}</button></div>
     </>}
-    {saveError && <p role="alert">{saveError}</p>}
-    {createPortal(
-      <div className="ai-save-notification" role="status" aria-atomic="true">
-        {saved && <div className="ai-save-notification-card">
-          <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-            <circle className="ai-save-notification-track" cx="16" cy="16" r="13" />
-            <circle className="ai-save-notification-ring" cx="16" cy="16" r="13" pathLength="1" transform="rotate(-90 16 16)" />
-            <path className="ai-save-notification-check" d="m10.5 16 3.7 3.7 7.4-7.4" pathLength="1" />
-          </svg>
-          {t('studio.settingsSaved')}
-        </div>}
-      </div>,
-      document.body,
-    )}
   </div>
 }
 
