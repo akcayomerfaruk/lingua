@@ -23,15 +23,18 @@ class TopicService {
 
 	private final LabelSelection labels;
 
+	private final EditGuard guard;
+
 	private final Clock clock;
 
 	TopicService(NotebookAccess notebooks, TopicRepository topics, TopicSearch search, UserCalendar calendar,
-			LabelSelection labels, Clock clock) {
+			LabelSelection labels, EditGuard guard, Clock clock) {
 		this.notebooks = notebooks;
 		this.topics = topics;
 		this.search = search;
 		this.calendar = calendar;
 		this.labels = labels;
+		this.guard = guard;
 		this.clock = clock;
 	}
 
@@ -70,6 +73,12 @@ class TopicService {
 		notebooks.require(userId, notebookId);
 		Topic topic = find(notebookId, id);
 		topic.requireVersion(request.version());
+		if (request.description() != null) {
+			EntryContent.Content before = EntryContent.of(topic);
+			guard.beforeEdit(notebookId, EntryKind.TOPIC, id, before,
+					before.edited(request.title(), request.description(), null, request.level()),
+					request.studyProgress());
+		}
 		topic.change(request.title(), request.description(), request.level(),
 				labels.resolve(notebookId, LabelScope.TOPIC, request.labelIds()), clock.instant());
 		return TopicResponse.of(topics.saveAndFlush(topic));

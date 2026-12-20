@@ -42,8 +42,8 @@ class LessonService {
 			return store.open(notebook, kind, entryId, request.newAttempt());
 		}
 		LessonDraft draft = writer.write(userId, request.model(),
-				new LessonWriter.Task(notebook, kind, found.source(), true, List.of()));
-		return store.saveMaterial(notebook, kind, entryId, found.source(), draft);
+				new LessonWriter.Task(notebook, kind, found.source(), LessonPart.LESSON, List.of()));
+		return store.saveMaterial(notebook, kind, entryId, found.source(), draft, !request.newAttempt());
 	}
 
 	/** Writes the exercises of a new attempt while the user reads the teaching. */
@@ -58,7 +58,7 @@ class LessonService {
 		}
 		Lesson lesson = store.find(notebook, lessonId);
 		LessonDraft draft = writer.write(userId, request.model(), new LessonWriter.Task(notebook, lesson.getKind(),
-				lesson.getSource(), false, lesson.knownSentences()));
+				lesson.getSource(), LessonPart.EXERCISES, lesson.knownSentences()));
 		return store.saveExercises(notebook, lesson, request.attemptId(), draft.exercises());
 	}
 

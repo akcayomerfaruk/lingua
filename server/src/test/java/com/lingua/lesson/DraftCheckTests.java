@@ -32,7 +32,7 @@ class DraftCheckTests {
 		assertRejected(withFirstExercise("Dorme.", List.of()), List.of(), "2 to 60 words");
 		assertRejected(withFirstExercise(null, List.of()), List.of(), "must not be empty");
 		assertThatExceptionOfType(RejectedDraftException.class)
-			.isThrownBy(() -> DraftCheck.check(new LessonDraft(null, null, null, null), true, List.of()));
+			.isThrownBy(() -> DraftCheck.check(new LessonDraft(null, null, null, null), LessonPart.LESSON, List.of()));
 	}
 
 	@Test
@@ -50,7 +50,7 @@ class DraftCheckTests {
 	}
 
 	private static LessonDraft check(LessonDraft draft, List<String> previous) {
-		return DraftCheck.check(draft, false, previous);
+		return DraftCheck.check(draft, LessonPart.EXERCISES, previous);
 	}
 
 	private static void assertRejected(LessonDraft draft, List<String> previous, String problem) {

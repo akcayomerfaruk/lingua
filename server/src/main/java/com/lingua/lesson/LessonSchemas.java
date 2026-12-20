@@ -10,21 +10,50 @@ final class LessonSchemas {
 
 	private static final Map<String, Object> TEXT = Map.of("type", "string");
 
-	private static final Map<String, Object> EXERCISES = list(object("sentence", TEXT, "translation", TEXT, "accepted",
-			list(TEXT, 0, DraftCheck.MAX_ALTERNATIVES)), DraftCheck.EXERCISES, DraftCheck.EXERCISES);
+	private static final Map<String, Object> EXERCISE = object("sentence", TEXT, "translation", TEXT, "accepted",
+			list(TEXT, 0, DraftCheck.MAX_ALTERNATIVES));
 
-	static final Map<String, Object> FULL_LESSON = object("teaching",
-			object("overview", TEXT, "patterns",
-					list(object("form", TEXT, "explanation", TEXT), 1, DraftCheck.MAX_PATTERNS), "usage_note", TEXT,
-					"common_mistake", TEXT),
-			"examples",
-			list(object("sentence", TEXT, "translation", TEXT, "collocation", TEXT), DraftCheck.EXAMPLES,
-					DraftCheck.EXAMPLES),
-			"arrange", EXERCISES, "write", EXERCISES);
+	private static final Map<String, Object> EXAMPLE = object("sentence", TEXT, "translation", TEXT, "collocation",
+			TEXT);
 
-	static final Map<String, Object> EXERCISES_ONLY = object("arrange", EXERCISES, "write", EXERCISES);
+	private static final Map<String, Object> TEACHING = object("overview", TEXT, "patterns",
+			list(object("form", TEXT, "explanation", TEXT), 1, DraftCheck.MAX_PATTERNS), "usage_note", TEXT,
+			"common_mistake", TEXT);
+
+	/** Checks and issues come first, so the verdict follows from them. */
+	static final Map<String, Object> JUDGEMENT = object("checks",
+			object("meaning", oneOf("complete", "incomplete", "different", "uncertain"), "grammar",
+					oneOf("correct", "minor_error", "incorrect", "uncertain"), "focus",
+					oneOf("met", "missing", "uncertain")),
+			"issues",
+			list(object("kind", oneOf("meaning", "grammar", "spelling", "focus"), "severity", oneOf("note", "error"),
+					"original", TEXT, "replacement", TEXT, "explanation", TEXT), 0, 3),
+			"verdict", oneOf("correct", "valid_alternative", "try_again", "uncertain"), "explanation", TEXT,
+			"corrected", TEXT, "retry_hint", TEXT);
+
+	static final Map<String, Object> JUDGEMENT_REVIEW = object("valid", Map.of("type", "boolean"), "issues",
+			list(TEXT, 0, 5));
+
+	static final Map<String, Object> HINT = object("text", TEXT, "steps", list(TEXT, 2, 4), "note", TEXT);
 
 	private LessonSchemas() {
+	}
+
+	static Map<String, Object> draft(LessonPart part) {
+		List<Object> fields = new ArrayList<>();
+		if (part.teaching()) {
+			fields.addAll(List.of("teaching", TEACHING));
+		}
+		if (part.examples() > 0) {
+			fields.addAll(List.of("examples", list(EXAMPLE, part.examples(), part.examples())));
+		}
+		if (part.arrange() > 0) {
+			fields.addAll(List.of("arrange", list(EXERCISE, part.arrange(), part.arrange())));
+		}
+		if (part.write() > 0) {
+			fields.addAll(List.of("write", list(EXERCISE, part.write(), part.write())));
+		}
+		return object(fields.toArray());
 	}
 
 	static Map<String, Object> review(int nativeTexts) {
@@ -40,6 +69,10 @@ final class LessonSchemas {
 		}
 		return Map.of("type", "object", "properties", properties, "required", new ArrayList<>(properties.keySet()),
 				"propertyOrdering", List.copyOf(properties.keySet()));
+	}
+
+	private static Map<String, Object> oneOf(String... values) {
+		return Map.of("type", "string", "enum", List.of(values));
 	}
 
 	private static Map<String, Object> list(Map<String, Object> items, int min, int max) {

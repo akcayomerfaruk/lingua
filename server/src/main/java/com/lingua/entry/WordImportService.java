@@ -36,15 +36,18 @@ class WordImportService {
 
 	private final RowValidator validator;
 
+	private final EditGuard guard;
+
 	private final Clock clock;
 
 	WordImportService(NotebookAccess notebooks, WordRepository words, LabelRepository labels,
-			LabelSelection labelSelection, RowValidator validator, Clock clock) {
+			LabelSelection labelSelection, RowValidator validator, EditGuard guard, Clock clock) {
 		this.notebooks = notebooks;
 		this.words = words;
 		this.labels = labels;
 		this.labelSelection = labelSelection;
 		this.validator = validator;
+		this.guard = guard;
 		this.clock = clock;
 	}
 
@@ -64,8 +67,12 @@ class WordImportService {
 		for (int i = 0; i < request.rows().size(); i++) {
 			try {
 				CheckedRow row = check(request.rows().get(i), notebook, replaceable, available);
-				if (row.existing() != null && !replaced.add(row.existing().getId())) {
-					throw EntryErrors.validation("replaceWordId: an earlier row already replaces this word");
+				if (row.existing() != null) {
+					if (replaced.contains(row.existing().getId())) {
+						throw EntryErrors.validation("replaceWordId: an earlier row already replaces this word");
+					}
+					WordService.askGuard(guard, notebook, row.existing(), row.request(), row.meanings());
+					replaced.add(row.existing().getId());
 				}
 				checked.add(row);
 			}

@@ -53,6 +53,9 @@ class Lesson {
 
 	private boolean exercisesReady;
 
+	@JdbcTypeCode(SqlTypes.JSON)
+	private Attempt attempt;
+
 	private Instant createdAt;
 
 	private Instant updatedAt;
@@ -68,30 +71,72 @@ class Lesson {
 		this.wordId = kind == EntryKind.WORD ? entryId : null;
 		this.topicId = kind == EntryKind.TOPIC ? entryId : null;
 		this.createdAt = now;
-		replaceMaterial(source, draft, now);
+		replaceMaterial(source, draft, false, now);
 	}
 
-	/** The entry was edited: everything is new, and so is the attempt. */
-	final void replaceMaterial(LessonSource source, LessonDraft draft, Instant now) {
+	/** The entry was edited. With {@code keepProgress} a half-finished attempt goes on with new questions. */
+	final void replaceMaterial(LessonSource source, LessonDraft draft, boolean keepProgress, Instant now) {
 		this.source = source;
 		this.teaching = draft.teaching();
 		this.examples = draft.examples();
 		this.exercises = draft.exercises();
-		this.attemptId = UUID.randomUUID();
+		if (keepProgress && attempt.active()) {
+			this.attempt = attempt.next(exercises);
+		}
+		else {
+			beginAttempt(Attempt.fresh());
+		}
 		this.exercisesReady = true;
 		this.updatedAt = now;
 	}
 
 	/** Keeps the teaching, so the lesson opens at once; new exercises follow while it is read. */
 	void startNewAttempt(Instant now) {
-		if (exercisesReady) {
-			List<String> used = new ArrayList<>(usedSentences);
-			used.addAll(exercises.sentences());
-			this.usedSentences = List.copyOf(used.subList(Math.max(0, used.size() - REMEMBERED_SENTENCES), used.size()));
+		if (attempt.untouched()) {
+			// Nobody has seen these questions used, so writing others would only cost AI calls.
+			this.attempt = Attempt.fresh();
 		}
-		this.attemptId = UUID.randomUUID();
-		this.exercisesReady = false;
+		else {
+			rememberUsed(exercises.sentences());
+			beginAttempt(Attempt.fresh());
+			this.exercisesReady = false;
+		}
 		this.updatedAt = now;
+	}
+
+	/** Saves the outcome of one action. A restart counts as an attempt of its own. */
+	void apply(LessonStep step, boolean restart, Instant now) {
+		List<String> replaced = new ArrayList<>(exercises.sentences());
+		replaced.removeAll(step.exercises().sentences());
+		rememberUsed(replaced);
+		this.exercises = step.exercises();
+		if (restart) {
+			beginAttempt(step.attempt());
+		}
+		else {
+			this.attempt = step.attempt();
+		}
+		this.updatedAt = now;
+	}
+
+	void discardProgress(Instant now) {
+		beginAttempt(Attempt.fresh());
+		this.updatedAt = now;
+	}
+
+	private void beginAttempt(Attempt attempt) {
+		this.attemptId = UUID.randomUUID();
+		this.attempt = attempt;
+	}
+
+	private void rememberUsed(List<String> sentences) {
+		List<String> used = new ArrayList<>(usedSentences);
+		used.addAll(sentences);
+		this.usedSentences = List.copyOf(used.subList(Math.max(0, used.size() - REMEMBERED_SENTENCES), used.size()));
+	}
+
+	Exercise currentExercise() {
+		return exercises.get(attempt.stage(), attempt.index());
 	}
 
 	void prepareExercises(Exercises exercises, Instant now) {
@@ -133,6 +178,14 @@ class Lesson {
 
 	List<Example> getExamples() {
 		return examples;
+	}
+
+	Exercises getExercises() {
+		return exercises;
+	}
+
+	Attempt getAttempt() {
+		return attempt;
 	}
 
 	UUID getAttemptId() {

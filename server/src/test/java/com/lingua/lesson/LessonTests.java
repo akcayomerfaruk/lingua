@@ -11,21 +11,18 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 import javax.sql.DataSource;
 
-import com.jayway.jsonpath.JsonPath;
 import com.lingua.ApiAssertions;
 import com.lingua.MutableClock;
 import com.lingua.MutableClockConfiguration;
 import com.lingua.TestcontainersConfiguration;
-import com.lingua.ai.AiRequest;
 import com.lingua.ai.FakeAi;
 import com.lingua.entry.EntryClient;
 import com.zaxxer.hikari.HikariDataSource;
@@ -38,8 +35,6 @@ import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
-
-import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = "lingua.notebooks.cleanup-cron=-")
 @Import({ TestcontainersConfiguration.class, MutableClockConfiguration.class, FakeAi.class })
@@ -60,20 +55,14 @@ class LessonTests {
 	@Autowired
 	MutableClock clock;
 
-	@Autowired
-	JsonMapper json;
-
-	final AtomicInteger sentence = new AtomicInteger();
+	final FakeLessons lessons = new FakeLessons();
 
 	EntryClient user;
 
 	@BeforeEach
 	void signUp() throws Exception {
 		user = EntryClient.withNewNotebook(port);
-		ai.reset();
-		ai.answer("write_lesson", request -> lesson(6));
-		ai.answer("write_exercises", request -> "{" + exercises() + "}");
-		ai.answer("review_lesson", request -> approval(texts(request)));
+		lessons.answerWith(ai);
 	}
 
 	@Test
@@ -111,6 +100,10 @@ class LessonTests {
 			.query(String.class)
 			.single();
 
+		startExercises(first);
+		assertThat(attempt(open(word, true))).as("unused questions are kept").isEqualTo(attempt(first));
+		giveUpFirstQuestion(first);
+
 		var second = open(word, true);
 		assertThat(this.<Boolean>json(second, "$.exercises_ready")).isFalse();
 		assertThat(attempt(second)).isNotEqualTo(attempt(first));
@@ -130,21 +123,21 @@ class LessonTests {
 	@Test
 	void failedPreparationCanBeRepeated() throws Exception {
 		int word = user.word("gatto", "kedi");
-		open(word, true);
+		giveUpFirstQuestion(open(word, true));
 		var second = open(word, true);
 		ai.answer("write_exercises", request -> "{");
 		assertError(prepare(second, attempt(second)), 503, "invalid_response");
 
-		ai.answer("write_exercises", request -> "{" + exercises() + "}");
+		ai.answer("write_exercises", request -> "{" + lessons.exercises() + "}");
 		assertThat(prepare(second, attempt(second)).statusCode()).isEqualTo(200);
 	}
 
 	@Test
 	void editorsCorrectionsAreSaved() throws Exception {
 		ai.answer("review_lesson", request -> {
-			List<String> texts = new ArrayList<>(texts(request));
+			List<String> texts = new ArrayList<>(FakeLessons.texts(request));
 			texts.set(0, "Düzeltilmiş anlatım");
-			return approval(texts);
+			return FakeLessons.approval(texts);
 		});
 
 		assertThat(this.<String>json(open(user.word("gatto", "kedi"), true), "$.teaching.overview"))
@@ -154,7 +147,7 @@ class LessonTests {
 	@Test
 	void rejectedMaterialIsRepairedOnce() throws Exception {
 		var rounds = new AtomicInteger();
-		ai.answer("write_lesson", request -> lesson(rounds.incrementAndGet() == 1 ? 5 : 6));
+		ai.answer("write_lesson", request -> lessons.lesson(rounds.incrementAndGet() == 1 ? 5 : 6));
 
 		assertThat(open(user.word("gatto", "kedi"), true).statusCode()).isEqualTo(200);
 
@@ -170,7 +163,7 @@ class LessonTests {
 				"{\"valid\": true, \"issues\": [], \"native_texts\": [\"one\"]}", "{}", "broken");
 		for (String answer : answers) {
 			ai.reset();
-			ai.answer("write_lesson", request -> lesson(6));
+			ai.answer("write_lesson", request -> lessons.lesson(6));
 			ai.answer("review_lesson", request -> answer);
 			assertError(open(word, true), 503, "invalid_response");
 			assertThat(ai.operations()).hasSize(4);
@@ -209,7 +202,7 @@ class LessonTests {
 			catch (Exception ex) {
 				throw new IllegalStateException(ex);
 			}
-			return lesson(6);
+			return lessons.lesson(6);
 		});
 
 		assertError(open(word, true), 409, "stale_session");
@@ -222,11 +215,11 @@ class LessonTests {
 		List<Integer> active = new ArrayList<>();
 		ai.answer("write_lesson", request -> {
 			active.add(pool.getActiveConnections());
-			return lesson(6);
+			return lessons.lesson(6);
 		});
 		ai.answer("review_lesson", request -> {
 			active.add(pool.getActiveConnections());
-			return approval(texts(request));
+			return FakeLessons.approval(FakeLessons.texts(request));
 		});
 
 		open(user.word("gatto", "kedi"), true);
@@ -245,7 +238,7 @@ class LessonTests {
 			catch (Exception ex) {
 				throw new IllegalStateException(ex);
 			}
-			return lesson(6);
+			return lessons.lesson(6);
 		});
 
 		Callable<HttpResponse<String>> opening = () -> open(word, true);
@@ -316,6 +309,23 @@ class LessonTests {
 		return user.post("/lessons/" + id(lesson) + "/exercises", "{\"attempt_id\": \"" + attempt + "\"}");
 	}
 
+	private HttpResponse<String> startExercises(HttpResponse<String> lesson) throws Exception {
+		return act(lesson, "next");
+	}
+
+	private void giveUpFirstQuestion(HttpResponse<String> lesson) throws Exception {
+		act(startExercises(user.get("/lessons/" + id(lesson))), "reveal");
+	}
+
+	private HttpResponse<String> act(HttpResponse<String> lesson, String action) throws Exception {
+		int version = json(lesson, "$.version");
+		var response = user.post("/lessons/" + id(lesson) + "/actions",
+				"{\"request_id\": \"%s\", \"version\": %d, \"action\": \"%s\"}".formatted(UUID.randomUUID(), version,
+						action));
+		assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+		return response;
+	}
+
 	private void edit(int word, String meaning, String extra) throws Exception {
 		int version = json(user.get("/words/" + word), "$.version");
 		var response = user.put("/words/" + word, EntryClient.wordJson("gatto", meaning,
@@ -337,34 +347,6 @@ class LessonTests {
 
 	private <T> T json(HttpResponse<String> response, String path) {
 		return ApiAssertions.read(response, path);
-	}
-
-	private String lesson(int examples) {
-		return """
-				{"teaching": {"overview": "Kısa anlatım", "patterns": [{"form": "il gatto", "explanation": "kedi"}],
-				              "usage_note": "", "common_mistake": "Dikkat"},
-				 "examples": [%s], %s}""".formatted(items("Example", examples, "\"collocation\": \"il gatto\""),
-				exercises());
-	}
-
-	private String exercises() {
-		return "\"arrange\": [%s], \"write\": [%s]".formatted(items("Arrange", 5, "\"accepted\": []"),
-				items("Write", 5, "\"accepted\": []"));
-	}
-
-	private String items(String name, int count, String extra) {
-		return IntStream.range(0, count)
-			.map(i -> sentence.incrementAndGet())
-			.mapToObj(n -> "{\"sentence\": \"%s gatto %d.\", \"translation\": \"Kedi %d\", %s}".formatted(name, n, n, extra))
-			.collect(Collectors.joining(", "));
-	}
-
-	private List<String> texts(AiRequest<?> request) {
-		return JsonPath.read(json.writeValueAsString(request.input()), "$.native_texts");
-	}
-
-	private String approval(List<String> texts) {
-		return json.writeValueAsString(Map.of("valid", true, "issues", List.of(), "native_texts", texts));
 	}
 
 }

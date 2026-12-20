@@ -1,9 +1,15 @@
 package com.lingua.lesson;
 
 import java.text.Normalizer;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
 
 final class Sentences {
+
+	private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}]+(?:'[\\p{L}\\p{N}]+)*");
 
 	private Sentences() {
 	}
@@ -20,8 +26,31 @@ final class Sentences {
 			.replaceAll("\\s+", " ");
 	}
 
-	static int wordCount(String sentence) {
-		return sentence.strip().split("\\s+").length;
+	/** Whether all words of {@code sentence} appear in {@code text} in order, even with others between. */
+	static boolean containsInOrder(String text, String sentence) {
+		Iterator<String> wanted = words(sentence).iterator();
+		if (!wanted.hasNext()) {
+			return false;
+		}
+		String next = wanted.next();
+		for (String word : words(text)) {
+			if (word.equals(next)) {
+				if (!wanted.hasNext()) {
+					return true;
+				}
+				next = wanted.next();
+			}
+		}
+		return false;
+	}
+
+	private static List<String> words(String text) {
+		return WORD.matcher(key(text)).results().map(MatchResult::group).toList();
+	}
+
+	/** The parts between spaces, with their punctuation. */
+	static List<String> tokens(String sentence) {
+		return List.of(sentence.strip().split("\\s+"));
 	}
 
 }

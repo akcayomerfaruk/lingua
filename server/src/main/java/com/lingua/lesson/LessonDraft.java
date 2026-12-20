@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-/** Material as the AI returns it. With exercises only, teaching is null and examples are empty. */
+/** Material as the AI returns it. Parts that were not asked for are null or empty. */
 record LessonDraft(Teaching teaching, List<Example> examples, List<Exercise> arrange, List<Exercise> write) {
 
 	LessonDraft {

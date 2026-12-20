@@ -26,17 +26,17 @@ final class DraftCheck {
 	}
 
 	/** Returns the draft with tidied alternatives, or rejects it. */
-	static LessonDraft check(LessonDraft draft, boolean withTeaching, List<String> previousSentences) {
-		return new DraftCheck(previousSentences).check(draft, withTeaching);
+	static LessonDraft check(LessonDraft draft, LessonPart part, List<String> previousSentences) {
+		return new DraftCheck(previousSentences).check(draft, part);
 	}
 
-	private LessonDraft check(LessonDraft draft, boolean withTeaching) {
-		if (withTeaching) {
+	private LessonDraft check(LessonDraft draft, LessonPart part) {
+		if (part.teaching()) {
 			checkTeaching(draft.teaching());
 		}
-		requireCount("examples", draft.examples(), withTeaching ? EXAMPLES : 0);
-		requireCount("arrange", draft.arrange(), EXERCISES);
-		requireCount("write", draft.write(), EXERCISES);
+		requireCount("examples", draft.examples(), part.examples());
+		requireCount("arrange", draft.arrange(), part.arrange());
+		requireCount("write", draft.write(), part.write());
 		for (int i = 0; i < draft.examples().size(); i++) {
 			Example example = draft.examples().get(i);
 			String path = "examples[" + i + "]";
@@ -45,7 +45,7 @@ final class DraftCheck {
 			requireText(path + ".collocation", example.collocation(), 200);
 			requireNew(path, example.sentence());
 		}
-		return new LessonDraft(withTeaching ? draft.teaching() : null, draft.examples(),
+		return new LessonDraft(part.teaching() ? draft.teaching() : null, draft.examples(),
 				checked("arrange", draft.arrange()), checked("write", draft.write()));
 	}
 
@@ -72,7 +72,7 @@ final class DraftCheck {
 			String path = group + "[" + i + "]";
 			requireText(path + ".sentence", exercise.sentence(), 500);
 			requireText(path + ".translation", exercise.translation(), 600);
-			int words = Sentences.wordCount(exercise.sentence());
+			int words = Sentences.tokens(exercise.sentence()).size();
 			if (words < 2 || words > MAX_WORDS) {
 				throw new RejectedDraftException(path + ".sentence must have 2 to " + MAX_WORDS + " words.");
 			}

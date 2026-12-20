@@ -39,7 +39,7 @@ class LessonWriter {
 	}
 
 	/** What to write about. {@code previousSentences} must not appear again. */
-	record Task(NotebookInfo notebook, EntryKind kind, LessonSource source, boolean withTeaching,
+	record Task(NotebookInfo notebook, EntryKind kind, LessonSource source, LessonPart part,
 			List<String> previousSentences) {
 	}
 
@@ -54,7 +54,7 @@ class LessonWriter {
 			List<String> problems;
 			try {
 				draft = generate(userId, model, task, input);
-				return review(userId, model, task, DraftCheck.check(draft, task.withTeaching(), task.previousSentences()));
+				return review(userId, model, task, DraftCheck.check(draft, task.part(), task.previousSentences()));
 			}
 			catch (RejectedDraftException ex) {
 				problems = ex.getProblems();
@@ -75,10 +75,9 @@ class LessonWriter {
 	}
 
 	private LessonDraft generate(Long userId, String model, Task task, Map<String, Object> input) {
-		return ai.generate(userId, new AiRequest<>(task.withTeaching() ? "write_lesson" : "write_exercises", model,
-				LessonPrompts.generation(task.kind(), task.source().partOfSpeech(), task.withTeaching()), input,
-				task.withTeaching() ? LessonSchemas.FULL_LESSON : LessonSchemas.EXERCISES_ONLY, LessonDraft.class,
-				WRITE_TIMEOUT));
+		return ai.generate(userId, new AiRequest<>("write_" + task.part().name().toLowerCase(Locale.ROOT), model,
+				LessonPrompts.generation(task.kind(), task.source().partOfSpeech(), task.part()), input,
+				LessonSchemas.draft(task.part()), LessonDraft.class, WRITE_TIMEOUT));
 	}
 
 	/** Returns the draft with the editor's corrections to the native-language texts. */
@@ -105,20 +104,9 @@ class LessonWriter {
 	}
 
 	private static Map<String, Object> context(Task task) {
-		Map<String, Object> context = new LinkedHashMap<>();
-		context.put("kind", task.kind());
-		context.put("term", task.source().term());
-		context.put("saved_meaning", task.source().meaning());
-		context.put("part_of_speech", task.source().partOfSpeech());
-		context.put("level", task.source().level());
-		context.put("target_language", languageName(task.notebook().targetLanguage()));
-		context.put("native_language", languageName(task.notebook().nativeLanguage()));
+		Map<String, Object> context = LessonContext.of(task.notebook(), task.kind(), task.source());
 		context.put("previous_sentences", task.previousSentences());
 		return context;
-	}
-
-	private static String languageName(String code) {
-		return Locale.of(code).getDisplayLanguage(Locale.ENGLISH);
 	}
 
 }

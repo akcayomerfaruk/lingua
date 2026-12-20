@@ -9,4 +9,10 @@ record Exercise(String sentence, String translation, List<String> accepted) {
 		accepted = accepted == null ? List.of() : List.copyOf(accepted);
 	}
 
+	/** Whether a hint contains every word of a right answer in order. */
+	boolean isGivenAwayBy(String hint) {
+		return Sentences.containsInOrder(hint, sentence)
+				|| accepted.stream().anyMatch(answer -> Sentences.containsInOrder(hint, answer));
+	}
+
 }

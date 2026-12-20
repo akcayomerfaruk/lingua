@@ -18,8 +18,11 @@ class LessonController {
 
 	private final LessonService lessons;
 
-	LessonController(LessonService lessons) {
+	private final LessonPlay play;
+
+	LessonController(LessonService lessons, LessonPlay play) {
 		this.lessons = lessons;
+		this.play = play;
 	}
 
 	@PostMapping
@@ -38,6 +41,12 @@ class LessonController {
 	LessonResponse prepareExercises(@AuthenticationPrincipal AccountPrincipal user, @PathVariable Long notebookId,
 			@PathVariable Long id, @Valid @RequestBody PrepareExercisesRequest request) {
 		return lessons.prepareExercises(user.getId(), notebookId, id, request);
+	}
+
+	@PostMapping("/{id}/actions")
+	LessonResponse act(@AuthenticationPrincipal AccountPrincipal user, @PathVariable Long notebookId,
+			@PathVariable Long id, @Valid @RequestBody LessonActionRequest request) {
+		return play.act(user.getId(), notebookId, id, request);
 	}
 
 }

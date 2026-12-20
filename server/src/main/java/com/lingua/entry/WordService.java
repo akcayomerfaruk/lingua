@@ -26,15 +26,18 @@ class WordService {
 
 	private final LabelSelection labels;
 
+	private final EditGuard guard;
+
 	private final Clock clock;
 
 	WordService(NotebookAccess notebooks, WordRepository words, WordSearch search, UserCalendar calendar,
-			LabelSelection labels, Clock clock) {
+			LabelSelection labels, EditGuard guard, Clock clock) {
 		this.notebooks = notebooks;
 		this.words = words;
 		this.search = search;
 		this.calendar = calendar;
 		this.labels = labels;
+		this.guard = guard;
 		this.clock = clock;
 	}
 
@@ -73,7 +76,9 @@ class WordService {
 		NotebookInfo notebook = notebooks.require(userId, notebookId);
 		Word word = find(notebookId, id);
 		word.requireVersion(request.version());
-		word.change(request, meanings(notebook, request),
+		Map<String, String> meanings = meanings(notebook, request);
+		askGuard(guard, notebook, word, request, meanings);
+		word.change(request, meanings,
 				labels.resolve(notebookId, LabelScope.WORD, request.labelIds()), clock.instant());
 		return WordResponse.of(words.saveAndFlush(word));
 	}
@@ -114,6 +119,14 @@ class WordService {
 
 	private Word find(Long notebookId, Long id) {
 		return words.findByIdAndNotebookId(id, notebookId).orElseThrow(EntryErrors::wordNotFound);
+	}
+
+	static void askGuard(EditGuard guard, NotebookInfo notebook, Word word, WordRequest request,
+			Map<String, String> meanings) {
+		EntryContent.Content before = EntryContent.of(word, notebook.nativeLanguage());
+		guard.beforeEdit(notebook.id(), EntryKind.WORD, word.getId(), before, before.edited(request.term(),
+				meanings.get(notebook.nativeLanguage()), request.partOfSpeech(), request.level()),
+				request.studyProgress());
 	}
 
 	/** Checks the languages and drops the empty ones. */
