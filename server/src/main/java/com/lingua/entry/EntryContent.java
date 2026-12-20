@@ -1,0 +1,56 @@
+package com.lingua.entry;
+
+import java.util.Locale;
+
+import com.lingua.notebook.NotebookInfo;
+
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+/** What a lesson needs to know about a word or topic. */
+@Component
+@Transactional(readOnly = true)
+public class EntryContent {
+
+	private final WordRepository words;
+
+	private final TopicRepository topics;
+
+	EntryContent(WordRepository words, TopicRepository topics) {
+		this.words = words;
+		this.topics = topics;
+	}
+
+	/**
+	 * {@code meaning} is a word's native meaning or a topic's description; the part of speech and the
+	 * pronunciation fields are null for a topic.
+	 */
+	public record Content(String term, String meaning, String partOfSpeech, String level, String phonetic,
+			String phoneticNative, String pronunciationNote) {
+	}
+
+	public Content read(NotebookInfo notebook, EntryKind kind, Long id) {
+		return switch (kind) {
+			case WORD -> {
+				Word word = words.findByIdAndNotebookId(id, notebook.id()).orElseThrow(EntryErrors::wordNotFound);
+				yield new Content(word.getTerm(), word.getMeanings().get(notebook.nativeLanguage()),
+						code(word.getPartOfSpeech()), name(word.getLevel()), word.getPhonetic(),
+						word.getPhoneticNative(), word.getPronunciationNoteNative());
+			}
+			case TOPIC -> {
+				Topic topic = topics.findByIdAndNotebookId(id, notebook.id()).orElseThrow(EntryErrors::topicNotFound);
+				yield new Content(topic.getTitle(), topic.getDescription(), null, name(topic.getLevel()), null, null,
+						null);
+			}
+		};
+	}
+
+	private static String name(Enum<?> value) {
+		return value == null ? null : value.name();
+	}
+
+	private static String code(Enum<?> value) {
+		return value == null ? null : value.name().toLowerCase(Locale.ROOT);
+	}
+
+}

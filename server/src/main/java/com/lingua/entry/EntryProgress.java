@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** How a finished lesson moves an entry forward. Always part of the caller's transaction. */
+/** How studying moves an entry forward. Always part of the caller's transaction. */
 @Component
 @Transactional(propagation = Propagation.MANDATORY)
 public class EntryProgress {
@@ -24,6 +24,11 @@ public class EntryProgress {
 
 	/** What is being studied; {@code review} is false for the first lesson. */
 	public record Studied(UUID uid, boolean review) {
+	}
+
+	/** Opening a lesson makes a new entry one that is being learned. Locks the entry. */
+	public void startLearning(Long notebookId, EntryKind kind, Long id, Instant now) {
+		find(notebookId, kind, id).startLearning(now);
 	}
 
 	/** Keeps other transactions from finishing a lesson for the same entry at the same time. */

@@ -13,6 +13,9 @@ server:
 spring:
   application:
     name: lingua-server
+  config:
+    # The key file in the repository root; environment variables win over it.
+    import: "optional:file:../.env[.properties]"
   datasource:
     # Defaults match compose.yaml and are for local development only.
     url: ${LINGUA_DB_URL:jdbc:postgresql://localhost:5432/lingua}
@@ -56,3 +59,14 @@ lingua:
   notebooks:
     # Every minute.
     cleanup-cron: "0 * * * * *"
+  ai:
+    api-key: ${GEMINI_API_KEY:}
+    base-url: https://generativelanguage.googleapis.com
+    default-model: ${AI_TEXT_MODEL:}
+    models:
+      - gemini-3.8-flash
+      - gemini-3.6-flash
+      - gemini-3.5-flash-lite
+      - gemini-4-hydrogen
+    # Calls per user and day. Opening a new lesson takes two to four.
+    daily-call-limit: ${LINGUA_AI_DAILY_LIMIT:100}

@@ -71,6 +71,12 @@ abstract class Entry {
 		apply(ReviewSchedule.startingOver(status), now);
 	}
 
+	final void startLearning(Instant now) {
+		if (learningStatus == LearningStatus.NEW) {
+			apply(ReviewSchedule.startingOver(LearningStatus.LEARNING), now);
+		}
+	}
+
 	final void finishStudy(LocalDate day, Instant now) {
 		apply(schedule().afterStudyOn(day), now);
 		if (this.learnedAt == null) {
