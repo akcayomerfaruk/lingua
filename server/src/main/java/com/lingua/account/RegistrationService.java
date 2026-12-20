@@ -5,8 +5,8 @@ import java.time.Clock;
 import java.time.ZoneId;
 
 import com.lingua.common.error.ApiException;
+import com.lingua.common.persistence.ConstraintViolations;
 
-import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -48,8 +48,7 @@ class RegistrationService {
 		}
 		catch (DataIntegrityViolationException ex) {
 			// Two simultaneous requests can both pass the check above; the unique constraint decides.
-			if (ex.getCause() instanceof ConstraintViolationException violation
-					&& UserAccount.EMAIL_CONSTRAINT.equals(violation.getConstraintName())) {
+			if (ConstraintViolations.isViolationOf(ex, UserAccount.EMAIL_CONSTRAINT)) {
 				throw emailTaken();
 			}
 			throw ex;

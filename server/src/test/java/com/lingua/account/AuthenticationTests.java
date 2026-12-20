@@ -11,6 +11,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 
+import com.lingua.BrowserClient;
 import com.lingua.TestcontainersConfiguration;
 
 import org.junit.jupiter.api.BeforeEach;

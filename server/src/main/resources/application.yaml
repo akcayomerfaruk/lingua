@@ -49,3 +49,8 @@ management:
   endpoint:
     health:
       show-details: never
+
+lingua:
+  notebooks:
+    # Every minute.
+    cleanup-cron: "0 * * * * *"
