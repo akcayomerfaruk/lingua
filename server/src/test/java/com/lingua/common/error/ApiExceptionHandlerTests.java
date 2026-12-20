@@ -14,6 +14,7 @@ import jakarta.validation.constraints.NotBlank;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
@@ -25,6 +26,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 @WebMvcTest(controllers = ApiExceptionHandlerTests.FailingController.class)
+// Error bodies only; the security filters are covered by AuthenticationTests.
+@AutoConfigureMockMvc(addFilters = false)
 @Import(ApiExceptionHandlerTests.FailingController.class)
 class ApiExceptionHandlerTests {
 
