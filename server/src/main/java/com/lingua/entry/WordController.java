@@ -24,18 +24,21 @@ class WordController {
 
 	private final WordService words;
 
-	WordController(WordService words) {
+	private final WordImportService imports;
+
+	WordController(WordService words, WordImportService imports) {
 		this.words = words;
+		this.imports = imports;
 	}
 
 	@GetMapping
-	WordPage page(@AuthenticationPrincipal AccountPrincipal user, @PathVariable Long notebookId,
+	EntryPage<WordListItem> page(@AuthenticationPrincipal AccountPrincipal user, @PathVariable Long notebookId,
 			@Valid WordQuery query) {
 		return words.page(user.getId(), notebookId, query);
 	}
 
 	@GetMapping("/counts")
-	WordCounts counts(@AuthenticationPrincipal AccountPrincipal user, @PathVariable Long notebookId) {
+	StatusCounts counts(@AuthenticationPrincipal AccountPrincipal user, @PathVariable Long notebookId) {
 		return words.counts(user.getId(), notebookId);
 	}
 
@@ -55,6 +58,12 @@ class WordController {
 	WordResponse create(@AuthenticationPrincipal AccountPrincipal user, @PathVariable Long notebookId,
 			@Valid @RequestBody WordRequest body) {
 		return words.create(user.getId(), notebookId, body);
+	}
+
+	@PostMapping("/import")
+	WordImportResponse importRows(@AuthenticationPrincipal AccountPrincipal user, @PathVariable Long notebookId,
+			@Valid @RequestBody WordImportRequest body) {
+		return imports.importRows(user.getId(), notebookId, body);
 	}
 
 	@PutMapping("/{id}")

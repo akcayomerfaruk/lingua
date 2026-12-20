@@ -1,6 +1,7 @@
 package com.lingua.entry;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -12,6 +13,8 @@ import org.springframework.data.jpa.repository.Query;
 interface WordRepository extends JpaRepository<Word, Long> {
 
 	Optional<Word> findByIdAndNotebookId(Long id, Long notebookId);
+
+	List<Word> findByIdInAndNotebookId(Collection<Long> ids, Long notebookId);
 
 	List<Word> findByNotebookIdOrderByCreatedAtAscIdAsc(Long notebookId);
 

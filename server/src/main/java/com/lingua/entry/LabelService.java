@@ -6,10 +6,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
-import com.lingua.common.persistence.ConstraintViolations;
 import com.lingua.notebook.NotebookAccess;
 
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,11 +19,15 @@ class LabelService {
 
 	private final LabelRepository labels;
 
+	private final LabelSelection selection;
+
 	private final Clock clock;
 
-	LabelService(NotebookAccess notebooks, LabelRepository labels, Clock clock) {
+	LabelService(NotebookAccess notebooks, LabelRepository labels, LabelSelection selection,
+			Clock clock) {
 		this.notebooks = notebooks;
 		this.labels = labels;
+		this.selection = selection;
 		this.clock = clock;
 	}
 
@@ -37,14 +39,14 @@ class LabelService {
 
 	LabelResponse create(Long userId, Long notebookId, LabelScope scope, LabelRequest request) {
 		notebooks.require(userId, notebookId);
-		return save(new Label(notebookId, scope, request.name(), request.color(),
-				labels.nextPosition(notebookId, scope), clock.instant()));
+		return LabelResponse.of(selection.save(new Label(notebookId, scope, request.name(), request.color(),
+				labels.nextPosition(notebookId, scope), clock.instant())));
 	}
 
 	LabelResponse update(Long userId, Long notebookId, Long id, LabelRequest request) {
 		Label label = find(userId, notebookId, id);
 		label.change(request.name(), request.color());
-		return save(label);
+		return LabelResponse.of(selection.save(label));
 	}
 
 	/** The database removes the label from its words and topics; the entries themselves stay. */
@@ -79,18 +81,6 @@ class LabelService {
 	private Label find(Long userId, Long notebookId, Long id) {
 		notebooks.require(userId, notebookId);
 		return labels.findByIdAndNotebookId(id, notebookId).orElseThrow(EntryErrors::labelNotFound);
-	}
-
-	private LabelResponse save(Label label) {
-		try {
-			return LabelResponse.of(labels.saveAndFlush(label));
-		}
-		catch (DataIntegrityViolationException ex) {
-			if (ConstraintViolations.isViolationOf(ex, Label.NAME_CONSTRAINT)) {
-				throw EntryErrors.labelExists();
-			}
-			throw ex;
-		}
 	}
 
 }

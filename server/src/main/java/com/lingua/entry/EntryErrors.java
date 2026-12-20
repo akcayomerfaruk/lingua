@@ -13,6 +13,10 @@ final class EntryErrors {
 		return new ApiException(HttpStatus.NOT_FOUND, "word_not_found", "Word not found");
 	}
 
+	static ApiException topicNotFound() {
+		return new ApiException(HttpStatus.NOT_FOUND, "topic_not_found", "Topic not found");
+	}
+
 	static ApiException labelNotFound() {
 		return new ApiException(HttpStatus.NOT_FOUND, "label_not_found", "Label not found");
 	}
@@ -39,6 +43,14 @@ final class EntryErrors {
 	static ApiException missingMeaning() {
 		return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "missing_meaning",
 				"A meaning in the native language is required");
+	}
+
+	static ApiException missingDescription() {
+		return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "missing_description", "A description is required");
+	}
+
+	static ApiException validation(String message) {
+		return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "validation_error", message);
 	}
 
 	static ApiException invalidSelection(String message) {
