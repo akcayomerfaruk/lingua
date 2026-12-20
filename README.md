@@ -106,11 +106,8 @@ Test sayıları için güncel komut çıktısı esas alınır.
 
 - [Backend rehberi](backend/README.md): API, veri modeli, göçler ve testler.
 - [Frontend rehberi](frontend/README.md): geliştirme, bileşenler ve tarayıcı testleri.
-- `docs/ai-guide/`: yerel teknik rehberler; güncel davranışın ana sözleşmesi
-  `13-reliability-contract.md` dosyasıdır. Bu checkout'ta rehberler ve `AGENTS.md`
-  yerel Git dışlama listesindedir; yayımlanacaksa ayrıca Git'e eklenmelidir.
 - `method/`: 3 Ekim 2026 tarihli araştırma/tasarım analizleri; güncel özellik
   listesi veya bilimsel öğrenme-etkililiği kanıtı değildir.
 
 `output/`, `.playwright-cli/`, `.env`, veritabanı ve yerel yedekler Git dışında
-tutulur. Commit/push bunları paylaşmaz; normal `git add .` yeterlidir.
+tutulur; commit ve push bunları paylaşmaz.

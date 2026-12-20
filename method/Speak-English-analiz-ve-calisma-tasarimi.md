@@ -4,10 +4,7 @@
 > güncel özellik veya doğrulama listesi değildir. Hazır müfredat/grammar
 > paketi, bilgi profili, Günlük dil ve genel açıklama baloncuğu önerileri
 > sonraki kararlarda kaldırılmıştır. Aktif merkezde dokuz alan vardır.
-> Güncel ürün için `docs/ai-guide/00-overview.md`, ders için
-> `docs/ai-guide/12-learning-path-contract.md`, güvenilirlik için
-> `docs/ai-guide/13-reliability-contract.md` okunur. Bu yollar yerel rehberlerdir;
-> Git'e eklenmediyse GitHub'da bulunmaz.
+> Güncel ürün kapsamı için kökteki `README.md` okunur.
 >
 > Aşağıdaki PDF atıfları ve yöntem değerlendirmeleri bu güncellemede yeniden
 > araştırılmadı; kaynak incelemesinin 3 Ekim tarihli sınırları korunur.
