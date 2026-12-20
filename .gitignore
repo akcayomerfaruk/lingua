@@ -43,3 +43,6 @@ frontend/playwright-report/
 
 # Yerel kapsam ve revizyon analizi
 /revision/
+
+# Java backend
+server/target/

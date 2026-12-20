@@ -1,0 +1,22 @@
+name: lingua
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: lingua
+      POSTGRES_USER: lingua
+      POSTGRES_PASSWORD: lingua
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # PostgreSQL 18+ images keep data in a version-specific subdirectory here.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U lingua -d lingua"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres-data:
