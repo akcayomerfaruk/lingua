@@ -33,6 +33,7 @@ export const javaTopicsApi: TopicsApi = {
     const result = await api.post<{created: number; errors: unknown[]}>(`${path(courseId)}/import`, {rows})
     return {created: result.created, complete: result.errors.length === 0}
   },
+  get: async (courseId, topicId) => toTopic(courseId, await api.get<JavaTopic>(`${path(courseId)}/${topicId}`)),
   create: async (courseId, data) => toTopic(courseId, await api.post<JavaTopic>(path(courseId), topicBody(data))),
   update: async (courseId, topicId, {status, ...data}) => {
     if (status) return setStatus(courseId, topicId, status)
@@ -42,6 +43,14 @@ export const javaTopicsApi: TopicsApi = {
     return toTopic(courseId, await api.put<JavaTopic>(`${path(courseId)}/${topicId}`, topicBody(changed)))
   },
   remove: (courseId, topicId) => api.delete<void>(`${path(courseId)}/${topicId}`),
-  page: notAvailable,
+  /** The study picker: what is due, or what is still to be learned. */
+  page: async (courseId, number, pageSize, search, mode, {level, status}) => {
+    const params = new URLSearchParams({page: String(number), page_size: String(pageSize), search, sort: 'term_asc'})
+    if (level) params.set('level', level)
+    if (mode === 'review') params.set('due', 'true')
+    else for (const value of status ? [status] : ['new', 'learning']) params.append('status', value)
+    const result = await api.get<JavaPage<JavaTopic>>(`${path(courseId)}?${params}`)
+    return {...result, items: result.items.map(topic => toTopic(courseId, topic))}
+  },
   suggest: notAvailable,
 }

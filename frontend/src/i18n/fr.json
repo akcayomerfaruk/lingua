@@ -416,7 +416,8 @@
     "saveError": "Enregistrement impossible. Vos saisies sont conservées.",
     "statsHint": "Le journal de vos petits pas. Choisissez un jour du calendrier.",
     "emptyWeek": "Aucune activité d’étude enregistrée cette semaine.",
-    "daySummary": "{{date}} : {{learned}} appris, {{reviewed}} révisés, {{practiced}} séances de pratique."
+    "daySummary": "{{date}} : {{learned}} appris, {{reviewed}} révisés, {{practiced}} séances de pratique.",
+    "daySummaryStudy": "{{date}} : {{learned}} appris, {{reviewed}} révisés."
   },
   "picker": {
     "choose": "Choisir un carnet",
@@ -463,7 +464,10 @@
     "recordedDays": "Activité enregistrée sur {{n}} jours.",
     "wordEntry": "Mot",
     "topicEntry": "Sujet",
-    "unavailableEntries": "Anciennes entrées dont les détails sont indisponibles : {{n}}. Le nombre d’activités est conservé."
+    "unavailableEntries": "Anciennes entrées dont les détails sont indisponibles : {{n}}. Le nombre d’activités est conservé.",
+    "countHintStudy": "Les nombres d'apprentissages et de révisions incluent les mots et les sujets. Une fiche peut compter à nouveau un autre jour.",
+    "activeHintStudy": "Jours avec apprentissage ou révision",
+    "calendarHintStudy": "Apprentissage et révision."
   },
   "practice": {
     "title": "Une séance, un petit pas.",
@@ -1328,7 +1332,14 @@
     "returnWords": "Retour au travail des mots",
     "returnTopics": "Retour au travail des sujets",
     "completedStep": "Terminé",
-    "openFailed": "Impossible d’ouvrir cet exercice"
+    "openFailed": "Impossible d’ouvrir cet exercice",
+    "errors": {
+      "quota_exceeded": "Ce modèle a atteint sa limite d'utilisation. Réessaie plus tard ou choisis un autre modèle.",
+      "model_not_found": "Ce modèle n'est pas disponible pour le moment. Choisis-en un autre.",
+      "provider_busy": "Le service d'IA est occupé. Réessaie dans un instant.",
+      "provider_timeout": "Le service d'IA a mis trop de temps à répondre. Tu peux réessayer.",
+      "daily_ai_limit": "Tu as utilisé toutes les demandes d'IA d'aujourd'hui. Tu pourras continuer demain."
+    }
   },
   "chat": {
     "partner": "Ton interlocuteur IA",

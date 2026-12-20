@@ -416,7 +416,8 @@
     "saveError": "Speichern fehlgeschlagen. Deine Eingaben bleiben erhalten.",
     "statsHint": "Ein Tagebuch kleiner Schritte. Wähle einen Tag im Kalender.",
     "emptyWeek": "Diese Woche wurde noch keine Lernaktivität erfasst.",
-    "daySummary": "{{date}}: {{learned}} gelernt, {{reviewed}} wiederholt, {{practiced}} Übungseinheiten."
+    "daySummary": "{{date}}: {{learned}} gelernt, {{reviewed}} wiederholt, {{practiced}} Übungseinheiten.",
+    "daySummaryStudy": "{{date}}: {{learned}} gelernt, {{reviewed}} wiederholt."
   },
   "picker": {
     "choose": "Heft auswählen",
@@ -463,7 +464,10 @@
     "recordedDays": "Aktivität an {{n}} Tagen erfasst.",
     "wordEntry": "Wort",
     "topicEntry": "Thema",
-    "unavailableEntries": "Frühere Einträge ohne verfügbare Details: {{n}}. Deine Aktivitätszahl bleibt erhalten."
+    "unavailableEntries": "Frühere Einträge ohne verfügbare Details: {{n}}. Deine Aktivitätszahl bleibt erhalten.",
+    "countHintStudy": "Die Zahlen für Lernen und Wiederholen umfassen Wörter und Themen. Ein Eintrag kann an einem anderen Tag erneut zählen.",
+    "activeHintStudy": "Tage mit Lernen oder Wiederholen",
+    "calendarHintStudy": "Lernen und Wiederholen."
   },
   "practice": {
     "title": "Eine Einheit, ein kleiner Schritt.",
@@ -1328,7 +1332,14 @@
     "returnWords": "Zurück zur Wortübung",
     "returnTopics": "Zurück zur Themenübung",
     "completedStep": "Abgeschlossen",
-    "openFailed": "Die Übung konnte nicht geöffnet werden"
+    "openFailed": "Die Übung konnte nicht geöffnet werden",
+    "errors": {
+      "quota_exceeded": "Dieses Modell hat sein Nutzungslimit erreicht. Versuche es später oder wähle ein anderes Modell.",
+      "model_not_found": "Dieses Modell ist derzeit nicht verfügbar. Wähle ein anderes.",
+      "provider_busy": "Der KI-Dienst ist ausgelastet. Versuche es gleich noch einmal.",
+      "provider_timeout": "Der KI-Dienst hat zu lange gebraucht. Du kannst es erneut versuchen.",
+      "daily_ai_limit": "Deine KI-Anfragen für heute sind aufgebraucht. Morgen kannst du weitermachen."
+    }
   },
   "chat": {
     "partner": "Dein KI-Gesprächspartner",

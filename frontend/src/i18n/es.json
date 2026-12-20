@@ -416,7 +416,8 @@
     "saveError": "No se pudo guardar. Tus datos se conservan.",
     "statsHint": "Un diario de pequeños pasos. Elige un día del calendario.",
     "emptyWeek": "Aún no hay actividad de estudio registrada esta semana.",
-    "daySummary": "{{date}}: {{learned}} aprendidos, {{reviewed}} repasados, {{practiced}} sesiones de práctica."
+    "daySummary": "{{date}}: {{learned}} aprendidos, {{reviewed}} repasados, {{practiced}} sesiones de práctica.",
+    "daySummaryStudy": "{{date}}: {{learned}} aprendidos, {{reviewed}} repasados."
   },
   "picker": {
     "choose": "Elegir un cuaderno",
@@ -463,7 +464,10 @@
     "recordedDays": "Actividad registrada en {{n}} días.",
     "wordEntry": "Palabra",
     "topicEntry": "Tema",
-    "unavailableEntries": "Entradas anteriores sin detalles disponibles: {{n}}. Se conserva el recuento de actividad."
+    "unavailableEntries": "Entradas anteriores sin detalles disponibles: {{n}}. Se conserva el recuento de actividad.",
+    "countHintStudy": "Los recuentos de aprendizaje y repaso incluyen palabras y temas. Un registro puede contar de nuevo otro día.",
+    "activeHintStudy": "Días con aprendizaje o repaso",
+    "calendarHintStudy": "Aprendizaje y repaso."
   },
   "practice": {
     "title": "Una sesión, un pequeño paso.",
@@ -1328,7 +1332,14 @@
     "returnWords": "Volver al estudio de palabras",
     "returnTopics": "Volver al estudio de temas",
     "completedStep": "Completado",
-    "openFailed": "No se pudo abrir el estudio"
+    "openFailed": "No se pudo abrir el estudio",
+    "errors": {
+      "quota_exceeded": "Este modelo ha alcanzado su límite de uso. Inténtalo más tarde o elige otro modelo.",
+      "model_not_found": "Este modelo no está disponible ahora. Elige otro.",
+      "provider_busy": "El servicio de IA está ocupado. Inténtalo de nuevo en un momento.",
+      "provider_timeout": "El servicio de IA tardó demasiado en responder. Puedes intentarlo de nuevo.",
+      "daily_ai_limit": "Has agotado las solicitudes de IA de hoy. Podrás continuar mañana."
+    }
   },
   "chat": {
     "partner": "Tu interlocutor de IA",

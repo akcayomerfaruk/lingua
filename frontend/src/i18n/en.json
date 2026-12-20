@@ -416,7 +416,8 @@
     "saveError": "Could not save. Try again; your entries are preserved.",
     "statsHint": "A journal of small steps. Select a calendar day to explore it.",
     "emptyWeek": "No study activity recorded this week yet.",
-    "daySummary": "{{date}}: {{learned}} learned, {{reviewed}} reviewed, {{practiced}} practice sessions."
+    "daySummary": "{{date}}: {{learned}} learned, {{reviewed}} reviewed, {{practiced}} practice sessions.",
+    "daySummaryStudy": "{{date}}: {{learned}} learned, {{reviewed}} reviewed."
   },
   "picker": {
     "choose": "Choose a notebook",
@@ -463,7 +464,10 @@
     "recordedDays": "Activity recorded on {{n}} days.",
     "wordEntry": "Word",
     "topicEntry": "Topic",
-    "unavailableEntries": "Earlier entries with unavailable details: {{n}}. Your activity count is preserved."
+    "unavailableEntries": "Earlier entries with unavailable details: {{n}}. Your activity count is preserved.",
+    "countHintStudy": "Learning and review counts include words and topics. An entry can count again on another day.",
+    "activeHintStudy": "Days with learning or review",
+    "calendarHintStudy": "Learning and review."
   },
   "practice": {
     "title": "One session, one small step.",
@@ -1328,7 +1332,14 @@
     "returnWords": "Back to word practice",
     "returnTopics": "Back to topic practice",
     "completedStep": "Completed",
-    "openFailed": "Couldn’t open this study"
+    "openFailed": "Couldn’t open this study",
+    "errors": {
+      "quota_exceeded": "This model has reached its usage limit. Try later or choose another model.",
+      "model_not_found": "This model is currently unavailable. Choose another one.",
+      "provider_busy": "The AI service is busy. Try again in a moment.",
+      "provider_timeout": "The AI service took too long to respond. You can try again.",
+      "daily_ai_limit": "You have used up today's AI requests. You can go on tomorrow."
+    }
   },
   "chat": {
     "partner": "AI conversation partner",

@@ -97,11 +97,12 @@ function App() {
       {features.aiSettings && <Route path="/settings" element={<AISettingsPage />} />}
       <Route path="/languages/:courseSlug" element={<WorkspaceLayout />}>
         <Route index element={<Navigate to="today" replace />} />
-        {features.study ? <>
-          <Route path="today" element={<TodayPage />} />
-          <Route path="study" element={<PracticeHubPage />} />
-          <Route path="study/vocabulary" element={<ContextVocabularyPage />} />
-          <Route path="study/topics" element={<ContextTopicPage />} />
+        <Route path="today" element={<TodayPage />} />
+        <Route path="study" element={<PracticeHubPage />} />
+        <Route path="study/vocabulary" element={<ContextVocabularyPage />} />
+        <Route path="study/topics" element={<ContextTopicPage />} />
+        <Route path="stats" element={<StatsPage />} />
+        {features.practiceAreas ? <>
           <Route path="study/topics/:sessionId" element={<ContextTopicPage />} />
           <Route path="study/vocabulary-previous" element={<LegacyVocabularyRedirect />} />
           <Route path="study/words" element={<LegacyVocabularyRedirect />} />
@@ -119,8 +120,7 @@ function App() {
           <Route path="practice/:mode/:sessionId" element={<LegacyPracticeRedirect />} />
           <Route path="learn" element={<LegacyVocabularyRedirect />} />
           <Route path="review" element={<LegacyVocabularyRedirect />} />
-          <Route path="stats" element={<StatsPage />} />
-        </> : <Route path="*" element={<WordsRedirect />} />}
+        </> : <Route path="study/*" element={<StudyRedirect />} />}
         <Route path="topics" element={<TopicsPage />} />
         <Route path="words" element={<WordsPage />} />
         <Route path="labels" element={<LabelsPage />} />
@@ -144,10 +144,10 @@ function LegacyVocabularyRedirect() {
   return <Navigate to={`/languages/${courseSlug}/study/vocabulary${search}${hash}`} replace />
 }
 
-/** Pages the chosen backend does not have yet lead to the words. */
-function WordsRedirect() {
+/** Study areas the chosen backend does not have yet lead to the overview. */
+function StudyRedirect() {
   const { courseSlug } = useParams()
-  return <Navigate to={`/languages/${courseSlug}/words`} replace />
+  return <Navigate to={`/languages/${courseSlug}/study`} replace />
 }
 
 function RetiredGrammarRedirect() {

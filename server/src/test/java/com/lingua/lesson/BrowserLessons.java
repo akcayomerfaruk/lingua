@@ -1,0 +1,85 @@
+package com.lingua.lesson;
+
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.test.context.TestComponent;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.jayway.jsonpath.JsonPath;
+import com.lingua.ai.AiRequest;
+import com.lingua.ai.FakeAi;
+
+import tools.jackson.databind.json.JsonMapper;
+
+/** Lets the browser tests study without the real AI and without waiting for the next day. */
+@TestConfiguration(proxyBeanMethods = false)
+@Import({ FakeAi.class, BrowserLessons.Calendar.class })
+public class BrowserLessons {
+
+	private static final JsonMapper JSON = JsonMapper.builder().build();
+
+	/** A lesson about this word fails until another model is chosen. */
+	private static final String WORD_WITHOUT_QUOTA = "quota";
+
+	@Bean
+	ApplicationRunner prepareAnswers(FakeAi ai) {
+		return arguments -> {
+			var lessons = new FakeLessons();
+			lessons.answerWith(ai);
+			ai.answer("write_lesson", request -> {
+				if (WORD_WITHOUT_QUOTA.equals(read(request, "$.context.term")) && request.model().contains("3.8")) {
+					throw FakeAi.quotaExceeded();
+				}
+				return lessons.lesson(6);
+			});
+			ai.answer("judge_answer",
+					request -> read(request, "$.answer").contains("unclear") ? UNCERTAIN : WRONG);
+			ai.answer("review_judgement", request -> "{\"valid\": true, \"issues\": []}");
+			ai.answer("write_hint",
+					request -> "{\"text\": \"Start with the verb\", \"steps\": [\"Verb\", \"Noun\"], \"note\": \"\"}");
+		};
+	}
+
+	private static final String WRONG = """
+			{"checks": {"meaning": "incomplete", "grammar": "correct", "focus": "met"},
+			 "issues": [{"kind": "meaning", "severity": "error", "original": "gatto", "replacement": "gatto nero",
+			             "explanation": "The colour is missing"}],
+			 "verdict": "try_again", "explanation": "Black is missing", "corrected": "Il gatto nero",
+			 "retry_hint": "Think of the colour"}""";
+
+	private static final String UNCERTAIN = """
+			{"checks": {"meaning": "uncertain", "grammar": "uncertain", "focus": "uncertain"}, "issues": [],
+			 "verdict": "uncertain", "explanation": "", "corrected": "", "retry_hint": ""}""";
+
+	private static String read(AiRequest<?> request, String path) {
+		return JsonPath.read(JSON.writeValueAsString(request.input()), path);
+	}
+
+	@TestComponent
+	@RestController
+	static class Calendar {
+
+		private final JdbcClient jdbc;
+
+		Calendar(JdbcClient jdbc) {
+			this.jdbc = jdbc;
+		}
+
+		/** Moves the planned reviews of a notebook one day closer. */
+		@PostMapping("/api/test/notebooks/{id}/next-day")
+		void nextDay(@PathVariable Long id) {
+			for (String table : new String[] { "words", "topics" }) {
+				jdbc.sql("update " + table + " set next_review_date = next_review_date - 1 where notebook_id = ?")
+					.param(id)
+					.update();
+			}
+		}
+
+	}
+
+}

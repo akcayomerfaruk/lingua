@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useLanguages } from '../hooks/useLanguages'
 import { useDailyStats } from '../hooks/useStats'
 import { courseSlug, findCourseBySlug } from '../lib/courseSlug'
+import { daySummary } from '../lib/daySummary'
 import { localDayKey } from '../lib/localDayKey'
 import { LoadingState } from '../components/LoadingBar'
 import type { Language } from '../types'
@@ -55,7 +56,7 @@ function DeskCourse({course}:{course:Language}) {
         const row = week.find(d => new Date(`${d.day}T00:00:00`).getTime() === date.getTime())
         const active = (row?.learned ?? 0)+(row?.reviewed ?? 0)+(row?.practiced ?? 0)>0
         const iso = localDayKey(date)
-        return <div key={iso} className={i === 6 ? 'is-today' : undefined}><time dateTime={iso} aria-current={i === 6 ? 'date' : undefined}>{date.toLocaleDateString(i18n.language,{weekday:'short'})}</time><strong className={active ? 'is-active' : ''} aria-label={t('desk.daySummary',{date:date.toLocaleDateString(i18n.language),learned:row?.learned ?? 0,reviewed:row?.reviewed ?? 0,practiced:row?.practiced ?? 0})}>{active ? '✓' : '·'}</strong></div>
+        return <div key={iso} className={i === 6 ? 'is-today' : undefined}><time dateTime={iso} aria-current={i === 6 ? 'date' : undefined}>{date.toLocaleDateString(i18n.language,{weekday:'short'})}</time><strong className={active ? 'is-active' : ''} aria-label={daySummary(t, date.toLocaleDateString(i18n.language), row)}>{active ? '✓' : '·'}</strong></div>
       })}</div>}
       {stats.isError && <div role="alert"><p>{t('desk.loadError')}</p><button className="today-show-all" onClick={() => void stats.refetch()}>{t('insights.retry')}</button></div>}
     </section>

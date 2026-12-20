@@ -36,6 +36,10 @@ public class FakeAi implements AiClient {
 		return AiException.unavailable();
 	}
 
+	public static AiException quotaExceeded() {
+		return AiException.quotaExceeded();
+	}
+
 	public void answer(String operation, Function<AiRequest<?>, String> answer) {
 		answers.put(operation, answer);
 	}

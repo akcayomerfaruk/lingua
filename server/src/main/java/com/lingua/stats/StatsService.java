@@ -66,7 +66,8 @@ class StatsService {
 		// A deleted entry finds no partner in the joins: it adds to the total but has no id.
 		List<DayDetail.Item> all = jdbc.sql("""
 				select r.entry_kind, coalesce(w.id, t.id) as id, coalesce(w.term, t.title) as name,
-				       coalesce(m.value, t.description) as detail, coalesce(w.level, t.level) as level, r.studied_at
+				       coalesce(m.value, t.description) as detail, lower(w.part_of_speech) as part_of_speech,
+				       coalesce(w.level, t.level) as level, r.studied_at
 				from (select entry_kind, entry_uid, max(occurred_at) as studied_at from study_records
 				      where notebook_id = :notebookId and study_day = :day and mode = :mode
 				      group by entry_kind, entry_uid) r
@@ -80,7 +81,7 @@ class StatsService {
 			.param("nativeLanguage", notebook.nativeLanguage())
 			.query((rs, row) -> new DayDetail.Item(EntryKind.valueOf(rs.getString("entry_kind")),
 					rs.getObject("id", Long.class), rs.getString("name"), rs.getString("detail"),
-					rs.getString("level"), rs.getTimestamp("studied_at").toInstant()))
+					rs.getString("part_of_speech"), rs.getString("level"), rs.getTimestamp("studied_at").toInstant()))
 			.list();
 		return new DayDetail.Group(all.size(), all.stream().filter(item -> Objects.nonNull(item.id())).toList());
 	}

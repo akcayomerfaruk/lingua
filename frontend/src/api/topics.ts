@@ -55,6 +55,7 @@ const pythonTopicsApi = {
     return api.get<{items:Topic[]; total:number; page:number; total_pages:number}>(`/languages/${id}/topics/page?${params}`)
   },
   list: (languageId: number) => api.get<Topic[]>(`/languages/${languageId}/topics`),
+  get: (languageId: number, topicId: number) => api.get<Topic>(`/languages/${languageId}/topics/${topicId}`),
   create: (languageId: number, data: TopicInput) =>
     api.post<Topic & {uid: string}>(`/languages/${languageId}/topics`, data),
   update: (languageId: number, topicId: number, data: Partial<TopicInput>) =>

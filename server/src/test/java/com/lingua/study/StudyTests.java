@@ -134,7 +134,7 @@ class StudyTests {
 
 	@Test
 	void dayDetailListsEntriesAndStillCountsDeletedOnes() throws Exception {
-		int word = user.word("gatto", "kedi", "\"level\": \"A1\"");
+		int word = user.word("gatto", "kedi", "\"level\": \"A1\", \"part_of_speech\": \"noun\"");
 		int deleted = user.word("cane", "köpek");
 		int topic = topic(user, "Articoli", "Tanımlıklar");
 		finish(user, EntryKind.WORD, word);
@@ -148,11 +148,13 @@ class StudyTests {
 
 		var detail = user.get("/stats/days/2026-03-10");
 		assertThat(this.<Integer>json(detail, "$.learned.total")).isEqualTo(3);
+		Map<String, Object> studiedTopic = new HashMap<>(Map.of("kind", "topic", "id", topic, "name", "Articoli", "detail",
+				"Tanımlıklar", "level", "B1", "studied_at", "2026-03-10T20:35:00Z"));
+		studiedTopic.put("part_of_speech", null);
 		assertThat(this.<List<Map<String, Object>>>json(detail, "$.learned.entries")).containsExactly(
-				Map.of("kind", "word", "id", word, "name", "gatto", "detail", "kedi", "level", "A1", "studied_at",
-						"2026-03-10T20:30:00Z"),
-				Map.of("kind", "topic", "id", topic, "name", "Articoli", "detail", "Tanımlıklar", "level", "B1",
-						"studied_at", "2026-03-10T20:35:00Z"));
+				Map.of("kind", "word", "id", word, "name", "gatto", "detail", "kedi", "part_of_speech", "noun",
+						"level", "A1", "studied_at", "2026-03-10T20:30:00Z"),
+				studiedTopic);
 		assertThat(this.<Integer>json(detail, "$.reviewed.total")).isZero();
 		assertThat(daily(user)).containsExactly(day("2026-03-10", 3, 0));
 		assertThat(this.<Integer>json(user.get("/stats/days/2026-03-09"), "$.learned.total")).isZero();

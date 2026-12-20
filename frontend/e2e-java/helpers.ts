@@ -1,0 +1,58 @@
+import { expect, type Page } from '@playwright/test'
+
+const PASSWORD = 'correct horse battery'
+
+/** Changes data the way another tab would: same session, outside the page under test. */
+export async function inOtherTab(page: Page, method: 'GET' | 'PUT' | 'POST', path: string, data?: unknown) {
+  const token = (await page.context().cookies()).find(cookie => cookie.name === 'XSRF-TOKEN')?.value ?? ''
+  const response = await page.request.fetch(path, {method, data, headers: {'X-XSRF-TOKEN': token}})
+  expect(response.ok(), await response.text()).toBeTruthy()
+  const body = await response.text()
+  return body && JSON.parse(body)
+}
+
+export async function register(page: Page): Promise<string> {
+  const email = `user-${crypto.randomUUID()}@example.com`
+  await page.goto('/')
+  await expect(page.getByRole('heading', {name: 'Sign in'})).toBeVisible()
+  await expect(page.getByText('Your session has ended.', {exact: false})).toHaveCount(0)
+  await page.getByRole('button', {name: 'Create account'}).click()
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password').fill(PASSWORD)
+  await page.getByRole('button', {name: 'Create account'}).click()
+  await expect(page.getByRole('button', {name: 'Sign out'})).toBeVisible()
+  return email
+}
+
+export async function signIn(page: Page, email: string) {
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password').fill(PASSWORD)
+  await page.getByRole('button', {name: 'Sign in'}).click()
+}
+
+export async function createNotebook(page: Page, target: string, native: string): Promise<number> {
+  await page.goto('/languages?create=1')
+  const dialog = page.getByRole('dialog')
+  for (const [field, language] of [['target', target], ['native', native]]) {
+    await dialog.locator(`[data-language-field="${field}"] .notebook-language-trigger`).click()
+    await dialog.getByRole('option', {name: language}).click()
+  }
+  await dialog.getByRole('button', {name: 'Create notebook'}).click()
+  await expect(page).toHaveURL(/\/languages\/notebook-\d+\/today$/)
+  const id = Number(/notebook-(\d+)/.exec(page.url())![1])
+  await page.locator('.desk-nav-item[href$="/words"]').click()
+  await expect(page).toHaveURL(new RegExp(`/languages/notebook-${id}/words$`))
+  return id
+}
+
+export async function addWord(page: Page, term: string, meaning: string) {
+  await page.locator('.notebook-add-button').first().click()
+  const dialog = page.getByRole('dialog')
+  await dialog.locator('[data-quick-add-first]').fill(term)
+  await dialog.locator('.entry-form-section input.input').nth(1).fill(meaning)
+  await dialog.locator('button[type=submit][value=add]').click()
+  await expect(dialog).toBeHidden()
+  await expect(row(page, term)).toBeVisible()
+}
+
+export const row = (page: Page, name: string) => page.locator('.notebook-entry-card').filter({has: page.getByRole('button', {name, exact: true})})

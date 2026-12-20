@@ -26,10 +26,10 @@ import { ReadingSelect } from './ReadingSelect'
 import { useDailyActivity } from '../hooks/useStats'
 import { localDayKey } from '../lib/localDayKey'
 import { PARTS_OF_SPEECH, WORD_LEVELS } from '../lib/wordOptions'
-import { orderMeanings } from '../lib/orderMeanings'
+import type { DayEntry } from '../types'
 
 type Kind = 'word' | 'topic'
-type Entry = {id:number; title:string; detail:string | null; level:string | null; part?:string | null}
+type Entry = Pick<DayEntry, 'id' | 'title' | 'detail' | 'part'> & {level:string | null}
 
 export function ContextStudyPage({kind}: {kind:Kind}) {
   const {courseSlug} = useParams()
@@ -99,10 +99,7 @@ function StudyWorkspace({kind}: {kind:Kind}) {
   const activity = useDailyActivity(id, todayFilter && !isLesson ? day : '')
   const history = activity.data
   const activityKind = mode === 'review' ? 'reviewed' : 'learned'
-  const meaningOrder = course ? [course.native_language.id, ...course.helper_languages.map(language => language.id)] : []
-  const historyItems: Entry[] = isWord
-    ? (history?.[`${activityKind}_words`] ?? []).map(word => ({id:word.id, title:word.term, detail:orderMeanings(word, meaningOrder)[0] ?? null, level:word.level, part:word.part_of_speech}))
-    : (history?.[`${activityKind}_topics`] ?? []).map(topic => ({id:topic.id, title:topic.title, detail:topic.description, level:topic.level}))
+  const historyItems: Entry[] = history?.[`${activityKind}_${isWord ? 'words' : 'topics'}`] ?? []
   const needle = debounced.trim().toLocaleLowerCase(i18n.language)
   const matching = historyItems.filter(entry => (!level || entry.level === level) && (!part || entry.part === part) &&
     (!needle || [entry.title, entry.detail].some(text => text?.toLocaleLowerCase(i18n.language).includes(needle))))

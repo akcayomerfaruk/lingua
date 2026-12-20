@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type ClipboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { learningPathApi, lessonErrorCode, type ContextLesson } from '../api/learningPath'
+import { features } from '../api/backend'
 import { ApiError } from '../api/client'
 import { SpeakButton } from './SpeakButton'
 import { LessonExercise } from './LessonExercise'
@@ -80,7 +81,7 @@ export function NotebookLesson({initial, courseId, langCode, onClose}: {initial:
     } catch (cause) {
       setFailed({code:lessonErrorCode(cause), request})
       if (cause instanceof ApiError && ['stale_session','lesson_refresh_required'].includes(cause.code ?? '')) {
-        try {setLesson(await learningPathApi.open(courseId, lesson.id))} catch { /* The draft stays available. */ }
+        try {setLesson(await learningPathApi.reopen(courseId, lesson))} catch { /* The draft stays available. */ }
       }
     } finally {busyRef.current = false; setBusyAction(null)}
   }
@@ -146,7 +147,7 @@ export function NotebookLesson({initial, courseId, langCode, onClose}: {initial:
       </section> : exercise && <LessonExercise key={`exercise:${lesson.attempt_id}:${lessonQuestion(lesson)}`} lesson={lesson} langCode={langCode} busyAction={busyAction} act={act}/>}
     {failed && failed.request.action !== 'prepare' && <LessonRecovery code={failed.code} model={failed.request.model}
       onRetry={model => void runAction({...failed.request, model})}/>}
-    <LessonLexicon key={`${lesson.attempt_id}:${lessonQuestion(lesson)}`} courseId={courseId} container={article} target={langCode} disabled={busy}/>
+    {features.lessonLexicon && <LessonLexicon key={`${lesson.attempt_id}:${lessonQuestion(lesson)}`} courseId={courseId} container={article} target={langCode} disabled={busy}/>}
   </article>
 }
 

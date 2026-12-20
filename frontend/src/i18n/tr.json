@@ -416,7 +416,8 @@
     "saveError": "Kaydedilemedi. Yeniden dene; girdiğin bilgiler korunuyor.",
     "statsHint": "Küçük adımların günlüğü. Ayrıntıları görmek için takvimden bir gün seç.",
     "emptyWeek": "Bu hafta henüz çalışma kaydı yok.",
-    "daySummary": "{{date}}: {{learned}} öğrenilen, {{reviewed}} tekrar edilen, {{practiced}} çalışma."
+    "daySummary": "{{date}}: {{learned}} öğrenilen, {{reviewed}} tekrar edilen, {{practiced}} çalışma.",
+    "daySummaryStudy": "{{date}}: {{learned}} öğrenilen, {{reviewed}} tekrar edilen."
   },
   "picker": {
     "choose": "Defter seç",
@@ -463,7 +464,10 @@
     "recordedDays": "{{n}} günde çalışma kaydı var.",
     "wordEntry": "Kelime",
     "topicEntry": "Konu",
-    "unavailableEntries": "{{n}} geçmiş kaydın ayrıntıları artık erişilebilir değil. Çalışma sayısı korunuyor."
+    "unavailableEntries": "{{n}} geçmiş kaydın ayrıntıları artık erişilebilir değil. Çalışma sayısı korunuyor.",
+    "countHintStudy": "Öğrenme ve tekrar sayıları kelime ve konuları kapsar. Aynı kayıt farklı günlerde yeniden sayılabilir.",
+    "activeHintStudy": "Öğrenme veya tekrar yapılan günler",
+    "calendarHintStudy": "Öğrenme ve tekrar."
   },
   "practice": {
     "title": "Bir oturum, küçük bir adım.",
@@ -1328,7 +1332,14 @@
     "returnWords": "Kelime çalışmasına dön",
     "returnTopics": "Konu çalışmasına dön",
     "completedStep": "Tamamlandı",
-    "openFailed": "Çalışma açılamadı"
+    "openFailed": "Çalışma açılamadı",
+    "errors": {
+      "quota_exceeded": "Bu modelin kullanım sınırı doldu. Daha sonra dene ya da başka bir model seç.",
+      "model_not_found": "Bu model şu an kullanılamıyor. Başka bir model seç.",
+      "provider_busy": "AI servisi şu an yoğun. Birazdan tekrar dene.",
+      "provider_timeout": "AI servisi zamanında yanıt vermedi. Tekrar deneyebilirsin.",
+      "daily_ai_limit": "Bugünkü AI isteklerin bitti. Yarın devam edebilirsin."
+    }
   },
   "chat": {
     "partner": "YZ sohbet arkadaşın",

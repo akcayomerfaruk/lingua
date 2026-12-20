@@ -53,16 +53,23 @@ export interface DailyStat {
   learned: number
   reviewed: number
 }
+/** A word or topic in the list of one day. */
+export interface DayEntry {
+  id: number
+  title: string
+  detail: string | null
+  level: WordLevel | null
+  part?: string | null
+  /** The whole record, if the backend sends it with the list. */
+  word?: Word
+  topic?: Topic
+}
 export interface DailyActivity {
   day: string
-  learned_words: Word[]
-  reviewed_words: Word[]
-  learned_word_times?: Record<number, string>
-  reviewed_word_times?: Record<number, string>
-  learned_topics: Topic[]
-  reviewed_topics: Topic[]
-  learned_topic_times?: Record<number, string>
-  reviewed_topic_times?: Record<number, string>
+  learned_words: DayEntry[]
+  reviewed_words: DayEntry[]
+  learned_topics: DayEntry[]
+  reviewed_topics: DayEntry[]
   practice_modes: string[]
 }
 

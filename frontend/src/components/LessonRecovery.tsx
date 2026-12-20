@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { practiceApi } from '../api/practice'
+import { readAiModels } from '../api/aiModels'
+import { features } from '../api/backend'
 import { Modal } from './Modal'
 
 const changeableModelErrors = ['quota_exceeded', 'model_not_found']
 const recoverableErrors = [...changeableModelErrors, 'provider_unavailable', 'provider_timeout', 'provider_busy', 'invalid_response']
+const lessonErrors = [...changeableModelErrors, 'provider_busy', 'provider_timeout', 'daily_ai_limit']
 
 export function LessonRecovery({code, model, onRetry, onRepair, allowOtherErrors = false}: {
   code: string
@@ -16,12 +18,14 @@ export function LessonRecovery({code, model, onRetry, onRepair, allowOtherErrors
 }) {
   const {t} = useTranslation()
   const [choosing, setChoosing] = useState(false)
-  const settings = useQuery({queryKey:['ai-settings'], queryFn:practiceApi.settings, enabled:choosing, retry:false})
-  const failedModel = model ?? settings.data?.text.models[0]
-  const alternatives = settings.data?.catalog?.text.filter(candidate => candidate !== failedModel) ?? []
+  const settings = useQuery({queryKey:['ai-models'], queryFn:readAiModels, enabled:choosing, retry:false})
+  const failedModel = model ?? settings.data?.current
+  const alternatives = settings.data?.models.filter(candidate => candidate !== failedModel) ?? []
   const missing = code === 'missing_meaning' || code === 'missing_description'
   const message = code === 'missing_meaning' ? t('path.missingMeaning')
     : code === 'missing_description' ? t('lessonNotebook.missingDescription')
+    // Without a settings page these messages must not send the user there.
+    : !features.aiSettings && lessonErrors.includes(code) ? t(`lessonNotebook.errors.${code}`)
     : t(`studio.errors.${code}`, {defaultValue:t('path.error')})
   return <div className="lesson-practice-preparation">
     <p role="alert">{message}</p>

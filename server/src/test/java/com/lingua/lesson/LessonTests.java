@@ -282,6 +282,18 @@ class LessonTests {
 	}
 
 	@Test
+	void everyOfferedModelCanOpenALesson() throws Exception {
+		var offered = user.browser.get("/api/ai/models");
+		List<String> models = json(offered, "$.models");
+		assertThat(models).contains(this.<String>json(offered, "$.default_model")).doesNotHaveDuplicates();
+		for (String model : models) {
+			int word = user.word("gatto " + model, "kedi");
+			assertThat(user.post("/lessons", "{\"word_id\": %d, \"model\": \"%s\"}".formatted(word, model)).statusCode())
+				.isEqualTo(200);
+		}
+	}
+
+	@Test
 	void invalidRequestsAndOtherUsersLessonsAreRefused() throws Exception {
 		int word = user.word("gatto", "kedi");
 		for (String body : List.of("{}", "{\"word_id\": 1, \"topic_id\": 1}")) {

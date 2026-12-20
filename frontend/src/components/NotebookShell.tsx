@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { features } from '../api/backend'
 import { useLanguages } from '../hooks/useLanguages'
 import { courseSlug, findCourseBySlug } from '../lib/courseSlug'
 import { BackendStatus } from './BackendStatus'
@@ -9,14 +8,13 @@ import { CurrentNotebook } from './CurrentNotebook'
 import { NavigationIcon } from './NavigationIcon'
 import '../notebook-shell.css'
 
-const allSections = [
+const sections = [
   { route: 'today', label: 'desk.today', icon: 'today' },
   { route: 'words', label: 'nav.words', icon: 'words' },
   { route: 'topics', label: 'nav.topics', icon: 'topics' },
   { route: 'study', label: 'desk.study', icon: 'study' },
   { route: 'stats', label: 'nav.stats', icon: 'journal' },
 ] as const
-const sections = features.study ? allSections : allSections.filter(({ route }) => route === 'words' || route === 'topics')
 
 function NotebookTabs({ base, section }: { base: string; section: string }) {
   const { t } = useTranslation()
