@@ -20,10 +20,16 @@ const KNOWN_PATTERNS: { test: RegExp; key: string }[] = [
   { test: /^Language id \d+ not found$/, key: 'errors.languageNotFound' },
   { test: /^Term is empty$/, key: 'errors.importTermEmpty' },
   { test: /^replace_word_id is required for replace$/, key: 'errors.importMissingReplaceId' },
+  { test: /^Unknown word type$/, key: 'errors.importUnknownWordType' },
+  { test: /^Word not found$/, key: 'errors.importReplaceWordNotFound' },
+  { test: /^This record was changed elsewhere/, key: 'errors.importWordChanged' },
+  { test: /^A lesson is half finished/, key: 'errors.importLessonInProgress' },
   { test: /^Word to replace not found$/, key: 'errors.importReplaceWordNotFound' },
 ]
 
 const CODE_KEYS: Record<string, string> = {
+  notebook_exists: 'errors.duplicateCourse',
+  notebook_deletion_pending: 'errors.notebookDeletionPending',
   SESSION_NOT_FOUND: 'errors.learningSessionNotFound',
   SESSION_NOT_ACTIVE: 'errors.learningSessionNotActive',
   SESSION_NOT_READY: 'errors.learningSessionNotReady',

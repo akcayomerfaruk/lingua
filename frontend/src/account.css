@@ -1,0 +1,14 @@
+.account-header { justify-content: space-between; }
+.account-main { padding-block: clamp(24px, 8vh, 88px); }
+.account-card { max-width: 440px; margin-inline: auto; padding: clamp(24px, 5vw, 40px); }
+.account-card h1 { font: 400 clamp(26px, 4vw, 32px)/1.2 var(--font-serif); color: var(--color-slate-800); }
+.account-intro { margin-top: 8px; color: var(--color-slate-500); font-size: 14px; line-height: 1.6; }
+.account-notice { margin-top: 18px; padding: 10px 14px; border: 1px solid #e1d6c3; border-radius: 8px; background: #f1ece2; color: #745d3e; font-size: 13px; line-height: 1.6; }
+.account-card form { display: grid; gap: 16px; margin-top: 24px; }
+.account-card .input { min-height: 46px; }
+.account-card .btn-primary { min-height: 46px; justify-content: center; }
+.account-hint { margin-top: -8px; color: var(--color-slate-500); font-size: 12px; line-height: 1.5; }
+.account-error { color: #9a493e; font-size: 13px; line-height: 1.6; }
+.account-switch { margin-top: 22px; color: var(--color-slate-500); font-size: 13px; }
+.account-switch button { min-height: 32px; color: #476653; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.account-switch button:focus-visible { outline: 2px solid #476653; outline-offset: 3px; border-radius: 4px; }

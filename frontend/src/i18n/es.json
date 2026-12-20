@@ -347,7 +347,13 @@
     "learningWordNotEligible": "Una palabra seleccionada ya no puede marcarse como aprendida.",
     "languageCodeRequired": "El código del nuevo idioma es obligatorio.",
     "languageCodeInvalid": "Usa un código de idioma como en o pt-BR (máximo 63 caracteres).",
-    "languageNameRequired": "El nombre del nuevo idioma es obligatorio."
+    "languageNameRequired": "El nombre del nuevo idioma es obligatorio.",
+    "entryChanged": "Este registro se modificó en otro lugar, así que tus cambios no se guardaron. Si cargas la versión actual, perderás lo que escribiste aquí.",
+    "loadLatest": "Cargar la versión actual",
+    "notebookDeletionPending": "El mismo cuaderno se está eliminando. Deshaz la eliminación o espera unos segundos.",
+    "importUnknownWordType": "Tipo de palabra desconocido.",
+    "importWordChanged": "Esta palabra se modificó en otro lugar. Vuelve a abrir el archivo.",
+    "importLessonInProgress": "Esta palabra tiene una lección sin terminar. Edítala desde su propia página."
   },
   "common": {
     "notSelected": "Sin selección",
@@ -1531,5 +1537,25 @@
     "deviceHint": "La voz de tu dispositivo lee este texto. Si es compatible, al cambiar la velocidad se continúa desde la palabra actual.",
     "liveOutput": "Audio en directo",
     "liveHint": "La velocidad se aplica a la siguiente respuesta. El audio en directo no permite buscar una posición; la velocidad también cambia el tono."
+  },
+  "account": {
+    "signInTitle": "Iniciar sesión",
+    "registerTitle": "Crear una cuenta",
+    "signInIntro": "Tus cuadernos te esperan donde los dejaste.",
+    "registerIntro": "Tus cuadernos se guardan en tu cuenta.",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "passwordHint": "Usa al menos {{count}} caracteres.",
+    "signIn": "Iniciar sesión",
+    "register": "Crear cuenta",
+    "noAccount": "¿Aún no tienes cuenta?",
+    "haveAccount": "¿Ya tienes una cuenta?",
+    "signOut": "Cerrar sesión",
+    "signOutFailed": "No se pudo cerrar la sesión. Inténtalo de nuevo.",
+    "expired": "Tu sesión ha terminado. Inicia sesión para continuar en la misma página.",
+    "invalidCredentials": "El correo o la contraseña no son correctos.",
+    "emailTaken": "Este correo ya está registrado.",
+    "invalidInput": "Revisa tu correo y tu contraseña.",
+    "failed": "No se pudo completar. Comprueba la conexión e inténtalo de nuevo."
   }
 }

@@ -14,6 +14,7 @@ import { labelColor } from '../components/labelColors'
 import { LabelBadge } from '../components/LabelBadge'
 import { LoadingBar, PageSkeleton } from '../components/LoadingBar'
 import { SpeakButton } from '../components/SpeakButton'
+import { EntrySaveError } from '../components/EntrySaveError'
 import { WordForm } from '../components/WordForm'
 import { QuickAddPanel } from '../components/QuickAddPanel'
 import { WordPreviewDrawer } from '../components/WordPreviewDrawer'
@@ -26,6 +27,7 @@ import {
   useSetWordStatus,
   useUpdateWord,
   useWordDetail,
+  wordDetailKey,
   useWordPage,
   wordPageQueryOptions,
 } from '../hooks/useWords'
@@ -137,6 +139,7 @@ export function WordsPage() {
   const [previewOpen, setPreviewOpen] = useState(false)
   const [drawerMode, setDrawerMode] = useState<'preview' | 'edit'>('preview')
   const [previewNavigating, setPreviewNavigating] = useState(false)
+  const [formRevision, setFormRevision] = useState(0)
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState(false)
 
@@ -254,7 +257,16 @@ export function WordsPage() {
     if (!window.matchMedia('(min-width: 1100px)').matches) setPreviewOpen(true)
   }
 
+  async function reloadEdited() {
+    await detailQuery.refetch()
+    updateWord.reset()
+    setFormRevision((value) => value + 1)
+  }
+
   function openEdit(wordId: number) {
+    updateWord.reset()
+    // A copy loaded earlier may be outdated; the form must start from the current record.
+    queryClient.removeQueries({ queryKey: wordDetailKey(languageId, wordId), type: 'inactive' })
     setDrawerMode('edit')
     setDetailWordId(wordId)
     setPreviewOpen(true)
@@ -518,8 +530,9 @@ export function WordsPage() {
           navigating={previewNavigating}
           editContent={detailQuery.data && nativeLang && targetLang ? (
             <>
-            {updateWord.isError && <p role="alert" className="mb-4 text-sm text-rose-600">{t('desk.saveError')}</p>}
+            <EntrySaveError error={updateWord.error} onReload={() => void reloadEdited()} />
             <WordForm
+              key={formRevision}
               bare
               formId="word-drawer-edit-form"
               hideActions

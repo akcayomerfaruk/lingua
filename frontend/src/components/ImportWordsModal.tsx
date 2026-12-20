@@ -104,7 +104,7 @@ export function ImportWordsModal({
     for (const c of conflicts) {
       if (actionFor(c.row) !== 'replace' || ambiguous(c.data.term)) continue
       const existing = existingByTerm.get(c.data.term.trim().toLowerCase())![0]
-      rows.push({ ...c.data, action: 'replace', replace_word_id: existing.id })
+      rows.push({ ...c.data, action: 'replace', replaces: existing })
     }
     const trimmedLabel = labelName.trim()
     importWords.mutate(

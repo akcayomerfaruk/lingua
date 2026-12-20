@@ -4,7 +4,6 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { topicsApi } from '../api/topics'
-import { labelsApi } from '../api/labels'
 import type { Topic } from '../types'
 import { parseTopicsCsv, type TopicCsvRow } from '../lib/topicCsv'
 import { Modal } from './Modal'
@@ -41,24 +40,10 @@ export function ImportTopicsModal({ courseId, topics, onClose, loading = false, 
     setPending(true); setError(false)
     let added = 0
     try {
-      const labels = await labelsApi.list(courseId, 'topic')
-      const byName = new Map(labels.map(label => [label.name.trim().toLocaleLowerCase(), label.id]))
-      const latest = await topicsApi.list(courseId)
-      const known = new Set(latest.map(topic => topic.title.trim().toLocaleLowerCase()))
-      let order = Math.max(-1, ...latest.map(topic => topic.order_index)) + 1
-      for (const row of newRows) {
-        if (known.has(row.title.toLocaleLowerCase())) continue
-        const labelIds: number[] = []
-        for (const name of row.labels) {
-          const key = name.trim().toLocaleLowerCase()
-          let id = byName.get(key)
-          if (id === undefined) { id = (await labelsApi.create(courseId, { name: name.trim() }, 'topic')).id; byName.set(key, id) }
-          labelIds.push(id)
-        }
-        await topicsApi.create(courseId, { title: row.title, description: row.description, level: row.level, label_ids: labelIds, status: 'new', order_index: order++ })
-        known.add(row.title.toLocaleLowerCase()); added++
-      }
-      setDone(true)
+      const result = await topicsApi.importRows(courseId, newRows)
+      added = result.created
+      if (result.complete) setDone(true)
+      else setError(true)
     } catch { setError(true) } finally {
       if (added) notify(t('topics.importSuccess', { n: added }))
       await qc.invalidateQueries({ queryKey: ['languages', courseId] })

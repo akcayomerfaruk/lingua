@@ -347,7 +347,13 @@
     "learningWordNotEligible": "Un mot sélectionné ne peut plus être marqué comme appris.",
     "languageCodeRequired": "Le code de la nouvelle langue est obligatoire.",
     "languageCodeInvalid": "Utilisez un code de langue comme en ou pt-BR (63 caractères maximum).",
-    "languageNameRequired": "Le nom de la nouvelle langue est obligatoire."
+    "languageNameRequired": "Le nom de la nouvelle langue est obligatoire.",
+    "entryChanged": "Cette fiche a été modifiée ailleurs, tes changements n'ont donc pas été enregistrés. Charger la version actuelle efface ce que tu as saisi ici.",
+    "loadLatest": "Charger la version actuelle",
+    "notebookDeletionPending": "Le même cahier est en cours de suppression. Annule la suppression ou attends quelques secondes.",
+    "importUnknownWordType": "Type de mot inconnu.",
+    "importWordChanged": "Ce mot a été modifié ailleurs. Ouvre à nouveau le fichier.",
+    "importLessonInProgress": "Ce mot a une leçon inachevée. Modifie-le depuis sa propre page."
   },
   "common": {
     "notSelected": "Aucune sélection",
@@ -1531,5 +1537,25 @@
     "deviceHint": "La voix de votre appareil lit ce texte. Si possible, le changement de vitesse reprend au mot en cours.",
     "liveOutput": "Audio en direct",
     "liveHint": "La vitesse s’applique à la prochaine réponse. L’audio en direct ne permet pas de chercher une position ; la vitesse modifie aussi la hauteur de la voix."
+  },
+  "account": {
+    "signInTitle": "Se connecter",
+    "registerTitle": "Créer un compte",
+    "signInIntro": "Tes cahiers t'attendent là où tu les as laissés.",
+    "registerIntro": "Tes cahiers sont enregistrés dans ton compte.",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "passwordHint": "Utilise au moins {{count}} caractères.",
+    "signIn": "Se connecter",
+    "register": "Créer un compte",
+    "noAccount": "Pas encore de compte ?",
+    "haveAccount": "Tu as déjà un compte ?",
+    "signOut": "Se déconnecter",
+    "signOutFailed": "La déconnexion a échoué. Réessaie.",
+    "expired": "Ta session est terminée. Connecte-toi pour reprendre sur la même page.",
+    "invalidCredentials": "L'e-mail ou le mot de passe est incorrect.",
+    "emailTaken": "Cet e-mail est déjà enregistré.",
+    "invalidInput": "Vérifie ton e-mail et ton mot de passe.",
+    "failed": "L'opération a échoué. Vérifie la connexion et réessaie."
   }
 }

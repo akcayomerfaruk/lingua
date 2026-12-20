@@ -132,7 +132,14 @@ export function TopicsPage() {
     )
   }
 
+  async function reloadEdited() {
+    const topic = (await refetch()).data?.items.find(item => item.id === editTopicObj?.id)
+    updateTopic.reset()
+    setEditTopicObj(topic ?? null)
+  }
+
   function openEdit(topic: Topic) {
+    updateTopic.reset()
     setSelectedTopicId(topic.id)
     setPreviewOpen(true)
     setEditTopicObj(topic)
@@ -225,7 +232,7 @@ export function TopicsPage() {
         busy={updateTopic.isPending} onClose={() => { setEditTopicObj(null); setPreviewOpen(false) }}
         navigation={!editTopicObj ? <EntryNavigation hasPrevious={globalIndex > 0} hasNext={globalIndex < total - 1} onPrevious={() => void navigateTopic(-1)} onNext={() => void navigateTopic(1)} /> : undefined}
         footer={editTopicObj ? <EntryFormActions formId="topic-edit-form" submitting={updateTopic.isPending} submitLabel={t('common.save')} submittingLabel={t('common.saving')} onCancel={() => setEditTopicObj(null)} /> : <><button type="button" className="entry-dialog-delete" onClick={() => void remove(selectedTopic!.id)}>{t('library.deleteTopic')}</button><button type="button" className="btn-primary" onClick={() => openEdit(selectedTopic!)}>{t('common.edit')}</button></>}>
-        {editTopicObj ? <TopicForm key={editTopicObj.id} formId="topic-edit-form" courseId={languageId} initial={editTopicObj} saveError={updateTopic.isError} onSubmit={submitEdit} /> : <div className="entry-reader"><TopicNotebookDetail key={selectedTopic!.id} topic={selectedTopic!} showCaption={false} /></div>}
+        {editTopicObj ? <TopicForm key={`${editTopicObj.id}-${editTopicObj.version}`} formId="topic-edit-form" courseId={languageId} initial={editTopicObj} saveError={updateTopic.error} onReload={() => void reloadEdited()} onSubmit={submitEdit} /> : <div className="entry-reader"><TopicNotebookDetail key={selectedTopic!.id} topic={selectedTopic!} showCaption={false} /></div>}
       </EntryDialog>}
 
       {addOpen && course && <QuickAddPanel kind="topic" course={course} onClose={() => setAddOpen(false)}/>}

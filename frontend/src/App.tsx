@@ -2,8 +2,10 @@ import { lazy, Suspense, useState } from 'react'
 import './learning-path.css'
 import './notebook-spread.css'
 import { useTranslation } from 'react-i18next'
+import { features } from './api/backend'
 import { Link, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { WorkspaceLayout } from './components/WorkspaceLayout'
+import { SignOutButton } from './components/SignOutButton'
 import { UiLangDropdown } from './components/UiLangDropdown'
 import { NotebookShell } from './components/NotebookShell'
 import { CreateNotebookDialog } from './components/CreateNotebookDialog'
@@ -59,13 +61,14 @@ function NotebookLayout({ inlineCreateOpen, setInlineCreateOpen }: {
       <a className="skip-content" href="#main-content">{t('usability.skipToContent')}</a>
       <NotebookShell onCreateNotebook={() => setInlineCreateOpen(true)} actions={<>
         <UiLangDropdown />
-        <Link className="library-settings nav-control" to="/settings"
+        {features.aiSettings && <Link className="library-settings nav-control" to="/settings"
           state={pathname === '/settings' ? location.state : { settingsOrigin: { key: location.key, url: pathname + location.search + location.hash } }}
           replace={pathname === '/settings'}
           aria-label={t('studio.settings')} title={t('studio.settings')}
           aria-current={pathname === '/settings' ? 'page' : undefined}>
           <span className="nav-control-icon"><NavigationIcon name="settings"/></span><span className="nav-control-label">{t('studio.settings')}</span>
-        </Link>
+        </Link>}
+        <SignOutButton />
       </>} />
 
       <Suspense fallback={<main className={`${mainClass} notebook-main-fallback`}>
@@ -91,34 +94,36 @@ function App() {
     <Route element={<NotebookLayout inlineCreateOpen={inlineCreateOpen} setInlineCreateOpen={setInlineCreateOpen}/>}>
       <Route path="/" element={<StartPage />} />
       <Route path="/languages" element={<LanguagesPage inlineCreateOpen={inlineCreateOpen} />} />
-      <Route path="/settings" element={<AISettingsPage />} />
+      {features.aiSettings && <Route path="/settings" element={<AISettingsPage />} />}
       <Route path="/languages/:courseSlug" element={<WorkspaceLayout />}>
         <Route index element={<Navigate to="today" replace />} />
-        <Route path="today" element={<TodayPage />} />
-        <Route path="study" element={<PracticeHubPage />} />
-        <Route path="study/vocabulary" element={<ContextVocabularyPage />} />
-        <Route path="study/topics" element={<ContextTopicPage />} />
-        <Route path="study/topics/:sessionId" element={<ContextTopicPage />} />
-        <Route path="study/vocabulary-previous" element={<LegacyVocabularyRedirect />} />
-        <Route path="study/words" element={<LegacyVocabularyRedirect />} />
-        <Route path="study/grammar" element={<RetiredGrammarRedirect />} />
-        <Route path="study/grammar-previous" element={<RetiredGrammarRedirect />} />
-        <Route path="study/archive" element={<Navigate to="../study" replace />} />
-        <Route path="study/archive/:kind/:sessionId" element={<Navigate to="../study" replace />} />
-        <Route path="study/shadowing" element={<SoundPracticePage key="shadowing-new" mode="shadowing" />} />
-        <Route path="study/shadowing/:sessionId" element={<SoundPracticePage key="shadowing-session" mode="shadowing" />} />
-        <Route path="study/pronunciation" element={<SoundPracticePage key="pronunciation-new" mode="pronunciation" />} />
-        <Route path="study/pronunciation/:sessionId" element={<SoundPracticePage key="pronunciation-session" mode="pronunciation" />} />
-        <Route path="study/:mode" element={<PracticePage />} />
-        <Route path="study/:mode/:sessionId" element={<PracticePage />} />
-        <Route path="practice/:mode" element={<LegacyPracticeRedirect />} />
-        <Route path="practice/:mode/:sessionId" element={<LegacyPracticeRedirect />} />
+        {features.study ? <>
+          <Route path="today" element={<TodayPage />} />
+          <Route path="study" element={<PracticeHubPage />} />
+          <Route path="study/vocabulary" element={<ContextVocabularyPage />} />
+          <Route path="study/topics" element={<ContextTopicPage />} />
+          <Route path="study/topics/:sessionId" element={<ContextTopicPage />} />
+          <Route path="study/vocabulary-previous" element={<LegacyVocabularyRedirect />} />
+          <Route path="study/words" element={<LegacyVocabularyRedirect />} />
+          <Route path="study/grammar" element={<RetiredGrammarRedirect />} />
+          <Route path="study/grammar-previous" element={<RetiredGrammarRedirect />} />
+          <Route path="study/archive" element={<Navigate to="../study" replace />} />
+          <Route path="study/archive/:kind/:sessionId" element={<Navigate to="../study" replace />} />
+          <Route path="study/shadowing" element={<SoundPracticePage key="shadowing-new" mode="shadowing" />} />
+          <Route path="study/shadowing/:sessionId" element={<SoundPracticePage key="shadowing-session" mode="shadowing" />} />
+          <Route path="study/pronunciation" element={<SoundPracticePage key="pronunciation-new" mode="pronunciation" />} />
+          <Route path="study/pronunciation/:sessionId" element={<SoundPracticePage key="pronunciation-session" mode="pronunciation" />} />
+          <Route path="study/:mode" element={<PracticePage />} />
+          <Route path="study/:mode/:sessionId" element={<PracticePage />} />
+          <Route path="practice/:mode" element={<LegacyPracticeRedirect />} />
+          <Route path="practice/:mode/:sessionId" element={<LegacyPracticeRedirect />} />
+          <Route path="learn" element={<LegacyVocabularyRedirect />} />
+          <Route path="review" element={<LegacyVocabularyRedirect />} />
+          <Route path="stats" element={<StatsPage />} />
+        </> : <Route path="*" element={<WordsRedirect />} />}
         <Route path="topics" element={<TopicsPage />} />
         <Route path="words" element={<WordsPage />} />
-        <Route path="learn" element={<LegacyVocabularyRedirect />} />
-        <Route path="review" element={<LegacyVocabularyRedirect />} />
         <Route path="labels" element={<LabelsPage />} />
-        <Route path="stats" element={<StatsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/languages" replace />} />
     </Route>
@@ -137,6 +142,12 @@ function LegacyVocabularyRedirect() {
   const { courseSlug } = useParams()
   const { search, hash } = useLocation()
   return <Navigate to={`/languages/${courseSlug}/study/vocabulary${search}${hash}`} replace />
+}
+
+/** Pages the chosen backend does not have yet lead to the words. */
+function WordsRedirect() {
+  const { courseSlug } = useParams()
+  return <Navigate to={`/languages/${courseSlug}/words`} replace />
 }
 
 function RetiredGrammarRedirect() {

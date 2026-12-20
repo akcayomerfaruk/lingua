@@ -1,5 +1,9 @@
+import { isJava } from './backend'
+import { csrfToken, reportSessionEnded } from './java/session'
+
 // Tipli, minimal fetch sarmalayicisi. Base URL env ile ayarlanabilir.
-const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8010'
+// Java backend'i oturum cerezi kullandigi icin ayni adresten (Vite proxy) cagrilir.
+const BASE_URL = isJava ? '' : import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8010'
 
 export class ApiError extends Error {
   status: number
@@ -25,12 +29,15 @@ export function setStudyProgressPrompt(prompt: ProgressChoice) {
   return () => {if (progressPrompt === prompt) progressPrompt = undefined}
 }
 
-async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal, timeoutMs = 120_000): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal, timeoutMs = 120_000, renewToken = false): Promise<T> {
   const timeoutSignal = AbortSignal.timeout(timeoutMs)
+  const headers: Record<string, string> = {}
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (isJava && method !== 'GET') headers['X-XSRF-TOKEN'] = await csrfToken(renewToken)
   const res = await fetch(`${BASE_URL}${path}`, {
     method,
     signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal,
-    headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+    headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
 
@@ -53,6 +60,9 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
       const choice = await progressPrompt()
       if (choice) return request<T>(method, path, {...body, study_progress:choice}, signal, timeoutMs)
     }
+    // The token changes with every login and logout, also those made in another tab.
+    if (error.code === 'csrf_invalid' && !renewToken) return request<T>(method, path, body, signal, timeoutMs, true)
+    if (error.code === 'unauthenticated') reportSessionEnded()
     throw error
   }
 
@@ -63,6 +73,7 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
 export const api = {
   get: <T>(path: string, signal?: AbortSignal) => request<T>('GET', path, undefined, signal),
   post: <T>(path: string, body?: unknown, timeoutMs?: number) => request<T>('POST', path, body, undefined, timeoutMs),
+  put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),
   patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
   delete: <T>(path: string) => request<T>('DELETE', path),
 }

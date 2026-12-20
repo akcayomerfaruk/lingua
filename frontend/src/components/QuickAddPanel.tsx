@@ -117,7 +117,7 @@ export function QuickAddPanel({ kind, course, onClose, onCreated }: {
       {isWord ? <WordForm key={revision} quickAdd bare hideActions showStartLearning formId={formId} courseId={course.id}
         nativeLang={course.native_language} helperLangs={course.helper_languages} targetLang={course.target_language}
         submitLabel={t('common.add')} submitting={busy} onSubmit={saveWord}/>
-        : <TopicForm key={revision} quickAdd formId={formId} courseId={course.id} saveError={false} onSubmit={saveTopic}/>}
+        : <TopicForm key={revision} quickAdd formId={formId} courseId={course.id} onSubmit={saveTopic}/>}
     </div>
   </EntryDialog>
 }

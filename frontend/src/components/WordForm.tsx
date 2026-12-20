@@ -2,6 +2,7 @@ import { NotebookChevron } from './NotebookChevron'
 import { EntryLabelPicker } from './EntryLabelPicker'
 import { useDraftGuard } from '../hooks/useDraftGuard'
 import { Link } from 'react-router'
+import { features } from '../api/backend'
 import { ApiError } from '../api/client'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { StudyModeContext } from '../hooks/useStudyMode'
@@ -134,6 +135,8 @@ export function WordForm({
     return m
   })
 
+  // The record can be refetched while the form is open; the save must name the one it started from.
+  const [version] = useState(initial?.version)
   const [labelIds, setLabelIds] = useState<number[]>(initial?.labels?.map(label => label.id) ?? initial?.label_ids ?? [])
   const editRevision = useRef(0)
   const [startLearning, setStartLearning] = useState(false)
@@ -305,7 +308,7 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
   function submit(e: React.FormEvent) {
     e.preventDefault()
     if (!scalars.term.trim() || !meanings[nativeLang.id]?.trim()) return
-    const payload: WordInput = { term: scalars.term.trim(), label_ids: labelIds }
+    const payload: WordInput = { term: scalars.term.trim(), label_ids: labelIds, version }
     const scalarKeys: Exclude<ScalarField, 'term' | 'level'>[] = [
       'part_of_speech', 'phonetic', 'phonetic_native',
       'pronunciation_note_native',
@@ -365,7 +368,7 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
               }}
               className="input"
             />
-            <button
+            {features.suggestions && <button
               type="button"
               onClick={suggest}
               disabled={!scalars.term.trim() || suggesting}
@@ -384,7 +387,7 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
                   </span>
                 </span>
               )}
-            </button>
+            </button>}
           </div>
           {aiError && <div className="studio-error" role="alert">{aiError}<button type="button" className="btn-secondary" disabled={suggesting} onClick={() => void suggest()}>{t('insights.retry')}</button> <Link to="/settings">{t('studio.settings')}</Link></div>}
         </label>

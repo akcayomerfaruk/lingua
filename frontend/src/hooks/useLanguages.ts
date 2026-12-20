@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { languagesApi, type CourseInput, type CourseUpdate, type PendingCourseDeletion } from '../api/languages'
+import { languagesApi, type CourseInput, type PendingCourseDeletion } from '../api/languages'
 
 const KEY = ['languages']
 
@@ -28,12 +28,11 @@ export function useCreateLanguage() {
   })
 }
 
-export function useUpdateLanguage() {
+export function useReorderLanguages() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, data }: { id: number; data: CourseUpdate }) =>
-      languagesApi.update(id, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+    mutationFn: (ids: number[]) => languagesApi.reorder(ids),
+    onSettled: () => qc.invalidateQueries({ queryKey: KEY }),
   })
 }
 

@@ -14,7 +14,7 @@ import { LoadingState } from '../components/LoadingBar'
 import { EntryDialog } from '../components/EntryDialog'
 import { useDraftGuard } from '../hooks/useDraftGuard'
 import { useLanguageId } from '../hooks/useCurrentCourse'
-import { useCreateLabel, useDeleteLabel, useLabels, useUpdateLabel } from '../hooks/useLabels'
+import { useCreateLabel, useDeleteLabel, useLabels, useReorderLabels, useUpdateLabel } from '../hooks/useLabels'
 import type { Label } from '../types'
 
 export function LabelsPage() {
@@ -30,6 +30,7 @@ export function LabelsPage() {
   const { data: labels, isLoading, isError, refetch } = useLabels(languageId, scope)
   const createLabel = useCreateLabel(languageId, scope)
   const updateLabel = useUpdateLabel(languageId, scope)
+  const reorderLabels = useReorderLabels(languageId, scope)
   const deleteLabel = useDeleteLabel(languageId, scope)
 
   const [addOpen, setAddOpen] = useState(false)
@@ -116,10 +117,7 @@ export function LabelsPage() {
     const newIndex = localList.findIndex((l) => l.id === over.id)
     const reordered = arrayMove(localList, oldIndex, newIndex)
     setLocalList(reordered)
-    reordered.forEach((label, pos) => {
-      if ((labels ?? []).findIndex((l) => l.id === label.id) !== pos)
-        updateLabel.mutate({ labelId: label.id, data: { order_index: pos } })
-    })
+    reorderLabels.mutate({ ids: reordered.map((l) => l.id), previous: (labels ?? []).map((l) => l.id) })
   }
 
   return (
@@ -130,7 +128,7 @@ export function LabelsPage() {
           + {t('labels.add')}
         </button>
       </div>
-      {(createLabel.isError || updateLabel.isError || deleteLabel.isError) && <p role="alert" className="text-rose-700">{t('desk.saveError')}</p>}
+      {(createLabel.isError || updateLabel.isError || reorderLabels.isError || deleteLabel.isError) && <p role="alert" className="text-rose-700">{t('desk.saveError')}</p>}
 
       {isLoading ? (
         <LoadingState label={t('common.loading')} />

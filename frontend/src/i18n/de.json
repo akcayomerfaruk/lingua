@@ -347,7 +347,13 @@
     "learningWordNotEligible": "Ein ausgewähltes Wort kann nicht mehr als gelernt markiert werden.",
     "languageCodeRequired": "Für eine neue Sprache ist ein Code erforderlich.",
     "languageCodeInvalid": "Verwende einen Sprachcode wie en oder pt-BR (höchstens 63 Zeichen).",
-    "languageNameRequired": "Für eine neue Sprache ist ein Name erforderlich."
+    "languageNameRequired": "Für eine neue Sprache ist ein Name erforderlich.",
+    "entryChanged": "Dieser Eintrag wurde an anderer Stelle geändert, deshalb wurden deine Änderungen nicht gespeichert. Beim Laden der aktuellen Version geht deine Eingabe hier verloren.",
+    "loadLatest": "Aktuelle Version laden",
+    "notebookDeletionPending": "Dasselbe Heft wird gerade gelöscht. Mach das Löschen rückgängig oder warte einige Sekunden.",
+    "importUnknownWordType": "Unbekannte Wortart.",
+    "importWordChanged": "Dieses Wort wurde an anderer Stelle geändert. Öffne die Datei erneut.",
+    "importLessonInProgress": "Zu diesem Wort gibt es eine unvollendete Lektion. Bearbeite es auf seiner eigenen Seite."
   },
   "common": {
     "notSelected": "Nicht ausgewählt",
@@ -1531,5 +1537,25 @@
     "deviceHint": "Die Gerätestimme liest diesen Text vor. Falls unterstützt, wird nach einer Tempoänderung beim aktuellen Wort fortgesetzt.",
     "liveOutput": "Live-Audio",
     "liveHint": "Das Tempo gilt für die nächste Antwort. Live-Audio lässt sich nicht vor- oder zurückspulen; das Tempo verändert auch die Tonhöhe."
+  },
+  "account": {
+    "signInTitle": "Anmelden",
+    "registerTitle": "Konto erstellen",
+    "signInIntro": "Deine Hefte warten dort, wo du aufgehört hast.",
+    "registerIntro": "Deine Hefte werden in deinem Konto gespeichert.",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "passwordHint": "Verwende mindestens {{count}} Zeichen.",
+    "signIn": "Anmelden",
+    "register": "Konto erstellen",
+    "noAccount": "Noch kein Konto?",
+    "haveAccount": "Schon ein Konto?",
+    "signOut": "Abmelden",
+    "signOutFailed": "Abmelden fehlgeschlagen. Versuche es erneut.",
+    "expired": "Deine Sitzung ist beendet. Melde dich an, um auf derselben Seite weiterzumachen.",
+    "invalidCredentials": "E-Mail oder Passwort ist falsch.",
+    "emailTaken": "Diese E-Mail ist bereits registriert.",
+    "invalidInput": "Prüfe deine E-Mail und dein Passwort.",
+    "failed": "Das hat nicht geklappt. Prüfe die Verbindung und versuche es erneut."
   }
 }

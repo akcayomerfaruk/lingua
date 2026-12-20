@@ -347,7 +347,13 @@
     "learningWordNotEligible": "One of the selected words can no longer be marked as learned.",
     "languageCodeRequired": "A code is required for a new language.",
     "languageCodeInvalid": "Use a language code such as en or pt-BR (up to 63 characters).",
-    "languageNameRequired": "A name is required for a new language."
+    "languageNameRequired": "A name is required for a new language.",
+    "entryChanged": "This record was changed somewhere else, so your changes were not saved. Loading the current version discards what you typed here.",
+    "loadLatest": "Load current version",
+    "notebookDeletionPending": "The same notebook is being deleted. Undo the deletion or wait a few seconds.",
+    "importUnknownWordType": "Unknown word type.",
+    "importWordChanged": "This word was changed somewhere else. Open the file again.",
+    "importLessonInProgress": "This word has an unfinished lesson. Edit it from its own page."
   },
   "common": {
     "notSelected": "Not selected",
@@ -1531,5 +1537,25 @@
     "deviceHint": "Your device voice reads this text. Changing speed continues from the current word when supported.",
     "liveOutput": "Live audio",
     "liveHint": "Speed applies to the next reply. Live playback has no seek bar; changing speed also changes pitch."
+  },
+  "account": {
+    "signInTitle": "Sign in",
+    "registerTitle": "Create an account",
+    "signInIntro": "Your notebooks are waiting where you left them.",
+    "registerIntro": "Your notebooks are saved to your account.",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "Use at least {{count}} characters.",
+    "signIn": "Sign in",
+    "register": "Create account",
+    "noAccount": "No account yet?",
+    "haveAccount": "Already have an account?",
+    "signOut": "Sign out",
+    "signOutFailed": "Could not sign out. Try again.",
+    "expired": "Your session has ended. Sign in to go on from the same page.",
+    "invalidCredentials": "The email or password is incorrect.",
+    "emailTaken": "This email is already registered.",
+    "invalidInput": "Check your email and password.",
+    "failed": "This did not work. Check your connection and try again."
   }
 }

@@ -3,6 +3,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import App from './App.tsx'
+import { features } from './api/backend'
+import { AccountGate } from './components/AccountGate'
 import { StudyProgressPrompt } from './components/StudyProgressPrompt'
 import { ConfirmProvider } from './components/ConfirmProvider'
 import { DeletionNotifications } from './components/DeletionNotifications'
@@ -20,7 +22,9 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 })
 
-const router = createBrowserRouter([{path: '*', element: <OperationNotifications persistent={<DeletionNotifications />}><ConfirmProvider><NotebookNavigationBoundary><App /></NotebookNavigationBoundary><StudyProgressPrompt /></ConfirmProvider></OperationNotifications>}])
+const app = <OperationNotifications persistent={<DeletionNotifications />}><ConfirmProvider><NotebookNavigationBoundary><App /></NotebookNavigationBoundary><StudyProgressPrompt /></ConfirmProvider></OperationNotifications>
+
+const router = createBrowserRouter([{path: '*', element: features.accounts ? <AccountGate>{app}</AccountGate> : app}])
 
 void i18nReady.then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>

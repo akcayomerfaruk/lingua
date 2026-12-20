@@ -1,5 +1,7 @@
 import type { Label, LearningStatus, Word, WordCounts, WordLevel, WordPage, WordSort } from '../types'
+import { isJava } from './backend'
 import { api } from './client'
+import { javaWordsApi } from './java/words'
 
 export interface WordMeaningInput {
   language_id: number
@@ -21,11 +23,14 @@ export interface WordInput {
   word_family?: string | null
   meanings?: WordMeaningInput[]
   label_ids?: number[]
+  lexical_kind?: Word['lexical_kind']
+  /** The version the edit started from; only the Java backend has one. */
+  version?: number
 }
 
 export interface WordImportRow extends WordInput {
   action: 'create' | 'replace'
-  replace_word_id?: number
+  replaces?: Word
 }
 
 export interface WordImportRequest {
@@ -117,7 +122,7 @@ function buildQuery(q?: WordQuery): string {
   return s ? `?${s}` : ''
 }
 
-export const wordsApi = {
+const pythonWordsApi = {
   list: (languageId: number, query?: WordQuery) =>
     api.get<Word[]>(`/languages/${languageId}/words${buildQuery(query)}`),
   page: (languageId: number, query: WordPageQuery) => {
@@ -142,9 +147,10 @@ export const wordsApi = {
     api.get<Word>(`/languages/${languageId}/words/${wordId}`),
   counts: (languageId: number) =>
     api.get<WordCounts>(`/languages/${languageId}/words/counts`),
-  due: (languageId: number) => api.get<Word[]>(`/languages/${languageId}/words/due`),
+  dueCount: async (languageId: number) => (await api.get<Word[]>(`/languages/${languageId}/words/due`)).length,
   importBatch: (languageId: number, data: WordImportRequest) =>
-    api.post<WordImportResult>(`/languages/${languageId}/words/import`, data),
+    api.post<WordImportResult>(`/languages/${languageId}/words/import`,
+      {...data, rows: data.rows.map(({replaces, ...row}) => ({...row, replace_word_id: replaces?.id}))}),
   suggest: (languageId: number, term: string) =>
     api.post<WordSuggestResponse>(`/languages/${languageId}/words/suggest`, { term }),
   suggestDetails: (languageId: number, data: WordSuggestDetailsRequest) =>
@@ -164,3 +170,6 @@ export const wordsApi = {
   removeLabel: (languageId: number, wordId: number, labelId: number) =>
     api.delete<Word>(`/languages/${languageId}/words/${wordId}/labels/${labelId}`),
 }
+
+export type WordsApi = typeof pythonWordsApi
+export const wordsApi: WordsApi = isJava ? javaWordsApi : pythonWordsApi

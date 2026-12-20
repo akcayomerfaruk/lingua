@@ -17,6 +17,14 @@ dosyasında `VITE_API_URL` ile değiştirilebilir. Bu değişken API adresidir;
 API anahtarı VITE değişkenlerine konulmaz. Ortam dosyası değişince Vite
 yeniden başlatılmalıdır. Hazır 5173 servisine ikinci sunucu açmayın.
 
+### Java sunucusuyla çalıştırma
+
+`npm.cmd run dev:java`, aynı arayüzü `server/` altındaki Java sunucusuna bağlı olarak
+`http://127.0.0.1:5174` adresinde açar; önce o sunucu başlatılmalıdır
+([server/README.md](../server/README.md)). Bu sürümde giriş yapılır ve şimdilik
+defterler, kelimeler, konular ve etiketler vardır. Testleri `npm.cmd run test:e2e:java`
+çalıştırır; Docker gerekir.
+
 Windows'ta `npm.ps1` engellenirse `npm.cmd` kullanın. Bağımlılıkların kilit
 dosyası `package-lock.json` olduğundan temiz kurulumda `npm ci` tercih edilir.
 

@@ -347,7 +347,13 @@
     "learningWordNotEligible": "Una parola selezionata non può più essere contrassegnata come appresa.",
     "languageCodeRequired": "Il codice della nuova lingua è obbligatorio.",
     "languageCodeInvalid": "Usa un codice lingua come en o pt-BR (massimo 63 caratteri).",
-    "languageNameRequired": "Il nome della nuova lingua è obbligatorio."
+    "languageNameRequired": "Il nome della nuova lingua è obbligatorio.",
+    "entryChanged": "Questa voce è stata modificata altrove, quindi le tue modifiche non sono state salvate. Caricando la versione attuale perderai ciò che hai scritto qui.",
+    "loadLatest": "Carica la versione attuale",
+    "notebookDeletionPending": "Lo stesso quaderno è in fase di eliminazione. Annulla l'eliminazione o attendi qualche secondo.",
+    "importUnknownWordType": "Tipo di parola sconosciuto.",
+    "importWordChanged": "Questa parola è stata modificata altrove. Apri di nuovo il file.",
+    "importLessonInProgress": "Questa parola ha una lezione non terminata. Modificala dalla sua pagina."
   },
   "common": {
     "notSelected": "Nessuna selezione",
@@ -1531,5 +1537,25 @@
     "deviceHint": "Il testo viene letto dalla voce del dispositivo. Se supportato, la modifica della velocità riprende dalla parola corrente.",
     "liveOutput": "Audio dal vivo",
     "liveHint": "La velocità si applica alla risposta successiva. L’audio dal vivo non consente di cercare un punto; la velocità cambia anche il tono."
+  },
+  "account": {
+    "signInTitle": "Accedi",
+    "registerTitle": "Crea un account",
+    "signInIntro": "I tuoi quaderni ti aspettano dove li hai lasciati.",
+    "registerIntro": "I tuoi quaderni vengono salvati nel tuo account.",
+    "email": "E-mail",
+    "password": "Password",
+    "passwordHint": "Usa almeno {{count}} caratteri.",
+    "signIn": "Accedi",
+    "register": "Crea account",
+    "noAccount": "Non hai un account?",
+    "haveAccount": "Hai già un account?",
+    "signOut": "Esci",
+    "signOutFailed": "Impossibile uscire. Riprova.",
+    "expired": "La sessione è terminata. Accedi per riprendere dalla stessa pagina.",
+    "invalidCredentials": "E-mail o password non corretta.",
+    "emailTaken": "Questa e-mail è già registrata.",
+    "invalidInput": "Controlla l'e-mail e la password.",
+    "failed": "Operazione non riuscita. Controlla la connessione e riprova."
   }
 }

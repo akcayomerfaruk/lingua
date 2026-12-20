@@ -15,7 +15,6 @@ export interface Language {
   code: string
   name: string
   native_name: string
-  order_index: number
   created_at: string
   target_language: LanguageBrief
   native_language: LanguageBrief
@@ -34,9 +33,9 @@ export interface Topic {
   title: string
   description: string | null
     level: WordLevel | null
-  order_index: number
+  order_index?: number
   status: TopicStatus
-  completed_at: string | null
+  version?: number
   created_at: string
 }
 
@@ -46,8 +45,6 @@ export interface Label {
     scope: 'word' | 'topic'
   name: string
   color: string | null
-  order_index: number
-  created_at: string
 }
 
 export interface DailyStat {
@@ -102,6 +99,7 @@ export interface Word {
   learned_at: string | null
   created_at: string
   updated_at: string
+  version?: number
 }
 
 export type WordSort =

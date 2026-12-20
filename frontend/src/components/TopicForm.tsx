@@ -4,24 +4,28 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { topicsApi, type TopicInput } from '../api/topics'
+import { features } from '../api/backend'
 import { ApiError } from '../api/client'
+import { EntrySaveError } from './EntrySaveError'
 import type { Topic, WordLevel } from '../types'
 import { LevelCombobox } from './WordForm'
 import { NotebookChevron } from './NotebookChevron'
 
 
-export function TopicForm({ formId, courseId, initial, onSubmit, saveError, quickAdd = false }: {
+export function TopicForm({ formId, courseId, initial, onSubmit, saveError, onReload = () => {}, quickAdd = false }: {
   formId: string
   courseId: number
   initial?: Topic | null
   onSubmit: (values: TopicInput) => void
-  saveError: boolean
+  saveError?: unknown
+  onReload?: () => void
   quickAdd?: boolean
 }) {
   const { t } = useTranslation()
   const [title, setTitle] = useState(initial?.title ?? '')
   const [description, setDescription] = useState(initial?.description ?? '')
   const [level, setLevel] = useState(initial?.level ?? '')
+  const [version] = useState(initial?.version)
   const [labelIds, setLabelIds] = useState<number[]>(initial?.labels.map(label => label.id) ?? [])
   useDraftGuard({title, description, level, labelIds: [...labelIds].sort((a,b) => a-b)})
   const editRevision = useRef(0)
@@ -65,7 +69,7 @@ export function TopicForm({ formId, courseId, initial, onSubmit, saveError, quic
       return
     }
     onSubmit({ title: title.trim(), description: description.trim() || null,
-      level: (level || null) as WordLevel | null, label_ids: labelIds })
+      level: (level || null) as WordLevel | null, label_ids: labelIds, version })
   }
 
   const classification = <section className="entry-form-section"><h3>{t('editor.classification')}</h3>
@@ -78,19 +82,19 @@ export function TopicForm({ formId, courseId, initial, onSubmit, saveError, quic
   </section>
 
   return <form id={formId} onSubmit={submit} className="entry-form" onChangeCapture={() => { editRevision.current += 1 }}>
-    {saveError && <p role="alert" className="text-sm text-rose-600">{t('desk.saveError')}</p>}
+    <EntrySaveError error={saveError} onReload={onReload}/>
     <section className="entry-form-section"><h3>{t('editor.basics')}</h3><div className="grid gap-4 sm:grid-cols-6">
       <label className="block sm:col-span-6">
         <span className="field-label">{t('topics.titlePlaceholder')} <span className="text-sage-500">*</span></span>
         <div className="flex gap-2">
           <input name="title" value={title} data-quick-add-first={quickAdd || undefined} onChange={event => {event.target.setCustomValidity(''); setTitle(event.target.value)}}
             className="input" required maxLength={200} />
-          <button type="button" onClick={() => void suggest()}
+          {features.suggestions && <button type="button" onClick={() => void suggest()}
             disabled={!title.trim() || suggesting || (!!description.trim() && !!level)}
             className="btn-ghost entry-ai-button"
             title={t('words.suggest')} aria-label={t('words.suggest')}>
             {suggesting ? <span className="ai-suggest-loader" aria-hidden="true"><span className="ai-suggest-trail"><span /><span /><span /></span></span> : <span>{t('library.aiComplete')}</span>}
-          </button>
+          </button>}
         </div>
       </label>
       {aiError && <div className="studio-error sm:col-span-6" role="alert">{aiError} <button type="button" className="btn-secondary" onClick={() => void suggest()}>{t('insights.retry')}</button> <Link to="/settings">{t('studio.settings')}</Link></div>}

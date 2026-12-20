@@ -18,6 +18,9 @@ docker compose up -d --wait
 
 Sağlık kontrolü: `http://127.0.0.1:8020/actuator/health`
 
+Arayüzü bu sunucuyla açmak için `frontend/` içinde `npm run dev:java` çalıştırılır
+(`http://127.0.0.1:5174`).
+
 Veritabanı bağlantısı `LINGUA_DB_URL`, `LINGUA_DB_USER` ve `LINGUA_DB_PASSWORD`
 ile değiştirilebilir. Şema değişiklikleri `src/main/resources/db/migration`
 altına Flyway dosyası olarak eklenir.

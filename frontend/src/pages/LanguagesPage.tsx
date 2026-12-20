@@ -11,11 +11,11 @@ import { useConfirm } from '../hooks/useConfirm'
 import { useOperationNotification } from '../hooks/useOperationNotification'
 import { LoadingState } from '../components/LoadingBar'
 import { NotebookLoadError } from '../components/NotebookLoadError'
-import { useDeleteLanguage, useLanguages, useUpdateLanguage } from '../hooks/useLanguages'
+import { useDeleteLanguage, useLanguages, useReorderLanguages } from '../hooks/useLanguages'
 import { courseSlug, findCourseBySlug } from '../lib/courseSlug'
 import { langName } from '../lib/langName'
 import { normalizeLanguageSearch } from '../lib/languageSearch'
-import { useWordCounts, useDueWords } from '../hooks/useWords'
+import { useWordCounts, useDueWordCount } from '../hooks/useWords'
 import { useTopicCounts } from '../hooks/useTopics'
 import { clearSelectedCourseSlug, getSelectedCourseSlug, setSelectedCourseSlug } from '../lib/selectedLanguage'
 import type { Language } from '../types'
@@ -43,7 +43,7 @@ export function LanguagesPage({inlineCreateOpen}: {inlineCreateOpen: boolean}) {
   const confirm = useConfirm()
   const notify = useOperationNotification()
   const { data: languages, isLoading, isError, isFetching, refetch } = useLanguages()
-  const updateLang = useUpdateLanguage()
+  const reorderLangs = useReorderLanguages()
   const deleteLang = useDeleteLanguage()
   const [manage, setManage] = useState(false)
   const [orderStatus, setOrderStatus] = useState<'idle'|'saving'|'error'>('idle')
@@ -86,9 +86,8 @@ export function LanguagesPage({inlineCreateOpen}: {inlineCreateOpen: boolean}) {
     lastOrder.current = reordered
     setPendingOrder(reordered.map(lang => lang.id))
     setOrderStatus('saving')
-    const results = await Promise.allSettled(reordered.map((lang,pos) => updateLang.mutateAsync({id:lang.id,data:{order_index:pos}})))
+    const failed = await reorderLangs.mutateAsync(reordered.map(lang => lang.id)).then(() => false, () => true)
     setPendingOrder(null)
-    const failed = results.some(result => result.status === 'rejected')
     setOrderStatus(failed ? 'error' : 'idle')
     if (!failed) notify(t('notebookLibrary.orderSaved'))
   }
@@ -182,11 +181,11 @@ function SortableLangCard({lang,description,busy,first,last,onDelete,onMove}: {
 
 function CoverCounts({id}:{id:number}) {
   const {t} = useTranslation()
-  const words = useWordCounts(id), topics = useTopicCounts(id), due = useDueWords(id)
+  const words = useWordCounts(id), topics = useTopicCounts(id), due = useDueWordCount(id)
   if (words.isError || topics.isError || due.isError) return <div className="desk-cover-counts"><span>{t('notebookLibrary.countsError')}</span></div>
   if (words.isPending || topics.isPending || due.isPending) return <div className="desk-cover-counts"><span>{t('common.loading')}</span></div>
   return <div className="desk-cover-counts">
     {words.data.total === 0 && topics.data.total === 0 ? <span>{t('notebookLibrary.emptyNotebook')}</span> : <span>{t('notebookLibrary.words',{count:words.data.total})}<span aria-hidden="true"> · </span>{t('notebookLibrary.topics',{count:topics.data.total})}</span>}
-    <span className="notebook-cover-due" aria-hidden={due.data.length === 0 || undefined}>{due.data.length > 0 && t('notebookLibrary.due',{count:due.data.length})}</span>
+    <span className="notebook-cover-due" aria-hidden={due.data === 0 || undefined}>{due.data > 0 && t('notebookLibrary.due',{count:due.data})}</span>
   </div>
 }

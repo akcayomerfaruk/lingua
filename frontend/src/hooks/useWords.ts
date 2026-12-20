@@ -39,9 +39,13 @@ export function useWordPage(languageId: number, query: WordPageQuery) {
   })
 }
 
+export function wordDetailKey(languageId: number, wordId: number | null) {
+  return [...base(languageId), 'detail', wordId] as const
+}
+
 export function useWordDetail(languageId: number, wordId: number | null) {
   return useQuery({
-    queryKey: [...base(languageId), 'detail', wordId],
+    queryKey: wordDetailKey(languageId, wordId),
     queryFn: () => wordsApi.get(languageId, wordId!),
     enabled: languageId > 0 && wordId != null,
   })
@@ -55,10 +59,10 @@ export function useWordCounts(languageId: number) {
   })
 }
 
-export function useDueWords(languageId: number) {
+export function useDueWordCount(languageId: number) {
   return useQuery({
     queryKey: [...base(languageId), 'due'],
-    queryFn: () => wordsApi.due(languageId),
+    queryFn: () => wordsApi.dueCount(languageId),
     enabled: languageId > 0,
   })
 }

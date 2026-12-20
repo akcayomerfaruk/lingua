@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { features } from '../api/backend'
 import type { LangRef } from '../api/languages'
 import type { LanguageBrief } from '../types'
 import { langName } from '../lib/langName'
@@ -81,7 +82,7 @@ export function LanguagePicker({ labelText, options, value, onChange, disabled =
         </button>)}
         {!filtered.length && <p role="status">{t('usability.noMatches')}</p>}
       </div>
-      <button type="button" className="notebook-language-add" onClick={() => {onChange({code:'',name:'',native_name:''});setOpen(false);setQuery('')}}>+ {t('languages.addNewLanguage')}</button>
+      {features.customLanguages && <button type="button" className="notebook-language-add" onClick={() => {onChange({code:'',name:'',native_name:''});setOpen(false);setQuery('')}}>+ {t('languages.addNewLanguage')}</button>}
     </div>}
   </div>
 }

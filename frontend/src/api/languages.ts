@@ -1,5 +1,7 @@
 import type { Language, LanguageBrief } from '../types'
+import { isJava } from './backend'
 import { api } from './client'
+import { javaLanguagesApi } from './java/languages'
 
 // Bir dile referans: mevcut katalog dili (id) ya da 'o anlik' yeni dil (code/name/native_name).
 export interface LangRef {
@@ -16,24 +18,27 @@ export interface CourseInput {
   helpers: LangRef[]
 }
 
-export interface CourseUpdate {
-  order_index?: number
-}
-
 export interface PendingCourseDeletion {
   token: string
   expires_at: string
   course: Language
 }
 
-export const languagesApi = {
+const pythonLanguagesApi = {
   list: () => api.get<Language[]>('/languages'),
   catalog: () => api.get<LanguageBrief[]>('/languages/catalog'),
   get: (id: number) => api.get<Language>(`/languages/${id}`),
   create: (data: CourseInput) => api.post<Language>('/languages', data),
-  update: (id: number, data: CourseUpdate) => api.patch<Language>(`/languages/${id}`, data),
-  remove: (id: number) => api.delete<void>(`/languages/${id}`),
+  /** Saves the order of all notebooks; every request is finished when this fails. */
+  reorder: async (ids: number[]): Promise<void> => {
+    const results = await Promise.allSettled(ids.map((id, order_index) => api.patch<Language>(`/languages/${id}`, {order_index})))
+    const failed = results.find(result => result.status === 'rejected')
+    if (failed) throw failed.reason
+  },
   scheduleDeletion: (id: number) => api.post<PendingCourseDeletion>(`/languages/${id}/deletion`),
   pendingDeletions: () => api.get<PendingCourseDeletion[]>('/languages/deletions'),
   undoDeletion: (token: string) => api.post<Language>(`/languages/deletions/${token}/undo`),
 }
+
+export type LanguagesApi = typeof pythonLanguagesApi
+export const languagesApi: LanguagesApi = isJava ? javaLanguagesApi : pythonLanguagesApi

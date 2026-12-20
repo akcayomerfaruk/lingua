@@ -1,0 +1,47 @@
+import type { TopicStatus } from '../../types'
+import { api } from '../client'
+import type { TopicImportRow, TopicInput, TopicsApi } from '../topics'
+import { notAvailable, toTopic, type JavaPage, type JavaTopic } from './mapping'
+
+const path = (courseId: number) => `/api/notebooks/${courseId}/topics`
+
+/** The Java backend always takes the whole topic. */
+function topicBody(topic: TopicInput) {
+  return {
+    title: topic.title, description: topic.description ?? null, level: topic.level ?? null,
+    label_ids: topic.label_ids ?? [], version: topic.version,
+  }
+}
+
+async function setStatus(courseId: number, topicId: number, status: TopicStatus) {
+  return toTopic(courseId, await api.put<JavaTopic>(`${path(courseId)}/${topicId}/status`, {status}))
+}
+
+export const javaTopicsApi: TopicsApi = {
+  counts: courseId => api.get<Record<TopicStatus | 'total', number>>(`${path(courseId)}/counts`),
+  queryPage: async (courseId, query) => {
+    const params = new URLSearchParams({page: String(query.page), page_size: String(query.pageSize), search: query.search, sort: query.sort})
+    query.statuses.forEach(value => params.append('status', value))
+    query.levels.forEach(value => params.append('level', value))
+    query.labelIds.forEach(value => params.append('label_id', String(value)))
+    const result = await api.get<JavaPage<JavaTopic>>(`${path(courseId)}?${params}`)
+    return {...result, items: result.items.map(topic => toTopic(courseId, topic))}
+  },
+  list: async courseId =>
+    (await api.get<JavaTopic[]>(`${path(courseId)}/export`)).map(topic => toTopic(courseId, topic)),
+  importRows: async (courseId, rows: TopicImportRow[]) => {
+    const result = await api.post<{created: number; errors: unknown[]}>(`${path(courseId)}/import`, {rows})
+    return {created: result.created, complete: result.errors.length === 0}
+  },
+  create: async (courseId, data) => toTopic(courseId, await api.post<JavaTopic>(path(courseId), topicBody(data))),
+  update: async (courseId, topicId, {status, ...data}) => {
+    if (status) return setStatus(courseId, topicId, status)
+    const current = toTopic(courseId, await api.get<JavaTopic>(`${path(courseId)}/${topicId}`))
+    // The version the form was opened with wins, so an edit made elsewhere is not overwritten.
+    const changed = {...current, label_ids: current.labels.map(label => label.id), ...data, version: data.version ?? current.version}
+    return toTopic(courseId, await api.put<JavaTopic>(`${path(courseId)}/${topicId}`, topicBody(changed)))
+  },
+  remove: (courseId, topicId) => api.delete<void>(`${path(courseId)}/${topicId}`),
+  page: notAvailable,
+  suggest: notAvailable,
+}

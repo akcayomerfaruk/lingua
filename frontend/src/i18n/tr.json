@@ -347,7 +347,13 @@
     "learningWordNotEligible": "Seçilen kelimelerden biri artık öğrenildi yapılamıyor.",
     "languageCodeRequired": "Yeni dil için kod gereklidir.",
     "languageCodeInvalid": "en veya pt-BR gibi bir dil kodu kullanın (en fazla 63 karakter).",
-    "languageNameRequired": "Yeni dil için ad gereklidir."
+    "languageNameRequired": "Yeni dil için ad gereklidir.",
+    "entryChanged": "Bu kayıt başka bir yerde değiştirildiği için değişikliklerin kaydedilmedi. Güncel halini yüklersen burada yazdıkların silinir.",
+    "loadLatest": "Güncel halini yükle",
+    "notebookDeletionPending": "Aynı defter şu anda siliniyor. Silmeyi geri al ya da birkaç saniye bekle.",
+    "importUnknownWordType": "Bilinmeyen kelime türü.",
+    "importWordChanged": "Bu kelime başka bir yerde değiştirildi. Dosyayı yeniden aç.",
+    "importLessonInProgress": "Bu kelimenin yarım kalmış bir dersi var. Kelimeyi kendi sayfasından düzenle."
   },
   "common": {
     "notSelected": "Seçilmedi",
@@ -1531,5 +1537,25 @@
     "deviceHint": "Metin, cihazının sesiyle okunur. Hız değişimi desteklendiğinde geçerli kelimeden devam eder.",
     "liveOutput": "Canlı ses",
     "liveHint": "Hız sonraki yanıta uygulanır. Canlı seste ileri/geri sarma yoktur; hız değişimi ses perdesini de değiştirir."
+  },
+  "account": {
+    "signInTitle": "Giriş yap",
+    "registerTitle": "Hesap oluştur",
+    "signInIntro": "Defterlerin bıraktığın yerde seni bekliyor.",
+    "registerIntro": "Defterlerin hesabında saklanır.",
+    "email": "E-posta",
+    "password": "Parola",
+    "passwordHint": "En az {{count}} karakter kullan.",
+    "signIn": "Giriş yap",
+    "register": "Hesap oluştur",
+    "noAccount": "Hesabın yok mu?",
+    "haveAccount": "Zaten hesabın var mı?",
+    "signOut": "Çıkış yap",
+    "signOutFailed": "Çıkış yapılamadı. Tekrar dene.",
+    "expired": "Oturumun sona erdi. Aynı sayfadan devam etmek için giriş yap.",
+    "invalidCredentials": "E-posta veya parola yanlış.",
+    "emailTaken": "Bu e-posta zaten kayıtlı.",
+    "invalidInput": "E-postanı ve parolanı kontrol et.",
+    "failed": "İşlem tamamlanamadı. Bağlantını kontrol edip tekrar dene."
   }
 }
