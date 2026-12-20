@@ -3,21 +3,36 @@ import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useNotebookPopover } from '../hooks/useNotebookPopover'
+import { NavigationIcon } from './NavigationIcon'
+import { NotebookPageHeading } from './NotebookPageHeading'
+import { QuickAddButton } from './QuickAddPanel'
 
 
-export function NotebookHeading({ eyebrow, title, description, labelScope, onAdd, addLabel }: {
-  eyebrow: string; title: string; description: string; labelScope: 'word' | 'topic'; onAdd: () => void; addLabel: string
+export function NotebookHeading({ title, description, labelScope, onAdd, addLabel }: {
+  title: string; description: string; labelScope: 'word' | 'topic'; onAdd: () => void; addLabel: string
 }) {
   const { t } = useTranslation()
   const location = useLocation()
-  return <header className="notebook-heading">
-    <div><p className="notebook-eyebrow">{eyebrow}</p><h1>{title}</h1><p className="notebook-description">{description}</p></div>
-    <div className="notebook-heading-actions"><Link className="btn-ghost" state={{returnTo: location.pathname + location.search}} to={labelScope === 'topic' ? '../labels?scope=topic' : '../labels'}>{t('nav.labels')}</Link><button type="button" className="btn-primary notebook-add-button" onClick={onAdd}>+ {addLabel}</button></div>
-  </header>
+  return <NotebookPageHeading title={title} description={description}>
+    <div className="notebook-heading-actions">
+      <Link className="btn-secondary spread-action" state={{returnTo: location.pathname + location.search}} to={labelScope === 'topic' ? '../labels?scope=topic' : '../labels'}>{t('nav.labels')}</Link>
+      <QuickAddButton label={addLabel} onClick={onAdd}/>
+    </div>
+  </NotebookPageHeading>
+}
+
+export function NotebookListEmpty({ icon, message, add }: {
+  icon: 'words' | 'topics' | 'find-text'; message: string; add?: { label: string; onClick: () => void }
+}) {
+  return <div className="notebook-list-empty">
+    <span className="notebook-list-empty-icon"><NavigationIcon name={icon}/></span>
+    <p>{message}</p>
+    {add && <QuickAddButton label={add.label} onClick={add.onClick}/>}
+  </div>
 }
 
 export function FilterChip({ active, color, onClick, children }: { active: boolean; color?: string; onClick: () => void; children: ReactNode }) {
-  return <button type="button" aria-pressed={active} onClick={onClick} style={active && color ? { backgroundColor: `color-mix(in srgb, ${color} 12%, #fffefa)`, borderColor: color, color: '#29332f' } : undefined} className={`cursor-pointer rounded border border-transparent px-3 py-1.5 text-xs font-medium transition ${active ? 'bg-sage-100 text-sage-700' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}`}>{children}</button>
+  return <button type="button" aria-pressed={active} onClick={onClick} style={active && color ? { backgroundColor: `color-mix(in srgb, ${color} 12%, #fffefa)`, borderColor: color, color: '#29332f' } : undefined} className="notebook-filter-chip">{children}</button>
 }
 
 export function ActiveFilterChip({ onClear, children }: { onClear: () => void; children: ReactNode }) {
@@ -34,7 +49,7 @@ export function TransferMenu({ exporting, canExport, onExport, onImport }: {
   const { t } = useTranslation()
   const {open, setOpen, ref, id, onKeyDown} = useNotebookPopover()
   return <div ref={ref} onKeyDown={onKeyDown} className="relative library-transfer">
-    <button type="button" className="btn-ghost" aria-expanded={open} aria-controls={id} aria-busy={exporting} onClick={() => setOpen(!open)}><TransferIcon/>{exporting ? t('words.exporting') : t('library.transfer')}<NotebookChevron /></button>
+    <button type="button" className="btn-ghost spread-action" aria-expanded={open} aria-controls={id} aria-busy={exporting} onClick={() => setOpen(!open)}><TransferIcon/>{exporting ? t('words.exporting') : t('library.transfer')}<NotebookChevron /></button>
     {open && <div id={id} className="notebook-popover">
       <button type="button" disabled={!canExport || exporting} onClick={() => { setOpen(false); onExport() }}><TransferIcon/>{t('words.export')}</button>
       <button type="button" disabled={exporting} onClick={() => { setOpen(false); onImport() }}><TransferIcon importing/>{t('words.import')}</button>

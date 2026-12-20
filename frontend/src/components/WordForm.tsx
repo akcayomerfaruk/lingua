@@ -3,7 +3,8 @@ import { EntryLabelPicker } from './EntryLabelPicker'
 import { useDraftGuard } from '../hooks/useDraftGuard'
 import { Link } from 'react-router'
 import { ApiError } from '../api/client'
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
+import { StudyModeContext } from '../hooks/useStudyMode'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { wordsApi, type WordInput } from '../api/words'
@@ -81,6 +82,7 @@ export function WordForm({
   formId,
   hideActions,
   showStartLearning,
+  quickAdd = false,
   onSubmit,
   onCancel,
 }: {
@@ -98,6 +100,7 @@ export function WordForm({
   hideActions?: boolean
   // Sadece ekleme akisinda: "ogrenmeye basla" anahtari gosterilir.
   showStartLearning?: boolean
+  quickAdd?: boolean
   onSubmit: (data: WordInput, startLearning: boolean) => void
   onCancel?: () => void
 }) {
@@ -329,7 +332,19 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
       : langName(t, lang.code, lang.name)
   }
 
-  const inner = (
+  const meaningFields = meaningLangs.map((lang, i) => (
+    <label key={lang.id} className="block sm:col-span-3">
+      <span className="field-label">{meaningLabel(lang, i === 0)}{i === 0 && <span className="text-sage-500"> *</span>}</span>
+      <input value={meanings[lang.id] ?? ''} required={i === 0} pattern={i === 0 ? '.*\\S.*' : undefined}
+        onChange={e => setMeanings(current => ({...current, [lang.id]: e.target.value}))} className="input"/>
+    </label>
+  ))
+  const definitionField = <label className="block sm:col-span-6">
+    <span className="field-label">{t('words.definitionIn', {lang: targetDisplay})}</span>
+    <textarea value={scalars.definition_target} onChange={e => setScalar('definition_target', e.target.value)}
+      rows={2} className="input resize-none overflow-y-auto"/>
+  </label>
+  const basicFields = (
     <>
       {title && <h2 className="mb-4 font-semibold text-slate-800">{title}</h2>}
       <section className="entry-form-section"><h3>{t('editor.basics')}</h3><div className="grid gap-4 sm:grid-cols-6">
@@ -342,6 +357,7 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
           <div className="flex gap-2">
             <input
               value={scalars.term}
+              data-quick-add-first={quickAdd || undefined}
               required
               onChange={(e) => {
                 setScalar('term', e.target.value)
@@ -373,28 +389,16 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
           {aiError && <div className="studio-error" role="alert">{aiError}<button type="button" className="btn-secondary" disabled={suggesting} onClick={() => void suggest()}>{t('insights.retry')}</button> <Link to="/settings">{t('studio.settings')}</Link></div>}
         </label>
         {/* Anlamlar: ana dil + yardimci diller */}
-        {meaningLangs.map((lang, i) => (
-          <label key={lang.id} className="block sm:col-span-3">
-            <span className="field-label">{meaningLabel(lang, i === 0)}{i === 0 && <span className="text-sage-500"> *</span>}</span>
-            <input
-              value={meanings[lang.id] ?? ''}
-              required={i === 0}
-              pattern={i === 0 ? '.*\\S.*' : undefined}
-              onChange={(e) => setMeanings((m) => ({ ...m, [lang.id]: e.target.value }))}
-              className="input"
-            />
-          </label>
-        ))}
-        <label className="block sm:col-span-6">
-          <span className="field-label">{t('words.definitionIn', { lang: targetDisplay })}</span>
-          <textarea
-            value={scalars.definition_target}
-            onChange={(e) => setScalar('definition_target', e.target.value)}
-            rows={2}
-            className="input resize-none overflow-y-auto"
-          />
-        </label>
+        {quickAdd ? meaningFields[0] : meaningFields}
+        {!quickAdd && definitionField}
       </div></section>
+    </>
+  )
+  const advancedFields = (
+    <>
+      {quickAdd && <section className="entry-form-section"><div className="grid gap-4 sm:grid-cols-6">
+        {meaningFields.slice(1)}{definitionField}
+      </div></section>}
       <section className="entry-form-section"><h3>{t('editor.classification')}</h3><div className="grid gap-4 sm:grid-cols-6">        <div className="block sm:col-span-3">
           <span className="field-label cursor-default">{t('words.fields.part_of_speech')}</span>
           <PosCombobox value={scalars.part_of_speech} onChange={(v) => setScalar('part_of_speech', v)} />
@@ -498,6 +502,14 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
           {t('words.fields.startLearning')}
         </label>
       )}
+    </>
+  )
+  const inner = <>
+    {basicFields}
+    {quickAdd ? <details className="entry-form-disclosure quick-add-more">
+      <summary>{t('quickAdd.more')}<NotebookChevron/></summary>
+      <div>{advancedFields}</div>
+    </details> : advancedFields}
       {!hideActions && <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         <button type="submit" disabled={submitting} className="btn-primary relative overflow-hidden">
           <span className="transition-opacity">
@@ -516,7 +528,6 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
         )}
       </div>}
     </>
-  )
 
   return (
     <>
@@ -552,6 +563,7 @@ function SensePickerOverlay({
   onChoose: (s: NormalizedSuggestion) => void
 }) {
   const { t } = useTranslation()
+  const studyMode = useContext(StudyModeContext)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -566,6 +578,7 @@ function SensePickerOverlay({
       <div className="animate-overlay absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={onClose} />
       <div
         role="dialog"
+        data-study-mode={studyMode}
         aria-modal="true"
         className="animate-panel relative z-10 w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-sage-900/10"
       >

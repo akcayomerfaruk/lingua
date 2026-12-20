@@ -3,18 +3,20 @@ import { useBlocker } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { CourseInput, LangRef } from '../api/languages'
 import type { Language, LanguageBrief } from '../types'
-import { useCreateLanguage } from '../hooks/useLanguages'
+import { useCatalog, useCreateLanguage } from '../hooks/useLanguages'
 import { useConfirm } from '../hooks/useConfirm'
 import { DraftContext, useDraftGuard } from '../hooks/useDraftGuard'
 import { translateApiError } from '../lib/apiErrors'
 import { LanguagePicker } from './LanguagePicker'
+import { LoadingState } from './LoadingBar'
 import { Modal } from './Modal'
 
-export function CreateNotebookDialog({ catalog, onClose, onCreated }: {
-  catalog: LanguageBrief[]; onClose: () => void; onCreated: (course: Language) => void
+export function CreateNotebookDialog({ onClose, onCreated, blockNavigation = true }: {
+  onClose: () => void; onCreated: (course: Language) => void; blockNavigation?: boolean
 }) {
   const { t } = useTranslation()
   const formId = useId()
+  const catalog = useCatalog()
   const create = useCreateLanguage()
   const confirm = useConfirm()
   const [dirty, setDirty] = useState(false)
@@ -26,14 +28,7 @@ export function CreateNotebookDialog({ catalog, onClose, onCreated }: {
     try { if (!dirty || await confirm({message:t('reliability.unsaved')})) {allowExit.current = true; action()} }
     finally { asking.current = false }
   }, [create.isPending, dirty, confirm, t])
-  const blocker = useBlocker(() => !allowExit.current && (dirty || create.isPending))
-  useEffect(() => {
-    if (blocker.state !== 'blocked' || create.isPending) return
-    let accepted = false
-    void leave(() => {accepted = true; blocker.proceed()}).then(() => {
-      if (!accepted && blocker.state === 'blocked') blocker.reset()
-    })
-  }, [blocker, create.isPending, leave])
+  const shouldBlock = () => !allowExit.current && (dirty || create.isPending)
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
       if (!allowExit.current && (dirty || create.isPending)) {event.preventDefault(); event.returnValue = ''}
@@ -43,15 +38,35 @@ export function CreateNotebookDialog({ catalog, onClose, onCreated }: {
   }, [dirty, create.isPending])
 
   return <DraftContext.Provider value={{setDirty, leave}}>
+    {blockNavigation && <CreationNavigationGuard shouldBlock={shouldBlock} busy={create.isPending} leave={leave}/>}
     <Modal title={t('picker.create')} className="notebook-course-dialog" maxWidth="max-w-xl"
       busy={create.isPending} inertBackground onClose={() => void leave(onClose)}
-      footer={<><p className="notebook-setup-note">{t('notebookLibrary.fixedChoices')}</p><div className="notebook-setup-actions"><button type="button" className="btn-ghost" disabled={create.isPending} onClick={() => void leave(onClose)}>{t('common.cancel')}</button>
+      footer={catalog.data && <><p className="notebook-setup-note">{t('notebookLibrary.fixedChoices')}</p><div className="notebook-setup-actions"><button type="button" className="btn-ghost" disabled={create.isPending} onClick={() => void leave(onClose)}>{t('common.cancel')}</button>
         <button type="submit" form={formId} className="btn-primary" disabled={create.isPending}>{t(create.isPending ? 'common.adding' : 'notebookLibrary.create')}</button></div></>}>
-      <p className="notebook-setup-intro">{t('picker.setupHint')}</p>
-      <CourseForm catalog={catalog} formId={formId} submitting={create.isPending} error={create.error}
-        onSubmit={data => create.mutate(data, {onSuccess: course => {allowExit.current = true; onCreated(course)}})}/>
+      {catalog.data ? <>
+        <p className="notebook-setup-intro">{t('picker.setupHint')}</p>
+        <CourseForm catalog={catalog.data} formId={formId} submitting={create.isPending} error={create.error}
+          onSubmit={data => create.mutate(data, {onSuccess: course => {allowExit.current = true; onCreated(course)}})}/>
+      </> : catalog.isPending ? <LoadingState label={t('common.loading')}/> : <div role="alert">
+        <p>{t('desk.loadError')}</p>
+        <button className="btn-secondary" onClick={() => void catalog.refetch()}>{t('insights.retry')}</button>
+      </div>}
     </Modal>
   </DraftContext.Provider>
+}
+
+function CreationNavigationGuard({shouldBlock, busy, leave}: {
+  shouldBlock: () => boolean; busy: boolean; leave: (action: () => void) => Promise<void>
+}) {
+  const blocker = useBlocker(shouldBlock)
+  useEffect(() => {
+    if (blocker.state !== 'blocked' || busy) return
+    let accepted = false
+    void leave(() => {accepted = true; blocker.proceed()}).then(() => {
+      if (!accepted && blocker.state === 'blocked') blocker.reset()
+    })
+  }, [blocker, busy, leave])
+  return null
 }
 
 const MAX_HELPERS = 3
@@ -131,7 +146,7 @@ function CourseForm({ catalog, formId, submitting, error, onSubmit }: {
       </div>
       <fieldset className="notebook-color-picker">
         <legend className="field-label">{t('languages.coverColor')}</legend>
-        <div>{(['sage','sand','blue'] as const).map(tone => <label key={tone} data-color={tone}>
+        <div>{(['sage','sand','blue','clay'] as const).map(tone => <label key={tone} data-color={tone}>
           <input type="radio" name={`${formId}-cover-color`} value={tone} checked={color === tone} onChange={() => setColor(tone)}/>
           <span className="notebook-color-swatch" aria-hidden="true"/><span>{t(`languages.colors.${tone}`)}</span>
         </label>)}</div>

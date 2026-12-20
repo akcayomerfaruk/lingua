@@ -8,7 +8,7 @@
     "description": "Karşılaştığın kelimeler, örnek cümlelerin, öğrendiklerin.",
     "entry": "Kelimenin sayfası",
     "selectHint": "Bir kelime seç, sayfasını aç.",
-    "native": "Ana dilim: {{language}}"
+    "native": "Ana dil: {{language}}"
   },
   "langNames": {
     "tr": "Türkçe",
@@ -24,7 +24,7 @@
     "labels": "Etiketler",
     "review": "Tekrar",
     "learn": "Öğren",
-    "stats": "Çalışma günlüğü"
+    "stats": "Günlük"
   },
   "learning": {
     "new": "Başlanmadı",
@@ -126,7 +126,8 @@
     "colors": {
       "sage": "Adaçayı",
       "sand": "Kum",
-      "blue": "Sis mavisi"
+      "blue": "Sis mavisi",
+      "clay": "Kiremit"
     },
     "reorder": "Sırala",
     "title": "Diller",
@@ -408,7 +409,7 @@
     "board": "Pano",
     "saveError": "Kaydedilemedi. Yeniden dene; girdiğin bilgiler korunuyor.",
     "statsHint": "Küçük adımların günlüğü. Ayrıntıları görmek için takvimden bir gün seç.",
-    "emptyWeek": "Son yedi günde henüz çalışma kaydı yok.",
+    "emptyWeek": "Bu hafta henüz çalışma kaydı yok.",
     "daySummary": "{{date}}: {{learned}} öğrenilen, {{reviewed}} tekrar edilen, {{practiced}} çalışma."
   },
   "picker": {
@@ -431,7 +432,6 @@
     "activeHint": "Öğrenme, tekrar veya pratik yapılan günler",
     "rhythm": "Çalışma ritmin",
     "chartHint": "Bir gün seçerek günün sayfasını incele.",
-    "noPeriod": "Bu dönemde henüz çalışma kaydı yok.",
     "countHint": "Öğrenme ve tekrar sayıları kelime ve konuları kapsar. Aynı kayıt farklı günlerde yeniden sayılabilir; diğer çalışmalar oturum olarak sayılır.",
     "vocabulary": "Kelime birikimin",
     "progressHint": "{{total}} kelimenin {{learned}} tanesi öğrenildi",
@@ -450,7 +450,7 @@
     "restDay": "Sakin bir sayfa",
     "emptyDay": "Bu gün için kayıtlı bir çalışma bulunmuyor.",
     "noWords": "Bu grupta kelime yok.",
-    "collection": "Defterinde birikenler",
+    "collection": "Defterinde",
     "allTime": "Defterinin tamamı",
     "openTopics": "Konularını incele",
     "noEntries": "Bu grupta kayıt yok.",
@@ -682,6 +682,7 @@
       "ownHint": "Çalışmaya kendi metninle başla."
     },
     "directory": {
+      "start": "Başla",
       "title": "Çalışma alanın",
       "subtitle": "Bugün nasıl çalışmak istersin? İstediğin yerden başla.",
       "groups": {
@@ -852,6 +853,17 @@
     "nextStage": "Cümle kurmaya geç",
     "finishStage": "Bölümü tamamla"
   },
+  "quickAdd": {
+    "more": "Daha fazla alan",
+    "again": "Ekle ve yenisini ekle",
+    "added": "“{{title}}” eklendi",
+    "undone": "Ekleme geri alındı.",
+    "undoFailed": "Ekleme geri alınamadı.",
+    "firstWord": "İlk kelimeni ekle",
+    "firstTopic": "İlk konunu ekle",
+    "backToday": "Bugün’e dön",
+    "pending": "Bekleyenler ({{count}})"
+  },
   "todayAgenda": {
     "review": "Tekrar zamanı gelenler",
     "learning": "Öğreniliyor",
@@ -868,14 +880,7 @@
     "learn": "Öğren",
     "dueToday": "Bugün",
     "overdue": "{{date}} · Gecikmiş",
-    "showAll": "Tümünü gör",
-    "showLess": "Daha az göster",
-    "back": "Geri dön",
-    "open_word_review": "Tekrar edilecek kelimeler",
-    "open_topic_review": "Tekrar edilecek konular",
-    "open_word_learning": "Öğrenilecek kelimeler",
-    "open_topic_learning": "Öğrenilecek konular",
-    "page": "{{page}} / {{pages}}"
+    "showAll": "Tümünü gör"
   },
   "studySelection": {
     "learnedToday": "Bugün öğrenilenler",
@@ -1183,6 +1188,8 @@
     "replacement": "Önerilen ifade"
   },
   "notebookLibrary": {
+    "switcherTitle": "Defterlerin",
+    "all": "Tüm defterler",
     "done": "Tamam",
     "moveEarlier": "Öne taşı",
     "moveLater": "Arkaya taşı",
@@ -1221,6 +1228,7 @@
     "nameExample": "Örn. Portekizce",
     "ownNameExample": "Örn. Português",
     "searchLanguage": "Dillerde ara…",
+    "createSuccess": "Defter oluşturuldu.",
     "createFailed": "Defter oluşturulamadı. Seçimlerin korundu; tekrar deneyebilirsin."
   },
   "library": {

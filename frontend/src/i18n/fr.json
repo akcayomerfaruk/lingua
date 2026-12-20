@@ -24,7 +24,7 @@
     "labels": "Étiquettes",
     "review": "Révision",
     "learn": "Apprendre",
-    "stats": "Journal d’étude"
+    "stats": "Journal"
   },
   "learning": {
     "new": "Pas commencé",
@@ -126,7 +126,8 @@
     "colors": {
       "sage": "Sauge",
       "sand": "Sable",
-      "blue": "Bleu brume"
+      "blue": "Bleu brume",
+      "clay": "Terracotta"
     },
     "reorder": "Réorganiser",
     "title": "Langues",
@@ -408,7 +409,7 @@
     "board": "Tableau",
     "saveError": "Enregistrement impossible. Vos saisies sont conservées.",
     "statsHint": "Le journal de vos petits pas. Choisissez un jour du calendrier.",
-    "emptyWeek": "Aucune activité enregistrée au cours des sept derniers jours.",
+    "emptyWeek": "Aucune activité d’étude enregistrée cette semaine.",
     "daySummary": "{{date}} : {{learned}} appris, {{reviewed}} révisés, {{practiced}} séances de pratique."
   },
   "picker": {
@@ -431,7 +432,6 @@
     "activeHint": "Jours avec apprentissage, révision ou pratique",
     "rhythm": "Ton rythme de travail",
     "chartHint": "Sélectionne un jour pour consulter sa page.",
-    "noPeriod": "Aucune activité pour cette période.",
     "countHint": "Les décomptes d’apprentissage et de révision incluent les mots et les sujets. Une entrée peut compter sur plusieurs jours ; les autres exercices sont comptés par séance.",
     "vocabulary": "Ton vocabulaire",
     "progressHint": "{{learned}} mots appris sur {{total}}",
@@ -682,6 +682,7 @@
       "ownHint": "Commence l’activité avec ton propre texte."
     },
     "directory": {
+      "start": "Commencer",
       "title": "Ton espace d’étude",
       "subtitle": "Comment veux-tu étudier aujourd’hui ? Commence où tu veux.",
       "groups": {
@@ -852,6 +853,17 @@
     "nextStage": "Passer à la rédaction",
     "finishStage": "Terminer cette partie"
   },
+  "quickAdd": {
+    "more": "Plus de champs",
+    "again": "Ajouter et en ajouter un autre",
+    "added": "« {{title}} » ajouté",
+    "undone": "Ajout annulé.",
+    "undoFailed": "Impossible d’annuler l’ajout.",
+    "firstWord": "Ajouter ton premier mot",
+    "firstTopic": "Ajouter ton premier sujet",
+    "backToday": "Retour à Aujourd’hui",
+    "pending": "En attente ({{count}})"
+  },
   "todayAgenda": {
     "review": "À réviser",
     "learning": "En apprentissage",
@@ -868,14 +880,7 @@
     "learn": "Apprendre",
     "dueToday": "Aujourd’hui",
     "overdue": "{{date}} · En retard",
-    "showAll": "Tout afficher",
-    "showLess": "Afficher moins",
-    "back": "Retour",
-    "open_word_review": "Mots à réviser",
-    "open_topic_review": "Sujets à réviser",
-    "open_word_learning": "Mots à apprendre",
-    "open_topic_learning": "Sujets à apprendre",
-    "page": "{{page}} / {{pages}}"
+    "showAll": "Tout afficher"
   },
   "studySelection": {
     "learnedToday": "Appris aujourd’hui",
@@ -1183,6 +1188,8 @@
     "replacement": "Formulation proposée"
   },
   "notebookLibrary": {
+    "switcherTitle": "Tes carnets",
+    "all": "Tous les cahiers",
     "done": "Terminé",
     "moveEarlier": "Déplacer avant",
     "moveLater": "Déplacer après",
@@ -1221,6 +1228,7 @@
     "nameExample": "Ex. Portugais",
     "ownNameExample": "Ex. Português",
     "searchLanguage": "Rechercher une langue…",
+    "createSuccess": "Carnet créé.",
     "createFailed": "Impossible de créer le carnet. Tes choix sont conservés ; réessaie."
   },
   "library": {

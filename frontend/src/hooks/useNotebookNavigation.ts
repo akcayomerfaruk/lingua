@@ -14,6 +14,11 @@ function lessonTarget(path: string, search: string) {
   return ['word','topic','lesson'].map(key => Number(params.get(key)) > 0 ? `${key}:${params.get(key)}` : '').join('')
 }
 
+function currentPageMain(pathname: string) {
+  const main = document.getElementById('main-content')
+  return main?.dataset.pagePath === pathname && main.getClientRects().length ? main : null
+}
+
 export function useNotebookNavigation(pathname: string) {
   const { key, search, state } = useLocation()
   const navigationType = useNavigationType()
@@ -62,11 +67,12 @@ export function useNotebookNavigation(pathname: string) {
       ? savedScrollPosition(key, pathname + search) ?? { x: 0, y: 0 }
       : queryOnly ? { x: window.scrollX, y: window.scrollY } : { x: 0, y: 0 })
     const opening = !initial && from === '/languages' && !!notebookSlug(to)
-    const closing = !initial && !!notebookSlug(from) && to === '/languages'
+    const creating = to === '/languages' && new URLSearchParams(search).get('create') === '1'
+    const closing = !initial && !!notebookSlug(from) && to === '/languages' && !creating
     const slug = notebookSlug(opening ? to : from)
-    const main = document.getElementById('main-content')!
+    const initialFocus = document.activeElement
     restoring.current = true
-    window.scrollTo({ left: target.x, top: target.y, behavior: 'instant' })
+    if (currentPageMain(pathname)) window.scrollTo({ left: target.x, top: target.y, behavior: 'instant' })
     let frame = 0
     let cancel: (() => void) | undefined
     let disposed = false
@@ -79,8 +85,11 @@ export function useNotebookNavigation(pathname: string) {
     window.addEventListener('wheel', interrupt, { passive: true })
     window.addEventListener('touchstart', interrupt, { passive: true })
     window.addEventListener('keydown', interrupt)
-    const focus = () => {
-      if (disposed || initial || from === to && !enteringLesson) return
+    const focus = (main: HTMLElement) => {
+      if (disposed || initial || creating || from === to && !enteringLesson) return
+      // A lazy route can finish after the user has already operated a control in the header.
+      const focused = document.activeElement
+      if (focused?.closest('.notebook-switcher') || focused !== initialFocus && focused !== document.body) return
       const target = closing && slug
         ? [...document.querySelectorAll<HTMLElement>('[data-notebook-slug]')].find(card => card.dataset.notebookSlug === slug)?.querySelector<HTMLElement>('.desk-cover-open')
         : main
@@ -88,6 +97,13 @@ export function useNotebookNavigation(pathname: string) {
     }
     const ready = () => {
       if (disposed) return
+      // A retained screen or Suspense fallback may still occupy the main slot.
+      const main = currentPageMain(pathname)
+      if (!main) {
+        if (performance.now() - started < 5000) frame = requestAnimationFrame(ready)
+        else restoring.current = false
+        return
+      }
       const libraryReady = main.querySelector('[data-library-ready]')
       const workspaceReady = main.querySelector('[data-notebook-ready]')
       const contentPending = to === '/languages' && !libraryReady || !!notebookSlug(to) && !workspaceReady
@@ -99,9 +115,9 @@ export function useNotebookNavigation(pathname: string) {
       if (!interrupted) window.scrollTo({ left: target.x, top: target.y, behavior: 'instant' })
       restoring.current = false
       rememberScrollPosition(key, pathname + search)
-      if (!(opening || closing) || !slug || matchMedia('(prefers-reduced-motion: reduce)').matches || opening && !workspaceReady || closing && !libraryReady) { focus(); return }
+      if (!(opening || closing) || !slug || matchMedia('(prefers-reduced-motion: reduce)').matches || opening && !workspaceReady || closing && !libraryReady) { focus(main); return }
       const course = latest.current.courses?.find(course => courseSlug(course) === slug)
-      if (!course) { focus(); return }
+      if (!course) { focus(main); return }
       const card = [...document.querySelectorAll<HTMLElement>('[data-notebook-slug]')].find(card => card.dataset.notebookSlug === slug)
       const stored = savedCover(slug)
       // A new notebook or direct workspace entry has no source card snapshot.
@@ -121,7 +137,7 @@ export function useNotebookNavigation(pathname: string) {
       }
       const cardBox = card?.getBoundingClientRect() ?? stored?.rect ?? fallback
       const visibleCardBox = cardBox.bottom < 0 || cardBox.top > innerHeight ? fallback : cardBox
-      cancel = animateNotebook({ opening, slug, face, card: visibleCardBox, previous: priorScreen, done: focus })
+      cancel = animateNotebook({ opening, slug, face, card: visibleCardBox, previous: priorScreen, done: () => focus(main) })
     }
     frame = requestAnimationFrame(ready)
     return () => {

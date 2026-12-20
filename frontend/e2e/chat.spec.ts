@@ -52,7 +52,12 @@ test('chat keeps pending messages and the next draft, separates notes, reviews a
   await page.setViewportSize({width:390,height:844})
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
   await editor.fill('This unsent draft is not part of my conversation.')
-  await page.screenshot({path:'../output/playwright/chat-mobile.png',fullPage:true})
+  await editor.evaluate(element => element.scrollIntoView({block:'nearest'}))
+  const composer = (await editor.boundingBox())!
+  const navigation = (await page.locator('.desk-navigation').boundingBox())!
+  expect(composer.y + composer.height).toBeLessThanOrEqual(navigation.y + 1)
+  await page.evaluate(()=>window.scrollTo(0,0))
+  await page.screenshot({path:'../output/playwright/chat-mobile.png'})
   await page.getByRole('button',{name:en.chat.finish,exact:true}).click()
   await expect(page.getByRole('dialog')).toContainText(en.chat.unsentHint)
   await page.getByRole('button',{name:en.chat.reviewBeforeFinish,exact:true}).click()

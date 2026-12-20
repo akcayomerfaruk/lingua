@@ -28,7 +28,7 @@ export function WordCardContent({ word, orderedMeanings, revealed, langCode, mea
       )}
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
         {word.part_of_speech && <span>{t(`words.partsOfSpeech.${word.part_of_speech}`, { defaultValue: word.part_of_speech })}</span>}
-        {word.level && <span className="rounded-sm border border-slate-200 px-1.5 py-0.5">{word.level}</span>}
+        {word.level && <span className="notebook-entry-chip border border-slate-200">{word.level}</span>}
       </div>
       {revealed && <div className="mt-6">
         {(meanings.length > 0 || orderedMeanings.length > 0) && <section className="word-entry-section space-y-4">

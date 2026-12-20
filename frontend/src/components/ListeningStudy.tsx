@@ -7,6 +7,7 @@ import { backendUrl, getPreparedListeningAudio, practiceApi, practicePath, type 
 import { renderStudyPassage, usePassageCollection } from '../hooks/usePassageCollection'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
 import { AudioPlayer } from './AudioPlayer'
+import { NavigationIcon } from './NavigationIcon'
 import { Modal } from './Modal'
 import { StudyBackControl } from './StudyBackControl'
 import { StudyDisclosure } from './StudyDisclosure'
@@ -177,7 +178,8 @@ export function ListeningStudy({initial, courseId, backUrl}: {initial: PracticeS
     <div className="reading-toolbar">{collection.button}</div>
     <section className="reading-paper listening-player" aria-labelledby="listening-title">
       <header className="listening-title">
-        <h1 id="listening-title" lang={targetCode} dir="auto">{material.title}</h1>
+        <span className="listening-title-icon"><NavigationIcon name="headphones"/></span>
+        <h1 className="session-title" id="listening-title" lang={targetCode} dir="auto">{material.title}</h1>
         {state.level && <span className="lesson-level reading-paper-level" aria-label={`${t('reading.level')} ${state.level}`}>{state.level}</span>}
       </header>
       {!initial.has_audio ? <p className="reading-muted">{t('listening.noAudio')}</p>

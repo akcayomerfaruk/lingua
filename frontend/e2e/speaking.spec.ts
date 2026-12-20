@@ -42,7 +42,11 @@ test('voice keeps one transcript, separates utterances, mutes, drains, corrects 
   await page.screenshot({path:'../output/playwright/speaking-desktop.png',fullPage:true})
   await page.setViewportSize({width:390,height:844})
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
-  await page.screenshot({path:'../output/playwright/speaking-mobile.png',fullPage:true})
+  const voiceControls = (await page.locator('.voice-controls').boundingBox())!
+  const transcript = (await page.getByRole('log').boundingBox())!
+  expect(voiceControls.y + voiceControls.height).toBeLessThanOrEqual(transcript.y)
+  await page.evaluate(()=>window.scrollTo(0,0))
+  await page.screenshot({path:'../output/playwright/speaking-mobile.png'})
   await page.getByRole('button',{name:en.speaking.finish,exact:true}).click()
   await page.getByRole('dialog').getByRole('checkbox').check()
   const finishIds:string[]=[]

@@ -24,7 +24,7 @@
     "labels": "Labels",
     "review": "Wiederholen",
     "learn": "Lernen",
-    "stats": "Lerntagebuch"
+    "stats": "Tagebuch"
   },
   "learning": {
     "new": "Nicht begonnen",
@@ -126,7 +126,8 @@
     "colors": {
       "sage": "Salbei",
       "sand": "Sand",
-      "blue": "Nebelblau"
+      "blue": "Nebelblau",
+      "clay": "Terrakotta"
     },
     "reorder": "Umsortieren",
     "title": "Sprachen",
@@ -408,7 +409,7 @@
     "board": "Board",
     "saveError": "Speichern fehlgeschlagen. Deine Eingaben bleiben erhalten.",
     "statsHint": "Ein Tagebuch kleiner Schritte. Wähle einen Tag im Kalender.",
-    "emptyWeek": "In den letzten sieben Tagen wurde noch keine Lernaktivität erfasst.",
+    "emptyWeek": "Diese Woche wurde noch keine Lernaktivität erfasst.",
     "daySummary": "{{date}}: {{learned}} gelernt, {{reviewed}} wiederholt, {{practiced}} Übungseinheiten."
   },
   "picker": {
@@ -431,7 +432,6 @@
     "activeHint": "Tage mit Lernen, Wiederholen oder Üben",
     "rhythm": "Dein Lernrhythmus",
     "chartHint": "Wähle einen Tag, um seine Seite anzusehen.",
-    "noPeriod": "Noch keine Aktivität in diesem Zeitraum.",
     "countHint": "Lernen und Wiederholen zählen Wörter und Themen. Ein Eintrag kann an mehreren Tagen zählen; andere Übungen werden als Einheiten gezählt.",
     "vocabulary": "Dein Wortschatz",
     "progressHint": "{{learned}} von {{total}} Wörtern gelernt",
@@ -682,6 +682,7 @@
       "ownHint": "Beginne die Übung mit deinem eigenen Text."
     },
     "directory": {
+      "start": "Starten",
       "title": "Dein Lernbereich",
       "subtitle": "Wie möchtest du heute lernen? Beginne, wo du möchtest.",
       "groups": {
@@ -852,6 +853,17 @@
     "nextStage": "Weiter zum Schreiben",
     "finishStage": "Abschnitt abschließen"
   },
+  "quickAdd": {
+    "more": "Weitere Felder",
+    "again": "Hinzufügen und weiteres eingeben",
+    "added": "„{{title}}“ hinzugefügt",
+    "undone": "Hinzufügen rückgängig gemacht.",
+    "undoFailed": "Das Hinzufügen konnte nicht rückgängig gemacht werden.",
+    "firstWord": "Erstes Wort hinzufügen",
+    "firstTopic": "Erstes Thema hinzufügen",
+    "backToday": "Zurück zu Heute",
+    "pending": "Ausstehend ({{count}})"
+  },
   "todayAgenda": {
     "review": "Zur Wiederholung fällig",
     "learning": "Wird gelernt",
@@ -868,14 +880,7 @@
     "learn": "Lernen",
     "dueToday": "Heute",
     "overdue": "{{date}} · Überfällig",
-    "showAll": "Alle anzeigen",
-    "showLess": "Weniger anzeigen",
-    "back": "Zurück",
-    "open_word_review": "Wörter zum Wiederholen",
-    "open_topic_review": "Themen zum Wiederholen",
-    "open_word_learning": "Wörter zum Lernen",
-    "open_topic_learning": "Themen zum Lernen",
-    "page": "{{page}} / {{pages}}"
+    "showAll": "Alle anzeigen"
   },
   "studySelection": {
     "learnedToday": "Heute gelernt",
@@ -1183,6 +1188,8 @@
     "replacement": "Vorgeschlagene Formulierung"
   },
   "notebookLibrary": {
+    "switcherTitle": "Deine Hefte",
+    "all": "Alle Hefte",
     "done": "Fertig",
     "moveEarlier": "Nach vorne verschieben",
     "moveLater": "Nach hinten verschieben",
@@ -1221,6 +1228,7 @@
     "nameExample": "Z. B. Portugiesisch",
     "ownNameExample": "Z. B. Português",
     "searchLanguage": "Sprachen suchen…",
+    "createSuccess": "Heft erstellt.",
     "createFailed": "Das Heft konnte nicht erstellt werden. Deine Auswahl bleibt erhalten; versuche es erneut."
   },
   "library": {

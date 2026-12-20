@@ -33,6 +33,17 @@ export const ConversationTranscript = memo(function Transcript({messages,target,
   })
 })
 
+export function ConversationHeading({title, level, active}: {title:string;level?:string|null;active:boolean}) {
+  const {t}=useTranslation()
+  return <header className="chat-heading">
+    <h1 className="session-title" dir="auto">{title}</h1>
+    <div className="chat-session-meta">
+      {level && <span className="session-status notebook-entry-chip">{level}</span>}
+      <span className="session-status" data-active={active}>{t(active?'studio.active':'studio.completed')}</span>
+    </div>
+  </header>
+}
+
 export function ChatWorkspace({initial,courseId}:{initial:PracticeSession;courseId:number}) {
   const {t}=useTranslation()
   const confirm=useConfirm()
@@ -154,24 +165,26 @@ export function ChatWorkspace({initial,courseId}:{initial:PracticeSession;course
   return <div className="chat-workspace">
     <StudyBackControl to={state.saved_to_history?historyUrl:base}/>
     {initial.id<0 && <TransientNotice compact active={active} allowLeave={()=>leaving.current}/>}
-    <header className="chat-heading"><h1>{state.history_title || state.topic || t('studio.modes.chat')}</h1><span>{state.level && `${state.level} · `}{t(active?'studio.active':'studio.completed')}</span></header>
+    <ConversationHeading title={state.history_title || state.topic || t('studio.modes.chat')} level={state.level} active={active}/>
     {state.input_material && <details className="chat-reference"><summary>{t('chat.reference')}</summary><p lang={target} dir="auto">{state.input_material}</p></details>}
     {!active && state.draft.trim() && <details className="chat-reference"><summary>{t('chat.unsentDraft')}</summary><p lang={target} dir="auto">{state.draft}</p></details>}
     <section className="chat-panel" aria-label={t('studio.modes.chat')}>
       <div className="chat-panel-heading"><span>{t('chat.partner')}</span><small>{t('chat.selectHint')}</small></div>
-      <div ref={messagesRef} className="chat-transcript" role="log" aria-label={t('studio.transcript')} aria-relevant="additions" tabIndex={0} onScroll={event=>{const el=event.currentTarget;following.current=el.scrollHeight-el.scrollTop-el.clientHeight<60;if(following.current)setNewMessages(false)}}>
-        {!state.messages.length && <div className="chat-empty"><h2>{t('chat.startTitle')}</h2><p>{t('chat.startHint')}</p>{state.words.length>0 && <p lang={target} dir="auto">{state.words.join(' · ')}</p>}</div>}
-        <ConversationTranscript messages={state.messages} target={target} native={native}/>
-        {pending && !state.messages.some(m=>m.client_id===pending.requestId) && <article className="chat-message is-user is-pending"><div className="chat-bubble"><p lang={target} dir="auto">{pending.text}</p></div><small role="status">{t(pending.failed?'chat.failed':'chat.sending')}</small></article>}
-        {pending && !pending.failed && <p className="chat-typing" role="status">{t('chat.responding')}</p>}
+      <div className="chat-transcript-region">
+        <div ref={messagesRef} className="chat-transcript" role="log" aria-label={t('studio.transcript')} aria-relevant="additions" tabIndex={0} onScroll={event=>{const el=event.currentTarget;following.current=el.scrollHeight-el.scrollTop-el.clientHeight<60;if(following.current)setNewMessages(false)}}>
+          {!state.messages.length && <div className="chat-empty"><h2>{t('chat.startTitle')}</h2><p>{t('chat.startHint')}</p>{state.words.length>0 && <p lang={target} dir="auto">{state.words.join(' · ')}</p>}</div>}
+          <ConversationTranscript messages={state.messages} target={target} native={native}/>
+          {pending && !state.messages.some(m=>m.client_id===pending.requestId) && <article className="chat-message is-user is-pending"><div className="chat-bubble"><p lang={target} dir="auto">{pending.text}</p></div><small role="status">{t(pending.failed?'chat.failed':'chat.sending')}</small></article>}
+          {pending && !pending.failed && <p className="chat-typing" role="status">{t('chat.responding')}</p>}
+        </div>
+        {newMessages && <button className="chat-new btn-secondary spread-action" onClick={bottom}>{t('chat.newMessages')}</button>}
       </div>
-      {newMessages && <button className="chat-new btn-secondary" onClick={bottom}>{t('chat.newMessages')}</button>}
       {active && <div className="chat-compose">
         {error && !finishOpen && <p role="alert" className="reading-error">{error}</p>}
         {pending?.failed && <div className="chat-send-error"><button className="btn-secondary" onClick={()=>void send(true)} disabled={busy}>{t('insights.retry')}</button><button className="btn-ghost" onClick={()=>{draft.current=[pending.text,draft.current].filter(Boolean).join('\n');setText(draft.current);saveDraft(draft.current);setPending(null);setError('');editor.current?.focus()}}>{t('chat.editFailed')}</button></div>}
         <label className="sr-only" htmlFor="chat-composer">{t('studio.yourMessage')}</label>
         <div className="chat-compose-row"><textarea id="chat-composer" ref={editor} rows={1} maxLength={15000} value={text} lang={target} dir="auto" placeholder={t('chat.placeholder')} onChange={e=>edit(e.target.value)} onCompositionStart={()=>{composing.current=true}} onCompositionEnd={()=>{composing.current=false}} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!composing.current&&!e.nativeEvent.isComposing&&e.keyCode!==229){e.preventDefault();void send()}}}/>
-          <button className="btn-primary chat-send" disabled={!text.trim() || !!pending || busy} onClick={()=>void send()}>{t('studio.send')}</button></div>
+          <button className="btn-primary spread-action chat-send" disabled={!text.trim() || !!pending || busy} onClick={()=>void send()}>{t('studio.send')}</button></div>
         <div className="chat-compose-help"><small>{t('chat.keyboardHint')}</small><small role="status">{draftError?t('chat.draftLocal'):t('chat.draftHint')}</small></div>
       </div>}
     </section>

@@ -44,20 +44,23 @@ export function WritingWorkshop({session,text,busy,saved,target,onEdit,onEvaluat
         {!!assignment.guiding_questions?.length && <details><summary>{t('writingReview.guidingQuestions')}</summary><ul>{assignment.guiding_questions.map(question=><li key={question}>{question}</li>)}</ul></details>}
       </details> : <><h2>{t('writingReview.freeWriting')}</h2><p>{t('writingReview.freeHint')}</p>
         {active && <button className="btn-secondary" disabled={busy} onClick={onGenerate}>{t('journey.writingPrompt')}</button>}</>}
-      {active && <button className="btn-secondary writing-hint-button" disabled={busy} onClick={onHint}>{t('studio.hint')}</button>}
+      {active && <button className="btn-secondary spread-action writing-hint-button" disabled={busy} onClick={onHint}>{t('studio.hint')}</button>}
       {session.state.hint && <aside className="studio-hint" role="status">{session.state.hint}</aside>}
     </aside>
     <div className="writing-main">
-      <label className="studio-editor-label">{t('studio.yourWriting')}
-        <textarea className="studio-editor" lang={target} dir="auto" rows={7} maxLength={20000} value={text} disabled={!active || busy}
-          onChange={event=>onEdit(event.target.value)} placeholder={t('studio.writePlaceholder')}/>
-      </label>
-      <div className="studio-editor-status"><span role="status">{t(saved ? 'writingReview.sessionSaved' : 'studio.draftLocal')}</span>
-        <span>{t('writingReview.wordCount',{count})}{assignment?.min_words != null && ` / ${assignment.min_words}–${assignment.max_words}`}</span>
+      <div className="writing-draft-sheet">
+        <label className="studio-editor-label">{t('studio.yourWriting')}
+          <textarea className="studio-editor" lang={target} dir="auto" rows={7} maxLength={20000} value={text} disabled={!active || busy}
+            onChange={event=>onEdit(event.target.value)} placeholder={t('studio.writePlaceholder')}/>
+        </label>
+        <div className="studio-editor-status"><span role="status">{t(saved ? 'writingReview.sessionSaved' : 'studio.draftLocal')}</span>
+          <span>{t('writingReview.wordCount',{count})}{assignment?.min_words != null && ` / ${assignment.min_words}–${assignment.max_words}`}</span>
+        </div>
+        {active && <div className="writing-evaluate-actions">
+          {count < 5 && <p className="studio-note">{t('writingReview.startHint')}</p>}
+          <button className="btn-primary spread-action" disabled={busy || !text.trim() || !!feedback && !stale} onClick={onEvaluate}>{t(busy ? 'common.loading' : 'studio.evaluate')}</button>
+        </div>}
       </div>
-      {active && <div className="writing-evaluate-actions"><button className="btn-primary" disabled={busy || !text.trim() || !!feedback && !stale} onClick={onEvaluate}>{t(busy ? 'common.loading' : 'studio.evaluate')}</button>
-        {count < 5 && <p className="studio-note">{t('writingReview.startHint')}</p>}
-      </div>}
       {feedback && <section className="studio-feedback writing-review" aria-labelledby="writing-review-title">
         <h2 ref={resultHeading} tabIndex={-1} id="writing-review-title">{t('writingReview.reviewTitle')}</h2>
         {stale && <p role="status" className="writing-stale">{t('writingReview.stale')}</p>}

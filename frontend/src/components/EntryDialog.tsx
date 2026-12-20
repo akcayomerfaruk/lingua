@@ -1,17 +1,21 @@
 import { useBlocker } from 'react-router-dom'
 import { DraftContext } from '../hooks/useDraftGuard'
+import { StudyModeContext } from '../hooks/useStudyMode'
 import { useConfirm, type ConfirmOptions } from '../hooks/useConfirm'
+import { lockPageScroll } from '../lib/pageScrollLock'
 import { useCallback, useContext, useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
 
-export function EntryDialog({ title, subtitle, eyebrow, children, footer, navigation, entryKey, compact = false, busy = false, onClose, draftConfirmation }: {
+export function EntryDialog({ title, subtitle, eyebrow, children, footer, navigation, entryKey, compact = false, busy = false, onClose, draftConfirmation, quickAdd = false }: {
   title: string; subtitle?: string; eyebrow?: string; children: ReactNode; footer?: ReactNode
   navigation?: ReactNode; entryKey?: number; compact?: boolean; busy?: boolean; onClose: () => void
   draftConfirmation?: ConfirmOptions
+  quickAdd?: boolean
 }) {
   const { t } = useTranslation()
+  const studyMode = useContext(StudyModeContext)
   const [dirty, setDirty] = useState(false)
   const confirm = useConfirm()
   const asking = useRef(false)
@@ -47,7 +51,6 @@ export function EntryDialog({ title, subtitle, eyebrow, children, footer, naviga
     const previous = document.activeElement as HTMLElement | null
     const body = document.body
     const viewport = document.documentElement
-    const overflow = body.style.overflow
     const padding = body.style.paddingInlineEnd
     const scrollbarGutter = viewport.style.scrollbarGutter
     const gutterWidth = getComputedStyle(viewport).scrollbarGutter === 'stable'
@@ -63,7 +66,7 @@ export function EntryDialog({ title, subtitle, eyebrow, children, footer, naviga
       body.style.paddingInlineEnd = `calc(${getComputedStyle(body).paddingInlineEnd} + ${gutterWidth}px)`
       viewport.style.scrollbarGutter = 'auto'
     }
-    body.style.overflow = 'hidden'
+    const unlockScroll = lockPageScroll()
     function onKey(event: KeyboardEvent) {
       const dialogs = document.querySelectorAll('[aria-modal="true"]')
       if (dialogs[dialogs.length - 1] !== panel.current) return
@@ -81,7 +84,7 @@ export function EntryDialog({ title, subtitle, eyebrow, children, footer, naviga
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
-      body.style.overflow = overflow
+      unlockScroll()
       if (gutterWidth > 0) {
         body.style.paddingInlineEnd = padding
         viewport.style.scrollbarGutter = scrollbarGutter
@@ -92,12 +95,17 @@ export function EntryDialog({ title, subtitle, eyebrow, children, footer, naviga
         else root.setAttribute('aria-hidden', previousAriaHidden)
       }
       if (previous?.isConnected) previous.focus({ preventScroll: true })
+      else if (quickAdd) root?.querySelector<HTMLElement>('.notebook-add-button')?.focus({ preventScroll: true })
     }
-  }, [])
-  useEffect(() => { body.current?.scrollTo(0, 0); panel.current?.focus({ preventScroll: true }) }, [title, entryKey])
-  return createPortal(<DraftContext.Provider value={{setDirty, leave}}><div ref={layer} className="entry-dialog-layer">
+  }, [quickAdd])
+  useLayoutEffect(() => {
+    body.current?.scrollTo(0, 0)
+    const field = quickAdd ? body.current?.querySelector<HTMLElement>('[data-quick-add-first]') : null
+    ;(field ?? panel.current)?.focus({ preventScroll: true })
+  }, [title, entryKey, quickAdd])
+  return createPortal(<DraftContext.Provider value={{setDirty, leave}}><div ref={layer} className="entry-dialog-layer" data-study-mode={studyMode}>
     <div className="entry-dialog-backdrop animate-overlay" onClick={() => { if (!busy) void leave(onClose) }} />
-    <aside ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy} className={`entry-dialog animate-panel${compact ? ' entry-dialog-compact' : ''}`}>
+    <aside ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy} className={`entry-dialog ${quickAdd ? 'quick-add-panel' : 'animate-panel'}${compact ? ' entry-dialog-compact' : ''}`}>
       <header className="entry-dialog-header">
         <div>{eyebrow && <p className="entry-dialog-eyebrow">{eyebrow}</p>}<h2 id={titleId}>{title}</h2>{subtitle && <p className="entry-dialog-position">{subtitle}</p>}</div>
         <div className="entry-dialog-tools">{navigation}<button type="button" className="entry-dialog-icon" onClick={() => void leave(onClose)} disabled={busy} aria-label={t('common.close')} title={t('common.close')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>

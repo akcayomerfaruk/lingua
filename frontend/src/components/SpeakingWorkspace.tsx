@@ -10,7 +10,7 @@ import { useConfirm } from '../hooks/useConfirm'
 import { StudyBackControl } from './StudyBackControl'
 import { TransientNotice } from './TransientNotice'
 import { LivePractice } from './LivePractice'
-import { ConversationTranscript } from './ChatWorkspace'
+import { ConversationHeading, ConversationTranscript } from './ChatWorkspace'
 import { ConversationReview } from './ConversationReview'
 import { ChatLexicon } from './ChatLexicon'
 import { Modal } from './Modal'
@@ -150,17 +150,19 @@ export function SpeakingWorkspace({initial,courseId}:{initial:PracticeSession;co
   return <div className="chat-workspace speaking-workspace">
     <StudyBackControl to={session.state.saved_to_history?history:base}/>
     {initial.id<0&&<TransientNotice compact active={active} allowLeave={()=>leaving.current}/>}
-    <header className="chat-heading"><h1>{session.state.history_title||session.state.topic||t('studio.modes.speaking')}</h1><span>{session.state.level} · {t(active?'studio.active':'studio.completed')}</span></header>
+    <ConversationHeading title={session.state.history_title||session.state.topic||t('studio.modes.speaking')} level={session.state.level} active={active}/>
     {session.state.input_material&&<details className="chat-reference"><summary>{t('chat.reference')}</summary><p lang={target} dir="auto">{session.state.input_material}</p></details>}
     {active&&<details className="voice-privacy"><summary>{t('speaking.privacy')}</summary><p>{t('speaking.privacyDetail')}</p></details>}
     <section className="chat-panel voice-panel" aria-label={t('studio.modes.speaking')}>
-      <div className="chat-panel-heading"><span>{t('chat.partner')}</span><small>{t(lookupReady?'chat.selectHint':'speaking.selectionHint')}</small></div>
-      <div ref={transcript} className="chat-transcript voice-transcript" role="log" aria-label={t('studio.transcript')} aria-relevant="additions" tabIndex={0} onScroll={event=>{const el=event.currentTarget;following.current=el.scrollHeight-el.scrollTop-el.clientHeight<60;if(following.current)setNewMessages(false)}}>
-        {!messages.length&&<div className="chat-empty"><h2>{t('speaking.emptyTitle')}</h2><p>{t('speaking.emptyHint')}</p></div>}
-        <ConversationTranscript messages={messages} target={target} native={native} onEdit={active&&resting&&!outgoing.length&&!partial.length&&!busy?editMessage:undefined}/>
-      </div>
-      {newMessages&&<button className="chat-new btn-secondary" onClick={()=>{following.current=true;setNewMessages(false);if(transcript.current)transcript.current.scrollTop=transcript.current.scrollHeight}}>{t('chat.newMessages')}</button>}
       {active&&<LivePractice nextSequence={nextSequence} token={token} onSegment={receive} onPartial={setPartial} onState={setVoice} controllerRef={controller} disabled={busy||!!outgoing.length||atLimit}/>}
+      <div className="chat-panel-heading"><span>{t('chat.partner')}</span><small>{t(lookupReady?'chat.selectHint':'speaking.selectionHint')}</small></div>
+      <div className="chat-transcript-region">
+        <div ref={transcript} className="chat-transcript voice-transcript" role="log" aria-label={t('studio.transcript')} aria-relevant="additions" tabIndex={0} onScroll={event=>{const el=event.currentTarget;following.current=el.scrollHeight-el.scrollTop-el.clientHeight<60;if(following.current)setNewMessages(false)}}>
+          {!messages.length&&<div className="chat-empty"><h2>{t('speaking.emptyTitle')}</h2><p>{t('speaking.emptyHint')}</p></div>}
+          <ConversationTranscript messages={messages} target={target} native={native} onEdit={active&&resting&&!outgoing.length&&!partial.length&&!busy?editMessage:undefined}/>
+        </div>
+        {newMessages&&<button className="chat-new btn-secondary spread-action" onClick={()=>{following.current=true;setNewMessages(false);if(transcript.current)transcript.current.scrollTop=transcript.current.scrollHeight}}>{t('chat.newMessages')}</button>}
+      </div>
     </section>
     {atLimit&&<p role="status">{t('chat.limit')}</p>}
     {outgoing.length>0&&<div className="voice-pending" role="status"><p>{t('speaking.pending',{count:outgoing.length})}</p>{outgoing.some(o=>o.failed)&&<button className="btn-secondary" disabled={busy} onClick={()=>{setError('');void flush()}}>{t('insights.retry')}</button>}</div>}

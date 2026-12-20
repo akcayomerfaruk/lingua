@@ -1,4 +1,5 @@
 import { StudyBackControl } from '../components/StudyBackControl'
+import { StudyPageHeading } from '../components/StudyPageHeading'
 import { TransientNotice } from '../components/TransientNotice'
 import { useTransientPractice } from '../hooks/useTransientPractice'
 import { ReadingPage } from './ReadingPage'
@@ -110,16 +111,15 @@ function PracticeSetup({mode, courseId}: {mode: PracticeMode; courseId: number})
       } else setError(t('studio.error'))
     } finally { if (mounted.current) setBusy(false) }
   }
-  return <div className={`studio-setup ${mode === 'writing' ? 'writing-setup' : ''}`}>
+  return <div className="studio-setup study-preparation" data-study-mode={mode}>
     <StudyBackControl to={`${base}/study`}/>
     <TransientNotice draft active={!!topic.trim()} allowLeave={() => entering.current}/>
-    <header className={hasHistory ? 'reading-history-header' : undefined}>
-      <div><h1 className="desk-title">{t(`studio.modes.${mode}`)}</h1><p className="notebook-description">{t(`studio.descriptions.${mode}`)}</p></div>
-      {hasHistory && <Link className="btn-secondary" to={`${base}/study/${mode}/history`} aria-disabled={busy || undefined}
+    <StudyPageHeading title={t(`studio.modes.${mode}`)} description={t(`studio.descriptions.${mode}`)} icon={mode === 'speaking' ? 'microphone' : mode === 'writing' ? 'notebooks' : 'study'}>
+      {hasHistory && <Link className="btn-secondary spread-action" to={`${base}/study/${mode}/history`} aria-disabled={busy || undefined}
         tabIndex={busy ? -1 : undefined} onClick={event=>{if (busy) event.preventDefault()}}>
-        <NavigationIcon name="notebooks"/>{t('practiceArchive.title', {mode:t(`studio.modes.${mode}`)})}
+        <NavigationIcon name="journal"/>{t('practiceArchive.title', {mode:t(`studio.modes.${mode}`)})}
       </Link>}
-    </header>
+    </StudyPageHeading>
     <div className="studio-paper"><fieldset className="studio-setup-fields" disabled={busy}>
       <section className="reading-topic-choice" aria-label={t('reading.topic')}>
         <div className="reading-topic-heading"><span>{t('reading.topic')}</span><div className="reading-topic-modes" role="group" aria-label={t('reading.topic')}>
@@ -134,8 +134,10 @@ function PracticeSetup({mode, courseId}: {mode: PracticeMode; courseId: number})
       </div>
       <ReadingNotebookSources mode={mode} courseId={courseId} source={source} setSource={setSource} wordMode={wordSelection} setWordMode={setWordSelection} topicMode={topicSelection} setTopicMode={setTopicSelection} wordIds={wordIds} setWordIds={setWordIds} topicIds={topicIds} setTopicIds={setTopicIds}/>
       {error && <p role="alert">{error}</p>}
-      <button className="btn-primary" disabled={busy} onClick={() => void start()}>{t(busy ? 'common.loading' : 'studio.start')}</button>
-      <p className="studio-note" role={busy ? 'status' : undefined}>{t(mode === 'writing' ? busy ? 'writingReview.preparing' : level === 'auto' ? 'writingReview.autoLevelHint' : 'studio.independent' : 'studio.independent')}</p>
+      <footer className="study-setup-actions">
+        <p className="studio-note" role={busy ? 'status' : undefined}>{t(mode === 'writing' ? busy ? 'writingReview.preparing' : level === 'auto' ? 'writingReview.autoLevelHint' : 'studio.independent' : 'studio.independent')}</p>
+        <button className="btn-primary spread-action" disabled={busy} onClick={() => void start()}>{t(busy ? 'common.loading' : 'studio.start')}</button>
+      </footer>
     </fieldset></div>
   </div>
 }
@@ -244,10 +246,20 @@ export function PracticeWorkspace({initial, courseId, topicStudy = false, prepar
     } catch (cause) {if (mounted.current) setError(errorText(cause))}
     finally {if (mounted.current) setBusy(false)}
   }
-  return <div className="studio-workspace">
-    <div className="studio-topline"><StudyBackControl to={hasHistory ? historyUrl : `${base}/study${topicStudy ? '/topics' : ''}`}/><span>{state.level ? `${state.level} · ` : ''}{t(active ? 'studio.active' : 'studio.completed')}</span></div>
+  return <div className={`studio-workspace${session.mode === 'writing' ? ' writing-workspace' : ''}`} data-study-mode={session.mode}>
+    <div className="studio-topline">
+      <StudyBackControl to={hasHistory ? historyUrl : `${base}/study${topicStudy ? '/topics' : ''}`}/>
+      <div className="studio-session-meta">
+        {state.level && <span className="session-status notebook-entry-chip">{state.level}</span>}
+        <span className="session-status" data-active={active}>{t(active ? 'studio.active' : 'studio.completed')}</span>
+      </div>
+    </div>
     {session.id < 0 && <TransientNotice active={active} compact={session.mode === 'writing'} allowLeave={() => current.current.status === 'completed'}/>}
-    <header><p className="notebook-eyebrow">{t(`studio.modes.${topicStudy ? 'topics' : session.mode}`)}</p><h1 className="desk-title" lang={state.assignment?.title || state.material?.title ? target : undefined} dir="auto">{state.history_title || state.assignment?.title || state.material?.title || state.topic || t('studio.blankPage')}</h1>{state.words.length > 0 && <div className="studio-vocabulary">{state.words.map((w, i) => <span key={i}>{w}</span>)}</div>}</header>
+    <header className="studio-session-heading">
+      <p>{t(`studio.modes.${topicStudy ? 'topics' : session.mode}`)}</p>
+      <h1 className="desk-title session-title" lang={state.assignment?.title || state.material?.title ? target : undefined} dir="auto">{state.history_title || state.assignment?.title || state.material?.title || state.topic || t('studio.blankPage')}</h1>
+      {state.words.length > 0 && <div className="studio-vocabulary">{state.words.map((w, i) => <span key={i}>{w}</span>)}</div>}
+    </header>
     {error && !finishOpen && <div className="studio-error" role="alert">{error} {canRetry && <button className="btn-secondary" disabled={busy} onClick={() => retry.current?.()}>{t('insights.retry')}</button>} <Link to="/settings">{t('studio.settings')}</Link></div>}
     {finishOpen && <PracticeFinishDialog busy={busy} error={error} onClose={()=>setFinishOpen(false)}
       onFinish={archive=>void submit(archive ? 'archive_finish' : 'finish', archive ? {text} : {})}/>}

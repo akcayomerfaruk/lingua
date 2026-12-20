@@ -7,14 +7,16 @@ import { topicsApi, type TopicInput } from '../api/topics'
 import { ApiError } from '../api/client'
 import type { Topic, WordLevel } from '../types'
 import { LevelCombobox } from './WordForm'
+import { NotebookChevron } from './NotebookChevron'
 
 
-export function TopicForm({ formId, courseId, initial, onSubmit, saveError }: {
+export function TopicForm({ formId, courseId, initial, onSubmit, saveError, quickAdd = false }: {
   formId: string
   courseId: number
   initial?: Topic | null
   onSubmit: (values: TopicInput) => void
   saveError: boolean
+  quickAdd?: boolean
 }) {
   const { t } = useTranslation()
   const [title, setTitle] = useState(initial?.title ?? '')
@@ -66,13 +68,22 @@ export function TopicForm({ formId, courseId, initial, onSubmit, saveError }: {
       level: (level || null) as WordLevel | null, label_ids: labelIds })
   }
 
+  const classification = <section className="entry-form-section"><h3>{t('editor.classification')}</h3>
+    <div className="topic-classification grid items-start gap-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
+      <div className="w-full max-w-36"><span className="field-label">{t('words.fields.level')}</span>
+        <LevelCombobox value={level} onChange={value => { editRevision.current += 1; setLevel(value) }} />
+      </div>
+      <EntryLabelPicker courseId={courseId} scope="topic" value={labelIds} onChange={setLabelIds} />
+    </div>
+  </section>
+
   return <form id={formId} onSubmit={submit} className="entry-form" onChangeCapture={() => { editRevision.current += 1 }}>
     {saveError && <p role="alert" className="text-sm text-rose-600">{t('desk.saveError')}</p>}
     <section className="entry-form-section"><h3>{t('editor.basics')}</h3><div className="grid gap-4 sm:grid-cols-6">
       <label className="block sm:col-span-6">
         <span className="field-label">{t('topics.titlePlaceholder')} <span className="text-sage-500">*</span></span>
         <div className="flex gap-2">
-          <input name="title" value={title} onChange={event => {event.target.setCustomValidity(''); setTitle(event.target.value)}}
+          <input name="title" value={title} data-quick-add-first={quickAdd || undefined} onChange={event => {event.target.setCustomValidity(''); setTitle(event.target.value)}}
             className="input" required maxLength={200} />
           <button type="button" onClick={() => void suggest()}
             disabled={!title.trim() || suggesting || (!!description.trim() && !!level)}
@@ -89,13 +100,9 @@ export function TopicForm({ formId, courseId, initial, onSubmit, saveError }: {
           className="input min-h-28" rows={4} maxLength={4000} required />
       </label>
     </div>
-    </section><section className="entry-form-section"><h3>{t('editor.classification')}</h3>
-      <div className="topic-classification grid items-start gap-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
-        <div className="w-full max-w-36"><span className="field-label">{t('words.fields.level')}</span>
-          <LevelCombobox value={level} onChange={value => { editRevision.current += 1; setLevel(value) }} />
-        </div>
-        <EntryLabelPicker courseId={courseId} scope="topic" value={labelIds} onChange={setLabelIds} />
-      </div>
     </section>
+    {quickAdd ? <details className="entry-form-disclosure quick-add-more">
+      <summary>{t('quickAdd.more')}<NotebookChevron/></summary><div>{classification}</div>
+    </details> : classification}
   </form>
 }

@@ -98,6 +98,7 @@ export interface WordPageQuery extends WordQuery {
   page_size: 5 | 10 | 25 | 50 | 100
   sort: WordSort
   due_only?: boolean
+  due_on?: string
 }
 
 function buildQuery(q?: WordQuery): string {
@@ -125,6 +126,7 @@ export const wordsApi = {
     params.set('page_size', String(query.page_size))
     params.set('sort', query.sort)
     if (query.due_only) params.set('due_only', 'true')
+    if (query.due_on) params.set('due_on', query.due_on)
     if (query.search) params.set('search', query.search)
     if (query.label_id != null) params.append('label_id', String(query.label_id))
     if (query.status) params.append('status', query.status)
@@ -148,11 +150,11 @@ export const wordsApi = {
   suggestDetails: (languageId: number, data: WordSuggestDetailsRequest) =>
     api.post<WordSuggestDetailsResponse>(`/languages/${languageId}/words/suggest/details`, data),
   create: (languageId: number, data: WordInput) =>
-    api.post<Word>(`/languages/${languageId}/words`, data),
+    api.post<Word & {uid: string}>(`/languages/${languageId}/words`, data),
   update: (languageId: number, wordId: number, data: Partial<WordInput>) =>
     api.patch<Word>(`/languages/${languageId}/words/${wordId}`, data),
-  remove: (languageId: number, wordId: number) =>
-    api.delete<void>(`/languages/${languageId}/words/${wordId}`),
+  remove: (languageId: number, wordId: number, expectedUid?: string) =>
+    api.delete<void>(`/languages/${languageId}/words/${wordId}${expectedUid ? `?expected_uid=${encodeURIComponent(expectedUid)}` : ''}`),
   setStatus: (languageId: number, wordId: number, status: LearningStatus) =>
     api.patch<Word>(`/languages/${languageId}/words/${wordId}/status`, { status }),
   review: (languageId: number, wordId: number, result: 'known' | 'forgot') =>

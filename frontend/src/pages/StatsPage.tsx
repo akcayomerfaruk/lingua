@@ -1,12 +1,13 @@
 import { useTopicCounts } from '../hooks/useTopics'
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { LoadingState } from '../components/LoadingBar'
+import { LoadingState, PageSkeleton } from '../components/LoadingBar'
 import { Modal } from '../components/Modal'
 import { WordCardContent } from '../components/WordCardContent'
 import { TopicNotebookDetail } from '../components/NotebookDetail'
 import { NavigationIcon } from '../components/NavigationIcon'
+import { NotebookPageHeading } from '../components/NotebookPageHeading'
 import { orderMeanings } from '../lib/orderMeanings'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
 import { useLanguageId } from '../hooks/useCurrentCourse'
@@ -25,6 +26,100 @@ function addDays(d: Date, n: number): Date {
 const fromKey = (key: string) => new Date(`${key}T00:00:00`)
 
 const statuses = ['learned', 'reviewing', 'learning', 'new'] as const
+const series = ['learned', 'reviewed', 'practiced'] as const
+type RhythmDay = { day: string; learned: number; reviewed: number; practiced: number }
+
+function JournalRhythm({ rows, selectedDay, activeDays, describeDay, selectDay }: {
+  rows: RhythmDay[]
+  selectedDay: string
+  activeDays: number
+  describeDay: (day: string) => string
+  selectDay: (day: string) => void
+}) {
+  const { t, i18n } = useTranslation()
+  const chart = useRef<HTMLElement>(null)
+  const bubble = useRef<HTMLDivElement>(null)
+  const [tooltip, setTooltip] = useState<{ day: string; x: number; y: number } | null>(null)
+  const period = rows.length
+  const selectedInChart = rows.some(row => row.day === selectedDay)
+  const max = Math.max(1, ...rows.flatMap(row => series.map(field => row[field])))
+  const days = useMemo(() => {
+    const weekday = new Intl.DateTimeFormat(i18n.language, { weekday: 'short' })
+    const dateLabel = new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short' })
+    return rows.map((row, i) => {
+      const date = fromKey(row.day)
+      const showDate = period === 30 ? i % 5 === 0 || i === period - 1 : date.getDate() === 1
+      const label = period === 7 ? weekday.format(date) : showDate ? dateLabel.format(date) : ''
+      const align = period === 7 ? undefined : i < 5 ? 'start' : i >= period - 5 ? 'end' : undefined
+      return { ...row, label, align, summary: describeDay(row.day) }
+    })
+  }, [rows, period, i18n.language, describeDay])
+  const tooltipText = days.find(day => day.day === tooltip?.day)?.summary
+
+  useLayoutEffect(() => {
+    const card = chart.current
+    const tip = bubble.current
+    if (!tooltip || !card || !tip) return
+    const inset = 8
+    const gap = 12
+    const right = card.clientWidth - tip.offsetWidth - inset
+    const bottom = card.clientHeight - tip.offsetHeight - inset
+    const x = tooltip.x + gap <= right ? tooltip.x + gap : tooltip.x - tip.offsetWidth - gap
+    const y = tooltip.y + gap <= bottom ? tooltip.y + gap : tooltip.y - tip.offsetHeight - gap
+    tip.style.left = `${Math.max(inset, Math.min(x, right))}px`
+    tip.style.top = `${Math.max(inset, Math.min(y, bottom))}px`
+  }, [tooltip, tooltipText])
+
+  const showTooltip = (day: string, clientX: number, clientY: number) => {
+    const bounds = chart.current?.getBoundingClientRect()
+    if (bounds) setTooltip({ day, x: clientX - bounds.left, y: clientY - bounds.top })
+  }
+  const moveDay = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === 'Escape') {
+      setTooltip(null)
+      return
+    }
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    event.preventDefault()
+    const neighbor = event.key === 'ArrowLeft' ? event.currentTarget.previousElementSibling : event.currentTarget.nextElementSibling
+    if (neighbor instanceof HTMLButtonElement && neighbor.dataset.day) {
+      selectDay(neighbor.dataset.day)
+      neighbor.focus({ preventScroll: true })
+    }
+  }
+
+  return <section ref={chart} className="insights-paper insights-chart">
+    <div className="insights-section-heading"><h2 className="notebook-section-title">{t('insights.rhythm')}</h2><p>{t('insights.chartHint')}</p></div>
+    <div className="insights-legend"><span><i className="learned"/>{t('stats.learned')}</span><span><i className="reviewed"/>{t('insights.reviewed')}</span><span><i className="practiced"/>{t('reliability.practiced')}</span></div>
+    <div className="insights-recorded-days">{activeDays > 0 && t('insights.recordedDays', { n: activeDays })}</div>
+    <div className="insights-chart-frame">
+      <div className="insights-chart-scale"><span>{max.toLocaleString(i18n.language)}</span><span>0</span></div>
+      <div className="insights-chart-scroll">
+        <div className="insights-bars" role="group" aria-label={t('insights.rhythm')} data-days={period}
+          style={{ gridTemplateColumns: `repeat(${period}, minmax(0, 1fr))` }} onPointerLeave={() => setTooltip(null)}>
+          {days.map(({ day, label, align, summary, ...counts }, i) => <button
+            key={day} type="button" data-day={day} data-label-align={align}
+            className={`insights-bar-day ${selectedDay === day ? 'is-selected' : ''}`}
+            tabIndex={selectedDay === day || (!selectedInChart && i === period - 1) ? 0 : -1}
+            aria-pressed={selectedDay === day} aria-current={i === period - 1 ? 'date' : undefined}
+            aria-label={summary} onClick={() => selectDay(day)} onKeyDown={moveDay}
+            onPointerMove={event => { if (event.pointerType !== 'touch') showTooltip(day, event.clientX, event.clientY) }}
+            onFocus={event => {
+              if (!event.currentTarget.matches(':focus-visible')) return
+              const rect = event.currentTarget.getBoundingClientRect()
+              showTooltip(day, rect.left + rect.width / 2, rect.top + rect.height / 2)
+            }}
+            onBlur={() => setTooltip(null)}>
+            <span className="insights-bar-pair" aria-hidden="true">{series.filter(field => counts[field] > 0).map(field => <i key={field} className={field} style={{ height: `${counts[field] / max * 100}%` }}/>)}</span>
+            <span className="insights-bar-label" aria-hidden="true">{label}</span>
+          </button>)}
+        </div>
+      </div>
+    </div>
+    <p className="insights-footnote">{t('insights.countHint')}</p>
+    {tooltipText && <div className="insights-chart-tooltip" ref={bubble} aria-hidden="true">{tooltipText}</div>}
+  </section>
+}
 
 function JournalInventory({ counts, title, to, link }: { counts: WordCounts; title: string; to: string; link: string }) {
   const { t, i18n } = useTranslation()
@@ -58,15 +153,17 @@ export function StatsPage() {
     const key = dayKey(addDays(fromKey(today), i - period + 1))
     return { day: key, learned: byDay.get(key)?.learned ?? 0, reviewed: byDay.get(key)?.reviewed ?? 0, practiced: byDay.get(key)?.practiced ?? 0 }
   })
-  const sum = (field: 'learned' | 'reviewed', offset: number) => Array.from({ length: period }, (_, i) => byDay.get(dayKey(addDays(fromKey(today), -offset - i)))?.[field] ?? 0).reduce((a, b) => a + b, 0)
-  const learned = sum('learned', 0)
-  const reviewed = sum('reviewed', 0)
+  const previousRows = Array.from({ length: period }, (_, i) => byDay.get(dayKey(addDays(fromKey(today), -period - i))))
+  const learned = rows.reduce((total, row) => total + row.learned, 0)
+  const reviewed = rows.reduce((total, row) => total + row.reviewed, 0)
+  const previousLearned = previousRows.reduce((total, row) => total + (row?.learned ?? 0), 0)
+  const previousReviewed = previousRows.reduce((total, row) => total + (row?.reviewed ?? 0), 0)
+  const hasPreviousActivity = previousRows.some(row => row && row.learned + row.reviewed + row.practiced > 0)
   const activeDays = rows.filter(row => row.learned + row.reviewed + row.practiced > 0).length
   const hasActivity = (key: string) => (byDay.get(key)?.learned ?? 0) + (byDay.get(key)?.reviewed ?? 0) + (byDay.get(key)?.practiced ?? 0) > 0
   let streak = 0
   // Yesterday's streak remains live until today has ended.
   for (let i = hasActivity(today) ? 0 : 1; hasActivity(dayKey(addDays(fromKey(today), -i))); i++) streak++
-  const max = Math.max(1, ...rows.flatMap(row => [row.learned, row.reviewed, row.practiced]))
   const base = course ? `/languages/${courseSlug(course)}` : '/languages'
   const year = month.getFullYear(), monthIndex = month.getMonth()
   const first = new Date(year, monthIndex, 1)
@@ -84,6 +181,10 @@ export function StatsPage() {
     const date = fromKey(key)
     setMonth(new Date(date.getFullYear(), date.getMonth(), 1))
   }
+  const selectPeriod = (nextPeriod: number) => {
+    setPeriod(nextPeriod)
+    if (selectedDay < dayKey(addDays(fromKey(today), 1 - nextPeriod))) selectDay(today)
+  }
   const daySummary = (key: string) => t('desk.daySummary', {
     date: dateLabel(key, { dateStyle: 'full' }),
     learned: byDay.get(key)?.learned ?? 0,
@@ -97,18 +198,16 @@ export function StatsPage() {
   const practiceModes = [...new Set(activity.data?.practice_modes ?? [])]
   const emptyDay = groups.every(group => group.total === 0 && group.words.length + group.topics.length === 0) && (selectedStat?.practiced ?? 0) === 0 && practiceModes.length === 0
 
-  if (daily.isLoading || counts.isLoading) return <LoadingState label={t('common.loading')} />
+  if (daily.isLoading || counts.isLoading) return <PageSkeleton label={t('common.loading')} heading/>
   if (daily.isError || counts.isError) return <div role="alert" className="insights-empty"><p>{t('desk.loadError')}</p><button className="btn-secondary" onClick={() => { void daily.refetch(); void counts.refetch() }}>{t('insights.retry')}</button></div>
 
-  return <div className="insights journal">
-    <header className="insights-heading">
-      <div><h1 className="desk-title">{t('insights.title')}</h1><p className="notebook-description">{t('insights.subtitle')}</p></div>
-    </header>
+  return <div className="notebook-spread insights journal">
+    <NotebookPageHeading title={t('insights.title')} description={t('insights.subtitle')}/>
     <section className="insights-overview" aria-label={t('insights.period')}>
-      <div className="insights-toolbar"><span>{dateLabel(rows[0].day)} — {dateLabel(today)}</span><div className="insights-segments" role="group" aria-label={t('insights.period')}>{[7, 30, 90].map(n => <button key={n} aria-pressed={period === n} onClick={() => setPeriod(n)}>{t('insights.days', { n })}</button>)}</div></div>
+      <div className="insights-toolbar"><span>{dateLabel(rows[0].day)} — {dateLabel(today)}</span><div className="insights-segments" role="group" aria-label={t('insights.period')}>{[7, 30, 90].map(n => <button key={n} aria-pressed={period === n} onClick={() => selectPeriod(n)}>{t('insights.days', { n })}</button>)}</div></div>
       <div className="insights-metrics">
-        <div><span>{t('stats.learned')}</span><strong>{learned.toLocaleString(i18n.language)}</strong><small>{delta(learned - sum('learned', period))}</small></div>
-        <div><span>{t('insights.reviewed')}</span><strong>{reviewed.toLocaleString(i18n.language)}</strong><small>{delta(reviewed - sum('reviewed', period))}</small></div>
+        <div><span>{t('stats.learned')}</span><strong>{learned.toLocaleString(i18n.language)}</strong>{hasPreviousActivity && (learned > 0 || previousLearned > 0) && <small>{delta(learned - previousLearned)}</small>}</div>
+        <div><span>{t('insights.reviewed')}</span><strong>{reviewed.toLocaleString(i18n.language)}</strong>{hasPreviousActivity && (reviewed > 0 || previousReviewed > 0) && <small>{delta(reviewed - previousReviewed)}</small>}</div>
         <div><span>{t('desk.activeDays')}</span><strong>{activeDays}<em> / {period}</em></strong><small>{t('insights.activeHint')}</small></div>
       </div>
     </section>
@@ -116,7 +215,7 @@ export function StatsPage() {
     <div className="insights-layout">
       <div className="insights-lower">
         <section className="insights-paper insights-calendar">
-          <div className="insights-section-heading"><div><h2 className="journal-section-title">{t('insights.calendar')}</h2><p>{t('insights.calendarHint')}</p></div></div>
+          <div className="insights-section-heading"><h2 className="notebook-section-title">{t('insights.calendar')}</h2><p>{t('insights.calendarHint')}</p></div>
           <div className="insights-month-nav"><button className="journal-arrow" aria-label={t('insights.prevMonth')} onClick={() => setMonth(new Date(year, monthIndex - 1, 1))}><NavigationIcon name="back"/></button><h3>{month.toLocaleDateString(i18n.language, { month: 'long', year: 'numeric' })}</h3><button className="journal-arrow journal-next" disabled={dayKey(first) >= today.slice(0, 7) + '-01'} aria-label={t('insights.nextMonth')} onClick={() => setMonth(new Date(year, monthIndex + 1, 1))}><NavigationIcon name="back"/></button></div>
           <div className="insights-calendar-grid">{Array.from({ length: 7 }, (_, i) => <span className="insights-weekday" key={i}>{addDays(new Date(2024, 0, 1), i).toLocaleDateString(i18n.language, { weekday: 'short' })}</span>)}
             {cells.map((day, i) => {
@@ -131,7 +230,7 @@ export function StatsPage() {
           <div className="insights-calendar-footer"><button onClick={() => selectDay(today)}>{t('desk.today')}</button><div aria-hidden="true"><span>{t('insights.less')}</span>{[0, 1, 2, 3, 4].map(n => <i key={n} className={`intensity-${n}`}/>)}<span>{t('insights.more')}</span></div></div>
         </section>
         <section className="insights-paper insights-day" aria-label={t('insights.dayDetail')} aria-busy={activity.isLoading}>
-          <h2 className="journal-section-title">{t('insights.dayDetail')}</h2>
+          <h2 className="notebook-section-title">{t('insights.dayDetail')}</h2>
           <div className="insights-day-heading"><h3><time dateTime={selectedDay}>{dateLabel(selectedDay, { day: 'numeric', month: 'long', year: 'numeric' })}</time><small>{dateLabel(selectedDay, { weekday: 'long' })}</small></h3><div><button className="journal-arrow" aria-label={t('insights.prevDay')} onClick={() => selectDay(dayKey(addDays(fromKey(selectedDay), -1)))}><NavigationIcon name="back"/></button><button className="journal-arrow journal-next" disabled={selectedDay >= today} aria-label={t('insights.nextDay')} onClick={() => selectDay(dayKey(addDays(fromKey(selectedDay), 1)))}><NavigationIcon name="back"/></button></div></div>
           <div className="insights-day-totals"><span><strong>{selectedStat?.learned ?? 0}</strong> {t('stats.learned')}</span><span><strong>{selectedStat?.reviewed ?? 0}</strong> {t('insights.reviewed')}</span><span><strong>{selectedStat?.practiced ?? 0}</strong> {t('reliability.practiced')}</span></div>
           <div className="journal-day-content" aria-live="polite">
@@ -139,7 +238,7 @@ export function StatsPage() {
               {groups.map(group => <section key={group.mode}>
                 <h4>{group.title}<span className="journal-count">{Math.max(group.total, group.words.length + group.topics.length)}</span></h4>
                 {group.words.map(word => <button key={word.id} className="insights-word" onClick={() => setDetail(word)}><span className="journal-entry-kind">{t('insights.wordEntry')}</span><strong>{word.term}</strong><span>{orderMeanings(word, meaningOrder)[0] ?? ''}</span></button>)}
-                {group.topics.map(topic => <button key={topic.id} className="insights-word journal-topic" onClick={() => setTopicDetail(topic)}><span className="journal-entry-kind">{t('insights.topicEntry')}</span><strong>{topic.title}</strong>{topic.level && <span>{topic.level}</span>}</button>)}
+                {group.topics.map(topic => <button key={topic.id} className="insights-word journal-topic" onClick={() => setTopicDetail(topic)}><span className="journal-entry-kind">{t('insights.topicEntry')}</span><strong>{topic.title}</strong>{topic.level && <span className="notebook-entry-chip bg-sage-50">{topic.level}</span>}</button>)}
                 {group.total > group.words.length + group.topics.length ? <p className="journal-history-note">{t('insights.unavailableEntries', { n: group.total - group.words.length - group.topics.length })}</p> : group.words.length + group.topics.length === 0 && <p className="insights-footnote">{t('insights.noEntries')}</p>}
               </section>)}
               {practiceModes.length > 0 && <section className="journal-practices"><h4>{t('reliability.practiced')}</h4><ul>{practiceModes.map(mode => <li key={mode}>{t(`studio.modes.${mode}`, { defaultValue: t('reliability.practiced') })}</li>)}</ul></section>}
@@ -148,21 +247,9 @@ export function StatsPage() {
           </div>
         </section>
       </div>
-      <section className="insights-paper insights-chart">
-        <div className="insights-section-heading"><div><h2 className="journal-section-title">{t('insights.rhythm')}</h2><p>{t('insights.chartHint')}</p></div></div>
-        <div className="insights-legend"><span><i className="learned"/>{t('stats.learned')}</span><span><i className="reviewed"/>{t('insights.reviewed')}</span><span><i className="practiced"/>{t('reliability.practiced')}</span></div>
-        <p className="insights-zero">{activeDays === 0 ? t('insights.noPeriod') : t('insights.recordedDays', { n: activeDays })}</p>
-        <div className="insights-chart-frame"><div className="insights-chart-scale"><span>{max}</span><span>0</span></div>
-        <div className="insights-chart-scroll"><div className="insights-bars" data-days={period} style={{ gridTemplateColumns: `repeat(${period}, minmax(0, 1fr))` }}>
-          {rows.map((row, i) => <button key={row.day} className={`insights-bar-day ${selectedDay === row.day ? 'is-selected' : ''}`} aria-pressed={selectedDay === row.day} aria-label={daySummary(row.day)} title={daySummary(row.day)} onClick={() => selectDay(row.day)}>
-            <span className="insights-bar-pair">{(['learned', 'reviewed', 'practiced'] as const).filter(field => row[field] > 0).map(field => <i key={field} className={field} style={{ height: `${row[field] / max * 100}%` }}/>)}</span>
-            <span className="insights-bar-label">{period === 7 ? dateLabel(row.day, { weekday: 'short' }) : i % Math.ceil(period / 7) === 0 ? dateLabel(row.day) : '\u00a0'}</span>
-          </button>)}
-        </div></div></div>
-        <p className="insights-footnote">{t('insights.countHint')}</p>
-      </section>
+      <JournalRhythm rows={rows} selectedDay={selectedDay} activeDays={activeDays} describeDay={daySummary} selectDay={selectDay}/>
       <section className="insights-progress insights-paper">
-        <h2 className="journal-section-title">{t('insights.collection')}</h2>
+        <h2 className="notebook-section-title">{t('insights.collection')}</h2>
         <p className="journal-scope">{t('insights.allTime')}</p>
         {counts.data && <JournalInventory counts={counts.data} title={t('nav.words')} to={`${base}/words`} link={t('insights.openWords')}/>}
         {topicCounts.isLoading ? <LoadingState label={t('common.loading')}/> : topicCounts.isError ? <div role="alert" className="journal-inventory-error"><p>{t('desk.loadError')}</p><button className="btn-secondary" onClick={() => void topicCounts.refetch()}>{t('insights.retry')}</button></div> : topicCounts.data && <JournalInventory counts={topicCounts.data} title={t('nav.topics')} to={`${base}/topics`} link={t('insights.openTopics')}/>}

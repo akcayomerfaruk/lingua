@@ -1,4 +1,5 @@
 import { StudyBackControl } from '../components/StudyBackControl'
+import { StudyPageHeading } from '../components/StudyPageHeading'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useBlocker, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
@@ -185,14 +186,14 @@ export function ReadingPage({courseId, archive, historyUrl}: {courseId:number; a
 
   const invalidNotebook = entry === 'generate' && source === 'notebook' && ((wordMode === 'none' && topicMode === 'none') || (wordMode === 'manual' && !wordIds.length) || (topicMode === 'manual' && !topicIds.length))
   const wordCount = material?.passage.trim().split(/\s+/u).length ?? 0
-  return <div className="reading-page">
+  return <div className={`reading-page${material ? ' reading-session-page' : ' study-preparation'}`} data-study-mode="reading">
     {preparation ? <BackControl className="study-back" onClick={returnToSetup}>{t('common.back')}</BackControl>
     : material && !archive ? <BackControl className="study-back" onClick={() => {
       if (shouldWarn) {setSaveError(''); setReturnPending(true)}
       else returnToSetup()
     }}>{t('common.back')}</BackControl> : <StudyBackControl to={archive ? archiveUrl : studyUrl}/>}
     {preparation ? <>
-      <header className="reading-header"><h1 className="desk-title">{t('studio.modes.reading')}</h1></header>
+      <StudyPageHeading title={t('studio.modes.reading')} icon="notebooks"/>
       <section className="reading-setup">
         {error ? <>
           <p role="alert" className="reading-error">{error}</p>
@@ -203,10 +204,9 @@ export function ReadingPage({courseId, archive, historyUrl}: {courseId:number; a
         </p>}
       </section>
     </> : !material ? <>
-      <header className="reading-header reading-history-header">
-        <h1 className="desk-title">{t('studio.modes.reading')}</h1>
-        <Link className="btn-secondary" to={archiveUrl}><NavigationIcon name="notebooks"/>{t('reading.history.title')}</Link>
-      </header>
+      <StudyPageHeading title={t('studio.modes.reading')} description={t('studio.directory.descriptions.reading')} icon="notebooks">
+        <Link className="btn-secondary spread-action" to={archiveUrl}><NavigationIcon name="journal"/>{t('reading.history.title')}</Link>
+      </StudyPageHeading>
       <div className="study-picker-sheet reading-picker-sheet">
         <PassageSourceTabs mode="reading" value={entry} onChange={setEntry} controls="reading-setup" />
         <section className="reading-setup" id="reading-setup">
@@ -225,7 +225,7 @@ export function ReadingPage({courseId, archive, historyUrl}: {courseId:number; a
             </>}
           </fieldset>
           {error && <p role="alert" className="reading-error">{error}</p>}
-          <footer className="reading-setup-footer"><button className="btn-primary" disabled={invalidNotebook || (entry === 'own' && !own.trim())} onClick={() => void start()}>{t('reading.start')} <span aria-hidden="true">→</span></button></footer>
+          <footer className="reading-setup-footer"><button className="btn-primary spread-action" disabled={invalidNotebook || (entry === 'own' && !own.trim())} onClick={() => void start()}>{t('reading.start')} <span aria-hidden="true">→</span></button></footer>
         </section>
       </div>
     </> : <>
@@ -233,8 +233,12 @@ export function ReadingPage({courseId, archive, historyUrl}: {courseId:number; a
         {archive && <time dateTime={archive.finished_at}>{new Intl.DateTimeFormat(i18n.resolvedLanguage,{dateStyle:'medium'}).format(new Date(archive.finished_at))}</time>}
         {collection.button}
       </div>
-      <article className="reading-paper">
-        <header><h1 lang={material.level ? targetCode : undefined} dir="auto">{material.title}</h1>{material.level && <span className="lesson-level reading-paper-level" aria-label={`${t('reading.level')} ${material.level}`}>{material.level}</span>}</header>
+      <article className="reading-paper reading-session">
+        <header className="reading-session-title">
+          <span className="study-page-icon"><NavigationIcon name="notebooks"/></span>
+          <h1 className="session-title" lang={material.level ? targetCode : undefined} dir="auto">{material.title}</h1>
+          {material.level && <span className="reading-paper-level session-status notebook-entry-chip" aria-label={`${t('reading.level')} ${material.level}`}>{material.level}</span>}
+        </header>
         <div className="reading-passage" lang={targetCode} dir="auto" ref={passageRef} tabIndex={0}>{renderStudyPassage(material.passage, evidence?.quote)}</div>
         {evidence && <button type="button" className="btn-secondary reading-evidence-return" onClick={() => returnToQuestion(evidence.index)}><span aria-hidden="true">↓</span>{t('reading.backToQuestion')}</button>}
         <footer>{t('reading.wordCount', {count: wordCount})}</footer>

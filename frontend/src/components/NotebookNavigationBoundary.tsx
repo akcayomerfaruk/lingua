@@ -9,7 +9,7 @@ type Props = { location: Location; children: ReactNode }
 class OutgoingNotebookSnapshot extends Component<Props> {
   getSnapshotBeforeUpdate(previous: Props) {
     if (previous.location.key !== this.props.location.key) {
-      captureNotebookScreen(previous.location.key, previous.location.pathname, previous.location.search)
+      captureNotebookScreen(previous.location.key, previous.location.pathname, previous.location.search, this.props.location.pathname)
     }
     return null
   }

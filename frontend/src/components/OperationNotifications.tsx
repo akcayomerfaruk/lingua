@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { OperationNotificationContext, type NotificationTone } from '../hooks/useOperationNotification'
+import { OperationNotificationContext, type NotificationAction, type NotificationTone } from '../hooks/useOperationNotification'
 
 export function OperationNotificationCard({children, tone = 'success', action, remaining}: {
   children: ReactNode; tone?: NotificationTone; action?: ReactNode; remaining?: number
@@ -17,7 +17,7 @@ export function OperationNotificationCard({children, tone = 'success', action, r
   </section>
 }
 
-type Toast = {id: number; lines: string[]; tone: NotificationTone}
+type Toast = {id: number; lines: string[]; tone: NotificationTone; action?: NotificationAction}
 
 export function OperationNotifications({children, persistent}: {children: ReactNode; persistent: ReactNode}) {
   const [items, setItems] = useState<Toast[]>([])
@@ -28,15 +28,18 @@ export function OperationNotifications({children, persistent}: {children: ReactN
     return () => {pending.forEach(timer => window.clearTimeout(timer)); pending.clear()}
   }, [])
 
-  const notify = useCallback((message: string | string[], tone: NotificationTone = 'success') => {
+  const notify = useCallback((message: string | string[], tone: NotificationTone = 'success', action?: NotificationAction) => {
     const id = ++sequence.current
     const lines = Array.isArray(message) ? message : [message]
     if (!lines.length) return
-    setItems(current => [...current.slice(-2), {id, lines, tone}])
+    setItems(current => {
+      const recent = new Set(current.slice(-2).map(item => item.id))
+      return [...current.filter(item => item.action || recent.has(item.id)), {id, lines, tone, action}]
+    })
     const timer = window.setTimeout(() => {
       setItems(current => current.filter(item => item.id !== id))
       timers.current.delete(timer)
-    }, lines.length > 1 || tone !== 'success' ? 4800 : 3200)
+    }, action ? 5000 : lines.length > 1 || tone !== 'success' ? 4800 : 3200)
     timers.current.add(timer)
   }, [])
 
@@ -44,7 +47,11 @@ export function OperationNotifications({children, persistent}: {children: ReactN
     {children}
     {createPortal(<div className="operation-notification-stack">
       {persistent}
-      {items.map(item => <OperationNotificationCard key={item.id} tone={item.tone}>
+      {items.map(item => <OperationNotificationCard key={item.id} tone={item.tone} action={item.action &&
+        <button type="button" className="notification-action" onClick={() => {
+          setItems(current => current.filter(toast => toast.id !== item.id))
+          item.action?.onClick()
+        }}>{item.action.label}</button>}>
         {item.lines.map((line, index) => <strong key={index}>{line}</strong>)}
       </OperationNotificationCard>)}
     </div>, document.body)}

@@ -1,0 +1,47 @@
+/* The notebook creation dialog is also opened from the app shell. */
+.notebook-course-dialog { border-radius:12px; background:#fffefa; max-height:calc(100dvh - 48px); }
+.notebook-course-dialog > div.modal-body { padding:22px 28px; overscroll-behavior:contain; scrollbar-width:thin; scroll-padding-block:16px; }
+.notebook-course-dialog > .modal-footer { flex-shrink:0; display:flex; flex-direction:column; gap:12px; padding:16px 28px; border-top:1px solid #dedfd7; background:#fffefa; }
+.notebook-setup-actions { display:flex; justify-content:flex-end; align-items:center; gap:10px; }
+.notebook-course-dialog > .modal-footer button { min-height:44px; }
+.notebook-setup-intro { margin:0 0 22px; color:#66716b; font-size:14px; line-height:1.6; }
+.notebook-course-dialog .notebook-course-form { display:grid; gap:20px; }
+.notebook-setup-fields { display:grid; min-width:0; gap:20px; }
+.notebook-course-dialog .field-label { margin-bottom:8px; color:#4d5b52; font-size:13px; line-height:1.5; font-weight:500; }
+.notebook-optional { color:#66716b; font-size:12px; font-weight:400; }
+.notebook-helper-row { display:grid; grid-template-columns:minmax(0,1fr) 44px; align-items:start; gap:6px; margin-top:10px; }
+.notebook-helper-remove { display:grid; place-items:center; width:44px; min-height:56px; border-radius:7px; color:#66716b; cursor:pointer; }
+.notebook-helper-remove:hover { color:#9a493e; background:#a343360a; }
+.notebook-add-helper { min-height:44px; padding:8px 0; color:#476653; font-size:13px; text-align:left; cursor:pointer; }
+.notebook-add-helper:disabled { opacity:.5; cursor:default; }
+.notebook-course-dialog .notebook-language-trigger { min-height:56px; gap:12px; padding:10px 12px; border-radius:8px; background:#fffefa; }
+.notebook-course-dialog .notebook-language-name { gap:2px; }
+.notebook-course-dialog .notebook-language-name strong { font:400 16px/1.3 var(--font-sans); }
+.notebook-course-dialog .notebook-language-name small { font-size:12px; line-height:1.4; }
+.notebook-course-dialog .notebook-language-code { min-width:28px; height:30px; font-size:10px; background:#edf0e8; }
+.notebook-course-dialog .notebook-language-placeholder { font:400 14px/1.5 var(--font-sans); }
+.notebook-course-dialog .notebook-language-options { padding:8px; background:#fffefa; border-radius:8px; border-color:#c7d3c0; }
+.notebook-course-dialog .notebook-language-results { position:relative; max-height:184px; }
+.notebook-course-dialog .notebook-language-results button { border-radius:6px; font-size:14px; }
+.notebook-course-dialog .notebook-language-results .is-highlighted { background:#f0f3ec; }
+.notebook-course-dialog .notebook-language-results [aria-selected=true] { background:#e8eee4; color:#476653; }
+.notebook-course-dialog .notebook-language-add { min-height:44px; padding:12px 8px; font-size:13px; }
+.notebook-course-dialog .notebook-new-language { padding:16px; border-radius:8px; background:#f5f6f0; }
+.notebook-course-dialog .notebook-new-language-heading { align-items:center; flex-wrap:wrap; margin-bottom:14px; gap:8px; font:400 18px/1.3 var(--font-serif); }
+.notebook-course-dialog .notebook-new-language-heading button { min-height:32px; color:#476653; font-size:12px; cursor:pointer; }
+.notebook-course-dialog .notebook-new-language-fields { grid-template-columns:110px minmax(0,1fr); gap:14px; }
+.notebook-course-dialog .notebook-new-language-fields input { min-height:44px; font-size:14px; }
+.notebook-course-dialog .notebook-color-picker label { min-height:44px; border-radius:7px; }
+.notebook-setup-note { color:#66716b; font-size:12px; line-height:1.7; }
+.notebook-field-error { margin-top:8px; color:#9a493e; font-size:13px; line-height:1.6; }
+.notebook-course-dialog [aria-invalid=true] { border-color:#a65d50; }
+.notebook-course-dialog button:focus-visible { outline:2px solid #476653; outline-offset:2px; }
+.notebook-course-dialog fieldset:disabled { opacity:.6; }
+@media(max-width:600px) {
+  .notebook-course-dialog > div.modal-body { padding:20px; }
+  .notebook-course-dialog > .modal-footer { padding:14px 20px; }
+  .notebook-course-dialog > .modal-footer button { flex:1; min-width:0; white-space:normal; }
+  .notebook-course-dialog .notebook-new-language-fields { grid-template-columns:1fr; }
+  .notebook-course-dialog .notebook-new-language-fields > label:last-child { grid-column:auto; }
+  .notebook-course-dialog .notebook-new-language-fields input { font-size:16px; }
+}

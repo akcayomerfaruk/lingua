@@ -10,6 +10,7 @@ import { NavigationIcon } from '../components/NavigationIcon'
 import { OwnPassageFields, PassageSettings, PassageSourceTabs } from '../components/PassageEntry'
 import { ReadingNotebookSources } from '../components/ReadingNotebookSources'
 import { StudyBackControl } from '../components/StudyBackControl'
+import { StudyPageHeading } from '../components/StudyPageHeading'
 import { TransientNotice } from '../components/TransientNotice'
 import { formatPlaybackTime } from '../lib/playback'
 
@@ -111,14 +112,13 @@ export function ListeningSetup({courseId, base}: {courseId: number; base: string
     }
   }
 
-  return <div className="reading-page listening-setup">
+  return <div className="reading-page listening-setup study-preparation" data-study-mode="listening">
     {preparing ? <BackControl className="study-back" onClick={returnToForm}>{t('common.back')}</BackControl>
       : <StudyBackControl to={base.slice(0, base.lastIndexOf('/'))}/>}
     <TransientNotice draft active={!!(title.trim() || text.trim() || topic.trim())} allowLeave={() => entering.current}/>
-    <header className="reading-header reading-history-header">
-      <h1 className="desk-title">{t('studio.modes.listening')}</h1>
-      {!preparing && <Link className="btn-secondary" to={`${base}/history`}><NavigationIcon name="notebooks"/>{t('listening.history')}</Link>}
-    </header>
+    <StudyPageHeading title={t('studio.modes.listening')} description={preparing ? undefined : t('studio.directory.descriptions.listening')} icon="headphones">
+      {!preparing && <Link className="btn-secondary spread-action" to={`${base}/history`}><NavigationIcon name="journal"/>{t('listening.history')}</Link>}
+    </StudyPageHeading>
     {preparing ? <ListeningPreparation stage={stage} error={error} durationCheck={durationCheck}
       onRetry={() => void start()} onAccept={() => {acceptedDuration.current = true; void start()}}/> :
       <div className="study-picker-sheet reading-picker-sheet">
@@ -147,7 +147,7 @@ export function ListeningSetup({courseId, base}: {courseId: number; base: string
             </>}
           </fieldset>
           {error && <p role="alert" className="reading-error">{error}</p>}
-          <footer className="reading-setup-footer"><button type="button" className="btn-primary" disabled={own ? !text.trim() : invalidSource} onClick={() => void start()}>{t('listening.start')} <span aria-hidden="true">→</span></button></footer>
+          <footer className="reading-setup-footer"><button type="button" className="btn-primary spread-action" disabled={own ? !text.trim() : invalidSource} onClick={() => void start()}>{t('listening.start')} <span aria-hidden="true">→</span></button></footer>
         </section>
       </div>}
   </div>
@@ -184,9 +184,9 @@ export function ListeningSession({initial, courseId, backUrl}: {initial: Practic
   if (initial.state.material && !initial.state.listening_questions_pending && (initial.has_audio || initial.status === 'completed')) {
     return <ListeningStudy initial={initial} courseId={courseId} backUrl={backUrl}/>
   }
-  return <div className="reading-page listening-setup">
+  return <div className="reading-page listening-setup study-preparation" data-study-mode="listening">
     <StudyBackControl to={backUrl}/>
-    <header className="reading-header"><h1 className="desk-title">{initial.state.material?.title || initial.state.topic || t('studio.modes.listening')}</h1></header>
+    <StudyPageHeading title={initial.state.material?.title || initial.state.topic || t('studio.modes.listening')} icon="headphones"/>
     {initial.status === 'completed' ? <p className="reading-muted">{t('listening.noAudio')}</p>
       : <ListeningPreparation stage={stage} error={error} durationCheck={durationCheck}
         onRetry={() => void retry()} onAccept={() => {acceptedDuration.current = true; void retry()}}/>}

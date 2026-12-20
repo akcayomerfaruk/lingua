@@ -34,7 +34,6 @@ export function AudioPlayer({src,title,audioRef,speed,position,onProgress,onSpee
   function skip(seconds:number){seek((audioRef.current?.currentTime||0)+seconds);commit()}
   const available=duration>0&&!failed&&!disabled
   return <div className="notebook-player" role="group" aria-label={title}>
-    <PlaybackRates speed={speed} disabled={failed||disabled} onChange={rate=>{onSpeed(rate);const element=audioRef.current;if(element){element.playbackRate=rate;onProgress?.(true)}}}/>
     <div className="notebook-player-controls">
       <button type="button" className="notebook-player-play" aria-label={t(playing?'audioPlayer.pause':'audioPlayer.play')} disabled={pending||failed||disabled} onClick={()=>void toggle()}><PlayerIcon name={playing?'pause':'play'}/></button>
       <div className="notebook-player-timeline"><div className="notebook-player-time" aria-hidden="true"><span>{clock(time)}</span><span>{clock(duration)}</span></div>
@@ -46,6 +45,7 @@ export function AudioPlayer({src,title,audioRef,speed,position,onProgress,onSpee
       </div>
       <div className="notebook-player-tools"><button type="button" aria-label={t('audioPlayer.back')} disabled={!available} onClick={()=>skip(-5)}><PlayerIcon name="back"/></button><button type="button" aria-label={t('audioPlayer.forward')} disabled={!available} onClick={()=>skip(5)}><PlayerIcon name="forward"/></button><span className="notebook-player-separator" aria-hidden="true"/><button type="button" aria-label={t(muted?'audioPlayer.unmute':'audioPlayer.mute')} aria-pressed={muted} disabled={disabled} onClick={()=>{const element=audioRef.current;if(element){const wasMuted=element.muted||element.volume===0;element.muted=!wasMuted;if(wasMuted&&element.volume===0)element.volume=1}}}><PlayerIcon name={muted?'muted':'volume'}/></button></div>
     </div>
+    <PlaybackRates speed={speed} disabled={failed||disabled} onChange={rate=>{onSpeed(rate);const element=audioRef.current;if(element){element.playbackRate=rate;onProgress?.(true)}}}/>
     <div className="notebook-player-message" role="status" aria-live="polite">{failed?<><span>{t('audioPlayer.error')}</span>{onReload&&<button type="button" className="btn-ghost" disabled={loading||disabled} onClick={onReload}>{t('studio.reloadAudio')}</button>}</>:waiting?t('common.loading'):null}</div>
     <audio hidden aria-hidden="true" ref={audioRef} src={src} aria-label={title} preload="metadata"
       onPlay={event=>{if(disabled){event.currentTarget.pause();return}const element=event.currentTarget;claimPlayback(element,()=>{element.pause();onYield?.()});setPlaying(true);lastCommit.current=null}} onPlaying={()=>setWaiting(false)} onWaiting={event=>{if(!event.currentTarget.paused)setWaiting(true)}} onCanPlay={()=>setWaiting(false)}

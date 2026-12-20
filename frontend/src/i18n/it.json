@@ -24,7 +24,7 @@
     "labels": "Etichette",
     "review": "Ripasso",
     "learn": "Impara",
-    "stats": "Diario di studio"
+    "stats": "Diario"
   },
   "learning": {
     "new": "Da iniziare",
@@ -126,7 +126,8 @@
     "colors": {
       "sage": "Salvia",
       "sand": "Sabbia",
-      "blue": "Blu nebbia"
+      "blue": "Blu nebbia",
+      "clay": "Terracotta"
     },
     "reorder": "Riordina",
     "title": "Lingue",
@@ -408,7 +409,7 @@
     "board": "Bacheca",
     "saveError": "Salvataggio non riuscito. I dati inseriti sono conservati.",
     "statsHint": "Un diario di piccoli passi. Scegli un giorno sul calendario.",
-    "emptyWeek": "Nessuna attività di studio registrata negli ultimi sette giorni.",
+    "emptyWeek": "Nessuna attività di studio registrata questa settimana.",
     "daySummary": "{{date}}: {{learned}} appresi, {{reviewed}} ripassati, {{practiced}} sessioni di pratica."
   },
   "picker": {
@@ -431,7 +432,6 @@
     "activeHint": "Giorni con apprendimento, ripasso o pratica",
     "rhythm": "Il tuo ritmo di studio",
     "chartHint": "Seleziona un giorno per consultarne la pagina.",
-    "noPeriod": "Nessuna attività in questo periodo.",
     "countHint": "I conteggi di apprendimento e ripasso includono parole e argomenti. Una voce può essere contata in giorni diversi; le altre attività si contano per sessione.",
     "vocabulary": "Il tuo vocabolario",
     "progressHint": "{{learned}} parole apprese su {{total}}",
@@ -682,6 +682,7 @@
       "ownHint": "Inizia l’attività con il tuo testo."
     },
     "directory": {
+      "start": "Inizia",
       "title": "Il tuo spazio di studio",
       "subtitle": "Come vuoi studiare oggi? Inizia da dove preferisci.",
       "groups": {
@@ -852,6 +853,17 @@
     "nextStage": "Passa alla scrittura",
     "finishStage": "Completa la sezione"
   },
+  "quickAdd": {
+    "more": "Altri campi",
+    "again": "Aggiungi e aggiungine un altro",
+    "added": "«{{title}}» aggiunto",
+    "undone": "Aggiunta annullata.",
+    "undoFailed": "Impossibile annullare l’aggiunta.",
+    "firstWord": "Aggiungi la tua prima parola",
+    "firstTopic": "Aggiungi il tuo primo argomento",
+    "backToday": "Torna a Oggi",
+    "pending": "In attesa ({{count}})"
+  },
   "todayAgenda": {
     "review": "Da ripassare",
     "learning": "In apprendimento",
@@ -868,14 +880,7 @@
     "learn": "Impara",
     "dueToday": "Oggi",
     "overdue": "{{date}} · In ritardo",
-    "showAll": "Mostra tutto",
-    "showLess": "Mostra meno",
-    "back": "Indietro",
-    "open_word_review": "Parole da ripassare",
-    "open_topic_review": "Argomenti da ripassare",
-    "open_word_learning": "Parole da imparare",
-    "open_topic_learning": "Argomenti da imparare",
-    "page": "{{page}} / {{pages}}"
+    "showAll": "Mostra tutto"
   },
   "studySelection": {
     "learnedToday": "Imparate oggi",
@@ -1183,6 +1188,8 @@
     "replacement": "Espressione suggerita"
   },
   "notebookLibrary": {
+    "switcherTitle": "I tuoi quaderni",
+    "all": "Tutti i quaderni",
     "done": "Fine",
     "moveEarlier": "Sposta prima",
     "moveLater": "Sposta dopo",
@@ -1221,6 +1228,7 @@
     "nameExample": "Es. Portoghese",
     "ownNameExample": "Es. Português",
     "searchLanguage": "Cerca nelle lingue…",
+    "createSuccess": "Quaderno creato.",
     "createFailed": "Impossibile creare il quaderno. Le tue scelte sono conservate; riprova."
   },
   "library": {

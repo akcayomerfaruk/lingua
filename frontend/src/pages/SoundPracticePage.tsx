@@ -3,6 +3,7 @@ import {Link,Navigate,useNavigate,useParams,useSearchParams} from 'react-router-
 import {useQuery} from '@tanstack/react-query'
 import {useTranslation} from 'react-i18next'
 import {StudyBackControl} from '../components/StudyBackControl'
+import {StudyPageHeading} from '../components/StudyPageHeading'
 import {TransientNotice} from '../components/TransientNotice'
 import {useTransientPractice} from '../hooks/useTransientPractice'
 import {StudioInputChoice} from '../components/StudioInputChoice'
@@ -47,15 +48,19 @@ function SoundSession({mode}:{mode:'shadowing'|'pronunciation'}){
     return <div className="learning-path studio-sound"><SoundWorkspace initial={session.data} courseId={id}/></div>
   }
   const historyTitle=t('practiceArchive.title',{mode:t(`studio.modes.${mode}`)})
-  return <div className="learning-path studio-sound studio-sound-setup"><StudyBackControl to={base}/><TransientNotice draft active={!!text.trim()} allowLeave={()=>leaving.current}/>
-    <header className="reading-history-header"><div><h1 className="desk-title">{t(`studio.modes.${mode}`)}</h1><p className="notebook-description">{t(mode==='shadowing'?'sound.shadowingIntro':'sound.pronunciationIntro')}</p></div><Link className="btn-secondary" to={history}><NavigationIcon name="notebooks"/>{historyTitle}</Link></header>
+  return <div className="learning-path studio-sound studio-sound-setup study-preparation" data-study-mode={mode}><StudyBackControl to={base}/><TransientNotice draft active={!!text.trim()} allowLeave={()=>leaving.current}/>
+    <StudyPageHeading title={t(`studio.modes.${mode}`)} description={t(mode==='shadowing'?'sound.shadowingIntro':'sound.pronunciationIntro')} icon={mode==='shadowing'?'headphones':'microphone'}>
+      <Link className="btn-secondary spread-action" to={history}><NavigationIcon name="journal"/>{historyTitle}</Link>
+    </StudyPageHeading>
     <StudioInputChoice value={entry} onChange={setEntry} disabled={busy} sound/>
     <section className="studio-paper"><fieldset className="studio-setup-fields" disabled={busy}>
       {entry==='own'?<label className="reading-own-paper"><span className="reading-own-heading">{t('path.soundText')}</span><textarea className="reading-own-text" rows={5} maxLength={3000} value={text} onChange={e=>setText(e.target.value)} placeholder={t('sound.ownPlaceholder')}/><small>{text.length}/3000</small></label>:<div className="studio-menu-grid"><ReadingSelect label={t('studio.level')} value={level} onChange={setLevel} options={['auto','A1','A2','B1','B2','C1','C2'].map(value=>({value,label:value==='auto'?t('sound.defaultLevel'):value}))}/><label className="sound-target"><span>{t('sound.target')}</span><input value={target} maxLength={120} onChange={e=>setTarget(e.target.value)} placeholder={t('sound.targetPlaceholder')} autoComplete="off"/></label></div>}
       <ReadingSelect label={t('sound.focusLabel')} value={focus} onChange={setFocus} options={['sounds','stress','rhythm'].map(value=>({value,label:t(`sound.focus.${value}`)}))}/>
-      <p className="sound-help">{t(`sound.focusHint.${focus}`)}</p>
       {error&&<p role="alert" className="studio-error">{error}</p>}
-      <button className="btn-primary" disabled={busy||entry==='own'&&!text.trim()} onClick={()=>void start()}>{t(busy?'common.loading':'studio.start')}</button>
+      <footer className="study-setup-actions">
+        <p className="studio-note">{t(`sound.focusHint.${focus}`)}</p>
+        <button className="btn-primary spread-action" disabled={busy||entry==='own'&&!text.trim()} onClick={()=>void start()}>{t(busy?'common.loading':'studio.start')}</button>
+      </footer>
     </fieldset></section>
   </div>
 }

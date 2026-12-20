@@ -1,6 +1,6 @@
 import { EntryRowActions, EntryStatusMenu } from '../components/EntryRowActions'
 import { useNotebookPopover } from '../hooks/useNotebookPopover'
-import { NotebookHeading, FilterChip, ActiveFilterChip, TransferMenu } from '../components/NotebookListControls'
+import { NotebookHeading, NotebookListEmpty, FilterChip, ActiveFilterChip, TransferMenu } from '../components/NotebookListControls'
 import SearchField from '../components/SearchField'
 import { ListPagination } from '../components/ListPagination'
 import { useEffect, useMemo, useState } from 'react'
@@ -12,10 +12,10 @@ import { useConfirm } from '../hooks/useConfirm'
 import { ImportWordsModal } from '../components/ImportWordsModal'
 import { labelColor } from '../components/labelColors'
 import { LabelBadge } from '../components/LabelBadge'
-import { LoadingBar } from '../components/LoadingBar'
+import { LoadingBar, PageSkeleton } from '../components/LoadingBar'
 import { SpeakButton } from '../components/SpeakButton'
 import { WordForm } from '../components/WordForm'
-import { AddWordDialog } from '../components/AddWordDialog'
+import { QuickAddPanel } from '../components/QuickAddPanel'
 import { WordPreviewDrawer } from '../components/WordPreviewDrawer'
 import { WordNotebookDetail } from '../components/NotebookDetail'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
@@ -369,17 +369,17 @@ export function WordsPage() {
     }
   }
 
+  const hasFilters = Boolean(search || statusFilters.length || activeExtraFilters)
   return (
-    <div className="library-page space-y-4">
-      <NotebookHeading eyebrow={t('notebook.eyebrow')} title={t('notebook.words')} description={t('notebook.description')} labelScope="word" onAdd={() => setAddOpen(true)} addLabel={t('words.add')} />
+    <div className="notebook-spread library-page space-y-4">
+      <NotebookHeading title={t('notebook.words')} description={t('notebook.description')} labelScope="word" onAdd={() => setAddOpen(true)} addLabel={t('words.add')} />
       <div className="notebook-columns">
       <section className="min-w-0 space-y-4" aria-label={t('nav.words')}>
-      <div className="flex flex-col gap-2 xl:flex-row xl:gap-6">
+      <div className="notebook-list-toolbar">
         <SearchField
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
             placeholder={t('words.searchPlaceholder')}
-            className="flex-1"
             aria-label={t('words.searchPlaceholder')}
           />
         <TransferMenu exporting={exporting} canExport={Boolean(data?.total)} onExport={() => void exportCsv()} onImport={() => setImportOpen(true)} />
@@ -454,17 +454,14 @@ export function WordsPage() {
       <LoadingBar active={pageQuery.isFetching} label={t('common.loading')} />
 
       {pageQuery.isLoading ? (
-        <div className="min-h-48" />
+        <PageSkeleton/>
       ) : pageQuery.isError ? (
-        <div className="card border-rose-100 bg-rose-50/60 p-6 text-center text-sm text-rose-700">
+        <div className="card border-rose-100 bg-rose-50/60 p-6 text-left text-sm text-rose-700">
           {t('common.error')}
         </div>
       ) : items.length === 0 ? (
-        <div className="card mx-auto flex w-full max-w-2xl flex-col items-center gap-1 border-dashed bg-white/50 p-10 text-center">
-          <span className="text-3xl">{search || activeExtraFilters ? '⌕' : '▤'}</span>
-          <p className="text-slate-400">{search || statusFilters.length || activeExtraFilters ? t('words.noResults') : t('words.empty')}</p>
-          {!search && !statusFilters.length && !activeExtraFilters && <button className="btn-primary mt-4" onClick={() => setAddOpen(true)}>{t('words.add')}</button>}
-        </div>
+        <NotebookListEmpty icon={hasFilters ? 'find-text' : 'words'} message={t(hasFilters ? 'words.noResults' : 'words.empty')}
+          add={hasFilters ? undefined : { label: t('quickAdd.firstWord'), onClick: () => setAddOpen(true) }} />
       ) : (
         <ul className="notebook-list" aria-busy={pageQuery.isFetching}>
           {items.map((word, index) => (
@@ -504,11 +501,7 @@ export function WordsPage() {
       </aside>
       </div>
 
-      {addOpen && course && <AddWordDialog course={course} showStartLearning
-        onClose={() => setAddOpen(false)} onCreated={(word, startLearning) => {
-          setUrlValue('page', '1')
-          if (startLearning) setStatus.mutate({wordId: word.id, status: 'learning'})
-        }} />}
+      {addOpen && course && <QuickAddPanel kind="word" course={course} onClose={() => setAddOpen(false)}/>}
 
       {importOpen && (
         <ImportWordsModal
@@ -587,24 +580,24 @@ function WordListRow({
   const visibleLabels = word.labels.slice(0, 2)
   const remainingLabels = Math.max(0, word.labels.length - visibleLabels.length)
 
-
   return (
     <li
-      className={`notebook-word-row group cursor-pointer focus-within:z-50 ${selected ? 'is-selected' : ''}`}
+      className={`notebook-entry-card cursor-pointer ${selected ? 'is-selected' : ''}`}
       onClick={onPreview}
     >
-      <div className="notebook-row-grid">
-        <span className="self-start pt-1 text-xs tabular-nums text-slate-500">{String(position).padStart(2, '0')}</span>
-
-        <div className="min-w-0 lg:col-auto lg:row-auto">
+      <div className="study-fiche-copy">
+        <div className="notebook-card-position">{String(position).padStart(2, '0')}</div>
+        <div className="study-fiche-top">
           <button type="button" className="notebook-row-term notebook-row-select" aria-pressed={selected} onClick={event => {event.stopPropagation(); onPreview()}}>{word.term}</button>
-          <div className="truncate text-sm text-slate-500">{word.primary_meaning || '—'}</div>
+          {word.level && <span className="notebook-entry-chip bg-sage-50 font-medium text-sage-600">{word.level}</span>}
         </div>
+        <p>{word.primary_meaning || '—'}</p>
+      </div>
 
+      <footer>
         <div className="notebook-row-meta">
           {word.phonetic && <span>{word.phonetic}</span>}
           {langCode && <SpeakButton text={word.term} langCode={langCode} variant="compact" className="shrink-0" />}
-          {word.level && <span className="rounded-md bg-sage-50 px-2 py-1 text-xs font-medium text-sage-600">{word.level}</span>}
           {word.lexical_kind === 'phrase' && <span className="rounded-md bg-sage-50 px-2 py-1 text-xs text-sage-600">{t('reading.kinds.phrase')}</span>}
           {word.part_of_speech && (
             <span className="rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-600">
@@ -621,7 +614,7 @@ function WordListRow({
           <EntryStatusMenu kind="word" status={word.learning_status} name={word.term} onChange={onSetStatus} />
           <EntryRowActions name={word.term} onView={onView} onEdit={onEdit} onDelete={onDelete} />
         </div>
-      </div>
+      </footer>
     </li>
   )
 }

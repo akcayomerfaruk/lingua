@@ -7,6 +7,7 @@ import { SpeakButton } from './SpeakButton'
 import { LessonExercise } from './LessonExercise'
 import { LessonLexicon } from './LessonLexicon'
 import { LessonRecovery } from './LessonRecovery'
+import { NavigationIcon } from './NavigationIcon'
 import { focusStudy } from '../lib/studyFocus'
 import { lessonQuestion } from '../hooks/useLessonDraft'
 import { useLessonReadingProgress } from '../hooks/useLessonReadingProgress'
@@ -99,11 +100,14 @@ export function NotebookLesson({initial, courseId, langCode, onClose}: {initial:
     event.clipboardData.setData('text/plain', clean)
     event.preventDefault()
   }
-  return <article ref={article} className="studio-paper notebook-lesson" aria-busy={busy} onCopy={copySource}>
+  return <article ref={article} className="studio-paper notebook-lesson" data-kind={content.kind} aria-busy={busy} onCopy={copySource}>
     <header className="lesson-header">
-      <div><p className="lesson-kind">{t(content.kind === 'topic' ? 'studio.modes.topics' : 'studio.modes.words')}</p><h1 tabIndex={-1} lang={langCode}>{content.term}</h1>
-        <div className="lesson-identity">{content.kind !== 'topic' && <span>{content.meaning}</span>}{content.level && <span className="lesson-level">{content.level}</span>}</div>
+      <span className="lesson-kind-icon"><NavigationIcon name={content.kind === 'topic' ? 'topics' : 'words'}/></span>
+      <div className="lesson-heading-copy"><p className="lesson-kind">{t(content.kind === 'topic' ? 'studio.modes.topics' : 'studio.modes.words')}</p>
+        <h1 className="session-title" tabIndex={-1} lang={langCode} dir="auto">{content.term}</h1>
+        {content.kind !== 'topic' && content.meaning && <p className="lesson-identity">{content.meaning}</p>}
       </div>
+      {content.level && <span className="lesson-level session-status">{content.level}</span>}
     </header>
     <ol className="study-progress" aria-label={t('lessonNotebook.steps')}>
       {[0,1,2,3].map(value => {

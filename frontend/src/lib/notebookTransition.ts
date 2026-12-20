@@ -15,9 +15,13 @@ export function copySurface(element: HTMLElement): Snapshot {
   return { node, rect: element.getBoundingClientRect() }
 }
 
-export function captureNotebookScreen(key: string, pathname: string, search = '') {
+export function captureNotebookScreen(key: string, pathname: string, search: string, destination: string) {
   rememberScrollPosition(key, pathname + search)
   persistScrollPositions()
+  const from = pathname.replace(/\/$/, '')
+  const to = destination.replace(/\/$/, '')
+  if (!(from === '/languages' && to.startsWith('/languages/') ||
+    to === '/languages' && from.startsWith('/languages/'))) return
   const main = document.getElementById('main-content')
   if (!main) return
   const snapshot = copySurface(main.closest<HTMLElement>('.notebook-app') ?? main)
@@ -27,7 +31,7 @@ export function captureNotebookScreen(key: string, pathname: string, search = ''
   screens.delete(key)
   screens.set(key, snapshot)
   if (screens.size > 12) screens.delete(screens.keys().next().value!)
-  if (pathname.replace(/\/$/, '') === '/languages') {
+  if (from === '/languages') {
     main.querySelectorAll<HTMLElement>('[data-notebook-slug]').forEach(card => {
       rememberCover(card.dataset.notebookSlug!, card)
     })

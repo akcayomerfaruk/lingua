@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { readingApi, type ReadingHistoryItem } from '../api/reading'
 import { ApiError } from '../api/client'
 import { StudyBackControl } from '../components/StudyBackControl'
+import { StudyPageHeading } from '../components/StudyPageHeading'
 import { NavigationIcon } from '../components/NavigationIcon'
 import SearchField from '../components/SearchField'
 import { StudyHistoryDays, StudyHistorySort } from '../components/StudyHistoryDays'
@@ -104,11 +105,9 @@ function ReadingHistoryList({courseId,base}: {courseId:number; base:string}) {
   const pages = history.data?.total_pages ?? 1
   const showSearch = Boolean(search || deferred || items.length || history.isPlaceholderData)
   const emptyHistory = history.isSuccess && !showSearch
-  return <div className="reading-page reading-history-page">
+  return <div className="reading-page reading-history-page" data-study-mode="reading">
     <StudyBackControl to={base}/>
-    <header className="reading-history-header">
-      <h1 className="desk-title">{t('reading.history.title')}</h1>
-    </header>
+    <StudyPageHeading title={t('reading.history.title')} icon="journal"/>
     <section className="reading-history-paper" aria-busy={history.isFetching || search !== deferred}>
       {showSearch && <div className="study-search-row study-history-search-row">
         <SearchField maxLength={200} value={search} aria-label={t('reading.history.search')} placeholder={t('reading.history.search')}

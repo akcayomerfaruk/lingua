@@ -1,0 +1,154 @@
+:root {
+  --spread-radius: 18px;
+  --spread-sage-ink: #4f7a63;
+  --spread-blue-ink: #56788c;
+  --spread-sand-ink: #a8835c;
+  --spread-clay-ink: #b9715c;
+  --spread-sage-dark: #2f5a43;
+  --spread-blue-dark: #3a5b6e;
+  --spread-sand-dark: #7a5a38;
+  --spread-clay-dark: #9a4f3b;
+  --spread-sage: color-mix(in srgb, var(--spread-sage-ink) 19%, var(--color-white));
+  --spread-blue: color-mix(in srgb, var(--spread-blue-ink) 18%, var(--color-white));
+  --spread-sand: color-mix(in srgb, var(--spread-sand-ink) 21%, var(--color-white));
+  --spread-clay: color-mix(in srgb, var(--spread-clay-ink) 23%, var(--color-white));
+  --notebook-active: #e8eee9;
+}
+
+/* Shared inputs and buttons resolve their accent tokens within the active study. */
+[data-study-mode] {
+  --study-page-accent: var(--spread-sage-ink);
+  --study-page-ink: var(--spread-sage-dark);
+  --study-page-tint: var(--spread-sage);
+  --color-sage-50: color-mix(in srgb, var(--study-page-accent) 9%, var(--color-white));
+  --color-sage-100: var(--study-page-tint);
+  --color-sage-200: color-mix(in srgb, var(--study-page-accent) 28%, var(--color-white));
+  --color-sage-300: color-mix(in srgb, var(--study-page-accent) 44%, var(--color-white));
+  --color-sage-400: var(--study-page-accent);
+  --color-sage-500: color-mix(in srgb, var(--study-page-accent) 70%, var(--study-page-ink));
+  --color-sage-600: var(--study-page-ink);
+  --color-sage-700: color-mix(in srgb, var(--study-page-ink) 88%, black);
+  --color-sage-800: var(--color-sage-700);
+  --color-sage-900: var(--color-sage-700);
+  accent-color: var(--study-page-ink);
+}
+:is([data-study-mode="reading"], [data-study-mode="listening"]) {
+  --study-page-accent: var(--spread-blue-ink);
+  --study-page-ink: var(--spread-blue-dark);
+  --study-page-tint: var(--spread-blue);
+}
+:is([data-study-mode="writing"], [data-study-mode="chat"], [data-study-mode="speaking"]) {
+  --study-page-accent: var(--spread-sand-ink);
+  --study-page-ink: var(--spread-sand-dark);
+  --study-page-tint: var(--spread-sand);
+}
+:is([data-study-mode="shadowing"], [data-study-mode="pronunciation"]) {
+  --study-page-accent: var(--spread-clay-ink);
+  --study-page-ink: var(--spread-clay-dark);
+  --study-page-tint: var(--spread-clay);
+}
+
+.notebook-spread {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Keep numerals aligned even in components that set their own font shorthand. */
+:where(body, body *) { font-variant-numeric: lining-nums tabular-nums !important; }
+
+.notebook-spread :is(h2, h3).notebook-section-title {
+  margin: 0;
+  color: var(--section-ink, var(--spread-sage-dark));
+  font: 400 27px/1.15 'Newsreader', var(--font-serif);
+  letter-spacing: -.01em;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.notebook-section-title::after {
+  content: '';
+  display: block;
+  width: 32px;
+  height: 3px;
+  margin-top: 9px;
+  border-radius: 2px;
+  background: var(--section-accent, var(--spread-sage-ink));
+}
+:is(.notebook-entry-chip, .lesson-level) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 30px;
+  min-height: 24px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.spread-heading { padding-block-start: clamp(4px, 1.6vw, 20px); }
+.notebook-spread .spread-heading h1 {
+  margin: 0;
+  font-size: var(--spread-title-size, clamp(35px, 4.2vw, 58px));
+  line-height: 1.12;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.spread-heading .notebook-description {
+  max-width: 64ch;
+  margin-top: 12px;
+  color: var(--color-slate-600);
+  font-size: var(--spread-description-size, clamp(15px, 1.28vw, 17px));
+  line-height: 1.6;
+}
+.notebook-heading.notebook-page-heading { align-items: flex-end; margin-bottom: clamp(24px, 3.3vw, 44px); }
+.notebook-page-heading h1 { color: var(--color-slate-800); }
+.notebook-page-heading > div:first-child { min-width: 0; }
+@media (max-width: 639px) {
+  .notebook-heading.notebook-page-heading { flex-direction: column; gap: 14px; }
+}
+@media (max-width: 600px) {
+  .notebook-heading.notebook-page-heading { align-items: flex-start; }
+}
+.spread-action:is(.btn-primary,.btn-secondary,.btn-ghost) {
+  min-height: 44px;
+  max-width: 100%;
+  padding-inline: 16px;
+  border-radius: 999px;
+  white-space: normal;
+}
+.session-title {
+  margin: 0;
+  min-width: 0;
+  font: 400 clamp(28px, 4vw, 52px)/1.15 var(--font-serif);
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+.session-status {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  max-width: 100%;
+  border: 1px solid var(--color-slate-200);
+  color: var(--color-slate-700);
+  background: var(--color-white);
+  overflow-wrap: anywhere;
+}
+.session-status:not(.notebook-entry-chip, .lesson-level) {
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.session-status[data-active="true"]::before {
+  content: '';
+  flex: 0 0 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-sage-600);
+}
+
+@media (max-width: 600px) {
+  .spread-heading .notebook-description { margin-top: 9px; }
+}

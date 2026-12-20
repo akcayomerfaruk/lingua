@@ -24,7 +24,7 @@
     "labels": "Labels",
     "review": "Review",
     "learn": "Learn",
-    "stats": "Study journal"
+    "stats": "Journal"
   },
   "learning": {
     "new": "Not started",
@@ -126,7 +126,8 @@
     "colors": {
       "sage": "Sage",
       "sand": "Sand",
-      "blue": "Mist blue"
+      "blue": "Mist blue",
+      "clay": "Terracotta"
     },
     "reorder": "Reorder",
     "title": "Languages",
@@ -408,7 +409,7 @@
     "board": "Board",
     "saveError": "Could not save. Try again; your entries are preserved.",
     "statsHint": "A journal of small steps. Select a calendar day to explore it.",
-    "emptyWeek": "No study activity recorded in the last seven days yet.",
+    "emptyWeek": "No study activity recorded this week yet.",
     "daySummary": "{{date}}: {{learned}} learned, {{reviewed}} reviewed, {{practiced}} practice sessions."
   },
   "picker": {
@@ -431,7 +432,6 @@
     "activeHint": "Days with learning, review or practice",
     "rhythm": "Your study rhythm",
     "chartHint": "Select a day to explore its journal entry.",
-    "noPeriod": "No activity in this period yet.",
     "countHint": "Learning and review counts include words and topics. An entry can count again on another day; other practice is counted by session.",
     "vocabulary": "Your vocabulary",
     "progressHint": "{{learned}} of {{total}} words learned",
@@ -682,6 +682,7 @@
       "ownHint": "Start the activity with your own text."
     },
     "directory": {
+      "start": "Start",
       "title": "Your study space",
       "subtitle": "How would you like to study today? Start wherever you like.",
       "groups": {
@@ -852,6 +853,17 @@
     "nextStage": "Continue to writing",
     "finishStage": "Finish this section"
   },
+  "quickAdd": {
+    "more": "More fields",
+    "again": "Add and add another",
+    "added": "“{{title}}” added",
+    "undone": "Addition undone.",
+    "undoFailed": "Could not undo the addition.",
+    "firstWord": "Add your first word",
+    "firstTopic": "Add your first topic",
+    "backToday": "Back to Today",
+    "pending": "Pending ({{count}})"
+  },
   "todayAgenda": {
     "review": "Due for review",
     "learning": "Learning",
@@ -868,14 +880,7 @@
     "learn": "Learn",
     "dueToday": "Today",
     "overdue": "{{date}} · Overdue",
-    "showAll": "View all",
-    "showLess": "Show less",
-    "back": "Go back",
-    "open_word_review": "Words to review",
-    "open_topic_review": "Topics to review",
-    "open_word_learning": "Words to learn",
-    "open_topic_learning": "Topics to learn",
-    "page": "{{page}} / {{pages}}"
+    "showAll": "View all"
   },
   "studySelection": {
     "learnedToday": "Learned today",
@@ -1183,6 +1188,8 @@
     "replacement": "Suggested wording"
   },
   "notebookLibrary": {
+    "switcherTitle": "Your notebooks",
+    "all": "All notebooks",
     "done": "Done",
     "moveEarlier": "Move earlier",
     "moveLater": "Move later",
@@ -1221,6 +1228,7 @@
     "nameExample": "e.g. Portuguese",
     "ownNameExample": "e.g. Português",
     "searchLanguage": "Search languages…",
+    "createSuccess": "Notebook created.",
     "createFailed": "Could not create the notebook. Your choices are preserved; try again."
   },
   "library": {

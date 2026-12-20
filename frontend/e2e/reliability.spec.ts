@@ -13,39 +13,94 @@ test.beforeAll(async ({request}) => {
 })
 test('study journal keeps daily details first, a wide chart and all periods visible on mobile', async ({page}) => {
   await page.setViewportSize({width:1440,height:1000})
+  await page.addInitScript(() => localStorage.setItem('lingua.uiLang','tr'))
+  await page.route('**/stats/daily', route => route.fulfill({json:[]}))
+  await page.route('**/stats/activity?*',route => route.fulfill({json:{
+    day:new URL(route.request().url()).searchParams.get('day'),
+    learned_words:[],reviewed_words:[],learned_topics:[],reviewed_topics:[],practice_modes:[],
+  }}))
   await page.goto('/languages/en-tr/stats')
+  const tr = JSON.parse(readFileSync(new URL('../src/i18n/tr.json', import.meta.url), 'utf8'))
   const chart = page.locator('.insights-chart')
+  const bars = chart.locator('.insights-bar-day')
   const progress = page.locator('.insights-progress')
   await expect(chart).toBeVisible()
+  const today = bars.last()
+  const previous = bars.nth(5)
+  await expect(today).toHaveAttribute('aria-pressed','true')
+  await expect(today).toHaveCSS('background-color','rgba(227, 235, 221, 0.72)')
+  await expect(today).toHaveAttribute('tabindex','0')
+  await expect(previous).toHaveAttribute('tabindex','-1')
+  await chart.screenshot({path:'../output/playwright/journal-rhythm-7-empty-1440.png'})
+  await today.focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect(previous).toBeFocused()
+  await expect(previous).toHaveAttribute('aria-pressed','true')
+  await expect(page.locator('.insights-day time')).toHaveAttribute('datetime',(await previous.getAttribute('data-day'))!)
+  await expect(page.locator('.insights-calendar-grid button.is-selected')).toHaveAttribute('aria-label',(await previous.getAttribute('aria-label'))!)
+  await page.keyboard.press('ArrowRight')
+  await expect(today).toBeFocused()
+  await expect(today).toHaveAttribute('aria-pressed','true')
+
+  const barWidth = (await today.boundingBox())!.width
+  await today.hover({position:{x:Math.floor(barWidth)-2,y:40}})
+  const tip = chart.locator('.insights-chart-tooltip')
+  await expect(tip).toHaveText((await today.getAttribute('aria-label'))!)
+  await expect(tip).toContainText('0 öğrenilen, 0 tekrar edilen, 0 çalışma.')
+  const chartRect = (await chart.boundingBox())!
+  const barRect = (await today.boundingBox())!
+  const tipRect = (await tip.boundingBox())!
+  expect(tipRect.x).toBeGreaterThanOrEqual(chartRect.x)
+  expect(tipRect.x + tipRect.width).toBeLessThan(barRect.x + barRect.width - 2)
+  expect(tipRect.y + tipRect.height).toBeLessThanOrEqual(chartRect.y + chartRect.height)
+  await previous.click()
+  await expect(previous).toHaveAttribute('aria-pressed','true')
+  await expect(page.locator('.insights-day time')).toHaveAttribute('datetime',(await previous.getAttribute('data-day'))!)
+  await expect(page.getByRole('heading',{name:tr.insights.restDay,exact:true})).toBeVisible()
   const calendarHeight = (await page.locator('.insights-calendar').boundingBox())!.height
   await page.locator('.insights-calendar-grid button').filter({hasText:/^1$/}).click()
-  await page.getByRole('button',{name:en.insights.prevDay,exact:true}).click()
+  await page.getByRole('button',{name:tr.insights.prevDay,exact:true}).click()
   const selectedDay = await page.locator('.insights-day time').getAttribute('datetime')
   const selectedDate = new Date(`${selectedDay}T12:00:00`)
-  await expect(page.locator('.insights-month-nav h3')).toHaveText(selectedDate.toLocaleDateString('en',{month:'long',year:'numeric'}))
+  await expect(page.locator('.insights-month-nav h3')).toHaveText(selectedDate.toLocaleDateString('tr',{month:'long',year:'numeric'}))
   await expect(page.locator('.insights-calendar-grid button.is-selected')).toHaveText(String(selectedDate.getDate()))
   expect((await page.locator('.insights-calendar').boundingBox())!.height).toBe(calendarHeight)
   for (const days of [7,30,90]) {
-    await page.getByRole('button',{name:en.insights.days.replace('{{n}}',String(days)),exact:true}).click()
+    await page.getByRole('button',{name:tr.insights.days.replace('{{n}}',String(days)),exact:true}).click()
     const chartBox = (await chart.boundingBox())!
     const progressBox = (await progress.boundingBox())!
     expect(chartBox.width).toBeGreaterThan(progressBox.width)
     expect(chartBox.x + chartBox.width).toBeLessThanOrEqual(progressBox.x)
     expect(Math.abs(chartBox.y - progressBox.y)).toBeLessThan(2)
-    expect(chartBox.height).toBeLessThan(500)
+    expect(chartBox.height).toBeCloseTo(progressBox.height, 0)
+    expect(chartBox.height).toBeCloseTo(chartRect.height, 0)
+    expect((await page.locator('.insights-day').boundingBox())!.height).toBeCloseTo(calendarHeight, 0)
     const detailsBox = (await page.locator('.insights-lower').boundingBox())!
     expect(chartBox.y - detailsBox.y - detailsBox.height).toBeGreaterThanOrEqual(20)
     expect(chartBox.y - detailsBox.y - detailsBox.height).toBeLessThanOrEqual(30)
-    await expect(page.locator('.insights-bar-day')).toHaveCount(days)
-    expect(await page.locator('.insights-chart-scroll').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+    await expect(bars).toHaveCount(days)
+    await expect(chart.locator('.insights-bar-pair i')).toHaveCount(0)
+    await expect(chart.locator('.insights-chart-scale span')).toHaveText(['1','0'])
+    await expect(chart.locator('.insights-chart-scale')).toHaveCSS('font-variant-numeric','lining-nums tabular-nums')
+    await expect(chart.getByText('Bu dönemde henüz çalışma kaydı yok.',{exact:true})).toHaveCount(0)
+    await expect(chart.locator('.insights-recorded-days')).toBeEmpty()
+    const visibleLabels = bars.locator('.insights-bar-label:not(:empty)')
+    if (days === 7) await expect(visibleLabels).toHaveCount(7)
+    if (days === 30) {
+      await expect(visibleLabels).toHaveCount(7)
+      await expect(bars.last().locator('.insights-bar-label')).not.toBeEmpty()
+    }
+    if (days === 90) {
+      const labeledDays = await visibleLabels.evaluateAll(labels => labels.map(label => label.parentElement?.dataset.day))
+      expect(labeledDays.length).toBeGreaterThanOrEqual(2)
+      expect(labeledDays.every(day => day?.endsWith('-01'))).toBeTruthy()
+    }
     const range = (await page.locator('.insights-segments').boundingBox())!
     const toolbar = (await page.locator('.insights-toolbar').boundingBox())!
     expect(Math.abs(range.x + range.width - toolbar.x - toolbar.width)).toBeLessThan(2)
   }
-  await page.locator('.insights-bar-day').first().scrollIntoViewIfNeeded()
-  const scrollBefore = await page.evaluate(() => window.scrollY)
-  await page.locator('.insights-bar-day').first().click()
-  expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore)
+  await expect(page.locator('.insights-metrics > div').first().locator('small')).toHaveCount(0)
+  await expect(page.locator('.insights-metrics strong').first()).toHaveCSS('font-variant-numeric', 'lining-nums tabular-nums')
   await page.screenshot({path:'../output/playwright/stats-layout-desktop.png',fullPage:true})
   await page.setViewportSize({width:390,height:844})
   const chartBox = (await chart.boundingBox())!
@@ -55,23 +110,59 @@ test('study journal keeps daily details first, a wide chart and all periods visi
   expect(detailsBox.y + detailsBox.height).toBeLessThan(chartBox.y)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy()
   await page.screenshot({path:'../output/playwright/stats-layout-mobile.png',fullPage:true})
-  expect(await page.locator('.insights-chart-scroll').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+
+  // A record outside seven days populates the longer period without moving the graph.
+  await page.unroute('**/stats/daily')
+  const olderDay = await page.evaluate(() => {
+    const date = new Date()
+    date.setDate(date.getDate() - 10)
+    return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`
+  })
+  await page.route('**/stats/daily',route => route.fulfill({json:[{day:olderDay,learned:4,reviewed:0,practiced:0}]}))
+  await page.reload()
+  await expect(bars).toHaveCount(7)
+  await expect(chart.locator('.insights-bar-pair i')).toHaveCount(0)
+  const emptyHeight = (await chart.boundingBox())!.height
+  await chart.screenshot({path:'../output/playwright/journal-rhythm-7-empty-390.png'})
+  await page.getByRole('button',{name:tr.insights.days.replace('{{n}}','30'),exact:true}).click()
+  await expect(bars).toHaveCount(30)
+  await expect(chart.locator('.insights-bar-pair i')).toHaveCount(1)
+  await expect(chart.locator('.insights-recorded-days')).toHaveText(tr.insights.recordedDays.replace('{{n}}','1'))
+  expect((await chart.boundingBox())!.height).toBeCloseTo(emptyHeight, 0)
+  await chart.screenshot({path:'../output/playwright/journal-rhythm-30-390.png'})
 
   // Older activity survives even when its stable entry identity is unavailable.
   const day = await page.evaluate(() => {
     const now = new Date()
     return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`
   })
-  await page.route('**/stats/daily',route => route.fulfill({json:[{day,learned:4,reviewed:0,practiced:0}]}))
-  await page.route('**/stats/activity?*',route => route.fulfill({json:{day,learned_words:[],reviewed_words:[],learned_topics:[],reviewed_topics:[],practice_modes:[]}}))
+  await page.unroute('**/stats/daily')
+  const yesterday = await page.evaluate(() => {
+    const now = new Date()
+    now.setDate(now.getDate() - 1)
+    return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`
+  })
+  await page.route('**/stats/daily',route => route.fulfill({json:[{day,learned:4,reviewed:0,practiced:0},{day:yesterday,learned:4,reviewed:0,practiced:0}]}))
   await page.reload()
-  await expect(page.locator('.journal-history-note')).toHaveText(en.insights.unavailableEntries.replace('{{n}}','4'))
-  await expect(page.getByRole('heading',{name:en.insights.restDay,exact:true})).toHaveCount(0)
+  await expect(page.locator('.journal-history-note')).toHaveText(tr.insights.unavailableEntries.replace('{{n}}','4'))
+  await expect(page.getByRole('heading',{name:tr.insights.restDay,exact:true})).toHaveCount(0)
   await expect(page.locator('.insights-word-groups .journal-count').first()).toHaveText('4')
   const bar = page.locator('.insights-bar-day').last()
   const barBox = (await bar.boundingBox())!
   const valueBox = (await bar.locator('.insights-bar-pair .learned').boundingBox())!
   expect(Math.abs(barBox.x + barBox.width/2 - valueBox.x - valueBox.width/2)).toBeLessThan(1)
+  await expect(page.locator('.insights-metrics > div').first().locator('small')).toHaveCount(0)
+  for (const days of [30,90]) {
+    await page.getByRole('button',{name:tr.insights.days.replace('{{n}}',String(days)),exact:true}).click()
+    await expect(page.locator('.insights-bar-day')).toHaveCount(days)
+    expect(await page.locator('.insights-chart-scroll').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+  }
+  const previousBar = page.locator('.insights-bar-day').nth(88)
+  await previousBar.evaluate(el => el.scrollIntoView({block:'center'}))
+  const chartTop = (await chart.boundingBox())!.y
+  await previousBar.click()
+  await expect(previousBar).toHaveAttribute('aria-pressed','true')
+  expect((await chart.boundingBox())!.y).toBeCloseTo(chartTop, 0)
 })
 
 test('word practice starts fresh, restarts, completes, and updates statistics', async ({page, request}) => {
@@ -153,7 +244,8 @@ test('word practice starts fresh, restarts, completes, and updates statistics', 
       await page.screenshot({path:'../output/playwright/word-study-introduction-desktop.png',fullPage:true})
       await page.setViewportSize({width:320,height:780})
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
-      await page.screenshot({path:'../output/playwright/word-study-introduction-mobile.png',fullPage:true})
+      await page.evaluate(()=>window.scrollTo(0,0))
+      await page.screenshot({path:'../output/playwright/word-study-introduction-mobile.png'})
       await page.setViewportSize({width:1440,height:1000})
       await page.getByRole('button',{name:en.studyFlow.begin,exact:true}).click()
       await readBatch()
@@ -230,14 +322,16 @@ test('word practice starts fresh, restarts, completes, and updates statistics', 
   await page.getByRole('button',{name:en.lessonNotebook.returnWords,exact:true}).click()
   await page.getByRole('searchbox',{name:en.words.searchPlaceholder}).fill('play')
   await expect(page.getByText(en.words.noResults,{exact:true})).toBeVisible()
-  await page.getByRole('button',{name:en.studySelection.learnedToday}).click()
-  const history = page.getByRole('dialog',{name:en.studySelection.learnedToday})
+  const todayFilter = page.getByRole('button',{name:en.studySelection.learnedToday})
+  await todayFilter.click()
+  await expect(todayFilter).toHaveAttribute('aria-pressed','true')
+  const history = page.locator('.study-picker-grid')
   await expect(history.getByText('play',{exact:true})).toBeVisible()
   await expect(history.getByText('oynamak',{exact:true})).toBeVisible()
-  await expect(history.locator('time').first()).toHaveAttribute('datetime',/Z$/)
   const days = await (await request.get(`${backend}/languages/${cid}/stats/daily`)).json()
   expect(days.at(-1).learned).toBeGreaterThan(0)
-  await history.getByRole('button',{name:en.common.close,exact:true}).click()
+  await todayFilter.click()
+  await expect(todayFilter).toHaveAttribute('aria-pressed','false')
   await page.goto(`/languages/en-tr/study/vocabulary?word=${word.id}&mode=review`)
   await expect(page.getByRole('button',{name:en.studyFlow.begin,exact:true})).toBeVisible()
   await expect(page.locator('.study-progress')).toContainText('0/5')
@@ -337,16 +431,45 @@ test('dirty topic draft survives canceling close and is discarded explicitly', a
   await page.setViewportSize({width:390,height:844})
   await page.goto('/languages/en-tr/topics')
   await page.getByRole('button',{name:en.topics.add,exact:false}).first().click()
-  const form = page.locator('#topic-add-form')
+  const form = page.getByRole('dialog').locator('form.entry-form')
   await form.locator('input').first().fill('Unsaved draft')
   await page.keyboard.press('Escape')
   await expect(page.getByText(en.reliability.unsaved, {exact:true})).toBeVisible()
   await page.getByRole('button',{name:en.common.no,exact:true}).click()
   await expect(form.locator('input').first()).toHaveValue('Unsaved draft')
-  await page.getByRole('button',{name:en.common.cancel,exact:true}).click()
+  await page.getByRole('dialog').getByRole('button',{name:en.common.close,exact:true}).click()
   await page.getByRole('button',{name:en.common.yes,exact:true}).click()
   await expect(form).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
+})
+
+test('today scrolls again after discarding a quick-add draft', async ({page}) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({width,height:720})
+    await page.goto('/languages/en-tr/today')
+    const add = page.locator('.desk-quick button').first()
+    const pageOverflow = () => page.evaluate(() => document.body.style.overflow)
+    const initialOverflow = await pageOverflow()
+    await add.click()
+    const form = page.locator('.quick-add-panel')
+    const word = form.locator('[data-quick-add-first]')
+    await word.fill('Discarded draft')
+    await page.keyboard.press('Escape')
+    await page.getByRole('button',{name:en.library.wordKeepEditing,exact:true}).click()
+    await expect(word).toHaveValue('Discarded draft')
+    expect(await pageOverflow()).toBe('hidden')
+
+    await form.getByRole('button',{name:en.common.close,exact:true}).click()
+    await page.getByRole('button',{name:en.library.wordDiscard,exact:true}).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(add).toBeFocused()
+    await expect.poll(pageOverflow).toBe(initialOverflow)
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(720)
+    const start = await page.evaluate(() => scrollY)
+    await page.mouse.move(30,250)
+    await page.mouse.wheel(0,300)
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(start)
+  }
 })
 
 test('inline label colors open on a semicircle and persist in both forms', async ({page}, testInfo) => {
@@ -357,9 +480,10 @@ test('inline label colors open on a semicircle and persist in both forms', async
   ] as const) {
     await page.setViewportSize({width:item.width,height:820})
     await page.goto(`/languages/en-tr/${item.path}`)
-    await page.locator('.notebook-add-button').click()
+    await page.locator('.notebook-heading .notebook-add-button').click()
     const form = page.locator('form.entry-form')
     await form.locator('input').first().fill(item.name)
+    await form.locator('.quick-add-more > summary').click()
     const textBox = form.locator('textarea:visible').first()
     const height = await textBox.evaluate(element => element.clientHeight)
     await expect(textBox).toHaveCSS('resize','none')
@@ -487,7 +611,7 @@ test('inline label colors open on a semicircle and persist in both forms', async
     if (item.path === 'words') await form.locator('input[required]').nth(1).fill('Sample meaning')
     else await form.locator('textarea[required]').fill('Sample description')
     const entryResponse = page.waitForResponse(response => response.url().endsWith(`/languages/${cid}/${item.path}`) && response.request().method() === 'POST')
-    await page.locator('.entry-dialog-save button[type=submit]').click()
+    await page.getByRole('dialog').getByRole('button',{name:en.common.add,exact:true}).click()
     const entry = await (await entryResponse).json()
     expect(entry.labels).toEqual(expect.arrayContaining([expect.objectContaining({name:'Inline color tag',color:item.hex})]))
     await expect(form).toHaveCount(0)
@@ -502,6 +626,56 @@ test('settings starts with the study assistant without data or backup controls',
   await page.screenshot({path:'../output/playwright/settings-simplified.png',fullPage:true})
 })
 
+test('settings models open below the trigger and remain a draft until saved', async ({page}) => {
+  const modelOrder = ['gemini-3.5-flash-lite','gemini-3.6-flash','gemini-3.8-flash','gemini-4-hydrogen']
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({width,height:850})
+    await page.goto('/settings')
+    const trigger = page.getByRole('button',{name:new RegExp(en.studio.chooseModel)})
+    const menu = page.getByRole('group',{name:en.studio.chooseModel,exact:true})
+    const save = page.getByRole('button',{name:en.common.save,exact:true})
+    const current = await trigger.locator('code').textContent()
+    await trigger.click()
+    await expect(trigger).toHaveAttribute('aria-expanded','true')
+    await expect(menu.locator('button small')).toHaveText(modelOrder)
+    await expect(menu.getByRole('button',{pressed:true})).toContainText(current!)
+    const triggerBox = (await trigger.boundingBox())!
+    const menuBox = (await menu.boundingBox())!
+    const [first, second] = await Promise.all([menu.getByRole('button').nth(0).boundingBox(),menu.getByRole('button').nth(1).boundingBox()])
+    expect(menuBox.x).toBeCloseTo(triggerBox.x,0)
+    expect(menuBox.width).toBeCloseTo(triggerBox.width,0)
+    expect(menuBox.y).toBeGreaterThan(triggerBox.y + triggerBox.height)
+    expect(second!.y).toBeGreaterThan(first!.y + first!.height)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    await page.keyboard.press('Tab')
+    await expect(menu.getByRole('button').first()).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(menu).toBeHidden()
+    await expect(trigger).toBeFocused()
+    await trigger.click()
+    await page.locator('.ai-chain-card > h2').click()
+    await expect(menu).toBeHidden()
+    await trigger.click()
+    await menu.getByRole('button',{pressed:true}).click()
+    await expect(save).toBeDisabled()
+    await trigger.click()
+    const alternative = menu.getByRole('button',{pressed:false}).first()
+    const model = await alternative.locator('small').textContent()
+    await alternative.click()
+    await expect(menu).toBeHidden()
+    await expect(trigger).toBeFocused()
+    await expect(trigger.locator('code')).toHaveText(model!)
+    await expect(save).toBeEnabled()
+    await trigger.click()
+    await expect(menu.locator('button small')).toHaveText(modelOrder)
+    await expect(menu.getByRole('button',{pressed:true})).toContainText(model!)
+    await page.keyboard.press('Escape')
+    await page.getByRole('button',{name:en.common.cancel,exact:true}).click()
+    await expect(trigger.locator('code')).toHaveText(current!)
+    await expect(save).toBeDisabled()
+  }
+})
+
 test('model settings use the shared success and error notices', async ({page}) => {
   let saves = 0
   await page.route('**/settings/ai', route => {
@@ -511,7 +685,7 @@ test('model settings use the shared success and error notices', async ({page}) =
   })
   await page.goto('/settings')
   await page.getByRole('button',{name:new RegExp(en.studio.chooseModel)}).click()
-  await page.locator('.ai-model-options button').first().click()
+  await page.locator('.ai-model-options button[aria-pressed=false]').first().click()
   const save = page.getByRole('button',{name:en.common.save,exact:true})
   await save.click()
   await expect(page.locator('.operation-notification-card.is-error').getByRole('alert')).toBeVisible()
@@ -548,7 +722,7 @@ test('a short reading stays in setup without generating questions', async ({page
   const topic = page.getByRole('textbox',{name:en.reading.topic,exact:true})
   await page.keyboard.press('Tab')
   await expect(topic).toBeFocused()
-  await expect(topic).toHaveCSS('border-top-color','rgb(139, 166, 128)')
+  await expect(topic).toHaveCSS('border-top-color','rgb(86, 120, 140)')
   await expect(topic).toHaveCSS('outline-style','none')
   await expect(page.locator('.reading-topic-heading > span')).toHaveText(en.reading.topic)
   await ownTab.focus()
@@ -562,9 +736,9 @@ test('a short reading stays in setup without generating questions', async ({page
   const title = page.getByRole('textbox',{name:en.reading.ownTitleLabel,exact:true})
   const text = page.getByRole('textbox',{name:en.reading.paste,exact:true})
   await title.focus()
-  await expect(title.locator('..')).toHaveCSS('border-top-color','rgb(139, 166, 128)')
+  await expect(title.locator('..')).toHaveCSS('border-top-color','rgb(86, 120, 140)')
   await text.focus()
-  await expect(text.locator('..')).toHaveCSS('border-top-color','rgb(139, 166, 128)')
+  await expect(text.locator('..')).toHaveCSS('border-top-color','rgb(86, 120, 140)')
   await text.fill('A short private text.')
   await page.getByRole('button',{name:en.reading.start,exact:false}).click()
   await expect(page.locator('.reading-passage')).toHaveCount(0)
@@ -873,6 +1047,12 @@ test('study pages share the same Back position and history search layout', async
   test.setTimeout(120000)
   const base = '/languages/en-tr/study'
   const historyModes = ['reading','listening','writing','chat','speaking','shadowing','pronunciation']
+  const studyAccents: Record<string, string> = {
+    vocabulary:'rgb(47, 90, 67)', topics:'rgb(47, 90, 67)',
+    reading:'rgb(58, 91, 110)', listening:'rgb(58, 91, 110)',
+    writing:'rgb(122, 90, 56)', chat:'rgb(122, 90, 56)', speaking:'rgb(122, 90, 56)',
+    shadowing:'rgb(154, 79, 59)', pronunciation:'rgb(154, 79, 59)',
+  }
   await page.route('**/reading/history?*', route => route.fulfill({json:{page:1,total_pages:1,items:[
     {run_id:'position',title:'Sample reading',finished_at:'2026-11-23T16:00:00Z',level:'A2',word_count:80,question_count:0,correct_count:null},
   ]}}))
@@ -881,7 +1061,7 @@ test('study pages share the same Back position and history search layout', async
   ]}}))
 
   const back = page.getByRole('link',{name:en.common.back,exact:true})
-  for (const width of [1440,390]) {
+  for (const width of [1920,390,320]) {
     await page.setViewportSize({width,height:900})
     await page.goto(`${base}/vocabulary`)
     await expect(back).toBeVisible()
@@ -890,44 +1070,67 @@ test('study pages share the same Back position and history search layout', async
       const modeUrl = `${base}/${mode}`
       await page.goto(modeUrl)
       await expect(back).toHaveAttribute('href',base)
+      await expect(page.locator('.study-page-heading h1')).toBeVisible()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth),mode).toBeLessThanOrEqual(width)
       const modeBack = (await back.boundingBox())!
+      const content = (await page.locator('.study-preparation').boundingBox())!
+      const gutter = width === 1920 ? width * .073 : Math.max(16, Math.min(width * .05, 20))
+      const main = (await page.locator('#main-content').boundingBox())!
+      expect(main.width,mode).toBeGreaterThanOrEqual(width - 16)
+      expect(content.x,mode).toBeCloseTo(main.x + gutter,0)
+      expect(content.x + content.width,mode).toBeCloseTo(main.x + main.width - gutter,0)
       expect(Math.abs(modeBack.x - expected.x),mode).toBeLessThanOrEqual(1)
       expect(Math.abs(modeBack.y - expected.y),mode).toBeLessThanOrEqual(1)
+      if (width === 1920) {
+        await expect(page.locator('.desk-content')).toHaveCSS('accent-color', studyAccents[mode])
+        await expect(page.locator('.study-page-icon')).toHaveCSS('color', studyAccents[mode])
+        if (historyModes.includes(mode)) await expect(page.locator('.study-preparation footer .btn-primary')).toHaveCSS('background-color', studyAccents[mode])
+        if (mode === 'reading') await expect(page.locator('.reading-lengths .is-active')).toHaveCSS('border-top-color', 'rgb(86, 120, 140)')
+      }
       if (mode === 'topics') {
         const row = page.locator('.study-search-row')
         const search = (await row.getByRole('searchbox').boundingBox())!
         const filter = (await row.getByRole('combobox').boundingBox())!
+        const activity = (await row.locator('.study-activity-filters').boundingBox())!
         const bounds = (await row.boundingBox())!
-        expect(Math.abs(filter.x + filter.width - bounds.x - bounds.width)).toBeLessThanOrEqual(1)
-        if (width === 1440) {
+        if (width === 1920) {
           expect(Math.abs(filter.x - search.x - search.width - 24)).toBeLessThanOrEqual(1)
+          expect(Math.abs(activity.x + activity.width - bounds.x - bounds.width)).toBeLessThanOrEqual(1)
         } else {
           expect(Math.abs(search.width - bounds.width)).toBeLessThanOrEqual(1)
           expect(filter.y).toBeGreaterThan(search.y + search.height)
+          expect(activity.y).toBeGreaterThan(filter.y + filter.height)
         }
       }
       if (!historyModes.includes(mode)) continue
+      if (mode === 'reading' && width !== 320) await page.screenshot({path:`../output/playwright/reading-preparation-${width === 1920 ? 'desktop' : 'mobile'}.png`,fullPage:width === 1920,animations:'disabled'})
 
       const historyUrl = `${modeUrl}/history`
       await page.locator(`a[href="${historyUrl}"]`).click()
       await expect(back).toHaveAttribute('href',modeUrl)
       const historyBack = (await back.boundingBox())!
+      const history = (await page.locator('.reading-history-page').boundingBox())!
+      const historyMain = (await page.locator('#main-content').boundingBox())!
+      expect(history.x + history.width,mode).toBeCloseTo(historyMain.x + historyMain.width - gutter,0)
       expect(Math.abs(historyBack.x - expected.x),mode).toBeLessThanOrEqual(1)
       expect(Math.abs(historyBack.y - expected.y),mode).toBeLessThanOrEqual(1)
 
       const row = page.locator('.study-history-search-row')
       const search = row.getByRole('searchbox')
       await expect(search).toBeVisible()
+      if (width === 1920) await expect(page.locator('.study-history-day h2 time').first()).toHaveCSS('color', studyAccents[mode])
+      expect(await page.evaluate(() => document.documentElement.scrollWidth),mode).toBeLessThanOrEqual(width)
       const searchBox = (await search.boundingBox())!
       const rowBox = (await row.boundingBox())!
       const options = row.locator('.study-search-options')
       const optionBox = (await options.boundingBox())!
       expect(Math.abs(optionBox.x + optionBox.width - rowBox.x - rowBox.width)).toBeLessThanOrEqual(1)
-      if (width === 1440) {
+      if (width === 1920) {
         expect(Math.abs(optionBox.x - searchBox.x - searchBox.width - 24)).toBeLessThanOrEqual(1)
       } else {
         expect(optionBox.y).toBeGreaterThan(searchBox.y + searchBox.height)
       }
+      if (mode === 'reading' && width !== 320) await page.screenshot({path:`../output/playwright/study-history-${width === 1920 ? 'desktop' : 'mobile'}.png`,fullPage:width === 1920,animations:'disabled'})
       await back.click()
       await expect(page).toHaveURL(modeUrl)
       await back.click()
@@ -956,7 +1159,7 @@ test('late topic suggestion does not overwrite edits made while waiting', async 
   })
   await page.goto('/languages/en-tr/topics')
   await page.getByRole('button',{name:en.topics.add,exact:false}).first().click()
-  const form = page.locator('#topic-add-form')
+  const form = page.getByRole('dialog').locator('form.entry-form')
   await form.locator('input').first().fill('Original topic')
   const pending = page.waitForRequest('**/topics/suggest')
   await form.getByRole('button',{name:en.words.suggest,exact:true}).click()
@@ -1016,7 +1219,7 @@ test('word study extends search to the right-aligned filters and shares the add 
   const gridBox = (await grid.boundingBox())!
   expect(Math.abs(searchBox.x - gridBox.x)).toBeLessThanOrEqual(1)
   expect(Math.abs(levelBox.x - searchBox.x - searchBox.width - 24)).toBeLessThanOrEqual(1)
-  expect(Math.abs(partBox.x + partBox.width - gridBox.x - gridBox.width)).toBeLessThanOrEqual(1)
+  expect(partBox.x + partBox.width).toBeLessThan(gridBox.x + gridBox.width)
   await level.focus()
   await level.press('ArrowDown')
   await expect(page.getByRole('listbox',{name:en.words.fields.level})).toBeVisible()
@@ -1044,7 +1247,8 @@ test('word study extends search to the right-aligned filters and shares the add 
 
   await page.getByRole('button',{name:en.words.add,exact:true}).click()
   const form = page.locator('form.entry-form')
-  await expect(form.locator('section').first().locator('textarea')).toHaveCount(1)
+  await expect(form.locator('textarea').first()).toBeHidden()
+  await form.locator('.quick-add-more > summary').click()
   await expect(form.locator('summary').filter({hasText:en.library.wordRelations})).toBeVisible()
   await form.locator('input').first().fill('Unsaved word')
   await page.keyboard.press('Escape')
@@ -1232,6 +1436,7 @@ test('word fields filter typed searches, support keyboard selection and clearing
   for (const width of [1440,390]) {
     await page.setViewportSize({width,height:900})
     await page.goto('/languages/en-tr/words?add=1')
+    await page.getByText(en.quickAdd.more, {exact:true}).click()
     const type = page.getByRole('combobox',{name:en.words.fields.part_of_speech,exact:true})
     await expect(type).toHaveValue('')
     await expect(type).not.toHaveAttribute('placeholder')
@@ -1308,12 +1513,12 @@ test('topic lesson opening can be retried in place after a provider error', asyn
 test('topic picker adds in place, filters by level, and starts fresh after reload', async ({page}) => {
   await page.goto('/languages/en-tr/study/topics?mode=learn')
   await page.locator('.study-word-actions').getByRole('button',{name:en.topics.add,exact:true}).click()
-  const form = page.locator('#topic-add-form')
+  const form = page.getByRole('dialog').locator('form.entry-form')
   await form.locator('input').first().fill('Topic practice parity')
-  await page.getByRole('dialog').getByRole('button',{name:en.topics.add,exact:true}).click()
+  await page.getByRole('dialog').getByRole('button',{name:en.common.add,exact:true}).click()
   await expect(form.locator('textarea')).toBeFocused()
   await form.locator('textarea').fill('Practice using a topic in sentences')
-  await page.getByRole('dialog').getByRole('button',{name:en.topics.add,exact:true}).click()
+  await page.getByRole('dialog').getByRole('button',{name:en.common.add,exact:true}).click()
   await expect(form).toHaveCount(0)
   await expect(page).toHaveURL(/study\/topics\?/)
   const entry = page.locator('.study-picker-fiche').filter({hasText:'Topic practice parity'})
@@ -1350,13 +1555,12 @@ test('topic picker adds in place, filters by level, and starts fresh after reloa
     ['review',en.studySelection.reviewedToday,'Reviewed topic'],
   ]) {
     await page.goto(`/languages/en-tr/study/topics?mode=${mode}`)
-    await page.getByRole('button',{name:label,exact:true}).click()
-    const dialog = page.getByRole('dialog',{name:label})
-    await expect(dialog.getByText(title,{exact:true})).toBeVisible()
-    await expect(dialog.locator('.study-word-history-number')).toHaveText('01')
-    await expect(dialog.locator('time')).toHaveAttribute('datetime',/Z$/)
-    await page.keyboard.press('Escape')
-    await expect(dialog).toHaveCount(0)
+    const chip = page.getByRole('button',{name:label,exact:true})
+    await chip.click()
+    await expect(page.locator('.study-picker-grid').getByText(title,{exact:true})).toBeVisible()
+    await expect(chip).toHaveAttribute('aria-pressed','true')
+    await chip.click()
+    await expect(chip).toHaveAttribute('aria-pressed','false')
     await page.locator('.study-word-actions').getByRole('button',{name:en.topics.add,exact:true}).click()
     await expect(form).toBeVisible()
   }
@@ -1430,13 +1634,8 @@ test('review cards present a start action without a scheduled date', async ({pag
     const card = section.locator('.today-entry-card')
     await expect(card.getByRole('link',action)).toBeVisible()
     await expect(card.getByRole('button')).toHaveCount(0)
-    await section.getByRole('button',{name:en.todayAgenda.showAll}).click()
-    const deck = page.getByRole('dialog')
-    await expect(deck.getByRole('link',action)).toBeVisible()
-    await expect(deck.locator('.today-entry-card').getByRole('button')).toHaveCount(0)
-    await expect(deck.locator('.today-entry-card time')).toHaveCount(0)
-    await page.keyboard.press('Escape')
-    await expect(deck).toHaveCount(0)
+    await expect(section.getByRole('link',{name:en.todayAgenda.showAll})).toHaveAttribute('href',new RegExp(`/study/${group === 'word' ? 'vocabulary' : 'topics'}\\?mode=review$`))
+    await expect(card.locator('time')).toHaveCount(0)
   }
 
   await page.route('**/words/page?**', route => route.fulfill({json:{items:[{...word,term:word.title,primary_meaning:word.detail,part_of_speech:'noun',next_review_date:reviewDate}],total:1,page:1,total_pages:1}}))
@@ -1460,6 +1659,305 @@ test('today exposes capture actions before compact empty agenda on mobile', asyn
   await expect(page.locator('.today-agenda-section.is-empty')).toHaveCount(4)
   expect((await page.locator('.today-agenda-empty').first().boundingBox())!.height).toBeLessThan(80)
   await page.screenshot({path:'../output/playwright/today-compact-mobile.png',fullPage:true})
+})
+
+test('today opens matching study lists and shares a safe quick-add panel on desktop and mobile', async ({page,request}) => {
+  const created = await request.post(`${backend}/languages`,{
+    data:{target:{code:'pt',name:'Portuguese'},native:{code:'tr',name:'Turkish'}},
+  })
+  expect(created.status()).toBe(201)
+  const course = await created.json()
+  const api = `${backend}/languages/${course.id}`
+  const url = `/languages/notebook-${course.id}`
+  for (const term of ['queued word one','queued word two','new word']) {
+    const response = await request.post(`${api}/words`, {
+      data:{term,meanings:[{language_id:course.native_language.id,value:'Anlam'}]},
+    })
+    expect(response.status()).toBe(201)
+    if (term.startsWith('queued')) {
+      const word = await response.json()
+      expect((await request.patch(`${api}/words/${word.id}/status`,{data:{status:'learning'}})).ok()).toBeTruthy()
+    }
+  }
+  for (const [title,status] of [['queued topic','learning'],['new topic','new']]) {
+    expect((await request.post(`${api}/topics`,{data:{title,status,description:'Konu açıklaması'}})).status()).toBe(201)
+  }
+  await page.setViewportSize({width:1440,height:900})
+  await page.goto(url + '/today')
+  const count = (group: string) => page.locator(`[aria-labelledby="today-${group}"] .today-agenda-count`)
+  for (const [group, route, total] of [['word_learning','vocabulary',2],['topic_learning','topics',1],['word_review','vocabulary',0],['topic_review','topics',0]] as const) {
+    await expect(count(group)).toHaveText(String(total))
+    await page.locator(`[aria-labelledby="today-${group}"]`).getByRole('link',{name:en.todayAgenda.showAll}).click()
+    const learn = group.endsWith('learning')
+    await expect(page).toHaveURL(url + `/study/${route}?mode=${learn ? 'learn&filter=due' : 'review'}`)
+    await expect(page.locator('.study-picker-fiche')).toHaveCount(total)
+    if (learn) {
+      const pending = page.getByRole('button',{name:en.quickAdd.pending.replace('{{count}}',String(total))})
+      await expect(pending).toBeVisible()
+      await page.reload()
+      await expect(pending).toHaveAttribute('aria-pressed','true')
+      await pending.click()
+      await expect(page.locator('.study-picker-fiche')).toHaveCount(total + 1)
+    }
+    await page.getByRole('link',{name:en.quickAdd.backToday,exact:true}).click()
+    await expect(page).toHaveURL(url + '/today')
+  }
+  const frontCard = page.locator('[aria-labelledby="today-word_learning"] .today-entry-card')
+  await expect(frontCard.locator('.today-entry-action')).toHaveAttribute('href', /mode=learn&word=\d+$/)
+  await frontCard.click({position:{x:30,y:30}})
+  await expect(page).toHaveURL(/\/study\/vocabulary\?mode=learn&word=\d+$/)
+  await page.getByRole('link',{name:en.quickAdd.backToday,exact:true}).click()
+  await expect(page).toHaveURL(url + '/today')
+  const wordButton = page.locator('.desk-quick button').first()
+  await expect(wordButton).toHaveCSS('border-top-width','0px')
+  await wordButton.click()
+  const dialog = page.getByRole('dialog')
+  const first = dialog.locator('[data-quick-add-first]')
+  const meaning = dialog.locator('form input[required]').nth(1)
+  await expect(first).toBeFocused()
+  await expect(dialog.locator('.quick-add-more')).not.toHaveAttribute('open','')
+  await first.fill('quick capture word')
+  await meaning.fill('Hızlı ekleme')
+  await dialog.locator('.quick-add-more > summary').click()
+  await dialog.getByRole('checkbox',{name:en.words.fields.startLearning}).check()
+  await meaning.press('Enter')
+  await expect(dialog).toBeHidden()
+  await expect(wordButton).toBeFocused()
+  await expect(page).toHaveURL(url + '/today')
+  await expect(count('word_learning')).toHaveText('3')
+  const toast = page.locator('.operation-notification-card').filter({hasText:'quick capture word'})
+  await toast.getByRole('button',{name:en.languages.undo}).click()
+  await expect(count('word_learning')).toHaveText('2')
+
+  await page.setViewportSize({width:390,height:844})
+  await page.locator('.desk-quick button').nth(1).click()
+  await expect(first).toBeFocused()
+  await expect.poll(async () => {
+    const box = (await dialog.boundingBox())!
+    return box.y + box.height
+  }).toBeCloseTo(844,0)
+  const bounds = (await dialog.boundingBox())!
+  expect(bounds.y).toBeGreaterThan(0)
+  const close = dialog.getByRole('button',{name:en.common.close,exact:true})
+  await close.focus()
+  await page.keyboard.press('Shift+Tab')
+  await expect(dialog.getByRole('button',{name:en.quickAdd.again,exact:true})).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(close).toBeFocused()
+  await first.fill('quick topic one')
+  await dialog.locator('textarea[required]').fill('İlk açıklama')
+  await dialog.getByRole('button',{name:en.quickAdd.again,exact:true}).click()
+  await expect(first).toBeFocused()
+  await expect(first).toHaveValue('')
+  await expect(dialog.locator('textarea[required]')).toHaveValue('')
+  await first.fill('quick topic two')
+  await dialog.locator('textarea[required]').fill('İkinci açıklama')
+  await dialog.getByRole('button',{name:en.common.add,exact:true}).click()
+  await expect(dialog).toBeHidden()
+  await expect(page).toHaveURL(url + '/today')
+  const topics = await (await request.get(api + '/topics')).json()
+  expect(topics.map((topic: {title:string}) => topic.title)).toEqual(expect.arrayContaining(['quick topic one','quick topic two']))
+  const any = topics.find((topic: {title:string}) => topic.title === 'quick topic two')
+  expect((await request.delete(`${api}/topics/${any.id}?expected_uid=stale`)).status()).toBe(409)
+  expect((await request.get(`${api}/topics/${any.id}`)).ok()).toBeTruthy()
+})
+
+test('notebook overview pages and agenda links share the responsive layout', async ({page, request}) => {
+  const created = await request.post(`${backend}/languages`, {
+    data:{target:{code:'nl',name:'Dutch'},native:{code:'tr',name:'Turkish'}},
+  })
+  expect(created.status()).toBe(201)
+  const course = await created.json()
+  const store = `${backend}/languages/${course.id}`
+  const path = `/languages/notebook-${course.id}`
+  const label = await (await request.post(`${store}/labels?scope=topic`, {data:{name:'b'}})).json()
+  for (let i = 0; i < 16; i++) {
+    const [wordResponse, topicResponse] = await Promise.all([
+      request.post(`${store}/words`, {data:{term:`Test woord ${i}`,level:'A2',part_of_speech:'noun',phonetic:'/ʋoːrt/',meanings:[{language_id:course.native_language.id,value:'Anlam'}]}}),
+      request.post(`${store}/topics`, {data:{title:`Test onderwerp ${i}`,level:'B2',description:'Örnek açıklama.',label_ids:[label.id]}}),
+    ])
+    expect(wordResponse.status()).toBe(201)
+    expect(topicResponse.status()).toBe(201)
+  }
+  await page.addInitScript(() => {
+    localStorage.setItem('lingua.uiLang', 'tr')
+    Object.defineProperty(speechSynthesis, 'getVoices', {
+      value: () => [{lang:'nl-NL',name:'Test Dutch',default:true}],
+    })
+  })
+  await page.route('**/stats/daily', route => route.fulfill({json:[]}))
+  const agendaTotals = {word_review:3,topic_review:2,word_learning:17,topic_learning:1}
+  await page.route('**/learning-path/agenda?**', route => {
+    const params = new URL(route.request().url()).searchParams
+    const group = params.get('group') as keyof typeof agendaTotals
+    const word = group.startsWith('word_')
+    const total = agendaTotals[group]
+    const size = Number(params.get('page_size'))
+    const items = Array.from({length:Math.min(total,size)}, (_,i) => ({
+      id:i + 1, title:`${word ? 'Kelime' : 'Konu'} ${i + 1}`, detail:'Uzun bir örnek açıklama. '.repeat(9), level:'A2',
+    }))
+    return route.fulfill({json:{items,total,page:1,page_size:size}})
+  })
+  const noOverflow = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({width,height:900})
+    await page.goto(`${path}/today`)
+    await expect(page.locator('.today-week-empty')).toHaveText('Bu hafta henüz çalışma kaydı yok.')
+    await expect(page.locator('.desk-week')).toHaveCount(0)
+    await expect(page.locator('.today-week-strip .is-today')).toHaveCount(1)
+    const preview = page.locator('.today-agenda-section .today-entry-card').first()
+    await expect(preview).toHaveCSS('text-align','start')
+    expect((await preview.boundingBox())!.height).toBeGreaterThanOrEqual(160)
+    expect((await preview.boundingBox())!.height).toBeLessThanOrEqual(180)
+    const todayTitles = page.locator('.today-agenda-group h2, .today-week-heading h2')
+    await expect(todayTitles.first()).toHaveCSS('font-size','27px')
+    expect(await todayTitles.evaluateAll(elements => elements.every(el => getComputedStyle(el,'::before').content === 'none'))).toBeTruthy()
+    const subheading = page.locator('#today-word_review')
+    await expect(subheading).toHaveCSS('font-weight','600')
+    await expect(subheading).toHaveCSS('font-size','16px')
+    expect(await subheading.evaluate(el => getComputedStyle(el,'::after').content)).toBe('none')
+    await expect(page.locator('.today-agenda').first()).toHaveCSS('margin-top','16px')
+    await expect(page.locator('.today-agenda-section > header').first()).toHaveCSS('margin-bottom','12px')
+
+    const step = width === 1440 ? 6 : 5
+    for (const [group,total] of Object.entries(agendaTotals)) {
+      const section = page.locator(`.today-agenda-section[aria-labelledby="today-${group}"]`)
+      const stack = Math.min(total - 1, 2)
+      const deck = section.locator('.deck')
+      await expect(section.locator('.today-agenda-count')).toHaveText(String(total))
+      await expect(deck).toHaveAttribute('data-stack',String(stack))
+      const layers = await deck.evaluate(el => {
+        const front = getComputedStyle(el.querySelector('.today-entry-card')!)
+        return ['::before','::after'].map(pseudo => {
+          const style = getComputedStyle(el,pseudo)
+          return style.content === 'none' ? null : {
+            transform:style.transform,
+            sameSize:style.width === front.width && style.height === front.height,
+            sameRadius:style.borderRadius === front.borderRadius,
+            pointerEvents:style.pointerEvents,
+          }
+        })
+      })
+      expect(layers).toEqual([step,2 * step].map((offset,index) => index < stack ? {
+        transform:`matrix(1, 0, 0, 1, ${offset}, ${offset})`,sameSize:true,sameRadius:true,pointerEvents:'none',
+      } : null))
+    }
+    const reviewDeck = page.locator('.today-agenda-section[aria-labelledby="today-word_review"] .deck')
+    await reviewDeck.hover()
+    const transform = (pseudo: string) => reviewDeck.evaluate((el, part) => getComputedStyle(el,part).transform,pseudo)
+    if (width === 1440) {
+      await expect(reviewDeck.locator('.today-entry-card')).toHaveCSS('transform','matrix(1, 0, 0, 1, 0, -3)')
+      await expect.poll(() => transform('::before')).toBe('matrix(1, 0, 0, 1, 8, 8)')
+      await expect.poll(() => transform('::after')).toBe('matrix(1, 0, 0, 1, 16, 16)')
+      await page.emulateMedia({reducedMotion:'reduce'})
+      await expect(reviewDeck.locator('.today-entry-card')).toHaveCSS('transform','none')
+      await expect.poll(() => transform('::after')).toBe('matrix(1, 0, 0, 1, 12, 12)')
+      await page.emulateMedia({reducedMotion:'no-preference'})
+    } else {
+      await expect(reviewDeck.locator('.today-entry-card')).toHaveCSS('transform','none')
+      expect(await transform('::after')).toBe('matrix(1, 0, 0, 1, 10, 10)')
+    }
+    await page.mouse.move(1,1)
+    expect(await noOverflow()).toBeTruthy()
+    await page.screenshot({path:`../output/playwright/ui-today-${width}.png`,fullPage:true,animations:'disabled'})
+    await expect(page.locator('.today-agenda-section[aria-labelledby="today-word_learning"] .today-show-all')).toHaveAttribute('href', `${path}/study/vocabulary?mode=learn&filter=due`)
+    await expect(page.locator('.today-agenda-section[aria-labelledby="today-topic_review"] .today-show-all')).toHaveAttribute('href', `${path}/study/topics?mode=review`)
+
+    const studyDesign = new Map<string, {search: string; card: string}>()
+    const searchDesign = (el: Element) => {
+      const {height, font, borderBottomColor, borderBottomWidth, borderRadius, backgroundColor, padding} = getComputedStyle(el)
+      return JSON.stringify([height, font, borderBottomColor, borderBottomWidth, borderRadius, backgroundColor, padding])
+    }
+    const cardDesign = (el: Element) => {
+      const {borderRadius, boxShadow, backgroundColor, padding} = getComputedStyle(el)
+      return JSON.stringify([borderRadius, boxShadow, backgroundColor, padding])
+    }
+    for (const [route, mode] of [['words','vocabulary'],['topics','topics']]) {
+      await page.goto(`${path}/study/${mode}?mode=learn`)
+      const search = page.getByRole('searchbox')
+      const unfocused = await search.evaluate(searchDesign)
+      await search.click()
+      await expect(search).toBeFocused()
+      expect(await search.evaluate(searchDesign)).toBe(unfocused)
+      studyDesign.set(route, {
+        search: unfocused,
+        card: await page.locator('.study-picker-fiche').first().evaluate(cardDesign),
+      })
+    }
+    const headings = []
+    for (const route of ['words','topics','stats','study']) {
+      await page.goto(`${path}/${route}`)
+      const heading = page.locator('.notebook-page-heading h1')
+      await expect(heading).toBeVisible()
+      headings.push(await heading.evaluate(el => {
+        const {x,y} = el.getBoundingClientRect()
+        const style = getComputedStyle(el)
+        return {x,y,size:style.fontSize,color:style.color}
+      }))
+      expect(await noOverflow(), `${route} @ ${width}`).toBeTruthy()
+      if (route === 'words' || route === 'topics') {
+        const search = page.locator('.notebook-list-toolbar input')
+        await expect(search).toHaveCSS('height','44px')
+        await expect(search).toHaveCSS('border-radius','0px')
+        await expect(search).toHaveCSS('border-top-width','0px')
+        await expect(search).toHaveCSS('border-bottom-width','1px')
+        await expect(search).toHaveCSS('background-color','rgba(0, 0, 0, 0)')
+        expect(await search.evaluate(searchDesign)).toBe(studyDesign.get(route)!.search)
+        await search.click()
+        await expect(search).toBeFocused()
+        expect(await search.evaluate(searchDesign)).toBe(studyDesign.get(route)!.search)
+        const cards = page.locator('.notebook-list > li')
+        const row = cards.first()
+        expect(await row.evaluate(cardDesign)).toBe(studyDesign.get(route)!.card)
+        const first = (await row.boundingBox())!
+        const second = (await cards.nth(1).boundingBox())!
+        expect(first.width).toBeCloseTo(second.width, 0)
+        if (width === 1440) {
+          expect(first.y).toBeCloseTo(second.y, 0)
+          expect(first.height).toBeCloseTo(second.height, 0)
+          expect(second.x).toBeGreaterThan(first.x + first.width)
+        } else {
+          expect(second.y).toBeGreaterThan(first.y + first.height)
+        }
+        await expect(row.locator('.notebook-card-position')).toHaveText('01')
+        await expect(row.locator('.entry-status-control')).toBeVisible()
+        await expect(row.locator('.entry-row-tools button')).toHaveCount(2)
+        await row.locator('.entry-row-tools button[aria-expanded]').click()
+        await expect(row.locator('.entry-action-popover')).toBeVisible()
+        expect(await noOverflow()).toBeTruthy()
+        await page.keyboard.press('Escape')
+        await expect(row.locator('.notebook-entry-chip').first()).toHaveCSS('border-radius','8px')
+        if (route === 'topics') {
+          const sizes = await row.locator('.notebook-entry-chip').evaluateAll(chips => chips.map(chip => [chip.getBoundingClientRect().height, getComputedStyle(chip).fontSize]))
+          expect(sizes).toEqual([[24,'12px'],[24,'12px']])
+          await expect(row.getByText('Örnek açıklama.', {exact:true})).toBeVisible()
+        } else {
+          await expect(row.getByText('Anlam', {exact:true})).toBeVisible()
+          await expect(row.getByText('/ʋoːrt/', {exact:true})).toBeVisible()
+          await expect(row.getByText('İsim', {exact:true})).toBeVisible()
+          await expect(row.getByRole('button',{name:/^Seslendir:/})).toBeVisible()
+          await expect(row.getByRole('button',{name:/^Yavaş seslendir:/})).toBeVisible()
+        }
+        const panel = page.locator('.notebook-detail-panel')
+        if (width === 1440) {
+          await expect(panel).toHaveCSS('position','sticky')
+          await expect(panel).toHaveCSS('overflow-y','auto')
+          await page.evaluate(() => window.scrollTo(0, 350))
+          await expect.poll(async () => (await panel.boundingBox())?.y).toBe(24)
+          await page.evaluate(() => window.scrollTo(0, 0))
+        } else await expect(panel).toBeHidden()
+      } else {
+        const titles = page.locator('.notebook-section-title')
+        await expect(titles.first()).toHaveCSS('font-size','27px')
+        expect(await titles.evaluateAll(elements => elements.every(el => {
+          const line = getComputedStyle(el,'::after')
+          return line.width === '32px' && line.height === '3px' && getComputedStyle(el,'::before').content === 'none'
+        }))).toBeTruthy()
+      }
+      await page.screenshot({path:`../output/playwright/ui-${route}-${width}.png`,fullPage:true})
+    }
+    expect(headings).toEqual(Array.from({length:4}, () => headings[0]))
+  }
 })
 
 test('manual word selection reaches later pages and preserves selections', async ({page}) => {
@@ -1652,7 +2150,7 @@ test('listening prepares a generated passage and returns to setup without openin
   await page.getByRole('button',{name:en.reading.topicCustom,exact:true}).click()
   const topic = page.getByRole('textbox',{name:en.reading.topic,exact:true})
   await topic.click()
-  await expect(topic).toHaveCSS('border-top-color','rgb(139, 166, 128)')
+  await expect(topic).toHaveCSS('border-top-color','rgb(86, 120, 140)')
   await expect(topic).toHaveCSS('outline-style','none')
   await page.getByRole('button',{name:en.reading.topicAutomatic,exact:true}).click()
   const durations = page.getByRole('group',{name:en.listening.duration,exact:true})
@@ -1975,7 +2473,8 @@ test('writing prepares its task, reviews edits with evidence and archives the la
   await page.locator('.writing-task > details > summary').click()
   await page.locator('.writing-requirement-details > summary').click()
   await expect(page.locator('.skip-content')).not.toBeFocused()
-  await page.screenshot({path:'../output/playwright/writing-workshop-mobile.png',fullPage:true})
+  await page.evaluate(()=>window.scrollTo(0,0))
+  await page.screenshot({path:'../output/playwright/writing-workshop-mobile.png'})
   const latest=source+' I enjoy quiet evenings.'
   await page.locator('.studio-editor').fill(latest)
   await expect(page.getByText(en.writingReview.stale)).toBeVisible()
@@ -1989,4 +2488,37 @@ test('writing prepares its task, reviews edits with evidence and archives the la
   await expect(page.locator('.studio-editor')).toBeDisabled()
   const archive=Number(new URL(page.url()).pathname.split('/').at(-1))
   await request.delete(`${backend}/languages/${cid}/practice/${archive}`)
+})
+
+test('notebook pages use the shared gutters and keep controls within the viewport', async ({page}) => {
+  const base = `/languages/notebook-${cid}`
+  const screens = [
+    {path: `${base}/today`, action: '.desk-quick button'},
+    {path: `${base}/words`, action: '.notebook-heading .notebook-add-button'},
+    {path: `${base}/topics`, action: '.notebook-heading .notebook-add-button'},
+    {path: `${base}/stats`, action: '.insights-segments button'},
+    {path: '/languages', action: '.notebook-library-header .btn-primary'},
+    {path: '/settings', action: '.ai-sections button'},
+  ]
+  for (const width of [2560, 1920, 1440, 320]) {
+    await page.setViewportSize({width, height:850})
+    for (const {path, action} of screens) {
+      await page.goto(path)
+      await expect(page.locator('.spread-heading h1')).toBeVisible()
+      const pageBounds = (await page.locator('.notebook-spread').boundingBox())!
+      const gutter = width >= 1120 ? Math.min(width * .073, 144) : 16
+      const main = (await page.locator('#main-content').boundingBox())!
+      const header = (await page.locator('.notebook-header').boundingBox())!
+      expect(main.width, path).toBeCloseTo(Math.min(header.width, 1920), 0)
+      expect(main.x, path).toBeCloseTo((header.width - main.width) / 2, 0)
+      expect(pageBounds.x, path).toBeCloseTo(main.x + gutter, 0)
+      expect(pageBounds.x + pageBounds.width, path).toBeCloseTo(main.x + main.width - gutter, 0)
+      const control = page.locator(action).first()
+      await expect(control).toBeVisible()
+      const bounds = (await control.boundingBox())!
+      expect(bounds.x, path).toBeGreaterThanOrEqual(0)
+      expect(bounds.x + bounds.width, path).toBeLessThanOrEqual(width)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBeLessThanOrEqual(1)
+    }
+  }
 })

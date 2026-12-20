@@ -10,7 +10,7 @@ export interface LanguageBrief {
 // Bir kurs (ogrenme kurulumu): hedef dil + ana dil + yardimci diller.
 // Ayni hedef dil icin birden fazla kurs olabilir (id ile ayirt edilir, code ile degil).
 export interface Language {
-  color: 'sage' | 'sand' | 'blue'
+  color: 'sage' | 'sand' | 'blue' | 'clay'
   id: number
   code: string
   name: string

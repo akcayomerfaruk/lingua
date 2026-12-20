@@ -28,15 +28,21 @@ export const topicsApi = {
     query.labelIds.forEach(value => params.append('label_id', String(value)))
     return api.get<{items:Topic[]; total:number; page:number; total_pages:number}>(`/languages/${id}/topics/page?${params}`)
   },
-  page: (id: number, page: number, pageSize: number, search: string, mode: string, level?: WordLevel) =>
-    api.get<{items:Topic[]; total:number; page:number; total_pages:number}>(`/languages/${id}/topics/page?${new URLSearchParams({page:String(page),page_size:String(pageSize),search,mode,...(level ? {level} : {})})}`),
+  page: (id: number, page: number, pageSize: number, search: string, mode: string, options: {level?: WordLevel; status?: TopicStatus; dueOn?: string}) => {
+    const {level, status, dueOn} = options
+    const params = new URLSearchParams({page:String(page), page_size:String(pageSize), search, mode})
+    if (level) params.set('level', level)
+    if (status) params.set('status', status)
+    if (dueOn) params.set('due_on', dueOn)
+    return api.get<{items:Topic[]; total:number; page:number; total_pages:number}>(`/languages/${id}/topics/page?${params}`)
+  },
   list: (languageId: number) => api.get<Topic[]>(`/languages/${languageId}/topics`),
   create: (languageId: number, data: TopicInput) =>
-    api.post<Topic>(`/languages/${languageId}/topics`, data),
+    api.post<Topic & {uid: string}>(`/languages/${languageId}/topics`, data),
   update: (languageId: number, topicId: number, data: Partial<TopicInput>) =>
     api.patch<Topic>(`/languages/${languageId}/topics/${topicId}`, data),
   suggest: (languageId: number, data: { title: string; description?: string | null; level?: WordLevel | null }) =>
     api.post<TopicSuggestion>(`/languages/${languageId}/topics/suggest`, data),
-  remove: (languageId: number, topicId: number) =>
-    api.delete<void>(`/languages/${languageId}/topics/${topicId}`),
+  remove: (languageId: number, topicId: number, expectedUid?: string) =>
+    api.delete<void>(`/languages/${languageId}/topics/${topicId}${expectedUid ? `?expected_uid=${encodeURIComponent(expectedUid)}` : ''}`),
 }

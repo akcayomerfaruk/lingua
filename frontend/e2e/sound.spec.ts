@@ -72,7 +72,11 @@ test('sentence practice keeps one reference, saves an idempotent take and archiv
   await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:'../output/playwright/sound-desktop.png',fullPage:true})
   await page.setViewportSize({width:390,height:844})
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
-  await page.screenshot({path:'../output/playwright/sound-mobile.png',fullPage:true})
+  const referencePlayer = (await page.locator('.sound-reference .notebook-player').boundingBox())!
+  const referenceText = (await page.locator('.sound-passage').boundingBox())!
+  expect(referencePlayer.y + referencePlayer.height).toBeLessThanOrEqual(referenceText.y)
+  await page.evaluate(()=>window.scrollTo(0,0))
+  await page.screenshot({path:'../output/playwright/sound-mobile.png'})
   await page.getByRole('button',{name:en.studio.finish,exact:true}).click()
   const dialog=page.getByRole('dialog');await dialog.getByRole('checkbox').check()
   await dialog.getByRole('button',{name:en.reading.history.finishAction,exact:true}).click()
@@ -147,12 +151,13 @@ test('only one audio plays and recording pauses every player; finish retries kee
 test('all six interface languages preserve prepared audio and fit a narrow screen',async({page})=>{
   await openOwn(page,'shadowing');await prepare(page)
   const audio=page.locator('.sound-reference audio'),source=await audio.getAttribute('src')
-  await page.setViewportSize({width:320,height:780})
   for(const [code,name] of [['tr','Türkçe'],['it','Italiano'],['es','Español'],['de','Deutsch'],['fr','Français'],['en','English']]){
     const locale=JSON.parse(readFileSync(new URL(`../src/i18n/${code}.json`,import.meta.url),'utf8'))
+    await page.setViewportSize({width:1280,height:780})
     await page.locator('.ui-language-trigger').click()
     await page.getByRole('button',{name,exact:true}).click()
     await expect(page.locator('html')).toHaveAttribute('lang',code)
+    await page.setViewportSize({width:320,height:780})
     await expect(page.getByRole('heading',{name:locale.sound.reference,exact:true})).toBeVisible()
     await expect(audio).toHaveAttribute('src',source!)
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()

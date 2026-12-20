@@ -1,7 +1,8 @@
-import { useEffect, useRef, useId } from 'react'
+import { useContext, useEffect, useRef, useId } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { NavigationIcon } from './NavigationIcon'
+import { StudyModeContext } from '../hooks/useStudyMode'
+import { lockPageScroll } from '../lib/pageScrollLock'
 
 
 export function Modal({
@@ -11,12 +12,9 @@ export function Modal({
   children,
   maxWidth = 'max-w-md',
   className = '',
-  cards = false,
   footer,
   busy = false,
   inertBackground = false,
-  exiting = false,
-  onExited,
 }: {
   title?: string
   subtitle?: string
@@ -24,14 +22,12 @@ export function Modal({
   children: React.ReactNode
   maxWidth?: string
   className?: string
-  cards?: boolean
   footer?: React.ReactNode
   busy?: boolean
   inertBackground?: boolean
-  exiting?: boolean
-  onExited?: () => void
 }) {
   const { t } = useTranslation()
+  const studyMode = useContext(StudyModeContext)
   const titleId = useId()
   const panel = useRef<HTMLDivElement>(null)
   const close = useRef(onClose)
@@ -39,11 +35,10 @@ export function Modal({
   useEffect(() => { close.current = onClose; pending.current = busy }, [onClose, busy])
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null
-    const previousOverflow = document.body.style.overflow
     const root = document.getElementById('root')
     const previousInert = root?.inert ?? false
-    if ((cards || inertBackground) && root) root.inert = true
-    const initialFocus = cards ? panel.current?.querySelector<HTMLElement>('.today-deck-title') : panel.current
+    if (inertBackground && root) root.inert = true
+    const initialFocus = panel.current
     if (!panel.current?.contains(document.activeElement)) initialFocus?.focus({ preventScroll: true })
     const onKey = (e: KeyboardEvent) => {
       const dialogs = document.querySelectorAll('[aria-modal="true"]')
@@ -58,37 +53,37 @@ export function Modal({
       }
     }
     window.addEventListener('keydown', onKey)
-    document.body.style.overflow = 'hidden'
+    const unlockScroll = lockPageScroll()
     return () => {
       window.removeEventListener('keydown', onKey)
-      document.body.style.overflow = previousOverflow
-      if ((cards || inertBackground) && root) root.inert = previousInert
+      unlockScroll()
+      if (inertBackground && root) root.inert = previousInert
       if (previous?.isConnected) previous.focus({ preventScroll: true })
     }
-  }, [cards, inertBackground])
+  }, [inertBackground])
 
   return createPortal(
-    <div className={`fixed inset-0 z-50 flex items-center justify-center p-6 ${cards ? `today-deck-overlay ${exiting ? 'is-closing' : ''}` : ''}`}>
-      <div className={cards ? 'today-deck-veil absolute inset-0' : 'animate-overlay absolute inset-0 bg-slate-900/40 backdrop-blur-sm'} onClick={cards || busy ? undefined : onClose} />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
+      <div className="animate-overlay absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={busy ? undefined : onClose} />
       <div
         role="dialog"
+        data-study-mode={studyMode}
         ref={panel}
         tabIndex={-1}
         aria-labelledby={title ? titleId : undefined}
         aria-modal="true"
-        aria-busy={busy || exiting || undefined}
-        onAnimationEnd={cards && exiting ? event => {if (event.target === event.currentTarget && event.animationName === 'today-surface-out') onExited?.()} : undefined}
-        className={`relative z-10 flex max-h-full w-full flex-col ${maxWidth} ${cards ? 'today-open-deck' : 'animate-panel overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/10'} ${className}`}
+        aria-busy={busy || undefined}
+        className={`relative z-10 flex max-h-full w-full flex-col ${maxWidth} animate-panel overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/10 ${className}`}
       >
         {title && (
-          <div className={cards ? 'today-deck-header' : 'flex shrink-0 items-center justify-between gap-4 border-b border-slate-100 px-6 py-4'}>
-            <div><h2 id={titleId} tabIndex={cards ? -1 : undefined} className={`text-lg font-semibold tracking-tight text-slate-900 ${cards ? 'today-deck-title' : ''}`}>{title}</h2>{subtitle && <p className="today-deck-subtitle">{subtitle}</p>}</div>
-            <button type="button" onClick={onClose} disabled={busy || exiting} className={cards ? 'today-deck-control today-deck-back-button' : 'btn-icon -mr-1.5'} aria-label={cards ? t('todayAgenda.back') : t('common.close')}>
-              {cards ? <><NavigationIcon name="back"/><span>{t('todayAgenda.back')}</span></> : '✕'}
+          <div className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-100 px-6 py-4">
+            <div><h2 id={titleId} className="text-lg font-semibold tracking-tight text-slate-900">{title}</h2>{subtitle && <p className="mt-1 text-sm text-slate-600">{subtitle}</p>}</div>
+            <button type="button" onClick={onClose} disabled={busy} className="btn-icon -mr-1.5" aria-label={t('common.close')}>
+              ✕
             </button>
           </div>
         )}
-        <div className={cards ? 'today-deck-content' : 'modal-body min-h-0 overflow-y-auto p-6'}>{children}</div>
+        <div className="modal-body min-h-0 overflow-y-auto p-6">{children}</div>
         {footer && <footer className="modal-footer">{footer}</footer>}
       </div>
     </div>,

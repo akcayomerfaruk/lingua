@@ -38,6 +38,16 @@ export function LoadingState({ label, delay = 150 }: { label: string; delay?: nu
   )
 }
 
+export function PageSkeleton({ label, heading = false }: { label?: string; heading?: boolean }) {
+  return (
+    <div className="page-skeleton" aria-busy={label ? true : undefined} aria-hidden={label ? undefined : true}>
+      {label && <span className="sr-only" role="status">{label}</span>}
+      {heading && <div className="page-skeleton-heading" aria-hidden="true"/>}
+      <div className="page-skeleton-sheet" aria-hidden="true"><i/><i/><i/></div>
+    </div>
+  )
+}
+
 export function ButtonProgress({ active, label, delay = 150 }: { active: boolean; label: string; delay?: number }) {
   const visible = useDelayedVisibility(active, delay)
   return (

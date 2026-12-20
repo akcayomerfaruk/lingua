@@ -9,9 +9,12 @@ import { DeletionNotifications } from './components/DeletionNotifications'
 import { OperationNotifications } from './components/OperationNotifications'
 import { NotebookNavigationBoundary } from './components/NotebookNavigationBoundary'
 import './flags.css'
+import '@fontsource/newsreader/latin-400.css'
+import '@fontsource/newsreader/latin-ext-400.css'
 import { i18nReady } from './i18n'
 import './index.css'
 import './today.css'
+import './notebook-creation.css'
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },

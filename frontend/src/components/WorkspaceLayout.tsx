@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Navigate, Outlet, useParams } from 'react-router-dom'
+import { Navigate, Outlet, useMatch, useParams } from 'react-router-dom'
 import { useLanguages } from '../hooks/useLanguages'
+import { StudyModeContext } from '../hooks/useStudyMode'
 import { LoadingState } from './LoadingBar'
 import { NotebookLoadError } from './NotebookLoadError'
 import { courseSlug, findCourseBySlug } from '../lib/courseSlug'
@@ -11,6 +12,7 @@ import { clearSelectedCourseSlug, getSelectedCourseSlug, setSelectedCourseSlug }
 export function WorkspaceLayout() {
   const { t } = useTranslation()
   const { courseSlug: slug } = useParams()
+  const studyMode = useMatch('/languages/:courseSlug/study/:mode/*')?.params.mode
   const { data: languages, isLoading, isError, isFetching, refetch } = useLanguages()
   const language = findCourseBySlug(languages ?? [], slug)
   useEffect(() => {
@@ -23,5 +25,7 @@ export function WorkspaceLayout() {
     return <Navigate to="/languages" replace />
   }
 
-  return <div data-notebook-ready={language.id}><Outlet key={language.id} /></div>
+  return <StudyModeContext.Provider value={studyMode}>
+    <div className="desk-content" data-notebook-ready={language.id} data-study-mode={studyMode}><Outlet key={language.id} /></div>
+  </StudyModeContext.Provider>
 }

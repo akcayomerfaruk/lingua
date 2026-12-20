@@ -11,8 +11,7 @@ import { useConfirm } from '../hooks/useConfirm'
 import { useOperationNotification } from '../hooks/useOperationNotification'
 import { LoadingState } from '../components/LoadingBar'
 import { NotebookLoadError } from '../components/NotebookLoadError'
-import { Modal } from '../components/Modal'
-import { useCatalog, useDeleteLanguage, useLanguages, useUpdateLanguage } from '../hooks/useLanguages'
+import { useDeleteLanguage, useLanguages, useUpdateLanguage } from '../hooks/useLanguages'
 import { courseSlug, findCourseBySlug } from '../lib/courseSlug'
 import { langName } from '../lib/langName'
 import { normalizeLanguageSearch } from '../lib/languageSearch'
@@ -38,13 +37,12 @@ const shelfCollision: CollisionDetection = args => {
   return intersections.length ? intersections : [{id:args.active.id}]
 }
 
-export function LanguagesPage() {
+export function LanguagesPage({inlineCreateOpen}: {inlineCreateOpen: boolean}) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const confirm = useConfirm()
   const notify = useOperationNotification()
   const { data: languages, isLoading, isError, isFetching, refetch } = useLanguages()
-  const catalog = useCatalog()
   const updateLang = useUpdateLanguage()
   const deleteLang = useDeleteLanguage()
   const [manage, setManage] = useState(false)
@@ -108,14 +106,14 @@ export function LanguagesPage() {
     if (ok) deleteLang.mutate(lang.id,{onSuccess:() => {if (selectedSlug === courseSlug(lang)) clearSelectedCourseSlug();if (list.length === 1) setManage(false)}})
   }
 
-  return <div className="notebook-library space-y-6" data-library-ready={!isLoading && !isError || undefined}>
-    <div className="notebook-library-header">
-      <div><h1 className="desk-title">{t('desk.notebooks')}</h1><p>{t('picker.intro')}</p></div>
+  return <div className="notebook-spread notebook-library space-y-6" data-library-ready={!isLoading && !isError || undefined}>
+    <header className="notebook-library-header spread-heading">
+      <div><h1 className="desk-title">{t('desk.notebooks')}</h1><p className="notebook-description">{t('picker.intro')}</p></div>
       <div className="notebook-library-actions">
-        {list.length > 0 && <button type="button" disabled={busy} onClick={() => {setManage(value => !value);setOrderStatus('idle')}} className={manage ? 'btn-primary' : 'btn-ghost'}>{t(manage ? 'notebookLibrary.done' : 'notebookLibrary.manage')}</button>}
-        {!manage && <button type="button" disabled={busy} onClick={() => setAddOpen(true)} className="btn-primary">+ {t('notebookLibrary.new')}</button>}
+        {list.length > 0 && <button type="button" disabled={busy} onClick={() => {setManage(value => !value);setOrderStatus('idle')}} className={`spread-action ${manage ? 'btn-primary' : 'btn-secondary'}`}>{t(manage ? 'notebookLibrary.done' : 'notebookLibrary.manage')}</button>}
+        {!manage && <button type="button" disabled={busy} onClick={() => setAddOpen(true)} className="btn-primary spread-action">+ {t('notebookLibrary.new')}</button>}
       </div>
-    </div>
+    </header>
     {!manage && list.length > 0 && <div className="library-toolbar">
       <SearchField aria-label={t('picker.search')} placeholder={t('picker.search')} autoComplete="off" name="notebook-search" value={search} onChange={event => setSearch(event.target.value)}/>
       <span role="status">{search.trim() ? t('notebookLibrary.filtered',{visible:visible.length,total:list.length}) : t('notebookLibrary.total',{count:list.length})}</span>
@@ -149,11 +147,9 @@ export function LanguagesPage() {
           </div>
         </Link>
       </li>)}</ul>}
-    {addOpen && (catalog.data === undefined ? <Modal title={t('picker.create')} className="notebook-course-dialog" onClose={() => setAddOpen(false)} inertBackground>
-      {catalog.isPending ? <LoadingState label={t('common.loading')}/> : <div role="alert"><p>{t('desk.loadError')}</p><button className="btn-secondary" onClick={() => void catalog.refetch()}>{t('insights.retry')}</button></div>}
-    </Modal> : <CreateNotebookDialog catalog={catalog.data} onClose={() => setAddOpen(false)} onCreated={course => {
+    {addOpen && !inlineCreateOpen && <CreateNotebookDialog onClose={() => setAddOpen(false)} onCreated={course => {
       setSearch('');setManage(false);setAddOpen(false);setSelectedCourseSlug(courseSlug(course));navigate(`/languages/${courseSlug(course)}/today`)
-    }}/>) }
+    }}/>}
   </div>
 }
 

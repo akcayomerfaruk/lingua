@@ -8,6 +8,7 @@ import { PageSizeSelect } from './PageSizeSelect'
 import { ConfirmationDialog } from './ConfirmationDialog'
 import { NavigationIcon } from './NavigationIcon'
 import { StudyBackControl } from './StudyBackControl'
+import { StudyPageHeading } from './StudyPageHeading'
 import { StudyHistoryDays, StudyHistorySort } from './StudyHistoryDays'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
 import { formatPlaybackTime } from '../lib/playback'
@@ -88,11 +89,9 @@ export function PracticeHistoryPage({courseId, mode}: {courseId: number; mode: '
     <span>{currentPage} / {pages}</span>
     <button type="button" className="btn-icon" disabled={currentPage >= pages} onClick={() => change({page:currentPage + 1})} aria-label={t('words.nextPage')}>›</button>
   </nav>
-  return <div className="reading-page reading-history-page">
+  return <div className="reading-page reading-history-page" data-study-mode={mode}>
     <StudyBackControl to={base}/>
-    <header className="reading-history-header">
-      <h1 className="desk-title">{heading}</h1>
-    </header>
+    <StudyPageHeading title={heading} icon="journal"/>
     <section className="reading-history-paper" aria-label={heading} aria-busy={history.isFetching}>
     {showTools && <div className="study-search-row study-history-search-row">
       <SearchField value={search} maxLength={100} onChange={e => change({q:e.target.value,page:1})} placeholder={searchLabel} aria-label={searchLabel}/>

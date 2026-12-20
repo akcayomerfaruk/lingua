@@ -1,6 +1,14 @@
-export function NavigationIcon({ name }: { name: 'back' | 'notebooks' | 'language' | 'settings' | 'plus' | 'forward' | 'repeat' | 'info' | 'find-text' }) {
+export function NavigationIcon({ name }: { name: 'back' | 'notebooks' | 'language' | 'settings' | 'plus' | 'forward' | 'repeat' | 'info' | 'find-text' | 'today' | 'words' | 'topics' | 'study' | 'journal' | 'check' | 'microphone' | 'headphones' }) {
   return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {name === 'plus' && <path d="M12 5v14M5 12h14"/>}
+    {name === 'check' && <path d="m5 12 4 4 10-10"/>}
+    {name === 'today' && <><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"/></>}
+    {name === 'words' && <path d="M6 4h12v16l-6-4-6 4V4Z"/>}
+    {name === 'topics' && <path d="M8 5h12M8 12h12M8 19h12M4 5h.01M4 12h.01M4 19h.01"/>}
+    {name === 'study' && <><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4V8Z"/></>}
+    {name === 'journal' && <><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M7 3v5m10-5v5M3 10h18"/></>}
+    {name === 'microphone' && <><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-3 0h6"/></>}
+    {name === 'headphones' && <><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="13" width="4" height="7" rx="1.5"/><rect x="17" y="13" width="4" height="7" rx="1.5"/></>}
     {name === 'forward' && <path d="M7 17 17 7M7 7h10v10"/>}
     {name === 'repeat' && <><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6"/></>}
     {name === 'info' && <><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></>}
