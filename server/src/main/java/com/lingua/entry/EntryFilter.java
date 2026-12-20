@@ -1,5 +1,6 @@
 package com.lingua.entry;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -34,6 +35,13 @@ final class EntryFilter {
 
 	EntryFilter statuses(List<LearningStatus> statuses) {
 		return choice("e.learning_status in (:statuses)", "statuses", names(statuses));
+	}
+
+	/** Reviews whose day has come, including the overdue ones. */
+	EntryFilter dueOn(LocalDate day) {
+		conditions.add("e.learning_status = 'REVIEWING' and e.next_review_date <= :day");
+		params.put("day", day);
+		return this;
 	}
 
 	EntryFilter levels(List<Level> levels) {

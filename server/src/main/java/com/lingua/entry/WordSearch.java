@@ -29,12 +29,15 @@ class WordSearch {
 		this.jdbc = jdbc;
 	}
 
-	EntryPage<WordListItem> page(NotebookInfo notebook, WordQuery query) {
+	EntryPage<WordListItem> page(NotebookInfo notebook, WordQuery query, LocalDate today) {
 		var filter = new EntryFilter(EntryTable.WORDS, notebook.id()).search(query.search())
 			.statuses(query.statuses())
 			.levels(query.levels())
 			.partsOfSpeech(query.partsOfSpeech())
 			.labels(query.labelIds());
+		if (query.due()) {
+			filter.dueOn(today);
+		}
 		return entries.page(filter, query.page(), query.pageSize(), params -> {
 			params.put("nativeLanguage", notebook.nativeLanguage());
 			List<WordListItem> items = jdbc.sql("""

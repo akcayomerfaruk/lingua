@@ -15,6 +15,7 @@ import java.util.concurrent.Executors;
 import com.jayway.jsonpath.JsonPath;
 import com.lingua.BrowserClient;
 import com.lingua.MutableClock;
+import com.lingua.MutableClockConfiguration;
 import com.lingua.TestcontainersConfiguration;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -24,16 +25,13 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 // "-" turns the scheduled cleanup off; the tests run it by hand.
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = "lingua.notebooks.cleanup-cron=-")
-@Import({ TestcontainersConfiguration.class, NotebookTests.ClockConfiguration.class })
+@Import({ TestcontainersConfiguration.class, MutableClockConfiguration.class })
 class NotebookTests {
 
 	@LocalServerPort
@@ -261,17 +259,6 @@ class NotebookTests {
 
 	private static List<Integer> pendingIds(BrowserClient client) throws Exception {
 		return JsonPath.read(client.get("/api/notebooks/deletions").body(), "$[*].notebook.id");
-	}
-
-	@TestConfiguration(proxyBeanMethods = false)
-	static class ClockConfiguration {
-
-		@Bean
-		@Primary
-		MutableClock testClock() {
-			return new MutableClock();
-		}
-
 	}
 
 }

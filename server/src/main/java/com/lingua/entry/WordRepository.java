@@ -5,7 +5,10 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import jakarta.persistence.LockModeType;
+
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.jpa.repository.Query;
@@ -13,6 +16,10 @@ import org.springframework.data.jpa.repository.Query;
 interface WordRepository extends JpaRepository<Word, Long> {
 
 	Optional<Word> findByIdAndNotebookId(Long id, Long notebookId);
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select w from Word w where w.id = :id and w.notebookId = :notebookId")
+	Optional<Word> lockByIdAndNotebookId(Long id, Long notebookId);
 
 	List<Word> findByIdInAndNotebookId(Collection<Long> ids, Long notebookId);
 

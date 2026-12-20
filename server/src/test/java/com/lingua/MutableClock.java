@@ -11,6 +11,10 @@ public class MutableClock extends Clock {
 
 	private volatile Instant now = Instant.parse("2026-01-15T10:00:00Z");
 
+	public void set(Instant instant) {
+		now = instant;
+	}
+
 	public void advance(Duration duration) {
 		now = now.plus(duration);
 	}

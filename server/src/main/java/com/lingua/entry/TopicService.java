@@ -3,6 +3,7 @@ package com.lingua.entry;
 import java.time.Clock;
 import java.util.List;
 
+import com.lingua.account.UserCalendar;
 import com.lingua.notebook.NotebookAccess;
 
 import org.springframework.stereotype.Service;
@@ -18,15 +19,18 @@ class TopicService {
 
 	private final TopicSearch search;
 
+	private final UserCalendar calendar;
+
 	private final LabelSelection labels;
 
 	private final Clock clock;
 
-	TopicService(NotebookAccess notebooks, TopicRepository topics, TopicSearch search, LabelSelection labels,
-			Clock clock) {
+	TopicService(NotebookAccess notebooks, TopicRepository topics, TopicSearch search, UserCalendar calendar,
+			LabelSelection labels, Clock clock) {
 		this.notebooks = notebooks;
 		this.topics = topics;
 		this.search = search;
+		this.calendar = calendar;
 		this.labels = labels;
 		this.clock = clock;
 	}
@@ -34,7 +38,7 @@ class TopicService {
 	@Transactional(readOnly = true)
 	EntryPage<TopicResponse> page(Long userId, Long notebookId, TopicQuery query) {
 		notebooks.require(userId, notebookId);
-		return search.page(notebookId, query);
+		return search.page(notebookId, query, calendar.today(userId));
 	}
 
 	@Transactional(readOnly = true)

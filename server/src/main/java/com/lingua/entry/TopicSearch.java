@@ -1,5 +1,6 @@
 package com.lingua.entry;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -24,11 +25,14 @@ class TopicSearch {
 		this.jdbc = jdbc;
 	}
 
-	EntryPage<TopicResponse> page(Long notebookId, TopicQuery query) {
+	EntryPage<TopicResponse> page(Long notebookId, TopicQuery query, LocalDate today) {
 		var filter = new EntryFilter(EntryTable.TOPICS, notebookId).search(query.search())
 			.statuses(query.statuses())
 			.levels(query.levels())
 			.labels(query.labelIds());
+		if (query.due()) {
+			filter.dueOn(today);
+		}
 		return entries.page(filter, query.page(), query.pageSize(), params -> {
 			List<Long> ids = jdbc.sql("select e.id from topics e where %s order by %s limit :limit offset :offset"
 				.formatted(filter.where(), query.sort().sql(EntryTable.TOPICS)))

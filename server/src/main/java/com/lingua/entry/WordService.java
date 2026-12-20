@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.lingua.account.UserCalendar;
 import com.lingua.notebook.NotebookAccess;
 import com.lingua.notebook.NotebookInfo;
 
@@ -21,21 +22,25 @@ class WordService {
 
 	private final WordSearch search;
 
+	private final UserCalendar calendar;
+
 	private final LabelSelection labels;
 
 	private final Clock clock;
 
-	WordService(NotebookAccess notebooks, WordRepository words, WordSearch search, LabelSelection labels, Clock clock) {
+	WordService(NotebookAccess notebooks, WordRepository words, WordSearch search, UserCalendar calendar,
+			LabelSelection labels, Clock clock) {
 		this.notebooks = notebooks;
 		this.words = words;
 		this.search = search;
+		this.calendar = calendar;
 		this.labels = labels;
 		this.clock = clock;
 	}
 
 	@Transactional(readOnly = true)
 	EntryPage<WordListItem> page(Long userId, Long notebookId, WordQuery query) {
-		return search.page(notebooks.require(userId, notebookId), query);
+		return search.page(notebooks.require(userId, notebookId), query, calendar.today(userId));
 	}
 
 	@Transactional(readOnly = true)

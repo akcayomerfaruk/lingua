@@ -4,7 +4,10 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+import jakarta.persistence.LockModeType;
+
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.jpa.repository.Query;
@@ -12,6 +15,10 @@ import org.springframework.data.jpa.repository.Query;
 interface TopicRepository extends JpaRepository<Topic, Long> {
 
 	Optional<Topic> findByIdAndNotebookId(Long id, Long notebookId);
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select t from Topic t where t.id = :id and t.notebookId = :notebookId")
+	Optional<Topic> lockByIdAndNotebookId(Long id, Long notebookId);
 
 	List<Topic> findByNotebookIdOrderByCreatedAtAscIdAsc(Long notebookId);
 

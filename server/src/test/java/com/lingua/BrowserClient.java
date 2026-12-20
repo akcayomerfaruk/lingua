@@ -28,11 +28,15 @@ public class BrowserClient {
 
 	/** A browser in which a new user has just registered. */
 	public static BrowserClient withNewUser(int port) throws IOException, InterruptedException {
+		return withNewUser(port, "UTC");
+	}
+
+	public static BrowserClient withNewUser(int port, String timeZone) throws IOException, InterruptedException {
 		var client = new BrowserClient(port);
 		client.get("/api/auth/csrf");
 		var response = client.post("/api/auth/register", """
-				{"email": "user-%s@example.com", "password": "correct horse battery", "time_zone": "UTC"}"""
-			.formatted(UUID.randomUUID()));
+				{"email": "user-%s@example.com", "password": "correct horse battery", "time_zone": "%s"}"""
+			.formatted(UUID.randomUUID(), timeZone));
 		if (response.statusCode() != 201) {
 			throw new IllegalStateException("Registration failed: " + response.body());
 		}

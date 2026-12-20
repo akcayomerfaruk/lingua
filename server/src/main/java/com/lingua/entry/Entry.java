@@ -68,9 +68,24 @@ abstract class Entry {
 		if (status == LearningStatus.REVIEWING || status == LearningStatus.LEARNED) {
 			throw EntryErrors.completeLearningFirst();
 		}
-		this.learningStatus = status;
-		this.reviewStage = 0;
-		this.nextReviewDate = null;
+		apply(ReviewSchedule.startingOver(status), now);
+	}
+
+	final void finishStudy(LocalDate day, Instant now) {
+		apply(schedule().afterStudyOn(day), now);
+		if (this.learnedAt == null) {
+			this.learnedAt = now;
+		}
+	}
+
+	final ReviewSchedule schedule() {
+		return new ReviewSchedule(learningStatus, reviewStage, nextReviewDate);
+	}
+
+	private void apply(ReviewSchedule schedule, Instant now) {
+		this.learningStatus = schedule.status();
+		this.reviewStage = schedule.stage();
+		this.nextReviewDate = schedule.nextReview();
 		this.updatedAt = now;
 	}
 

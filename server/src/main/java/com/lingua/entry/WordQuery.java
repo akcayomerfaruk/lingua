@@ -12,12 +12,14 @@ import org.springframework.web.bind.annotation.BindParam;
 record WordQuery(@Min(1) Integer page, @BindParam("page_size") @Min(1) @Max(100) Integer pageSize, EntrySort sort,
 		@Size(max = 200) String search, @BindParam("status") List<LearningStatus> statuses,
 		@BindParam("level") List<Level> levels, @BindParam("part_of_speech") List<PartOfSpeech> partsOfSpeech,
-		@BindParam("label_id") List<Long> labelIds) {
+		@BindParam("label_id") List<Long> labelIds,
+		Boolean due) {
 
 	WordQuery {
 		page = page == null ? 1 : page;
 		pageSize = pageSize == null ? 25 : pageSize;
-		sort = sort == null ? EntrySort.CREATED_ASC : sort;
+		due = due != null && due;
+		sort = sort != null ? sort : due ? EntrySort.DUE_ASC : EntrySort.CREATED_ASC;
 		search = search == null ? "" : search.strip();
 		statuses = statuses == null ? List.of() : statuses;
 		levels = levels == null ? List.of() : levels;

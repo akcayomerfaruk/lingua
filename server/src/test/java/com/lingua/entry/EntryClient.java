@@ -9,22 +9,22 @@ import java.util.List;
 import com.lingua.BrowserClient;
 
 /** A signed-in user working in one Italian notebook with Turkish as native and English as helper language. */
-class EntryClient {
+public class EntryClient {
 
-	final BrowserClient browser;
+	public final BrowserClient browser;
 
-	final String notebook;
+	public final String notebook;
 
 	private EntryClient(BrowserClient browser, String notebook) {
 		this.browser = browser;
 		this.notebook = notebook;
 	}
 
-	static EntryClient withNewNotebook(int port) throws Exception {
+	public static EntryClient withNewNotebook(int port) throws Exception {
 		return withNewNotebook(BrowserClient.withNewUser(port), "it");
 	}
 
-	static EntryClient withNewNotebook(BrowserClient browser, String targetLanguage) throws Exception {
+	public static EntryClient withNewNotebook(BrowserClient browser, String targetLanguage) throws Exception {
 		var created = browser.post("/api/notebooks", """
 				{"target_language": "%s", "native_language": "tr", "helper_languages": ["en"]}"""
 			.formatted(targetLanguage));
@@ -32,46 +32,46 @@ class EntryClient {
 		return new EntryClient(browser, "/api/notebooks/" + read(created, "$.id"));
 	}
 
-	HttpResponse<String> get(String path) throws Exception {
+	public HttpResponse<String> get(String path) throws Exception {
 		return browser.get(notebook + path);
 	}
 
-	HttpResponse<String> post(String path, String json) throws Exception {
+	public HttpResponse<String> post(String path, String json) throws Exception {
 		return browser.post(notebook + path, json);
 	}
 
-	HttpResponse<String> put(String path, String json) throws Exception {
+	public HttpResponse<String> put(String path, String json) throws Exception {
 		return browser.put(notebook + path, json);
 	}
 
-	HttpResponse<String> delete(String path) throws Exception {
+	public HttpResponse<String> delete(String path) throws Exception {
 		return browser.delete(notebook + path);
 	}
 
-	int label(String scope, String name) throws Exception {
+	public int label(String scope, String name) throws Exception {
 		var created = post("/labels?scope=" + scope, "{\"name\": \"" + name + "\"}");
 		assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
 		return read(created, "$.id");
 	}
 
 	/** {@code extra} is more JSON fields, for example {@code "\"level\": \"A1\""}. */
-	int word(String term, String meaning, String extra, Integer... labelIds) throws Exception {
+	public int word(String term, String meaning, String extra, Integer... labelIds) throws Exception {
 		var created = post("/words", wordJson(term, meaning, extra, labelIds));
 		assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
 		return read(created, "$.id");
 	}
 
-	int word(String term, String meaning) throws Exception {
+	public int word(String term, String meaning) throws Exception {
 		return word(term, meaning, "");
 	}
 
-	static String wordJson(String term, String meaning, String extra, Integer... labelIds) {
+	public static String wordJson(String term, String meaning, String extra, Integer... labelIds) {
 		return """
 				{"term": "%s", "lexical_kind": "word", "meanings": {"tr": "%s"}, "label_ids": %s%s}"""
 			.formatted(term, meaning, List.of(labelIds), extra.isEmpty() ? "" : ", " + extra);
 	}
 
-	List<String> terms(String query) throws Exception {
+	public List<String> terms(String query) throws Exception {
 		return read(get("/words?" + query), "$.items[*].term");
 	}
 

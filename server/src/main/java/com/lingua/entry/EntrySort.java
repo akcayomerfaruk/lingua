@@ -13,7 +13,10 @@ enum EntrySort {
 
 	LEVEL_ASC("e.level nulls last, %s, e.id"),
 
-	LEVEL_DESC("e.level desc nulls last, %s, e.id");
+	LEVEL_DESC("e.level desc nulls last, %s, e.id"),
+
+	/** Longest overdue first. */
+	DUE_ASC("e.next_review_date nulls last, %s, e.id");
 
 	private final String sql;
 
