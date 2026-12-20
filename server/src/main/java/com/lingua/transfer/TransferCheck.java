@@ -1,0 +1,135 @@
+package com.lingua.transfer;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+/**
+ * Reads everything back and compares it with the source. Each side is asked by its own SQL, so a
+ * mistake in the copying code cannot hide itself. Runs before the commit. Times are compared to the
+ * second; the source writes them with a space or, in some rows, with a "T" in the middle.
+ */
+final class TransferCheck {
+
+	/** Notebooks have new ids, so both sides name them by their place in the list. */
+	private static final String SOURCE_NOTEBOOK = """
+			(select count(*) from courses o where (o.order_index, o.id) < (c.order_index, c.id))""";
+
+	private final JdbcClient source;
+
+	private final JdbcClient target;
+
+	private final long userId;
+
+	TransferCheck(JdbcClient source, JdbcClient target, long userId) {
+		this.source = source;
+		this.target = target;
+		this.userId = userId;
+	}
+
+	void run() {
+		compare("notebooks", """
+				select %s, t.code, n.code, c.color, replace(substr(c.created_at, 1, 19), 'T', ' '),
+				       (select group_concat(code) from (select l.code from course_helpers h
+				         join languages l on l.id = h.language_id where h.course_id = c.id order by h.position))
+				from courses c join languages t on t.id = c.target_language_id
+				join languages n on n.id = c.native_language_id""".formatted(SOURCE_NOTEBOOK), """
+				select b.position, b.target_language, b.native_language, lower(b.color), %s,
+				       (select string_agg(language_code, ',' order by position) from notebook_helper_languages
+				         where notebook_id = b.id)
+				from notebooks b where b.user_id = :userId""".formatted(seconds("b.created_at")));
+		compare("labels", """
+				select %s, l.scope, l.name, lower(l.color), replace(substr(l.created_at, 1, 19), 'T', ' ')
+				from labels l join courses c on c.id = l.course_id""".formatted(SOURCE_NOTEBOOK), """
+				select b.position, lower(l.scope), l.name, l.color, %s
+				from labels l join notebooks b on b.id = l.notebook_id
+				where b.user_id = :userId""".formatted(seconds("l.created_at")));
+		compare("words", """
+				select w.uid, %s, w.term, w.lexical_kind, w.phonetic, w.phonetic_native, w.pronunciation_note_native,
+				       w.part_of_speech, w.level, w.definition_target, w.example_sentence, w.example_translation,
+				       w.synonyms, w.antonyms, w.word_family, w.learning_status, w.review_stage, w.next_review_date,
+				       replace(substr(w.learned_at, 1, 19), 'T', ' '), replace(substr(w.created_at, 1, 19), 'T', ' '),
+				       replace(substr(w.updated_at, 1, 19), 'T', ' ')
+				from words w join courses c on c.id = w.course_id""".formatted(SOURCE_NOTEBOOK), """
+				select w.uid, b.position, w.term, lower(w.lexical_kind), w.phonetic, w.phonetic_native,
+				       w.pronunciation_note_native, lower(w.part_of_speech), w.level, w.definition_target,
+				       w.example_sentence, w.example_translation, w.synonyms, w.antonyms, w.word_family,
+				       lower(w.learning_status), w.review_stage, w.next_review_date, %s, %s, %s
+				from words w join notebooks b on b.id = w.notebook_id where b.user_id = :userId"""
+			.formatted(seconds("w.learned_at"), seconds("w.created_at"), seconds("w.updated_at")));
+		compare("meanings", """
+				select w.uid, l.code, m.value from word_meanings m join words w on w.id = m.word_id
+				join languages l on l.id = m.language_id""", """
+				select w.uid, m.language_code, m.value from word_meanings m join words w on w.id = m.word_id
+				join notebooks b on b.id = w.notebook_id where b.user_id = :userId""");
+		compare("topics", """
+				select t.uid, %s, t.title, t.description, t.level, t.status, t.review_stage, t.next_review_date,
+				       replace(substr(t.learned_at, 1, 19), 'T', ' '), replace(substr(t.created_at, 1, 19), 'T', ' ')
+				from topics t join courses c on c.id = t.course_id""".formatted(SOURCE_NOTEBOOK), """
+				select t.uid, b.position, t.title, t.description, t.level, lower(t.learning_status), t.review_stage,
+				       t.next_review_date, %s, %s
+				from topics t join notebooks b on b.id = t.notebook_id where b.user_id = :userId"""
+			.formatted(seconds("t.learned_at"), seconds("t.created_at")));
+		compare("assigned labels", """
+				select w.uid, l.name from word_labels x join words w on w.id = x.word_id
+				join labels l on l.id = x.label_id union all
+				select t.uid, l.name from topic_labels x join topics t on t.id = x.topic_id
+				join labels l on l.id = x.label_id""", """
+				select w.uid, l.name from word_labels x join words w on w.id = x.word_id
+				join labels l on l.id = x.label_id join notebooks b on b.id = l.notebook_id
+				where b.user_id = :userId union all
+				select t.uid, l.name from topic_labels x join topics t on t.id = x.topic_id
+				join labels l on l.id = x.label_id join notebooks b on b.id = l.notebook_id
+				where b.user_id = :userId""");
+		compare("study records", """
+				select event_key, kind, mode, hints, mistakes, coalesce(recall_correct, 0),
+				       coalesce(recall_attempts, 0), replace(substr(occurred_at, 1, 19), 'T', ' ')
+				from study_activities where kind in ('word', 'topic')""", """
+				select r.event_key, lower(r.entry_kind), lower(r.mode), r.hints, r.mistakes, r.recall_correct,
+				       r.recall_attempts, %s
+				from study_records r join notebooks b on b.id = r.notebook_id
+				where b.user_id = :userId""".formatted(seconds("r.occurred_at")));
+		// Istanbul has been three hours ahead of UTC all year round since 2016.
+		compare("daily statistics", """
+				select %s, date(a.occurred_at, '+3 hours'), a.mode,
+				       count(distinct a.kind || ':' || coalesce(a.entry_uid, 'event:' || a.id))
+				from study_activities a join courses c on c.id = a.course_id
+				where a.kind in ('word', 'topic') group by c.id, 2, 3""".formatted(SOURCE_NOTEBOOK), """
+				select b.position, r.study_day, lower(r.mode), count(distinct r.entry_uid)
+				from study_records r join notebooks b on b.id = r.notebook_id
+				where b.user_id = :userId group by 1, 2, 3""");
+	}
+
+	private static String seconds(String column) {
+		return "to_char(" + column + " at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS')";
+	}
+
+	private void compare(String what, String sourceSql, String targetSql) {
+		List<String> expected = rows(source.sql(sourceSql));
+		List<String> actual = rows(target.sql(targetSql).param("userId", userId));
+		if (!expected.equals(actual)) {
+			// Only numbers: the rows are the user's private notes.
+			int expectedRows = expected.size();
+			actual.forEach(expected::remove);
+			throw new IllegalStateException(("The copied %s differ from the source: %d rows expected, %d found, "
+					+ "%d missing or different")
+				.formatted(what, expectedRows, actual.size(), expected.size()));
+		}
+	}
+
+	/** Every row as one text, sorted, so that the order of the rows does not matter. */
+	private static List<String> rows(JdbcClient.StatementSpec statement) {
+		List<String> rows = new ArrayList<>(statement.query((rs, row) -> {
+			List<String> values = new ArrayList<>();
+			for (int i = 1; i <= rs.getMetaData().getColumnCount(); i++) {
+				values.add(rs.getString(i));
+			}
+			return values.toString();
+		}).list());
+		Collections.sort(rows);
+		return rows;
+	}
+
+}

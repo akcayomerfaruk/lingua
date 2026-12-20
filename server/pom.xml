@@ -49,6 +49,11 @@
 			<groupId>org.flywaydb</groupId>
 			<artifactId>flyway-database-postgresql</artifactId>
 		</dependency>
+		<!-- Only for com.lingua.transfer: reads the database of the Python version. -->
+		<dependency>
+			<groupId>org.xerial</groupId>
+			<artifactId>sqlite-jdbc</artifactId>
+		</dependency>
 
 		<dependency>
 			<groupId>org.postgresql</groupId>
