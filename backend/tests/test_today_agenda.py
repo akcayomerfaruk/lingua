@@ -59,7 +59,7 @@ def test_four_groups_filter_due_dates_and_course_before_pagination(client, engli
     today = date.today()
     wold = seed(client, english, term='old',status='reviewing',due=today-timedelta(days=2))
     wnow = seed(client, english, term='now',status='reviewing',due=today)
-    seed(client, english, term='future',status='reviewing',due=today+timedelta(days=1))
+    wfuture = seed(client, english, term='future',status='reviewing',due=today+timedelta(days=1))
     seed(client, english, term='undated',status='reviewing')
     seed(client, english, term='new',status='new')
     seed(client, english, term='learned',status='learned',due=today)
@@ -67,7 +67,7 @@ def test_four_groups_filter_due_dates_and_course_before_pagination(client, engli
     tr = seed(client, english, term='Past tense',status='reviewing',due=today,topic=True)
     told = seed(client, english, term='Earlier topic',status='reviewing',due=today-timedelta(days=2),topic=True)
     tl = seed(client, english, term='Questions',topic=True)
-    seed(client, english,term='Future',status='reviewing',due=today+timedelta(days=1),topic=True)
+    tfuture = seed(client, english,term='Future',status='reviewing',due=today+timedelta(days=1),topic=True)
     seed(client, english,term='Undated',status='reviewing',topic=True)
     other = client.post('/languages',json={'target':{'code':'fr','name':'French','native_name':'Français'},'native':{'code':'tr','name':'Turkish','native_name':'Türkçe'}}).json()['id']
     seed(client,other,status='reviewing',due=today)
@@ -83,6 +83,15 @@ def test_four_groups_filter_due_dates_and_course_before_pagination(client, engli
     assert [item['id'] for item in topic_picker['items']] == [told]
     next_page = client.get(f'/languages/{english}/topics/page', params={'mode':'review','page_size':1,'page':2}).json()
     assert [item['id'] for item in next_page['items']] == [tr]
+    local_day = (today + timedelta(days=1)).isoformat()
+    for group, resource, query, expected in [
+        ('word_review', 'words', {'due_only': 'true'}, {wold, wnow, wfuture}),
+        ('topic_review', 'topics', {'mode': 'review'}, {told, tr, tfuture}),
+    ]:
+        dashboard = agenda(client, english, group, day=local_day).json()
+        picker = client.get(f'/languages/{english}/{resource}/page', params={**query, 'due_on': local_day}).json()
+        assert dashboard['total'] == picker['total'] == len(expected)
+        assert {item['id'] for item in dashboard['items']} == {item['id'] for item in picker['items']} == expected
     assert agenda(client,english,'topic_learning').json()['items'][0]['id'] == tl
     assert agenda(client,english,'word_review',page=3,page_size=1).json()['items'] == []
     assert agenda(client,999,'word_review').status_code == 404

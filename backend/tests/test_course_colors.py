@@ -1,7 +1,9 @@
+import pytest
 from sqlalchemy import create_engine, text
 
 
-def test_course_color_persists_across_reordering(client, language):
+@pytest.mark.parametrize("cover_color", ["sand", "clay"])
+def test_course_color_persists_across_reordering(client, language, cover_color):
     path = f"/languages/{language['id']}"
     assert client.get(path).json()['color'] == 'sage'
     assert client.patch(path, json={'color': 'blue'}).status_code == 422
@@ -10,10 +12,13 @@ def test_course_color_persists_across_reordering(client, language):
     assert client.get(path).json()['color'] == 'sage'
     created = client.post('/languages', json={
         'target': {'code': 'es', 'name': 'Spanish'},
-        'native': {'code': 'tr', 'name': 'Turkish'}, 'color': 'sand',
+        'native': {'code': 'tr', 'name': 'Turkish'}, 'color': cover_color,
     })
     assert created.status_code == 201
-    assert created.json()['color'] == 'sand'
+    created_path = f"/languages/{created.json()['id']}"
+    assert created.json()['color'] == cover_color
+    assert client.patch(created_path, json={'order_index': 52}).json()['color'] == cover_color
+    assert client.get(created_path).json()['color'] == cover_color
 
 
 def test_color_migration_preserves_visual_order_and_is_idempotent(monkeypatch):

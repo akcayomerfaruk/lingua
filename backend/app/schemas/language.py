@@ -3,6 +3,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer
 
+CoverColor = Literal["sage", "sand", "blue", "clay"]
+
 
 class LanguageBrief(BaseModel):
     """Dropdown / iliskili dil gosterimi icin sade dil bilgisi."""
@@ -36,7 +38,7 @@ class CourseCreate(BaseModel):
     """
 
     target: LangRef
-    color: Literal["sage", "sand", "blue"] = "sage"
+    color: CoverColor = "sage"
     native: LangRef
     helpers: list[LangRef] = Field(default_factory=list)
 
@@ -57,7 +59,7 @@ class CourseRead(BaseModel):
     name: str
     native_name: str
     order_index: int
-    color: Literal["sage", "sand", "blue"]
+    color: CoverColor
     created_at: datetime
     target_language: LanguageBrief
     native_language: LanguageBrief

@@ -124,6 +124,7 @@ def get_word_page(
     levels: list[str] | None = None,
     parts_of_speech: list[str] | None = None,
     due_only: bool = False,
+    due_on: date | None = None,
 ) -> dict:
     """Yonetim listesi icin hafif, sunucu tarafinda siralanmis sayfa."""
     conditions = _word_conditions(
@@ -134,8 +135,8 @@ def get_word_page(
         levels=levels,
         parts_of_speech=parts_of_speech,
     )
-    if due_only:
-        conditions.extend((Word.learning_status == "reviewing", Word.next_review_date <= date.today()))
+    if due_only or due_on is not None:
+        conditions.extend((Word.learning_status == "reviewing", Word.next_review_date <= (due_on or date.today())))
     total = db.scalar(select(func.count()).select_from(Word).where(*conditions)) or 0
     total_pages = (total + page_size - 1) // page_size if total else 0
 

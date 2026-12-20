@@ -86,10 +86,10 @@ def _labels(db, course_id, ids):
     return rows
 
 
-def page(db, course_id, page, page_size, search, mode, statuses=(), levels=(), label_ids=(), sort='term_asc'):
+def page(db, course_id, page, page_size, search, mode, statuses=(), levels=(), label_ids=(), sort='term_asc', *, due_on: date | None = None):
     conditions = [Topic.course_id == course_id]
     if mode == 'review':
-        conditions.extend((Topic.status == TopicStatus.reviewing, Topic.next_review_date <= date.today()))
+        conditions.extend((Topic.status == TopicStatus.reviewing, Topic.next_review_date <= (due_on or date.today())))
     elif mode:
         conditions.append(Topic.status.in_([TopicStatus.new, TopicStatus.learning]))
     if statuses:

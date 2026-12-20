@@ -1,3 +1,5 @@
+from datetime import date
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status, Request
 from sqlalchemy.orm import Session
 
@@ -7,6 +9,7 @@ from app.models.word import Word
 from app.schemas.word import (
     LearningStatus,
     WordCreate,
+    WordCreated,
     WordCounts,
     WordImportRequest,
     WordImportResult,
@@ -117,6 +120,7 @@ def list_word_page(
     level: list[WordLevel] | None = Query(default=None),
     part_of_speech: list[str] | None = Query(default=None),
     due_only: bool = False,
+    due_on: date | None = None,
     db: Session = Depends(get_db),
 ):
     course = crud.course.get_course(db, course_id)
@@ -140,6 +144,7 @@ def list_word_page(
         levels=level,
         parts_of_speech=part_of_speech,
         due_only=due_only,
+        due_on=due_on,
     )
 
 
@@ -149,7 +154,7 @@ def word_counts(course_id: int, db: Session = Depends(get_db)):
     return crud.word.get_word_counts(db, course_id)
 
 
-@router.post("", response_model=WordRead, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=WordCreated, status_code=status.HTTP_201_CREATED)
 def create_word(course_id: int, data: WordCreate, db: Session = Depends(get_db)):
     course = crud.course.get_course(db, course_id)
     if course is None:
@@ -249,8 +254,12 @@ def update_word(course_id: int, word_id: int, data: WordUpdate, request: Request
 
 
 @router.delete("/{word_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_word(course_id: int, word_id: int, request: Request, db: Session = Depends(get_db)):
+def delete_word(course_id: int, word_id: int, request: Request, expected_uid: str | None = None, db: Session = Depends(get_db)):
+    if expected_uid is not None:
+        db.connection().exec_driver_sql("BEGIN IMMEDIATE")
     word = _get_owned_word(db, course_id, word_id)
+    if expected_uid is not None and word.uid != expected_uid:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Word has been replaced")
     crud.word.delete_word(db, word, legacy_compat=request.app.state.legacy_study)
 
 

@@ -69,6 +69,10 @@ class TopicRead(TopicBase):
     created_at: datetime
 
 
+class TopicCreated(TopicRead):
+    uid: str
+
+
 class TopicPage(BaseModel):
     items: list[TopicRead]
     total: int

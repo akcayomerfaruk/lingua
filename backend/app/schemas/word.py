@@ -102,6 +102,10 @@ class WordRead(WordBase):
     updated_at: datetime
 
 
+class WordCreated(WordRead):
+    uid: str
+
+
 class WordListItem(BaseModel):
     """Kelime yonetim listesinin sabit yukseklikli satiri icin hafif DTO."""
 
