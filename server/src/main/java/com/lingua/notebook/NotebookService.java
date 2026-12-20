@@ -156,7 +156,7 @@ class NotebookService {
 				"A notebook with the same languages already exists");
 	}
 
-	private static ApiException notFound() {
+	static ApiException notFound() {
 		return new ApiException(HttpStatus.NOT_FOUND, "notebook_not_found", "Notebook not found");
 	}
 

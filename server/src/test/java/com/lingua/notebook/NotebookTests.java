@@ -1,5 +1,6 @@
 package com.lingua.notebook;
 
+import static com.lingua.ApiAssertions.assertError;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.http.HttpResponse;
@@ -260,11 +261,6 @@ class NotebookTests {
 
 	private static List<Integer> pendingIds(BrowserClient client) throws Exception {
 		return JsonPath.read(client.get("/api/notebooks/deletions").body(), "$[*].notebook.id");
-	}
-
-	private static void assertError(HttpResponse<String> response, int status, String code) {
-		assertThat(response.statusCode()).isEqualTo(status);
-		assertThat(JsonPath.<String>read(response.body(), "$.detail.code")).isEqualTo(code);
 	}
 
 	@TestConfiguration(proxyBeanMethods = false)

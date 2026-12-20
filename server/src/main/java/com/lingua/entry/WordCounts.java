@@ -1,0 +1,6 @@
+package com.lingua.entry;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+record WordCounts(long total, @JsonProperty("new") long fresh, long learning, long reviewing, long learned) {
+}
