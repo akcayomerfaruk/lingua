@@ -674,6 +674,7 @@
       "provider_busy": "Gemini non può rispondere alla richiesta di suggerimenti in questo momento. Riprova tra poco.",
       "provider_timeout": "Gemini ha impiegato troppo tempo per rispondere alla richiesta. Puoi riprovare.",
       "provider_unavailable": "Servizio AI non raggiungibile. Riprova tra poco.",
+      "daily_ai_limit": "Hai esaurito le richieste AI di oggi. Potrai continuare domani.",
       "stale_session": "Sessione modificata altrove. Versione aggiornata; bozza conservata.",
       "empty_text": "Scrivi ancora prima del feedback.",
       "study_progress_choice": "Questa voce ha uno studio in corso. Il contenuto verrà aggiornato. Conservare i progressi o ricominciare? Il calendario dei ripassi resta invariato.",

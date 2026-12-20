@@ -1,0 +1,15 @@
+package com.lingua.suggestion;
+
+import java.util.Locale;
+
+final class Languages {
+
+	private Languages() {
+	}
+
+	/** The English name the AI is given, for example "Italian" for "it". */
+	static String name(String code) {
+		return Locale.of(code).getDisplayLanguage(Locale.ENGLISH);
+	}
+
+}

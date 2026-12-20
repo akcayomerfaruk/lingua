@@ -2,7 +2,6 @@ import { NotebookChevron } from './NotebookChevron'
 import { EntryLabelPicker } from './EntryLabelPicker'
 import { useDraftGuard } from '../hooks/useDraftGuard'
 import { Link } from 'react-router'
-import { features } from '../api/backend'
 import { ApiError } from '../api/client'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { StudyModeContext } from '../hooks/useStudyMode'
@@ -368,7 +367,7 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
               }}
               className="input"
             />
-            {features.suggestions && <button
+            <button
               type="button"
               onClick={suggest}
               disabled={!scalars.term.trim() || suggesting}
@@ -387,7 +386,7 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
                   </span>
                 </span>
               )}
-            </button>}
+            </button>
           </div>
           {aiError && <div className="studio-error" role="alert">{aiError}<button type="button" className="btn-secondary" disabled={suggesting} onClick={() => void suggest()}>{t('insights.retry')}</button> <Link to="/settings">{t('studio.settings')}</Link></div>}
         </label>

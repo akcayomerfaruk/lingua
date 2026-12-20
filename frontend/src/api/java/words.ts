@@ -1,8 +1,8 @@
 import type { WordCounts, WordListItem, WordPage } from '../../types'
 import { PARTS_OF_SPEECH } from '../../lib/wordOptions'
 import { api } from '../client'
-import type { WordImportResult, WordInput, WordQuery, WordsApi } from '../words'
-import { languageCode, notAvailable, toLabel, toWord, type JavaLabel, type JavaPage, type JavaWord } from './mapping'
+import type { WordImportResult, WordInput, WordQuery, WordsApi, WordSuggestDetailsResponse } from '../words'
+import { languageCode, languageId, notAvailable, toLabel, toWord, type JavaLabel, type JavaPage, type JavaWord } from './mapping'
 
 const path = (courseId: number) => `/api/notebooks/${courseId}/words`
 
@@ -116,7 +116,15 @@ export const javaWordsApi: WordsApi = {
     toWord(courseId, await api.put<JavaWord>(`${path(courseId)}/${wordId}/labels/${labelId}`)),
   removeLabel: async (courseId, wordId, labelId) =>
     toWord(courseId, await api.delete<JavaWord>(`${path(courseId)}/${wordId}/labels/${labelId}`)),
-  suggest: notAvailable,
-  suggestDetails: notAvailable,
+  /** The server keys meanings by language code, the form by number. */
+  suggest: async (courseId, term) => {
+    const result = await api.post<{senses: {part_of_speech: string | null; meanings: Record<string, string>}[]; model: string; source: string}>(
+      `${path(courseId)}/suggest`, {term})
+    return {...result, senses: result.senses.map(sense => ({
+      part_of_speech: sense.part_of_speech,
+      meanings: Object.fromEntries(Object.entries(sense.meanings).map(([code, text]) => [languageId(code), text])),
+    }))}
+  },
+  suggestDetails: (courseId, data) => api.post<WordSuggestDetailsResponse>(`${path(courseId)}/suggest/details`, data),
   review: notAvailable,
 }

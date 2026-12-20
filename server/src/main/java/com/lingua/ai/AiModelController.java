@@ -1,30 +1,51 @@
 package com.lingua.ai;
 
 import java.util.List;
-import java.util.stream.Stream;
 
+import com.lingua.account.AccountPrincipal;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The models a request may name, so the user can try another one when the usual one fails. */
+/** The models on offer and the one the user chose for lessons and suggestions. */
 @RestController
 @RequestMapping("/api/ai/models")
 class AiModelController {
 
-	private final AiProperties properties;
+	private final AiPreferences preferences;
 
-	AiModelController(AiProperties properties) {
-		this.properties = properties;
+	AiModelController(AiPreferences preferences) {
+		this.preferences = preferences;
 	}
 
-	record ModelsResponse(String defaultModel, List<String> models) {
+	/** {@code selectedModel} is the model used when a request names none. */
+	record ModelsResponse(String defaultModel, String selectedModel, List<String> models) {
+	}
+
+	record SelectRequest(@NotBlank String model) {
 	}
 
 	@GetMapping
-	ModelsResponse models() {
-		return new ModelsResponse(properties.defaultModel(),
-				Stream.concat(Stream.of(properties.defaultModel()), properties.models().stream()).distinct().toList());
+	ModelsResponse models(@AuthenticationPrincipal AccountPrincipal user) {
+		return response(user.getId());
+	}
+
+	@PutMapping("/selected")
+	ModelsResponse select(@AuthenticationPrincipal AccountPrincipal user, @Valid @RequestBody SelectRequest request) {
+		preferences.choose(user.getId(), request.model().strip());
+		return response(user.getId());
+	}
+
+	private ModelsResponse response(Long userId) {
+		return new ModelsResponse(preferences.defaultModel(), preferences.modelFor(userId, null),
+				preferences.catalog());
 	}
 
 }

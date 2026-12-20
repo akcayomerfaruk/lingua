@@ -1,7 +1,7 @@
 import type { TopicStatus } from '../../types'
 import { api } from '../client'
-import type { TopicImportRow, TopicInput, TopicsApi } from '../topics'
-import { notAvailable, toTopic, type JavaPage, type JavaTopic } from './mapping'
+import type { TopicImportRow, TopicInput, TopicsApi, TopicSuggestion } from '../topics'
+import { toTopic, type JavaPage, type JavaTopic } from './mapping'
 
 const path = (courseId: number) => `/api/notebooks/${courseId}/topics`
 
@@ -52,5 +52,5 @@ export const javaTopicsApi: TopicsApi = {
     const result = await api.get<JavaPage<JavaTopic>>(`${path(courseId)}?${params}`)
     return {...result, items: result.items.map(topic => toTopic(courseId, topic))}
   },
-  suggest: notAvailable,
+  suggest: (courseId, data) => api.post<TopicSuggestion>(`${path(courseId)}/suggest`, data),
 }

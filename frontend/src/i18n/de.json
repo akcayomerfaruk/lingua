@@ -674,6 +674,7 @@
       "provider_busy": "Gemini kann gerade keine Wortvorschläge liefern. Versuche es gleich noch einmal.",
       "provider_timeout": "Gemini hat nicht rechtzeitig auf die Anfrage geantwortet. Du kannst es erneut versuchen.",
       "provider_unavailable": "Der KI-Dienst ist nicht erreichbar. Versuche es erneut.",
+      "daily_ai_limit": "Deine KI-Anfragen für heute sind aufgebraucht. Morgen kannst du weitermachen.",
       "stale_session": "Sitzung geändert. Neu geladen; Entwurf erhalten.",
       "empty_text": "Schreibe noch etwas mehr.",
       "study_progress_choice": "Für diesen Eintrag läuft eine Übung. Der Inhalt wird aktualisiert. Fortschritt behalten oder neu beginnen? Der Wiederholungsplan bleibt erhalten.",

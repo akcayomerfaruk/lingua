@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { practiceApi, type AISettings, type Chain } from '../api/practice'
+import type { AISettings, Chain } from '../api/practice'
+import { aiSections, aiSettingsApi } from '../api/aiModels'
 import { ApiError } from '../api/client'
 import { useOperationNotification } from '../hooks/useOperationNotification'
 import { useNotebookPopover } from '../hooks/useNotebookPopover'
@@ -12,7 +13,7 @@ import { UiLangDropdown } from '../components/UiLangDropdown'
 
 export function AISettingsPage() {
   const { t } = useTranslation()
-  const query = useQuery({queryKey: ['ai-settings'], queryFn: practiceApi.settings})
+  const query = useQuery({queryKey: ['ai-settings'], queryFn: aiSettingsApi.read})
   const qc = useQueryClient()
   const [draft, setDraft] = useState<AISettings | null>(null)
   const [busy, setBusy] = useState(false)
@@ -28,8 +29,10 @@ export function AISettingsPage() {
     if (!value) return
     setBusy(true)
     try {
-      const result = await practiceApi.saveSettings(value)
+      const result = await aiSettingsApi.save(value)
       qc.setQueryData(['ai-settings'], result)
+      // The lesson's "choose another model" list starts from the saved model.
+      void qc.invalidateQueries({queryKey: ['ai-models']})
       setDraft(null)
       notify(t('studio.settingsSaved'))
     } catch (e) { notify(t(`studio.errors.${e instanceof ApiError ? e.code : 'provider_unavailable'}`, {defaultValue: t('studio.error')}), 'error') }
@@ -46,7 +49,7 @@ export function AISettingsPage() {
     </div>
     {query.isError && <button className="btn-secondary" onClick={() => void query.refetch()}>{t('insights.retry')}</button>}
     {!value ? <p>{t('common.loading')}</p> : <>
-      <nav className="ai-sections" aria-label={t('studio.aiTitle')}>{(['text', 'live', 'speech'] as const).map(kind => <button key={kind} aria-pressed={section === kind} onClick={() => setSection(kind)}><span>{t(`studio.chain.${kind}`)}</span><small>{value[kind].models[0].replace('gemini-', 'Gemini ')}</small></button>)}</nav>
+      {aiSections.length > 1 && <nav className="ai-sections" aria-label={t('studio.aiTitle')}>{aiSections.map(kind => <button key={kind} aria-pressed={section === kind} onClick={() => setSection(kind)}><span>{t(`studio.chain.${kind}`)}</span><small>{value[kind].models[0].replace('gemini-', 'Gemini ')}</small></button>)}</nav>}
       <section className="studio-chain ai-chain-card" key={section}><h2>{t(`studio.chain.${section}`)}</h2><p>{t(`studio.chain.${section}Hint`)}</p>
         <ChainEditor chain={value[section]} catalog={options} onChange={models => setDraft({...value, [section]: {models, auto_fallback: false}})}/>
       </section>

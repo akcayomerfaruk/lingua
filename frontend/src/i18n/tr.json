@@ -674,6 +674,7 @@
       "provider_busy": "Gemini şu anda kelime önerisi isteğine yanıt veremiyor. Biraz sonra tekrar deneyebilirsin.",
       "provider_timeout": "Gemini kelime önerisine zamanında yanıt vermedi. Yeniden deneyebilirsin.",
       "provider_unavailable": "Şu anda yapay zekâ servisine bağlanamıyoruz. Biraz sonra tekrar deneyebilirsin.",
+      "daily_ai_limit": "Bugünkü AI isteklerin bitti. Yarın devam edebilirsin.",
       "stale_session": "Oturum başka yerde değişti. Son sürüm yüklendi; yerel taslağın korundu.",
       "empty_text": "Değerlendirme için biraz daha yaz.",
       "study_progress_choice": "Bu kayıtla devam eden çalışmanız var. İçerik her durumda güncellenecek. Doğru cevap sayınızı korumak mı, çalışmayı baştan başlatmak mı istersiniz? Tekrar takvimi korunur.",

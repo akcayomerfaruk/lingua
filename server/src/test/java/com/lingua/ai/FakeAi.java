@@ -48,6 +48,11 @@ public class FakeAi implements AiClient {
 		return requests.stream().map(AiRequest::operation).toList();
 	}
 
+	/** The models of the calls so far, in order. */
+	public List<String> models() {
+		return requests.stream().map(AiRequest::model).toList();
+	}
+
 	/** The data sent with the last call, as JSON. */
 	public String lastInput(String operation) {
 		return requests.stream()

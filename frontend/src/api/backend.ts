@@ -8,7 +8,5 @@ export const features = {
   practiceAreas: !isJava,
   /** Explaining and saving a word selected in a lesson sentence. */
   lessonLexicon: !isJava,
-  suggestions: !isJava,
-  aiSettings: !isJava,
   customLanguages: !isJava,
 }

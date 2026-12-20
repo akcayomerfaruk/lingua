@@ -37,7 +37,7 @@ test('only connected areas are offered', async ({page}) => {
   await register(page)
   const id = await createNotebook(page, 'German', 'English')
   await expect(page.locator('.desk-nav-item')).toHaveCount(5)
-  await expect(page.getByRole('link', {name: 'Settings'})).toHaveCount(0)
+  await expect(page.getByRole('link', {name: 'Settings'})).toHaveCount(1)
   for (const path of ['/study', '/study/reading', '/study/speaking/history']) {
     await page.goto(`/languages/notebook-${id}${path}`)
     await expect(page).toHaveURL(new RegExp(`/languages/notebook-${id}/study$`))
@@ -45,7 +45,7 @@ test('only connected areas are offered', async ({page}) => {
   }
   await page.goto(`/languages/notebook-${id}/words`)
   await page.locator('.notebook-add-button').first().click()
-  await expect(page.getByRole('dialog').locator('.entry-ai-button')).toHaveCount(0)
+  await expect(page.getByRole('dialog').locator('.entry-ai-button')).toHaveCount(1)
 })
 
 test('notebooks: order, duplicate, delete and undo', async ({page}) => {

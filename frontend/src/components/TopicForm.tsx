@@ -4,7 +4,6 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { topicsApi, type TopicInput } from '../api/topics'
-import { features } from '../api/backend'
 import { ApiError } from '../api/client'
 import { EntrySaveError } from './EntrySaveError'
 import type { Topic, WordLevel } from '../types'
@@ -89,12 +88,12 @@ export function TopicForm({ formId, courseId, initial, onSubmit, saveError, onRe
         <div className="flex gap-2">
           <input name="title" value={title} data-quick-add-first={quickAdd || undefined} onChange={event => {event.target.setCustomValidity(''); setTitle(event.target.value)}}
             className="input" required maxLength={200} />
-          {features.suggestions && <button type="button" onClick={() => void suggest()}
+          <button type="button" onClick={() => void suggest()}
             disabled={!title.trim() || suggesting || (!!description.trim() && !!level)}
             className="btn-ghost entry-ai-button"
             title={t('words.suggest')} aria-label={t('words.suggest')}>
             {suggesting ? <span className="ai-suggest-loader" aria-hidden="true"><span className="ai-suggest-trail"><span /><span /><span /></span></span> : <span>{t('library.aiComplete')}</span>}
-          </button>}
+          </button>
         </div>
       </label>
       {aiError && <div className="studio-error sm:col-span-6" role="alert">{aiError} <button type="button" className="btn-secondary" onClick={() => void suggest()}>{t('insights.retry')}</button> <Link to="/settings">{t('studio.settings')}</Link></div>}

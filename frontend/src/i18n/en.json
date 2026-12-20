@@ -674,6 +674,7 @@
       "provider_busy": "Gemini can’t process your word suggestion right now. Try again in a moment.",
       "provider_timeout": "Gemini took too long to respond to your word suggestion. You can try again.",
       "provider_unavailable": "We cannot connect to the AI service right now. Please try again shortly.",
+      "daily_ai_limit": "You have used up today's AI requests. You can go on tomorrow.",
       "stale_session": "This session changed elsewhere. Latest version loaded; your local draft is preserved.",
       "empty_text": "Write a little more before requesting feedback.",
       "study_progress_choice": "This entry has an ongoing study. Content will be updated in both cases. Keep your correct-answer progress or restart? Your review schedule is preserved.",

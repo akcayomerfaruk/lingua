@@ -61,13 +61,13 @@ function NotebookLayout({ inlineCreateOpen, setInlineCreateOpen }: {
       <a className="skip-content" href="#main-content">{t('usability.skipToContent')}</a>
       <NotebookShell onCreateNotebook={() => setInlineCreateOpen(true)} actions={<>
         <UiLangDropdown />
-        {features.aiSettings && <Link className="library-settings nav-control" to="/settings"
+        <Link className="library-settings nav-control" to="/settings"
           state={pathname === '/settings' ? location.state : { settingsOrigin: { key: location.key, url: pathname + location.search + location.hash } }}
           replace={pathname === '/settings'}
           aria-label={t('studio.settings')} title={t('studio.settings')}
           aria-current={pathname === '/settings' ? 'page' : undefined}>
           <span className="nav-control-icon"><NavigationIcon name="settings"/></span><span className="nav-control-label">{t('studio.settings')}</span>
-        </Link>}
+        </Link>
         <SignOutButton />
       </>} />
 
@@ -94,7 +94,7 @@ function App() {
     <Route element={<NotebookLayout inlineCreateOpen={inlineCreateOpen} setInlineCreateOpen={setInlineCreateOpen}/>}>
       <Route path="/" element={<StartPage />} />
       <Route path="/languages" element={<LanguagesPage inlineCreateOpen={inlineCreateOpen} />} />
-      {features.aiSettings && <Route path="/settings" element={<AISettingsPage />} />}
+      <Route path="/settings" element={<AISettingsPage />} />
       <Route path="/languages/:courseSlug" element={<WorkspaceLayout />}>
         <Route index element={<Navigate to="today" replace />} />
         <Route path="today" element={<TodayPage />} />

@@ -32,6 +32,11 @@ public class EntryClient {
 		return new EntryClient(browser, "/api/notebooks/" + read(created, "$.id"));
 	}
 
+	/** A notebook the browser's user created in another way. */
+	public static EntryClient forNotebook(BrowserClient browser, Object notebookId) {
+		return new EntryClient(browser, "/api/notebooks/" + notebookId);
+	}
+
 	public HttpResponse<String> get(String path) throws Exception {
 		return browser.get(notebook + path);
 	}
