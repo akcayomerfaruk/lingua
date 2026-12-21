@@ -40,6 +40,12 @@ export function EntryLabelPicker({ courseId, scope, value, onChange }: {
       panel.style.setProperty('--label-arc-origin-shift', `${anchor.left + anchor.width / 2 - left - panelWidth / 2}px`)
     }
     align()
+    // Reveal the whole arc up front; otherwise tabbing to a clipped color scrolls the form.
+    const boundary = trigger.closest('.entry-dialog-body')
+    if (boundary) {
+      const hidden = boundary.getBoundingClientRect().top + 8 - panel.getBoundingClientRect().top
+      if (hidden > 0) boundary.scrollTop -= hidden
+    }
     window.addEventListener('resize',align)
     return () => window.removeEventListener('resize',align)
   }, [paletteVisible])

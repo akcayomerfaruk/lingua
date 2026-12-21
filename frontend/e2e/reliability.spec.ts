@@ -473,6 +473,8 @@ test('today scrolls again after discarding a quick-add draft', async ({page}) =>
 })
 
 test('inline label colors open on a semicircle and persist in both forms', async ({page}, testInfo) => {
+  // Repeated runs share one database, so the label name must stay unique.
+  const labelName = `Inline color tag ${Date.now()}`
   await page.emulateMedia({reducedMotion:'reduce'})
   for (const item of [
     {path:'words',width:1440,name:'Word color sample',color:'blue',hex:'#3b82f6'},
@@ -501,9 +503,14 @@ test('inline label colors open on a semicircle and persist in both forms', async
     const name = editor.getByRole('textbox',{name:en.labels.namePlaceholder,exact:true})
     const trigger = editor.locator('.entry-label-color-trigger')
     const palette = editor.getByRole('group',{name:en.labels.color,exact:true})
-    await name.fill('Inline color tag')
+    await name.fill(labelName)
     const animate = item.path === 'words'
     await page.emulateMedia({reducedMotion:animate ? 'no-preference' : 'reduce'})
+    // Start with the trigger against the top edge, where the arc has no room above it.
+    await trigger.evaluate(element => {
+      const body = element.closest('.entry-dialog-body')!
+      body.scrollTop += element.getBoundingClientRect().top - body.getBoundingClientRect().top - 2
+    })
     await trigger.click()
     await expect(palette.getByRole('button')).toHaveCount(9)
     const triggerBox = (await trigger.boundingBox())!
@@ -552,9 +559,10 @@ test('inline label colors open on a semicircle and persist in both forms', async
       expect(Math.hypot(center.x - first.x - radius,center.y - first.y)).toBeCloseTo(radius,0)
     }
     const bounds = await page.locator('.entry-dialog-body').evaluate(body => {
-      const left = body.getBoundingClientRect().left
-      return {left,right:left + body.clientWidth}
+      const {left,top} = body.getBoundingClientRect()
+      return {left,top,right:left + body.clientWidth}
     })
+    expect(paletteBox.y).toBeGreaterThanOrEqual(bounds.top)
     expect(paletteBox.x).toBeGreaterThanOrEqual(bounds.left)
     expect(paletteBox.x + paletteBox.width).toBeLessThanOrEqual(bounds.right)
     await page.screenshot({path:testInfo.outputPath(`label-color-arc-${item.path}.png`)})
@@ -607,13 +615,13 @@ test('inline label colors open on a semicircle and persist in both forms', async
     const labelResponse = page.waitForResponse(response => response.url().includes('/labels?scope=') && response.request().method() === 'POST')
     await editor.getByRole('button',{name:en.labels.add,exact:true}).click()
     expect((await (await labelResponse).json()).color).toBe(item.hex)
-    await expect(form.getByRole('button',{name:'Inline color tag',exact:true})).toHaveAttribute('aria-pressed','true')
+    await expect(form.getByRole('button',{name:labelName,exact:true})).toHaveAttribute('aria-pressed','true')
     if (item.path === 'words') await form.locator('input[required]').nth(1).fill('Sample meaning')
     else await form.locator('textarea[required]').fill('Sample description')
     const entryResponse = page.waitForResponse(response => response.url().endsWith(`/languages/${cid}/${item.path}`) && response.request().method() === 'POST')
     await page.getByRole('dialog').getByRole('button',{name:en.common.add,exact:true}).click()
     const entry = await (await entryResponse).json()
-    expect(entry.labels).toEqual(expect.arrayContaining([expect.objectContaining({name:'Inline color tag',color:item.hex})]))
+    expect(entry.labels).toEqual(expect.arrayContaining([expect.objectContaining({name:labelName,color:item.hex})]))
     await expect(form).toHaveCount(0)
   }
 })
