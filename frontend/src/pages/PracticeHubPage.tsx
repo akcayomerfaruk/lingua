@@ -21,9 +21,8 @@ type StudyArea = (typeof groupPairs)[number][number][1][number]
 type StudyGroup = (typeof groupPairs)[number][number][0]
 type GroupPair = readonly (readonly [StudyGroup, readonly StudyArea[]])[]
 
-// The Java backend does not have the areas with sound yet.
-const visiblePairs: readonly GroupPair[] = features.audioPractice ? groupPairs
-  : [[groupPairs[0][0], ['understand', ['reading']]], [['express', ['writing', 'chat']]]]
+const visiblePairs: readonly GroupPair[] = features.liveSpeaking ? groupPairs
+  : [groupPairs[0], [['express', ['writing', 'chat']], groupPairs[1][1]]]
 
 function StudyAreaIcon({ area }: { area: StudyArea }) {
   if (area === 'words') return <span className="study-letter-cards"><span>Aa</span></span>

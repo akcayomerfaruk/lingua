@@ -78,7 +78,7 @@ class PythonTransferTests {
 
 		TransferReport report = transfer.run(file, email.toUpperCase(Locale.ROOT), false);
 
-		assertThat(report).isEqualTo(new TransferReport(0, 2, 2, 2, 2, 1, 4, 2, 1, 0, List.of(), 5, 3, 2, List.of("across")));
+		assertThat(report).isEqualTo(new TransferReport(0, 2, 2, 2, 2, 1, 4, 3, 0, 0, List.of(), 5, 2, 5, 2, 3, List.of("across")));
 		assertThat(Files.readAllBytes(file)).as("the source is never written").isEqualTo(before);
 
 		assertThat(this.<List<String>>json("/api/notebooks", "$[*].target_language.code")).containsExactly("it", "en");
@@ -135,6 +135,48 @@ class PythonTransferTests {
 	}
 
 	@Test
+	void listeningsKeepTheirAudioAndAnswers() throws Exception {
+		transfer.run(file, email, false);
+
+		String history = notebook(0) + "/listening/history-page";
+		assertThat(this.<List<String>>json(history, "$.items[*].title")).as("only what can be played")
+			.containsExactly("Aperto", "Il gatto parla");
+		assertThat(this.<List<String>>json(history, "$.items[*].status")).as("all checked, though never marked")
+			.containsExactly("active", "completed");
+		assertThat(this.<Integer>json(history, "$.items[1].correct")).isEqualTo(1);
+		String checked = notebook(0) + "/listening/" + this.<Integer>json(history, "$.items[1].id");
+		assertThat(this.<String>json(checked, "$.state.material.questions[1].explanation")).isEqualTo("Metinde var");
+		assertThat(this.<Double>json(checked, "$.state.audio_position")).isEqualTo(25.814851);
+		assertThat(browser.getBytes(checked + "/audio").body()).hasSize(92);
+
+		String open = notebook(0) + "/listening/" + this.<Integer>json(history, "$.items[0].id");
+		assertThat(browser.get(open).body()).doesNotContain("Metinde var");
+		var answered = browser.post(open + "/actions",
+				"{\"revision\": 2, \"action\": \"listening_answer\", \"question_index\": 0, \"option_index\": 0}");
+		assertThat(answered.statusCode()).as(answered.body()).isEqualTo(200);
+		assertThat(answered.body()).contains("Metinde var");
+	}
+
+	@Test
+	void soundPracticeKeepsItsReferenceAndRecordings() throws Exception {
+		transfer.run(file, email, false);
+
+		String history = notebook(0) + "/practice/history-page?mode=";
+		String shadowing = notebook(0) + "/practice/" + this.<Integer>json(history + "shadowing", "$.items[0].id");
+		assertThat(this.<List<String>>json(shadowing, "$.state.sound_ready")).containsExactlyInAnyOrder("all", "part-0");
+		assertThat(this.<List<String>>json(shadowing, "$.state.sound.segments[*].text"))
+			.containsExactly("Il gatto dorme.", "Poi mangia.");
+		assertThat(browser.getBytes(shadowing + "/audio?segment=all").body()).hasSize(92);
+
+		String pronunciation = notebook(0) + "/practice/" + this.<Integer>json(history + "pronunciation", "$.items[0].id");
+		assertThat(this.<List<String>>json(pronunciation + "/recordings", "$[*].segment")).containsExactly("all", "all");
+		assertThat(this.<String>json(pronunciation + "/recordings", "$[0].analysis.summary")).isEqualTo("İyi");
+		var oldest = browser.getBytes(pronunciation + "/recordings/" + this.<Integer>json(pronunciation + "/recordings", "$[1].id"));
+		assertThat(oldest.headers().firstValue("Content-Type")).hasValue("audio/webm;codecs=opus");
+		assertThat(oldest.body()).containsExactly(0x1a, 0x45, 0xdf, 0xa3);
+	}
+
+	@Test
 	void readingsKeepTheirAnswersAndFinishedOnesCountAsPractice() throws Exception {
 		transfer.run(file, email, false);
 
@@ -146,9 +188,9 @@ class PythonTransferTests {
 		assertThat(this.<String>json(checked, "$.finished_at")).isEqualTo("2026-07-07T19:30:00.123456Z");
 		assertThat(this.<List<Boolean>>json(history + "/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "$.results[*].correct"))
 			.as("graded all at once in the Python version").containsExactly(true);
-		assertThat(this.<Integer>json(notebook(0) + "/stats/daily", "$[0].practiced")).isEqualTo(2);
+		assertThat(this.<Integer>json(notebook(0) + "/stats/daily", "$[0].practiced")).isEqualTo(3);
 		assertThat(this.<List<String>>json(notebook(0) + "/stats/days/2026-07-07", "$.practice_modes"))
-			.containsExactlyInAnyOrder("reading", "writing");
+			.containsExactlyInAnyOrder("reading", "writing", "listening");
 
 		String open = notebook(1) + "/reading/history/cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 		assertThat(this.<List<Object>>json(open, "$.results")).isEmpty();

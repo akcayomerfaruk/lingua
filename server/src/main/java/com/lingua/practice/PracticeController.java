@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Writing and chat. The paths are the Python version's under the notebook. */
+/** Writing, chat, shadowing and pronunciation. The paths are the Python version's under the notebook. */
 @RestController
 @RequestMapping("/api/notebooks/{notebookId}/practice")
 class PracticeController {
@@ -48,13 +48,14 @@ class PracticeController {
 		return fresh(HttpStatus.CREATED, practice.create(user.getId(), notebookId, request));
 	}
 
-	/** Without a mode, writings and chats are listed together. */
+	/** Without a mode, all are listed together. */
 	@GetMapping("/history-page")
 	ResponseEntity<PracticeResponses.HistoryPage> history(@AuthenticationPrincipal AccountPrincipal user,
 			@PathVariable Long notebookId, @RequestParam(defaultValue = "1") @Min(1) @Max(1_000_000) int page,
 			@RequestParam(name = "page_size", defaultValue = "5") @Min(1) @Max(50) int pageSize,
 			@RequestParam(defaultValue = "") @Size(max = 100) String search,
-			@RequestParam(defaultValue = "writing,chat") List<@Pattern(regexp = "writing|chat") String> mode,
+			@RequestParam(
+					defaultValue = "writing,chat,shadowing,pronunciation") List<@Pattern(regexp = "writing|chat|shadowing|pronunciation") String> mode,
 			@RequestParam(defaultValue = "newest") @Pattern(regexp = "newest|oldest") String sort) {
 		return fresh(HttpStatus.OK,
 				history.page(user.getId(), notebookId, mode, search, page, pageSize, "oldest".equals(sort)));
@@ -63,7 +64,7 @@ class PracticeController {
 	@GetMapping("/{sessionId}")
 	ResponseEntity<PracticeResponses.Session> open(@AuthenticationPrincipal AccountPrincipal user,
 			@PathVariable Long notebookId, @PathVariable long sessionId) {
-		return fresh(HttpStatus.OK, PracticeSessions.view(sessions.open(user.getId(), notebookId, sessionId)));
+		return fresh(HttpStatus.OK, sessions.view(sessions.open(user.getId(), notebookId, sessionId)));
 	}
 
 	@DeleteMapping("/{sessionId}")
@@ -94,7 +95,7 @@ class PracticeController {
 		sessions.discard(user.getId(), notebookId, sessionId);
 	}
 
-	/** Explains a selection in a chat message; it is then collected like one from a text. */
+	/** Explains a selection in a chat message or in a text read aloud; it is then collected like one from a text. */
 	@PostMapping("/{sessionId}/explain")
 	ResponseEntity<ReadingResponses.CandidateView> explain(@AuthenticationPrincipal AccountPrincipal user,
 			@PathVariable Long notebookId, @PathVariable long sessionId,

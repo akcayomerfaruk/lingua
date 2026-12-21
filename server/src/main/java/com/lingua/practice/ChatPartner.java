@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.lingua.ai.Attempts;
 import com.lingua.practice.PracticeState.Feedback;
 import com.lingua.practice.PracticeState.Note;
 
@@ -29,11 +30,11 @@ class ChatPartner {
 	Answer answer(Long userId, String model, PracticeState state, String text) {
 		Map<String, Object> source = source(state);
 		source.put("student_message", text);
-		return ai.twice(source, input -> {
+		return Attempts.twice(source, input -> {
 			PracticeDrafts.Reply reply = ai.ask(userId, model, "chat_reply", PracticePrompts.REPLY, input,
 					PracticeSchemas.REPLY, PracticeDrafts.Reply.class);
 			if (WritingRules.blank(reply.reply())) {
-				throw new PracticeAi.Unusable();
+				throw new Attempts.Unusable();
 			}
 			return new Answer(reply.reply().strip(), ChatRules.notes(reply.notes(), text));
 		});
@@ -47,7 +48,7 @@ class ChatPartner {
 
 	Feedback analyse(Long userId, String model, PracticeState state) {
 		Map<String, Object> source = source(state);
-		return ai.twice(source, input -> {
+		return Attempts.twice(source, input -> {
 			PracticeDrafts.Analysis draft = ai.ask(userId, model, "chat_analysis", PracticePrompts.ANALYSE, input,
 					PracticeSchemas.ANALYSIS, PracticeDrafts.Analysis.class);
 			Map<String, Object> review = new LinkedHashMap<>(source);

@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -20,6 +21,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+
+import com.lingua.common.WavAudio;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
@@ -40,8 +43,18 @@ class PythonTransfer {
 	private static final ZoneId SOURCE_ZONE = ZoneId.of("Europe/Istanbul");
 
 	/** Only what the learner chose to keep; the content of an unfinished session was never stored. */
-	static final String KEPT_SESSION = "mode in ('writing', 'chat') and status = 'completed' "
+	static final String KEPT_SESSION = "mode in ('writing', 'chat', 'shadowing', 'pronunciation') and status = 'completed' "
 			+ "and json_extract(state, '$.saved_to_history') = 1";
+
+	/** Listenings are kept without asking; one without sound or questions was never shown. */
+	static final String READY_LISTENING = "mode = 'listening' and audio is not null "
+			+ "and json_array_length(state, '$.material.questions') > 0";
+
+	static final String PRACTICE_MODES = "('reading', 'listening', 'writing', 'chat', 'shadowing', 'pronunciation')";
+
+	static final String REFERENCE_AUDIO = "select id as session, 'all' as segment, audio from practice_sessions "
+			+ "where audio is not null and " + KEPT_SESSION + " union all select session_id, segment, audio "
+			+ "from sound_references where session_id in (select id from practice_sessions where " + KEPT_SESSION + ")";
 
 	private static final String FRESH_ATTEMPT = """
 			{"stage": "learn", "arranged": 0, "written": 0, "mistakes": 0, "hints": 0, "reveals": 0,
@@ -99,6 +112,8 @@ class PythonTransfer {
 
 		private final Map<Long, Long> topics = new HashMap<>();
 
+		private final Map<Long, Long> sessions = new HashMap<>();
+
 		Run(JdbcClient source, long userId) {
 			this.source = source;
 			this.userId = userId;
@@ -122,13 +137,17 @@ class PythonTransfer {
 			List<String> skippedLessons = new ArrayList<>();
 			int lessons = copyLessons(skippedLessons);
 			int readings = copyReadings();
-			int sessions = copySessions();
+			copySessions();
+			copyReferenceAudio();
+			int recordings = copyRecordings();
+			int listenings = copyListenings();
 			new TransferCheck(source, target, userId).run();
 			return new TransferReport(replaced, notebooks.size(), labels.size(), words.size(), meanings, topics.size(),
 					studies, practices, count("select count(*) from study_activities where kind not in ('word', 'topic') "
-							+ "and not (kind = 'practice' and mode in ('reading', 'writing', 'chat'))"),
-					lessons, skippedLessons, readings, sessions,
-					count("select count(*) from practice_sessions") - sessions, wordsWithoutMeaning());
+							+ "and not (kind = 'practice' and mode in " + PRACTICE_MODES + ")"),
+					lessons, skippedLessons, readings, listenings, sessions.size(), recordings,
+					count("select count(*) from practice_sessions") - sessions.size() - listenings,
+					wordsWithoutMeaning());
 		}
 
 		private int count(String sql) {
@@ -289,9 +308,9 @@ class PythonTransfer {
 
 		/** Practice in the areas this version has; the others come with their own steps. */
 		private int copyPractices() {
-			return source.sql("""
-					select * from study_activities
-					where kind = 'practice' and mode in ('reading', 'writing', 'chat') order by id""")
+			return source
+				.sql("select * from study_activities where kind = 'practice' and mode in " + PRACTICE_MODES
+						+ " order by id")
 				.query((rs, row) -> {
 					OffsetDateTime occurredAt = utc(rs.getString("occurred_at"));
 					Map<String, Object> values = new LinkedHashMap<>();
@@ -415,16 +434,17 @@ class PythonTransfer {
 					order by b.position, w.id""").param("userId", userId).query(String.class).list();
 		}
 
-		/** The kept writings and chats; their content is copied as it is. */
-		private int copySessions() {
-			return source.sql("select * from practice_sessions where " + KEPT_SESSION + " order by id")
+		/** What was kept in the history; the content is copied as it is. */
+		private void copySessions() {
+			source.sql("select * from practice_sessions where " + KEPT_SESSION + " order by id")
 				.query((rs, row) -> {
 					JsonNode state = json.readTree(rs.getString("state"));
-					return target.sql("""
+					long id = target.sql("""
 							insert into practice_sessions (notebook_id, mode, status, kept, revision, state, title, excerpt,
 							                               finished_at, created_at, updated_at, last_seen_at)
 							values (:notebookId, :mode, 'COMPLETED', true, :revision, cast(:state as jsonb),
-							        left(:title, 80), left(:excerpt, 220), :updatedAt, :createdAt, :updatedAt, :updatedAt)""")
+							        left(:title, 80), left(:excerpt, 220), :updatedAt, :createdAt, :updatedAt, :updatedAt)
+							returning id""")
 						.param("notebookId", notebooks.get(rs.getLong("course_id")))
 						.param("mode", upper(rs.getString("mode")))
 						.param("revision", rs.getInt("revision"))
@@ -433,6 +453,90 @@ class PythonTransfer {
 						.param("excerpt", state.path("history_excerpt").asString(""))
 						.param("createdAt", utc(rs.getString("created_at")))
 						.param("updatedAt", utc(rs.getString("updated_at")))
+						.query(Long.class)
+						.single();
+					return sessions.put(rs.getLong("id"), id);
+				})
+				.list();
+		}
+
+		/** The whole text's audio was stored with the session, that of single sentences apart from it. */
+		private void copyReferenceAudio() {
+			source.sql(REFERENCE_AUDIO + " order by session, segment")
+				.query((rs, row) -> target
+					.sql("insert into practice_audio (session_id, segment, audio) values (:id, :segment, :audio)")
+					.param("id", sessions.get(rs.getLong("session")))
+					.param("segment", rs.getString("segment"))
+					.param("audio", rs.getBytes("audio"))
+					.update())
+				.list();
+		}
+
+		/** The oldest recordings have no details; they belong to the whole text. */
+		private int copyRecordings() {
+			return source
+				.sql("select * from pronunciation_takes where session_id in (select id from practice_sessions where "
+						+ KEPT_SESSION + ") order by id")
+				.query((rs, row) -> {
+					JsonNode details = json.readTree(rs.getString("details"));
+					JsonNode analysis = details.path("analysis");
+					return target.sql("""
+							insert into practice_takes (session_id, client_id, segment, reference_id, media_type, audio,
+							                            audio_hash, seconds, silent, analysis, created_at)
+							values (:id, :clientId, :segment, :referenceId, :type, :audio,
+							        encode(sha256(:audio), 'hex'), :seconds, :silent, cast(:analysis as jsonb), :createdAt)""")
+						.param("id", sessions.get(rs.getLong("session_id")))
+						.param("clientId", details.path("client_id").asString("python-" + rs.getLong("id")))
+						.param("segment", details.path("segment").asString("all"))
+						.param("referenceId", details.path("reference_id").asString(null), Types.VARCHAR)
+						.param("type", rs.getString("mime"))
+						.param("audio", rs.getBytes("audio"))
+						.param("seconds", details.path("duration").isNumber() ? details.path("duration").asDouble() : null,
+								Types.DOUBLE)
+						.param("silent", details.path("silent").asBoolean(false))
+						.param("analysis", analysis.isObject() ? analysis.toString() : null, Types.VARCHAR)
+						.param("createdAt", utc(rs.getString("created_at")))
+						.update();
+				})
+				.list()
+				.size();
+		}
+
+		/** Listenings with their audio, answers and the place where they were left. */
+		private int copyListenings() {
+			return source.sql("select * from practice_sessions where " + READY_LISTENING + " order by id")
+				.query((rs, row) -> {
+					JsonNode state = json.readTree(rs.getString("state"));
+					OffsetDateTime updatedAt = utc(rs.getString("updated_at"));
+					// Some were never marked as finished, though every question was checked.
+					JsonNode results = state.path("results");
+					boolean finished = results.isArray() && !results.isEmpty();
+					int correct = 0;
+					for (JsonNode result : results) {
+						correct += result.path("correct").asBoolean(false) ? 1 : 0;
+					}
+					byte[] audio = rs.getBytes("audio");
+					Map<String, Object> values = new HashMap<>();
+					values.put("notebookId", notebooks.get(rs.getLong("course_id")));
+					values.put("revision", rs.getInt("revision"));
+					values.put("state", rs.getString("state"));
+					values.put("title", state.path("material").path("title").asString(""));
+					values.put("correct", finished ? correct : null);
+					values.put("finishedAt", finished ? updatedAt : null);
+					values.put("createdAt", utc(rs.getString("created_at")));
+					values.put("updatedAt", updatedAt);
+					long id = target.sql("""
+							insert into listenings (notebook_id, ready, revision, state, title, correct_count, finished_at,
+							                        created_at, updated_at)
+							values (:notebookId, true, :revision, cast(:state as jsonb), left(:title, 200), :correct,
+							        cast(:finishedAt as timestamptz), :createdAt, :updatedAt) returning id""")
+						.params(values)
+						.query(Long.class)
+						.single();
+					return target.sql("insert into listening_audio (listening_id, audio, seconds) values (:id, :audio, :seconds)")
+						.param("id", id)
+						.param("audio", audio)
+						.param("seconds", WavAudio.read(audio).seconds())
 						.update();
 				})
 				.list()

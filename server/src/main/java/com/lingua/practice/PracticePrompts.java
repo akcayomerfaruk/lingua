@@ -110,8 +110,6 @@ final class PracticePrompts {
 			useful priorities. A short sample cannot justify broad proficiency claims. Return valid=true only if \
 			the corrected analysis is supported. Never rewrite the conversation.""";
 
-	static final String SCHEMA_PROBLEM = "The answer did not follow the schema or its evidence was not in the text.";
-
 	private PracticePrompts() {
 	}
 

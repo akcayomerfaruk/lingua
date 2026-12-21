@@ -13,6 +13,7 @@ import com.lingua.entry.StudiedEntries;
 import com.lingua.notebook.NotebookAccess;
 import com.lingua.notebook.NotebookInfo;
 import com.lingua.practice.PracticeSessions.Row;
+import com.lingua.practice.PracticeState.Material;
 import com.lingua.practice.PracticeState.Message;
 import com.lingua.reading.ReadingResponses;
 import com.lingua.reading.SelectionExplainer;
@@ -22,7 +23,7 @@ import com.lingua.suggestion.Languages;
 import org.springframework.stereotype.Service;
 
 /**
- * Carries out the steps of a writing or a chat. A step reads the session, asks the AI without
+ * Carries out the steps of the practice areas. A step reads the session, asks the AI without
  * holding a database connection, and stores the result only if the session has not changed.
  */
 @Service
@@ -47,6 +48,8 @@ class PracticeService {
 
 	private final ChatPartner partner;
 
+	private final SoundCoach soundCoach;
+
 	private final SelectionExplainer explainer;
 
 	private final AiPreferences models;
@@ -54,12 +57,14 @@ class PracticeService {
 	private final Clock clock;
 
 	PracticeService(NotebookAccess notebooks, StudiedEntries entries, PracticeSessions sessions, WritingCoach coach,
-			ChatPartner partner, SelectionExplainer explainer, AiPreferences models, Clock clock) {
+			ChatPartner partner, SoundCoach soundCoach, SelectionExplainer explainer, AiPreferences models,
+			Clock clock) {
 		this.notebooks = notebooks;
 		this.entries = entries;
 		this.sessions = sessions;
 		this.coach = coach;
 		this.partner = partner;
+		this.soundCoach = soundCoach;
 		this.explainer = explainer;
 		this.models = models;
 		this.clock = clock;
@@ -92,7 +97,27 @@ class PracticeService {
 			.map(topic -> new PracticeState.TopicContext(topic.title(), topic.description()))
 			.toList();
 		state.draft = ownText ? state.inputMaterial : "";
-		return PracticeSessions.view(sessions.create(userId, notebookId, mode, state));
+		if (mode == PracticeRecords.Mode.SHADOWING || mode == PracticeRecords.Mode.PRONUNCIATION) {
+			if (request.parentId() != null) {
+				return sessions.view(sessions.createFrom(userId, notebookId, mode, state, request.parentId()));
+			}
+			state.soundFocus = request.soundFocus() == null ? "rhythm" : request.soundFocus();
+			state.soundTarget = request.soundTarget() == null ? "" : request.soundTarget().strip();
+			state.material = ownMaterial(state.inputMaterial.strip());
+		}
+		return sessions.view(sessions.create(userId, notebookId, mode, state));
+	}
+
+	/** The learner's own text to read aloud is named by its beginning. */
+	private static Material ownMaterial(String text) {
+		if (text.isEmpty()) {
+			return null;
+		}
+		int length = text.codePointCount(0, text.length());
+		if (length > SoundRules.LONGEST_TEXT) {
+			throw PracticeErrors.invalidSelection();
+		}
+		return new Material(text.substring(0, text.offsetByCodePoints(0, Math.min(length, 80))).strip(), text, null);
 	}
 
 	PracticeResponses.Session act(Long userId, Long notebookId, long sessionId, PracticeRequests.Action request) {
@@ -106,7 +131,7 @@ class PracticeService {
 		}
 		Row row = sessions.open(userId, notebookId, sessionId);
 		if (row.carriedOut(request.requestId())) {
-			return PracticeSessions.view(row);
+			return sessions.view(row);
 		}
 		if (row.revision() != request.revision()) {
 			throw PracticeErrors.stale();
@@ -121,10 +146,24 @@ class PracticeService {
 		else if (row.chat()) {
 			chat(userId, row.state(), request);
 		}
+		else if (row.sound()) {
+			prepare(userId, row.state(), request);
+		}
 		else {
 			write(userId, row.state(), request);
 		}
-		return PracticeSessions.view(sessions.save(userId, notebookId, row, request.requestId()));
+		return sessions.view(sessions.save(userId, notebookId, row, request.requestId()));
+	}
+
+	private void prepare(Long userId, PracticeState state, PracticeRequests.Action request) {
+		if (!"generate".equals(request.action())) {
+			throw PracticeErrors.invalidAction();
+		}
+		if (state.material != null) {
+			throw PracticeErrors.alreadyGenerated();
+		}
+		state.activeModel = models.modelFor(userId, null);
+		state.material = soundCoach.material(userId, state.activeModel, state);
 	}
 
 	private void write(Long userId, PracticeState state, PracticeRequests.Action request) {
@@ -187,6 +226,13 @@ class PracticeService {
 	ReadingResponses.CandidateView explain(Long userId, Long notebookId, long sessionId,
 			PracticeRequests.Selection request) {
 		Row row = sessions.open(userId, notebookId, sessionId);
+		if (row.sound()) {
+			if (!SoundRules.sound(row.state()).id().equals(request.messageId())) {
+				throw PracticeErrors.invalidSelection();
+			}
+			return explainer.explainInConversation(userId, notebookId, SoundRules.passage(row.state()),
+					request.selection(), request.start(), request.end(), List.of());
+		}
 		if (!row.chat()) {
 			throw PracticeErrors.invalidAction();
 		}

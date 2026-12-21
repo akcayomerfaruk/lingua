@@ -39,6 +39,30 @@ final class PracticeErrors {
 		return new ApiException(HttpStatus.BAD_REQUEST, "empty_text", "There is no text yet");
 	}
 
+	static ApiException invalidAudio() {
+		return new ApiException(HttpStatus.BAD_REQUEST, "invalid_audio", "The recording is not usable sound");
+	}
+
+	static ApiException recordingTooLarge() {
+		return new ApiException(HttpStatus.CONTENT_TOO_LARGE, "invalid_audio", "The recording is too large");
+	}
+
+	static ApiException recordingLimit() {
+		return new ApiException(HttpStatus.BAD_REQUEST, "recording_limit", "The practice has five recordings already");
+	}
+
+	static ApiException silent() {
+		return new ApiException(HttpStatus.BAD_REQUEST, "recording_silent", "The recording is too quiet");
+	}
+
+	static ApiException referenceNotReady() {
+		return new ApiException(HttpStatus.CONFLICT, "reference_not_ready", "The example was not prepared yet");
+	}
+
+	static ApiException audioLimit() {
+		return new ApiException(HttpStatus.CONFLICT, "sound_audio_limit", "The practice has reached its audio limit");
+	}
+
 	static ApiException chatLimit() {
 		return new ApiException(HttpStatus.BAD_REQUEST, "chat_limit", "The conversation has reached its longest size");
 	}

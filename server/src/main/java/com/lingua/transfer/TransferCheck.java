@@ -1,7 +1,10 @@
 package com.lingua.transfer;
 
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HexFormat;
 import java.util.List;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -102,14 +105,15 @@ final class TransferCheck {
 				where b.user_id = :userId group by 1, 2, 3""");
 		compare("practice records", """
 				select event_key, mode, replace(substr(occurred_at, 1, 19), 'T', ' ')
-				from study_activities where kind = 'practice' and mode in ('reading', 'writing', 'chat')""", """
+				from study_activities where kind = 'practice' and mode in %s""".formatted(PythonTransfer.PRACTICE_MODES), """
 				select r.event_key, lower(r.mode), %s
 				from practice_records r join notebooks b on b.id = r.notebook_id
 				where b.user_id = :userId""".formatted(seconds("r.occurred_at")));
-		compare("writings and chats", """
+		compare("practice sessions", """
 				select %s, s.mode, s.revision, json_extract(s.state, '$.draft'), json_extract(s.state, '$.topic'),
 				       json_extract(s.state, '$.input_material'), json_extract(s.state, '$.feedback.summary'),
-				       json_extract(s.state, '$.assignment.prompt'), json_array_length(s.state, '$.versions'),
+				       json_extract(s.state, '$.assignment.prompt'), json_extract(s.state, '$.material.passage'),
+				       json_array_length(s.state, '$.versions'),
 				       (select group_concat(json_extract(m.value, '$.text'), char(31))
 				        from json_each(s.state, '$.messages') m),
 				       replace(substr(s.created_at, 1, 19), 'T', ' ')
@@ -117,12 +121,54 @@ final class TransferCheck {
 				where %s""".formatted(SOURCE_NOTEBOOK, PythonTransfer.KEPT_SESSION), """
 				select b.position, lower(s.mode), s.revision, s.state ->> 'draft', s.state ->> 'topic',
 				       s.state ->> 'input_material', s.state #>> '{feedback,summary}',
-				       s.state #>> '{assignment,prompt}', jsonb_array_length(s.state -> 'versions'),
+				       s.state #>> '{assignment,prompt}', s.state #>> '{material,passage}',
+				       jsonb_array_length(s.state -> 'versions'),
 				       (select string_agg(m.value ->> 'text', chr(31) order by m.position)
 				        from jsonb_array_elements(s.state -> 'messages') with ordinality m(value, position)),
 				       %s
 				from practice_sessions s join notebooks b on b.id = s.notebook_id
 				where b.user_id = :userId and s.kept""".formatted(seconds("s.created_at")));
+		compare("listenings", """
+				select %s, s.revision, json_extract(s.state, '$.material.title'),
+				       json_extract(s.state, '$.material.passage'), json_extract(s.state, '$.level'),
+				       round(json_extract(s.state, '$.audio_position'), 3), replace(json_extract(s.state, '$.selections'), ' ', ''),
+				       (select count(*) from json_each(s.state, '$.results') r where json_extract(r.value, '$.correct')),
+				       replace(substr(s.created_at, 1, 19), 'T', ' ')
+				from practice_sessions s join courses c on c.id = s.course_id
+				where %s""".formatted(SOURCE_NOTEBOOK, PythonTransfer.READY_LISTENING), """
+				select b.position, l.revision, l.title, l.state #>> '{material,passage}', l.state ->> 'level',
+				       cast(round((l.state ->> 'audio_position')::numeric, 3) as double precision),
+				       replace(l.state ->> 'selections', ' ', ''), coalesce(l.correct_count, 0), %s
+				from listenings l join notebooks b on b.id = l.notebook_id
+				where b.user_id = :userId""".formatted(seconds("l.created_at")));
+		compare("listening questions", """
+				select json_extract(s.state, '$.material.title'), q.key, json_extract(q.value, '$.question'),
+				       json_extract(q.value, '$.answer'), json_extract(q.value, '$.explanation'),
+				       (select group_concat(o.value, char(31)) from json_each(q.value, '$.options') o)
+				from practice_sessions s, json_each(s.state, '$.material.questions') q
+				where %s""".formatted(PythonTransfer.READY_LISTENING), """
+				select l.title, q.position - 1, q.value ->> 'question', q.value ->> 'answer',
+				       q.value ->> 'explanation',
+				       (select string_agg(o.value, chr(31) order by o.position)
+				        from jsonb_array_elements_text(q.value -> 'options') with ordinality o(value, position))
+				from listenings l join notebooks b on b.id = l.notebook_id,
+				     jsonb_array_elements(l.state #> '{material,questions}') with ordinality q(value, position)
+				where b.user_id = :userId""");
+		compare("listening audio", "select audio from practice_sessions where " + PythonTransfer.READY_LISTENING, """
+				select a.audio from listening_audio a join listenings l on l.id = a.listening_id
+				join notebooks b on b.id = l.notebook_id where b.user_id = :userId""");
+		compare("reference audio", "select segment, audio from (" + PythonTransfer.REFERENCE_AUDIO + ")", """
+				select a.segment, a.audio from practice_audio a join practice_sessions s on s.id = a.session_id
+				join notebooks b on b.id = s.notebook_id where b.user_id = :userId""");
+		compare("recordings", """
+				select mime, replace(substr(created_at, 1, 19), 'T', ' '), json_extract(details, '$.duration'),
+				       json_extract(details, '$.analysis.summary'), audio
+				from pronunciation_takes where session_id in (select id from practice_sessions where %s)"""
+			.formatted(PythonTransfer.KEPT_SESSION), """
+				select t.media_type, %s, t.seconds, t.analysis ->> 'summary', t.audio
+				from practice_takes t join practice_sessions s on s.id = t.session_id
+				join notebooks b on b.id = s.notebook_id where b.user_id = :userId"""
+			.formatted(seconds("t.created_at")));
 		// JSON is compared by value: PostgreSQL writes it with other spacing and key order.
 		compare("readings", """
 				select %s, r.run_id, r.title, r.passage, r.level, r.word_count, r.correct_count,
@@ -165,12 +211,22 @@ final class TransferCheck {
 		}
 	}
 
+	private static String hash(byte[] content) {
+		try {
+			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content));
+		}
+		catch (NoSuchAlgorithmException ex) {
+			throw new IllegalStateException(ex);
+		}
+	}
+
 	/** Every row as one text, sorted, so that the order of the rows does not matter. */
 	private static List<String> rows(JdbcClient.StatementSpec statement) {
 		List<String> rows = new ArrayList<>(statement.query((rs, row) -> {
 			List<String> values = new ArrayList<>();
 			for (int i = 1; i <= rs.getMetaData().getColumnCount(); i++) {
-				values.add(rs.getString(i));
+				boolean sound = "audio".equals(rs.getMetaData().getColumnName(i));
+				values.add(sound ? hash(rs.getBytes(i)) : rs.getString(i));
 			}
 			return values.toString();
 		}).list());

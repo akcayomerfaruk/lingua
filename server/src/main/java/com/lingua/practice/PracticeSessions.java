@@ -53,11 +53,19 @@ class PracticeSessions {
 			return mode == PracticeRecords.Mode.CHAT;
 		}
 
+		boolean sound() {
+			return mode == PracticeRecords.Mode.SHADOWING || mode == PracticeRecords.Mode.PRONUNCIATION;
+		}
+
 	}
 
 	private final NotebookAccess notebooks;
 
 	private final PracticeRecords practice;
+
+	private final PracticeAudio audio;
+
+	private final PracticeTakes takes;
 
 	private final JdbcClient jdbc;
 
@@ -65,10 +73,12 @@ class PracticeSessions {
 
 	private final Clock clock;
 
-	PracticeSessions(NotebookAccess notebooks, PracticeRecords practice, JdbcClient jdbc, JsonMapper json,
-			Clock clock) {
+	PracticeSessions(NotebookAccess notebooks, PracticeRecords practice, PracticeAudio audio, PracticeTakes takes,
+			JdbcClient jdbc, JsonMapper json, Clock clock) {
 		this.notebooks = notebooks;
 		this.practice = practice;
+		this.audio = audio;
+		this.takes = takes;
 		this.jdbc = jdbc;
 		this.json = json;
 		this.clock = clock;
@@ -85,6 +95,21 @@ class PracticeSessions {
 			.param("now", now())
 			.query(this::row)
 			.single();
+	}
+
+	/** Starts a shadowing from a pronunciation, or the reverse, with the same text and audio. */
+	Row createFrom(Long userId, Long notebookId, PracticeRecords.Mode mode, PracticeState state, long parentId) {
+		Row parent = open(userId, notebookId, parentId);
+		if (!parent.sound() || parent.mode() == mode) {
+			throw PracticeErrors.invalidAction();
+		}
+		state.inputMaterial = parent.state().inputMaterial;
+		state.material = parent.state().material;
+		state.soundFocus = parent.state().soundFocus;
+		state.soundTarget = parent.state().soundTarget;
+		Row created = create(userId, notebookId, mode, state);
+		audio.copy(parent.id(), created.id());
+		return created;
 	}
 
 	/** A session in the history, or an active one, which is then kept alive for another half hour. */
@@ -128,8 +153,9 @@ class PracticeSessions {
 	}
 
 	/**
-	 * Ends a temporary session and counts it as practice if the learner wrote something. Repeated
-	 * after a lost answer it changes nothing and answers the same.
+	 * Ends a temporary session and counts it as practice if the learner wrote something, prepared
+	 * audio to shadow or recorded something. Repeated after a lost answer it changes nothing and
+	 * answers the same.
 	 * @param text the learner's latest draft, null if it is the stored one
 	 */
 	PracticeResponses.Session finish(Long userId, Long notebookId, long publicId, int revision, String text,
@@ -161,12 +187,20 @@ class PracticeSessions {
 		if (text != null) {
 			state.draft = text;
 		}
-		boolean practised = row.chat() ? state.messages.stream().anyMatch(PracticeState.Message::fromLearner)
-				: !state.draft.isBlank();
+		boolean practised = switch (row.mode()) {
+			case CHAT -> state.messages.stream().anyMatch(PracticeState.Message::fromLearner);
+			case SHADOWING -> !audio.segments(row.id()).isEmpty();
+			case PRONUNCIATION -> !takes.list(row.id()).isEmpty();
+			default -> !state.draft.isBlank();
+		};
+		if (!keep && row.sound()) {
+			audio.delete(row.id());
+			takes.deleteAll(row.id());
+		}
 		if (practised) {
 			practice.record(userId, notebookId, "practice-session:" + row.id(), row.mode());
 		}
-		String excerpt = keep ? excerpt(state, row.chat()) : "";
+		String excerpt = keep ? excerpt(state, row) : "";
 		return receipt(jdbc.sql("""
 				update practice_sessions
 				set status = 'COMPLETED', kept = :keep, state = cast(:state as jsonb), request_ids = '{}',
@@ -256,16 +290,18 @@ class PracticeSessions {
 		return row.kept() ? row.id() : -row.id();
 	}
 
-	static PracticeResponses.Session view(Row row) {
+	PracticeResponses.Session view(Row row) {
 		PracticeState state = row.state();
 		Boolean stale = null;
 		if (row.chat() && state.feedback != null) {
 			stale = !ChatRules.snapshot(state.messages).equals(state.feedback.transcriptSnapshot());
 		}
+		List<String> ready = row.sound() ? audio.segments(row.id()) : null;
 		return new PracticeResponses.Session(publicId(row), row.mode().name().toLowerCase(Locale.ROOT),
 				row.active() ? "active" : "completed", row.revision(),
-				new PracticeResponses.StateView(state, row.kept() ? true : null, row.kept() ? row.title() : null, stale),
-				false, row.createdAt(), row.updatedAt(), null);
+				new PracticeResponses.StateView(state, row.kept() ? true : null, row.kept() ? row.title() : null, stale,
+						row.sound() ? SoundRules.sound(state) : null, ready),
+				ready != null && ready.contains(SoundRules.WHOLE), row.createdAt(), row.updatedAt(), null);
 	}
 
 	/** The answer to finishing: no content, and still under the temporary id. */
@@ -283,6 +319,9 @@ class PracticeSessions {
 		else if (state.assignment != null) {
 			title = state.assignment.title();
 		}
+		else if (state.material != null && !WritingRules.blank(state.material.title())) {
+			title = state.material.title();
+		}
 		else if (!state.topic.isBlank()) {
 			title = state.topic;
 		}
@@ -290,9 +329,9 @@ class PracticeSessions {
 	}
 
 	/** A chat is recognised by the learner's first message that says more than a greeting. */
-	private static String excerpt(PracticeState state, boolean chat) {
-		String text = state.draft;
-		if (chat) {
+	private static String excerpt(PracticeState state, Row row) {
+		String text = row.sound() ? SoundRules.passage(state) : state.draft;
+		if (row.chat()) {
 			List<String> said = state.messages.stream()
 				.filter(PracticeState.Message::fromLearner)
 				.map(PracticeState.Message::text)

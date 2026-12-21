@@ -10,11 +10,14 @@ import jakarta.validation.constraints.Positive;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
-/** {@code models} lists every model a request may name; an empty {@code defaultModel} means the first. */
+/**
+ * {@code models} lists every model a request may name; an empty {@code defaultModel} means the first.
+ * Of {@code speechModels}, which read texts aloud, the first is the default.
+ */
 @Validated
 @ConfigurationProperties("lingua.ai")
 record AiProperties(String apiKey, @NotNull URI baseUrl, String defaultModel, @NotEmpty List<String> models,
-		@Positive int dailyCallLimit) {
+		@NotEmpty List<String> speechModels, @Positive int dailyCallLimit) {
 
 	AiProperties {
 		apiKey = apiKey == null ? "" : withoutQuotes(apiKey.strip());

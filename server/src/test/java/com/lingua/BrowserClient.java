@@ -74,6 +74,20 @@ public class BrowserClient {
 		return send(request(path).POST(BodyPublishers.ofString(json)).header("Content-Type", "application/json"));
 	}
 
+	public HttpResponse<byte[]> getBytes(String path) throws IOException, InterruptedException {
+		return http.send(request(path).GET().build(), BodyHandlers.ofByteArray());
+	}
+
+	/** Uploads a file as the whole request body. */
+	public HttpResponse<String> upload(String path, String type, byte[] file, Map<String, String> headers)
+			throws IOException, InterruptedException {
+		var request = request(path).POST(BodyPublishers.ofByteArray(file))
+			.header("Content-Type", type)
+			.header("X-XSRF-TOKEN", cookies.get("XSRF-TOKEN"));
+		headers.forEach(request::header);
+		return send(request);
+	}
+
 	private HttpRequest.Builder request(String path) {
 		var request = HttpRequest.newBuilder(URI.create(baseUrl + path));
 		if (!cookies.isEmpty()) {

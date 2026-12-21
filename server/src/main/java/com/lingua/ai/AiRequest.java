@@ -11,12 +11,18 @@ import java.util.Map;
  * @param input the data to work on, sent as JSON
  * @param schema JSON schema the answer must follow
  * @param type what the answer is read into
+ * @param recording a WAV file the question is about, null for most questions
  */
 public record AiRequest<T>(String operation, String model, String instruction, Object input,
-		Map<String, Object> schema, Class<T> type, Duration timeout) {
+		Map<String, Object> schema, Class<T> type, Duration timeout, byte[] recording) {
+
+	public AiRequest(String operation, String model, String instruction, Object input, Map<String, Object> schema,
+			Class<T> type, Duration timeout) {
+		this(operation, model, instruction, input, schema, type, timeout, null);
+	}
 
 	AiRequest<T> withModel(String model) {
-		return new AiRequest<>(operation, model, instruction, input, schema, type, timeout);
+		return new AiRequest<>(operation, model, instruction, input, schema, type, timeout, recording);
 	}
 
 }

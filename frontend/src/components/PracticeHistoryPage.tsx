@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { practiceApi, type ArchivedPracticeMode, type PracticeHistory, type PracticeHistoryQuery } from '../api/practice'
+import { practiceApi, practiceKey, type ArchivedPracticeMode, type PracticeHistory, type PracticeHistoryQuery } from '../api/practice'
 import SearchField from './SearchField'
 import { PageSizeSelect } from './PageSizeSelect'
 import { ConfirmationDialog } from './ConfirmationDialog'
@@ -76,8 +76,8 @@ export function PracticeHistoryPage({courseId, mode}: {courseId: number; mode: '
     if (!removing) return
     setBusy(true); setError('')
     try {
-      await practiceApi.delete(courseId, removing.id)
-      qc.removeQueries({queryKey: ['practice', courseId, String(removing.id)]})
+      await practiceApi.delete(courseId, removing.id, mode)
+      qc.removeQueries({queryKey: practiceKey(courseId, removing.id, mode)})
       setRemoving(null)
       if (history.data?.items.length === 1 && page > 1) change({page:page - 1})
       await qc.invalidateQueries({queryKey: ['practice-history', courseId]})

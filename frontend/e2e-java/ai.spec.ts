@@ -6,8 +6,8 @@ test('the model chosen in Settings is kept and used for lessons', async ({page})
   const id = await createNotebook(page, 'Italian', 'Turkish')
   await page.getByRole('link', {name: 'Settings'}).click()
   await expect(page).toHaveURL(/\/settings$/)
-  // Only the text model so far; live speech and voices come with their areas.
-  await expect(page.locator('.ai-sections')).toHaveCount(0)
+  // Live speech comes with its area.
+  await expect(page.locator('.ai-sections button')).toHaveCount(2)
   await expect(page.locator('.ai-primary code')).toHaveText('gemini-3.8-flash')
 
   await page.getByRole('button', {name: /^Choose a model/}).click()
@@ -16,6 +16,17 @@ test('the model chosen in Settings is kept and used for lessons', async ({page})
   await expect(page.getByText('Saved')).toBeVisible()
   await page.reload()
   await expect(page.locator('.ai-primary code')).toHaveText('gemini-3.6-flash')
+
+  await page.locator('.ai-sections button').last().click()
+  await expect(page.locator('.ai-primary code')).toHaveText('gemini-3.8-flash-lite-tts')
+  await page.getByRole('button', {name: /^Choose a model/}).click()
+  await page.getByRole('button', {name: /gemini-3\.8-flash-tts$/}).click()
+  await page.getByRole('button', {name: 'Save'}).click()
+  await expect(page.getByRole('button', {name: 'Save'})).toBeDisabled()
+  await page.reload()
+  await expect(page.locator('.ai-primary code')).toHaveText('gemini-3.6-flash')
+  await page.locator('.ai-sections button').last().click()
+  await expect(page.locator('.ai-primary code')).toHaveText('gemini-3.8-flash-tts')
 
   // The fake AI has no quota for this word on gemini-3.8-flash only.
   const word = await inOtherTab(page, 'POST', `/api/notebooks/${id}/words`,

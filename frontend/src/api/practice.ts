@@ -1,4 +1,4 @@
-import { api, ApiError } from './client'
+import { api, fetchFile } from './client'
 import { isJava } from './backend'
 import { csrfToken } from './java/session'
 import type { ReadingCandidate, ReadingSelection } from './reading'
@@ -49,7 +49,11 @@ if (typeof window !== 'undefined') {
     if (key.startsWith('lingua.practice.draft.') || key.startsWith('lingua.practice.transcript.')) localStorage.removeItem(key)
   } } catch { /* Storage may be disabled; no new content is written here. */ }
 }
-export const practicePath = (course: number) => isJava ? `/api/notebooks/${course}/practice` : `/languages/${course}/practice`
+/** The Java backend keeps listenings apart from the other areas. */
+export const practicePath = (course: number, mode?: string) => isJava ? `/api/notebooks/${course}/${mode === 'listening' ? 'listening' : 'practice'}`
+  : `/languages/${course}/practice`
+/** For the same reason a listening and another session may have the same number. */
+export const practiceKey = (course: number, id: number | string | undefined, mode?: string) => [mode === 'listening' ? 'listening' : 'practice', course, String(id)]
 /** Signs of life and leaving: sent outside the api client, because a closing page cannot wait for the answer. */
 async function signal(course: number, id: number, name: 'heartbeat' | 'discard', options: RequestInit) {
   const headers: Record<string, string> = isJava ? {'X-XSRF-TOKEN': await csrfToken()} : {}
@@ -72,17 +76,17 @@ export const practiceApi = {
     if (query.search.trim()) params.set('search', query.search.trim())
     query.statuses.forEach(status => params.append('status', status))
     query.modes.forEach(mode => params.append('mode', mode))
-    return api.get<PracticeHistoryPage>(`${practicePath(course)}/history-page?${params}`, signal)
+    return api.get<PracticeHistoryPage>(`${practicePath(course, query.modes[0])}/history-page?${params}`, signal)
   },
-  delete: (course: number, id: number) => api.delete<void>(`${practicePath(course)}/${id}`),
-  create: async (course: number, input: object) => {
-    const session = await api.post<PracticeSession>(practicePath(course), input)
+  delete: (course: number, id: number, mode?: string) => api.delete<void>(`${practicePath(course, mode)}/${id}`),
+  create: async (course: number, input: {mode: string; [field: string]: unknown}) => {
+    const session = await api.post<PracticeSession>(practicePath(course, input.mode), input)
     if (session.id < 0) liveSessions.add(`${course}:${session.id}`)
     return session
   },
-  get: (course: number, id: number) => api.get<PracticeSession>(`${practicePath(course)}/${id}`),
+  get: (course: number, id: number, mode?: string) => api.get<PracticeSession>(`${practicePath(course, mode)}/${id}`),
   explainChat: (course:number, id:number, message_id:string, selection:ReadingSelection & {message_revision?:number}) => api.post<ReadingCandidate>(`${practicePath(course)}/${id}/explain`,{message_id,...selection}),
-  action: (course: number, session: PracticeSession, action: string, extra: object = {}) => api.post<PracticeSession>(`${practicePath(course)}/${session.id}/actions`, {request_id: crypto.randomUUID(), revision: session.revision, action, ...extra}),
+  action: (course: number, session: PracticeSession, action: string, extra: object = {}) => api.post<PracticeSession>(`${practicePath(course, session.mode)}/${session.id}/actions`, {request_id: crypto.randomUUID(), revision: session.revision, action, ...extra}),
 }
 export const backendUrl = isJava ? '' : import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8010'
 
@@ -96,7 +100,7 @@ export function getPreparedListeningAudio(course: number, id: number) {
 export type ListeningStage = 'text' | 'passage' | 'audio' | 'questions'
 export async function prepareListening(course: number, initial: PracticeSession, onStage: (stage: ListeningStage) => void,
   {isCurrent = () => true, acceptDuration = false}: {isCurrent?: () => boolean; acceptDuration?: boolean} = {}): Promise<PracticeSession> {
-  let session = await practiceApi.get(course, initial.id)
+  let session = await practiceApi.get(course, initial.id, 'listening')
   if (!isCurrent()) throw new DOMException('Listening preparation was cancelled', 'AbortError')
   if (!session.state.material) {
     onStage((session.state.listening_options?.duration_seconds ?? 0) >= 120 ? 'passage' : 'text')
@@ -105,13 +109,9 @@ export async function prepareListening(course: number, initial: PracticeSession,
   if (!session.has_audio) {
     if (!isCurrent()) throw new DOMException('Listening preparation was cancelled', 'AbortError')
     onStage('audio')
-    const response = await fetch(`${backendUrl}${practicePath(course)}/${session.id}/audio`, {method: 'POST'})
-    if (!response.ok) {
-      const data = await response.json()
-      throw new ApiError(response.status, 'audio', data.detail)
-    }
+    const response = await fetchFile(`${practicePath(course, 'listening')}/${session.id}/audio`, {method: 'POST'})
     preparedAudio = {course, id:session.id, blob:await response.blob()}
-    session = await practiceApi.get(course, session.id)
+    session = await practiceApi.get(course, session.id, 'listening')
   }
   if (!session.state.material || !session.has_audio) throw new Error('Listening preparation was not saved')
   if (session.state.listening_questions_pending) {

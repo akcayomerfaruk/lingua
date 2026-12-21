@@ -24,6 +24,9 @@ create table reading_history (course_id integer, run_id text, title text, search
     checked_answers text, finished_at text, primary key (course_id, run_id));
 create table practice_sessions (id integer primary key, course_id integer, mode text, status text, revision integer,
     state text, audio blob, created_at text, updated_at text);
+create table sound_references (id integer primary key, session_id integer, segment text, audio blob, model text);
+create table pronunciation_takes (id integer primary key, session_id integer, mime text, audio blob, created_at text,
+    details text);
 create table context_lessons (id integer primary key, course_id integer, word_id integer, topic_id integer,
     content text, created_at text, updated_at text);
 
@@ -115,3 +118,47 @@ insert into practice_sessions values
      null, '2026-07-08 11:00:00', '2026-07-08 11:00:00'),
     (5, 9, 'writing', 'active', 2, '{"draft": "x"}',
      null, '2026-07-08 12:00:00', '2026-07-08 12:00:00');
+-- Listenings: one checked, one open, one that was never prepared. The sound is a millisecond long.
+insert into practice_sessions values
+    (6, 9, 'listening', 'active', 18, '{"mode": "listening", "level": "A2", "word_selection": null, "topic": "", "word_ids": [], "parent_id": nu'
+     || 'll, "input_material": "", "target": "Italian", "native": "Turkish", "words": [], "word_context": [], "top'
+     || 'ics": [], "topic_context": [], "draft": "", "messages": [], "versions": [], "active_model": "m", "hint": '
+     || '"x", "material": {"title": "Il gatto parla", "passage": "Il gatto \u00e8 nero. Dorme.", "questions": [{"q'
+     || 'uestion": "Com''\u00e8?", "options": ["Nero", "Bianco"], "answer": 0, "explanation": "Metinde var", "evid'
+     || 'ence": "gatto"}, {"question": "Chi?", "options": ["Nero", "Bianco"], "answer": 1, "explanation": "Metinde'
+     || ' var", "evidence": "gatto"}]}, "audio_model": "tts", "selections": [0, 0], "results": [{"selected": 0, "c'
+     || 'orrect": true}, {"selected": 0, "correct": false}], "audio_position": 25.814851, "audio_speed": 1.0}',
+     x'52494646a4bb000057415645666d74201000000001000100c05d000080bb0000020010006461746130000000000025004a006f009400b900de00030128014d0172019701bc01e10106022b02500275029a02bf02e40209032e035303', '2026-07-08 16:00:00', '2026-07-08 16:30:00'),
+    (7, 9, 'listening', 'active', 2, '{"mode": "listening", "level": "A2", "word_selection": null, "topic": "", "word_ids": [], "parent_id": nu'
+     || 'll, "input_material": "", "target": "Italian", "native": "Turkish", "words": [], "word_context": [], "top'
+     || 'ics": [], "topic_context": [], "draft": "", "messages": [], "versions": [], "active_model": "m", "listeni'
+     || 'ng_title": "", "listening_duration_check": null, "listening_options": {"duration_seconds": 30, "theme": "'
+     || 'auto", "format": "auto"}, "material": {"title": "Aperto", "passage": "Il gatto mangia.", "questions": [{"'
+     || 'question": "Cosa fa?", "options": ["Nero", "Bianco"], "answer": 0, "explanation": "Metinde var", "evidenc'
+     || 'e": "gatto"}, {"question": "Dove?", "options": ["Nero", "Bianco"], "answer": 1, "explanation": "Metinde v'
+     || 'ar", "evidence": "gatto"}]}}',
+     x'52494646e45d000057415645666d74201000000001000100c05d000080bb0000020010006461746130000000000025004a006f009400b900de00030128014d0172019701bc01e10106022b02500275029a02bf02e40209032e035303', '2026-07-08 17:00:00', '2026-07-08 17:30:00'),
+    (8, 9, 'listening', 'active', 0, '{"mode": "listening", "level": "A2", "word_selection": null, "topic": "", "word_ids": [], "parent_id": nu'
+     || 'll, "input_material": "", "target": "Italian", "native": "Turkish", "words": [], "word_context": [], "top'
+     || 'ics": [], "topic_context": [], "draft": "", "messages": [], "versions": [], "active_model": "m"}',
+     null, '2026-07-08 18:00:00', '2026-07-08 18:30:00'),
+    (9, 9, 'shadowing', 'completed', 3, '{"mode": "shadowing", "level": "A2", "word_selection": null, "topic": "", "word_ids": [], "parent_id": nu'
+     || 'll, "input_material": "", "target": "Italian", "native": "Turkish", "words": [], "word_context": [], "top'
+     || 'ics": [], "topic_context": [], "draft": "", "messages": [], "versions": [], "active_model": "m", "materia'
+     || 'l": {"title": "Il gatto dorme", "passage": "Il gatto dorme. Poi mangia.", "questions": [], "focus_note": '
+     || '""}, "saved_to_history": true, "history_title": "Il gatto dorme", "history_excerpt": "Il gatto dorme."}',
+     x'52494646244b000057415645666d74201000000001000100c05d000080bb0000020010006461746130000000000025004a006f009400b900de00030128014d0172019701bc01e10106022b02500275029a02bf02e40209032e035303', '2026-07-08 19:00:00', '2026-07-08 19:30:00'),
+    (10, 9, 'pronunciation', 'completed', 3, '{"mode": "pronunciation", "level": "A2", "word_selection": null, "topic": "", "word_ids": [], "parent_id"'
+     || ': null, "input_material": "", "target": "Italian", "native": "Turkish", "words": [], "word_context": [], '
+     || '"topics": [], "topic_context": [], "draft": "", "messages": [], "versions": [], "active_model": "m", "sou'
+     || 'nd_focus": "sounds", "material": {"title": "Il gatto dorme", "passage": "Il gatto dorme.", "questions": ['
+     || ']}, "saved_to_history": true, "history_title": "Il gatto dorme", "history_excerpt": "Il gatto dorme."}',
+     x'52494646a425000057415645666d74201000000001000100c05d000080bb0000020010006461746130000000000025004a006f009400b900de00030128014d0172019701bc01e10106022b02500275029a02bf02e40209032e035303', '2026-07-08 10:00:00', '2026-07-08 10:30:00');
+insert into sound_references values (1, 9, 'part-0', x'52494646b401000057415645666d74201000000001000100c05d000080bb0000020010006461746130000000000025004a006f009400b900de00030128014d0172019701bc01e10106022b02500275029a02bf02e40209032e035303', 'tts');
+-- The first recording is as old as the first version that stored them: it has no details.
+insert into pronunciation_takes values
+    (1, 10, 'audio/webm;codecs=opus', x'1a45dfa3', '2026-07-08 10:10:00.065920', '{}'),
+    (2, 10, 'audio/wav', x'524946467c02000057415645666d74201000000001000100c05d000080bb0000020010006461746130000000000025004a006f009400b900de00030128014d0172019701bc01e10106022b02500275029a02bf02e40209032e035303', '2026-07-08 10:11:00',
+     '{"client_id": "take-2", "segment": "all", "duration": 1.5, "silent": false, "focus": "sounds", "analysis": '
+     || '{"status": "reviewed", "summary": "\u0130yi", "transcript": "Il gatto", "observations": [], "next_step": '
+     || '"Devam", "model": "m", "scope": "audio", "reference": "Il gatto dorme.", "policy": 1}}');

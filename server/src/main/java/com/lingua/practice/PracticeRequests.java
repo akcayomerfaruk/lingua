@@ -19,15 +19,19 @@ final class PracticeRequests {
 	/**
 	 * Every field but the mode may be missing.
 	 * @param level empty means auto
-	 * @param material a text to start from: the draft of a writing, the subject of a chat
+	 * @param material a text to start from: the draft of a writing, the subject of a chat, or what
+	 * is read aloud
+	 * @param parentId a shadowing whose text and audio a pronunciation takes over, or the reverse
 	 */
-	record Create(@NotNull @Pattern(regexp = "writing|chat") String mode,
+	record Create(@NotNull @Pattern(regexp = "writing|chat|shadowing|pronunciation") String mode,
 			@Pattern(regexp = "|auto|A1|A2|B1|B2|C1|C2") String level,
 			@Pattern(regexp = "free|notebook|selected") String source,
 			@Pattern(regexp = SELECTION) String wordSelection, @Pattern(regexp = SELECTION) String topicSelection,
 			@Size(max = 20) List<@NotNull Long> wordIds, @Size(max = 5) List<@NotNull Long> topicIds,
 			@Pattern(regexp = "essay|article|journal|letter|opinion") String writingFormat,
-			@Size(max = 500) String topic, @Size(max = 15000) String material) {
+			@Size(max = 500) String topic, @Size(max = 15000) String material,
+			@Pattern(regexp = "sounds|stress|rhythm") String soundFocus, @Size(max = 120) String soundTarget,
+			Long parentId) {
 	}
 
 	/**

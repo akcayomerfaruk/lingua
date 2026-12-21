@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 
+import com.lingua.ai.Attempts;
 import com.lingua.practice.PracticeState.Assignment;
 import com.lingua.practice.PracticeState.Correction;
 import com.lingua.practice.PracticeState.Evidence;
@@ -110,7 +111,7 @@ class PracticeRulesTests {
 	}
 
 	private static void assertUnusable(org.assertj.core.api.ThrowableAssert.ThrowingCallable call) {
-		assertThatThrownBy(call).isInstanceOf(PracticeAi.Unusable.class);
+		assertThatThrownBy(call).isInstanceOf(Attempts.Unusable.class);
 	}
 
 	private static void assess(Requirement... rows) {

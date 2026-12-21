@@ -6,6 +6,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
 
+import com.lingua.common.WavAudio;
+
 import org.springframework.boot.test.context.TestComponent;
 import org.springframework.context.annotation.Primary;
 
@@ -23,6 +25,10 @@ public class FakeAi implements AiClient {
 
 	private final List<AiRequest<?>> requests = new CopyOnWriteArrayList<>();
 
+	private final List<SpeechRequest> spoken = new CopyOnWriteArrayList<>();
+
+	private volatile Function<String, Integer> voice = text -> 1;
+
 	FakeAi(JsonMapper json) {
 		this.json = json;
 	}
@@ -30,6 +36,8 @@ public class FakeAi implements AiClient {
 	public void reset() {
 		answers.clear();
 		requests.clear();
+		spoken.clear();
+		voice = text -> 1;
 	}
 
 	public static AiException unavailable() {
@@ -60,6 +68,45 @@ public class FakeAi implements AiClient {
 			.reduce((first, second) -> second)
 			.map(request -> json.writeValueAsString(request.input()))
 			.orElseThrow();
+	}
+
+	/** How many seconds it takes to read a text aloud; one second without an answer here. */
+	public void speakFor(Function<String, Integer> seconds) {
+		voice = seconds;
+	}
+
+	/** The texts read aloud so far, in order. */
+	public List<String> spoken() {
+		return spoken.stream().map(SpeechRequest::text).toList();
+	}
+
+	public List<String> voices() {
+		return spoken.stream().map(SpeechRequest::model).toList();
+	}
+
+	public byte[] lastRecording(String operation) {
+		return requests.stream()
+			.filter(request -> request.operation().equals(operation))
+			.reduce((first, second) -> second)
+			.map(AiRequest::recording)
+			.orElseThrow();
+	}
+
+	/** A quiet tone, so that a player and a loudness check have something to work with. */
+	public static WavAudio tone(int seconds) {
+		byte[] samples = new byte[seconds * 48000];
+		for (int i = 0; i < samples.length / 2; i++) {
+			short sample = (short) (8000 * Math.sin(2 * Math.PI * 220 * i / 24000));
+			samples[2 * i] = (byte) sample;
+			samples[2 * i + 1] = (byte) (sample >> 8);
+		}
+		return new WavAudio(24000, samples);
+	}
+
+	@Override
+	public WavAudio speak(SpeechRequest request) {
+		spoken.add(request);
+		return tone(voice.apply(request.text()));
 	}
 
 	@Override

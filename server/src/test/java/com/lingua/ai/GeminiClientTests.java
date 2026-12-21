@@ -8,11 +8,13 @@ import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 
 import com.jayway.jsonpath.JsonPath;
+import com.lingua.common.WavAudio;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
@@ -142,6 +144,48 @@ class GeminiClientTests {
 		assertThat(properties(KEY)).asString().doesNotContain(KEY);
 	}
 
+	@Test
+	void aRecordingIsSentNextToTheQuestion() {
+		respond(200, answer("{\\\"word\\\": \\\"gatto\\\"}"));
+		var question = new AiRequest<>("test", "gemini-3.6-flash", "Listen.", Map.of("text", "kedi"),
+				Map.of("type", "object"), Answer.class, Duration.ofSeconds(5), new byte[] { 1, 2, 3 });
+
+		client(KEY).generate(question);
+
+		assertThat(JsonPath.<String>read(receivedBody, "$.contents[0].parts[1].inlineData.mimeType")).isEqualTo("audio/wav");
+		assertThat(JsonPath.<String>read(receivedBody, "$.contents[0].parts[1].inlineData.data")).isEqualTo("AQID");
+	}
+
+	@Test
+	void readsATextAloud() {
+		WavAudio tone = FakeAi.tone(1);
+		respond(200, sound("audio/wav", tone.file()));
+		WavAudio spoken = client(KEY).speak(new SpeechRequest("gemini-tts", "Ciao", Duration.ofSeconds(5)));
+		assertThat(spoken.samples()).isEqualTo(tone.samples());
+		assertThat(receivedPath).isEqualTo("/v1beta/models/gemini-tts:generateContent");
+		assertThat(JsonPath.<String>read(receivedBody, "$.contents[0].parts[0].text")).isEqualTo("Ciao");
+		assertThat(JsonPath.<List<String>>read(receivedBody, "$.generationConfig.responseModalities")).containsExactly("AUDIO");
+
+		respond(200, sound("audio/L16;codec=pcm;rate=24000", tone.samples()));
+		assertThat(client(KEY).speak(new SpeechRequest("gemini-tts", "Ciao", Duration.ofSeconds(5))).seconds()).isEqualTo(1);
+	}
+
+	@Test
+	void unusableSoundIsInvalid() {
+		for (String body : List.of("{}", answer("text"), sound("audio/wav", new byte[] { 1, 2, 3 }),
+				sound("audio/mpeg", new byte[] { 1, 2 }), sound("audio/pcm", new byte[3]))) {
+			respond(200, body);
+			assertThatExceptionOfType(AiException.class)
+				.isThrownBy(() -> client(KEY).speak(new SpeechRequest("gemini-tts", "Ciao", Duration.ofSeconds(5))))
+				.satisfies(ex -> assertThat(ex.getCode()).isEqualTo("invalid_response"));
+		}
+	}
+
+	private static String sound(String type, byte[] data) {
+		return "{\"candidates\": [{\"content\": {\"parts\": [{\"inlineData\": {\"mimeType\": \"%s\", \"data\": \"%s\"}}]}}]}"
+			.formatted(type, Base64.getEncoder().encodeToString(data));
+	}
+
 	private void assertFailure(String key, String code) {
 		assertThatExceptionOfType(AiException.class)
 			.isThrownBy(() -> client(key).generate(request("gemini-3.6-flash")))
@@ -156,7 +200,7 @@ class GeminiClientTests {
 
 	private AiProperties properties(String key) {
 		return new AiProperties(key, URI.create("http://localhost:" + server.getAddress().getPort()), "",
-				List.of("gemini-3.6-flash"), 100);
+				List.of("gemini-3.6-flash"), List.of("gemini-tts"), 100);
 	}
 
 	private static AiRequest<Answer> request(String model) {

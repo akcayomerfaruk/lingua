@@ -12,7 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-/** The text model each user chose; without a choice the server's default model is used. */
+/** The text and voice models each user chose; without a choice the server's default is used. */
 @Component
 public class AiPreferences {
 
@@ -48,22 +48,44 @@ public class AiPreferences {
 		return chosen(userId).orElse(properties.defaultModel());
 	}
 
+	/** The voice models; the default comes first. */
+	List<String> speechCatalog() {
+		return properties.speechModels();
+	}
+
+	String speechModelFor(Long userId) {
+		return stored(userId, "speech_model").filter(speechCatalog()::contains).orElse(speechCatalog().getFirst());
+	}
+
 	/** A choice that is no longer offered is ignored, so it never blocks the AI features. */
 	Optional<String> chosen(Long userId) {
-		return jdbc.sql("select text_model from ai_preferences where user_id = ?")
-			.param(userId)
-			.query(String.class)
-			.optional()
-			.filter(catalog()::contains);
+		return stored(userId, "text_model").filter(catalog()::contains);
 	}
 
 	void choose(Long userId, String model) {
-		if (!catalog().contains(model)) {
+		store(userId, "text_model", model, catalog());
+	}
+
+	void chooseSpeech(Long userId, String model) {
+		store(userId, "speech_model", model, speechCatalog());
+	}
+
+	/** The column names come from this class only. */
+	private Optional<String> stored(Long userId, String column) {
+		return jdbc.sql("select " + column + " from ai_preferences where user_id = ? and " + column + " is not null")
+			.param(userId)
+			.query(String.class)
+			.optional();
+	}
+
+	private void store(Long userId, String column, String model, List<String> offered) {
+		if (!offered.contains(model)) {
 			throw unknownModel();
 		}
 		jdbc.sql("""
-				insert into ai_preferences (user_id, text_model, updated_at) values (:userId, :model, :now)
-				on conflict (user_id) do update set text_model = excluded.text_model, updated_at = excluded.updated_at""")
+				insert into ai_preferences (user_id, %1$s, updated_at) values (:userId, :model, :now)
+				on conflict (user_id) do update set %1$s = excluded.%1$s, updated_at = excluded.updated_at"""
+			.formatted(column))
 			.param("userId", userId)
 			.param("model", model)
 			.param("now", clock.instant().atOffset(ZoneOffset.UTC))

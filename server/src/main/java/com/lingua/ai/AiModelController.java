@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The models on offer and the one the user chose for lessons and suggestions. */
+/** The models on offer and the ones the user chose: one that writes and one that reads aloud. */
 @RestController
 @RequestMapping("/api/ai/models")
 class AiModelController {
@@ -26,7 +26,8 @@ class AiModelController {
 	}
 
 	/** {@code selectedModel} is the model used when a request names none. */
-	record ModelsResponse(String defaultModel, String selectedModel, List<String> models) {
+	record ModelsResponse(String defaultModel, String selectedModel, List<String> models, String selectedSpeechModel,
+			List<String> speechModels) {
 	}
 
 	record SelectRequest(@NotBlank String model) {
@@ -43,9 +44,16 @@ class AiModelController {
 		return response(user.getId());
 	}
 
+	@PutMapping("/selected-speech")
+	ModelsResponse selectSpeech(@AuthenticationPrincipal AccountPrincipal user,
+			@Valid @RequestBody SelectRequest request) {
+		preferences.chooseSpeech(user.getId(), request.model().strip());
+		return response(user.getId());
+	}
+
 	private ModelsResponse response(Long userId) {
 		return new ModelsResponse(preferences.defaultModel(), preferences.modelFor(userId, null),
-				preferences.catalog());
+				preferences.catalog(), preferences.speechModelFor(userId), preferences.speechCatalog());
 	}
 
 }

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api/client'
-import { practiceApi, prepareListening, type ListeningStage, type PracticeSession } from '../api/practice'
+import { practiceApi, practiceKey, prepareListening, type ListeningStage, type PracticeSession } from '../api/practice'
 import { BackControl } from '../components/BackControl'
 import { ListeningStudy } from '../components/ListeningStudy'
 import { NavigationIcon } from '../components/NavigationIcon'
@@ -101,7 +101,7 @@ export function ListeningSetup({courseId, base}: {courseId: number; base: string
         setDurationCheck(ready.state.listening_duration_check)
         return
       }
-      qc.setQueryData(['practice', courseId, String(ready.id)], ready)
+      qc.setQueryData(practiceKey(courseId, ready.id, 'listening'), ready)
       void qc.invalidateQueries({queryKey: ['practice-history', courseId]})
       entering.current = true
       navigate(`${base}/${ready.id}`, {state: {listeningFromSetup: true}})
@@ -173,7 +173,7 @@ export function ListeningSession({initial, courseId, backUrl}: {initial: Practic
         setDurationCheck(ready.state.listening_duration_check)
         return
       }
-      qc.setQueryData(['practice', courseId, String(ready.id)], ready)
+      qc.setQueryData(practiceKey(courseId, ready.id, 'listening'), ready)
       void qc.invalidateQueries({queryKey: ['practice-history', courseId]})
     } catch (cause) {
       if (mounted.current) setError(t(`studio.errors.${cause instanceof ApiError ? cause.code : 'provider_unavailable'}`, {defaultValue:t('studio.error')}))

@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.lingua.ai.Attempts;
 import com.lingua.practice.PracticeState.Assignment;
 import com.lingua.practice.PracticeState.Feedback;
 
@@ -21,14 +22,14 @@ class WritingCoach {
 
 	Assignment task(Long userId, String model, PracticeState state) {
 		Map<String, Object> context = context(state);
-		return ai.twice(Map.of("context", context), input -> {
+		return Attempts.twice(Map.of("context", context), input -> {
 			Assignment task = WritingRules.checked(ai.ask(userId, model, "writing_task", PracticePrompts.TASK, input,
 					PracticeSchemas.TASK, Assignment.class));
 			PracticeDrafts.Review review = ai.ask(userId, model, "writing_task_review", PracticePrompts.TASK_REVIEW,
 					Map.of("context", context, "task", task), PracticeSchemas.REVIEW, PracticeDrafts.Review.class);
 			if (!Boolean.TRUE.equals(review.valid())) {
 				List<String> issues = WritingRules.texts(review.issues(), 5);
-				throw issues.isEmpty() ? new PracticeAi.Unusable() : new PracticeAi.Unusable(issues);
+				throw new Attempts.Unusable(issues);
 			}
 			return task;
 		});
@@ -37,7 +38,7 @@ class WritingCoach {
 	Feedback assess(Long userId, String model, PracticeState state, String text) {
 		Map<String, Object> source = source(state);
 		source.put("student_text", text);
-		return ai.twice(source, input -> {
+		return Attempts.twice(source, input -> {
 			PracticeDrafts.WritingFeedback draft = ai.ask(userId, model, "writing_feedback", PracticePrompts.ASSESS,
 					input, PracticeSchemas.WRITING_FEEDBACK, PracticeDrafts.WritingFeedback.class);
 			WritingRules.checked(draft, text, state.assignment);
@@ -47,7 +48,7 @@ class WritingCoach {
 					PracticePrompts.ASSESS_AUDIT, review, PracticeSchemas.WRITING_AUDIT,
 					PracticeDrafts.WritingFeedback.class);
 			if (!Boolean.TRUE.equals(audited.valid())) {
-				throw new PracticeAi.Unusable();
+				throw new Attempts.Unusable();
 			}
 			return WritingRules.checked(audited, text, state.assignment);
 		});

@@ -18,23 +18,36 @@ export async function readAiModels(): Promise<AiModels> {
   return {current: settings.text.models[0], models: settings.catalog?.text ?? []}
 }
 
-interface JavaAiModels { default_model: string; selected_model: string; models: string[] }
+interface JavaAiModels {
+  default_model: string; selected_model: string; models: string[]
+  selected_speech_model: string; speech_models: string[]
+}
 
 const javaAiModels = () => api.get<JavaAiModels>('/api/ai/models')
 
-/** The Java backend has only the text model so far; live speech and voices come with their areas. */
-function toSettings({selected_model, models}: JavaAiModels): AISettings {
-  const none = {models: [], auto_fallback: false}
-  return {text: {models: [selected_model], auto_fallback: false}, live: none, speech: none, key_configured: true,
-    catalog: {text: models, live: [], speech: []}}
+/** Live speech comes to the Java backend with its area. */
+function toSettings({selected_model, models, selected_speech_model, speech_models}: JavaAiModels): AISettings {
+  const only = (...models: string[]) => ({models, auto_fallback: false})
+  return {text: only(selected_model), live: only(), speech: only(selected_speech_model), key_configured: true,
+    catalog: {text: models, live: [], speech: speech_models}}
+}
+
+/** Sends only what was changed: an untouched model keeps following the default. */
+async function saveModels({text, speech}: AISettings): Promise<AISettings> {
+  let saved = await javaAiModels()
+  if (saved.selected_model !== text.models[0]) {
+    saved = await api.put<JavaAiModels>('/api/ai/models/selected', {model: text.models[0]})
+  }
+  if (saved.selected_speech_model !== speech.models[0]) {
+    saved = await api.put<JavaAiModels>('/api/ai/models/selected-speech', {model: speech.models[0]})
+  }
+  return toSettings(saved)
 }
 
 /** The model sections the Settings page offers. */
-export const aiSections = isJava ? ['text'] as const : ['text', 'live', 'speech'] as const
+export const aiSections = isJava ? ['text', 'speech'] as const : ['text', 'live', 'speech'] as const
 
 export const aiSettingsApi = {
   read: async (): Promise<AISettings> => isJava ? toSettings(await javaAiModels()) : practiceApi.settings(),
-  save: async (value: AISettings): Promise<AISettings> => isJava
-    ? toSettings(await api.put<JavaAiModels>('/api/ai/models/selected', {model: value.text.models[0]}))
-    : practiceApi.saveSettings(value),
+  save: (value: AISettings): Promise<AISettings> => isJava ? saveModels(value) : practiceApi.saveSettings(value),
 }

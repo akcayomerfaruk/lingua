@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.lingua.ai.Attempts;
 import com.lingua.common.WordCount;
 import com.lingua.practice.PracticeState.Evidence;
 import com.lingua.practice.PracticeState.Feedback;
@@ -85,7 +86,7 @@ final class ChatRules {
 					&& Set.of("error", "style", "strength").contains(Objects.toString(row.kind(), "")));
 		if (!supported || !Boolean.TRUE.equals(analysis.valid()) || WritingRules.blank(analysis.title())
 				|| WritingRules.blank(analysis.summary()) || WritingRules.blank(analysis.nextStep())) {
-			throw new PracticeAi.Unusable();
+			throw new Attempts.Unusable();
 		}
 		String title = analysis.title().strip();
 		if (title.codePointCount(0, title.length()) > TITLE_LENGTH) {

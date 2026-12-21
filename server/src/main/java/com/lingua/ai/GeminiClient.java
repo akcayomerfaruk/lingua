@@ -5,12 +5,18 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Function;
+
+import com.lingua.common.WavAudio;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,6 +42,14 @@ class GeminiClient implements AiClient {
 
 	private static final int MAX_OUTPUT_TOKENS = 6000;
 
+	private static final String VOICE = "Kore";
+
+	/** The rate of samples that come without a WAV header. */
+	private static final int PCM_RATE = 24000;
+
+	/** About ten minutes. */
+	private static final int MAX_AUDIO_BYTES = 30_000_000;
+
 	private final AiProperties properties;
 
 	private final JsonMapper json;
@@ -49,19 +63,36 @@ class GeminiClient implements AiClient {
 
 	@Override
 	public <T> T generate(AiRequest<T> request) {
+		return call(request.operation(), request.model(), body(request), request.timeout(), response -> {
+			T answer = json.readValue(answerText(response), request.type());
+			if (answer == null) {
+				throw AiException.invalidResponse();
+			}
+			return answer;
+		});
+	}
+
+	@Override
+	public WavAudio speak(SpeechRequest request) {
+		Map<String, Object> body = Map.of("contents",
+				List.of(Map.of("role", "user", "parts",
+						List.of(Map.of("text", request.text(), "speech_metadata", Map.of("style", "clear and natural"))))),
+				"generationConfig", Map.of("responseModalities", List.of("AUDIO"), "speechConfig",
+						Map.of("voiceConfig", Map.of("voice", VOICE))));
+		return call("speech", request.model(), body, request.timeout(), this::audio);
+	}
+
+	private <T> T call(String operation, String model, Map<String, Object> body, Duration timeout,
+			Function<String, T> read) {
 		if (properties.apiKey().isEmpty()) {
 			throw AiException.missingKey();
 		}
 		long start = System.nanoTime();
 		String outcome = "ok";
 		try {
-			HttpResponse<String> response = send(request);
+			HttpResponse<String> response = send(model, body, timeout);
 			requireSuccess(response);
-			T answer = json.readValue(answerText(response.body()), request.type());
-			if (answer == null) {
-				throw AiException.invalidResponse();
-			}
-			return answer;
+			return read.apply(response.body());
 		}
 		catch (JacksonException ex) {
 			// The exception quotes the answer, so it is neither logged nor passed on.
@@ -73,22 +104,45 @@ class GeminiClient implements AiClient {
 			throw ex;
 		}
 		finally {
-			log.info("AI call {} model={} outcome={} duration={}ms", request.operation(), request.model(), outcome,
+			log.info("AI call {} model={} outcome={} duration={}ms", operation, model, outcome,
 					TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
 		}
 	}
 
-	private HttpResponse<String> send(AiRequest<?> request) {
+	/** The provider sends a WAV file or the bare samples. */
+	private WavAudio audio(String body) {
+		for (JsonNode part : json.readTree(body).path("candidates").path(0).path("content").path("parts")) {
+			String type = part.path("inlineData").path("mimeType").asString("").toLowerCase(Locale.ROOT);
+			try {
+				byte[] data = Base64.getDecoder().decode(part.path("inlineData").path("data").asString(""));
+				if (data.length < 2 || data.length > MAX_AUDIO_BYTES) {
+					continue;
+				}
+				if (type.contains("wav")) {
+					return WavAudio.read(data);
+				}
+				if ((type.contains("pcm") || type.contains("l16")) && data.length % 2 == 0) {
+					return new WavAudio(PCM_RATE, data);
+				}
+			}
+			catch (IllegalArgumentException ex) {
+				throw AiException.invalidResponse();
+			}
+		}
+		throw AiException.invalidResponse();
+	}
+
+	private HttpResponse<String> send(String model, Map<String, Object> body, Duration timeout) {
 		var httpRequest = HttpRequest
-			.newBuilder(properties.baseUrl().resolve("/v1beta/models/" + request.model() + ":generateContent"))
+			.newBuilder(properties.baseUrl().resolve("/v1beta/models/" + model + ":generateContent"))
 			.header("x-goog-api-key", properties.apiKey())
 			.header("Content-Type", "application/json")
-			.POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body(request))))
+			.POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)))
 			.build();
 		var pending = http.sendAsync(httpRequest, HttpResponse.BodyHandlers.ofString());
 		try {
 			// HttpRequest.timeout() stops at the headers; this also covers a body that never ends.
-			return pending.get(request.timeout().toMillis(), TimeUnit.MILLISECONDS);
+			return pending.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
 		}
 		catch (TimeoutException ex) {
 			pending.cancel(true);
@@ -108,6 +162,12 @@ class GeminiClient implements AiClient {
 	}
 
 	private Map<String, Object> body(AiRequest<?> request) {
+		List<Map<String, Object>> parts = new ArrayList<>();
+		parts.add(Map.of("text", json.writeValueAsString(request.input())));
+		if (request.recording() != null) {
+			parts.add(Map.of("inlineData", Map.of("mimeType", "audio/wav", "data",
+					Base64.getEncoder().encodeToString(request.recording()))));
+		}
 		Map<String, Object> generation = new LinkedHashMap<>();
 		generation.put("responseMimeType", "application/json");
 		generation.put("responseSchema", request.schema());
@@ -118,9 +178,7 @@ class GeminiClient implements AiClient {
 		}
 		return Map.of("systemInstruction", Map.of("parts", List.of(Map.of("text", request.instruction()))),
 				"contents",
-				List.of(Map.of("role", "user", "parts",
-						List.of(Map.of("text", json.writeValueAsString(request.input()))))),
-				"generationConfig", generation);
+				List.of(Map.of("role", "user", "parts", parts)), "generationConfig", generation);
 	}
 
 	private void requireSuccess(HttpResponse<String> response) {

@@ -70,6 +70,20 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
   return res.json() as Promise<T>
 }
 
+/** For sound, which is neither sent nor received as JSON. */
+export async function fetchFile(path: string, options: RequestInit = {}, renewToken = false): Promise<Response> {
+  const headers = new Headers(options.headers)
+  if (isJava && options.method === 'POST') headers.set('X-XSRF-TOKEN', await csrfToken(renewToken))
+  const response = await fetch(`${BASE_URL}${path}`, {...options, headers})
+  if (response.ok) return response
+  let detail: unknown
+  try {detail = (await response.json()).detail} catch { /* Safe generic error. */ }
+  const error = new ApiError(response.status, 'sound', detail)
+  if (error.code === 'csrf_invalid' && !renewToken) return fetchFile(path, options, true)
+  if (error.code === 'unauthenticated') reportSessionEnded()
+  throw error
+}
+
 export const api = {
   get: <T>(path: string, signal?: AbortSignal) => request<T>('GET', path, undefined, signal),
   post: <T>(path: string, body?: unknown, timeoutMs?: number) => request<T>('POST', path, body, undefined, timeoutMs),

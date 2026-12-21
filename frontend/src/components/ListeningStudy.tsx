@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useBlocker } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
-import { ApiError } from '../api/client'
-import { backendUrl, getPreparedListeningAudio, practiceApi, practicePath, type PracticeSession } from '../api/practice'
+import { ApiError, fetchFile } from '../api/client'
+import { getPreparedListeningAudio, practiceApi, practiceKey, practicePath, type PracticeSession } from '../api/practice'
 import { renderStudyPassage, usePassageCollection } from '../hooks/usePassageCollection'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
 import { AudioPlayer } from './AudioPlayer'
@@ -68,10 +68,7 @@ export function ListeningStudy({initial, courseId, backUrl}: {initial: PracticeS
     let url = ''
     const prepared = reloads === 0 ? getPreparedListeningAudio(courseId, initial.id) : undefined
     const audio = prepared ? Promise.resolve(prepared)
-      : fetch(`${backendUrl}${practicePath(courseId)}/${initial.id}/audio`, {signal: controller.signal}).then(response => {
-        if (!response.ok) throw new Error('Audio load failed')
-        return response.blob()
-      })
+      : fetchFile(`${practicePath(courseId, 'listening')}/${initial.id}/audio`, {signal: controller.signal}).then(response => response.blob())
     void audio.then(blob => {
       if (controller.signal.aborted) return
       url = URL.createObjectURL(blob)
@@ -94,7 +91,7 @@ export function ListeningStudy({initial, courseId, backUrl}: {initial: PracticeS
 
   function update(next: PracticeSession) {
     current.current = next
-    qc.setQueryData(['practice', courseId, String(next.id)], next)
+    qc.setQueryData(practiceKey(courseId, next.id, 'listening'), next)
     if (mounted.current) setSession(next)
   }
 
@@ -104,7 +101,7 @@ export function ListeningStudy({initial, courseId, backUrl}: {initial: PracticeS
         update(await practiceApi.action(courseId, current.current, action, input))
       } catch (error) {
         if (!(error instanceof ApiError) || error.code !== 'stale_session') throw error
-        update(await practiceApi.get(courseId, initial.id))
+        update(await practiceApi.get(courseId, initial.id, 'listening'))
         update(await practiceApi.action(courseId, current.current, action, input))
       }
     })

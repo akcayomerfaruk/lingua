@@ -52,6 +52,15 @@ class PracticeState {
 
 	public String hint;
 
+	/** The text to read aloud, in shadowing and pronunciation. */
+	public Material material;
+
+	/** What to listen for: sounds, stress or rhythm. */
+	public String soundFocus;
+
+	/** An expression to practise. */
+	public String soundTarget;
+
 	public String activeModel;
 
 	@JsonInclude(JsonInclude.Include.NON_NULL)
@@ -66,6 +75,11 @@ class PracticeState {
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	record Assignment(String title, String prompt, String audience, String purpose, List<String> guidingQuestions,
 			List<String> requirements, Integer minWords, Integer maxWords, String lengthRequirement) {
+	}
+
+	/** @param focusNote missing for the learner's own text */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	record Material(String title, String passage, String focusNote) {
 	}
 
 	record Version(String text, Feedback feedback) {

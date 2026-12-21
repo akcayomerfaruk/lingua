@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Lists the writings and chats the learner chose to keep. */
+/** Lists the sessions the learner chose to keep. */
 @Service
 class PracticeHistory {
 
@@ -45,7 +45,8 @@ class PracticeHistory {
 		List<PracticeResponses.HistoryItem> items = jdbc.sql("""
 				select id, mode, title, excerpt, created_at, updated_at, state ->> 'topic' as topic,
 				       state ->> 'level' as level,
-				       case when mode = 'WRITING' then state ->> 'draft' end as draft,
+				       case mode when 'CHAT' then null when 'WRITING' then state ->> 'draft'
+				       else coalesce(state #>> '{material,passage}', state ->> 'input_material') end as text,
 				       (select count(*) from jsonb_array_elements(state -> 'messages') as message
 				        where message ->> 'text' ~ '\\S') as messages
 				from practice_sessions %s order by %s limit :limit offset :offset""".formatted(where, order))
@@ -59,7 +60,7 @@ class PracticeHistory {
 				return new PracticeResponses.HistoryItem(rs.getLong("id"),
 						rs.getString("mode").toLowerCase(Locale.ROOT), "completed", rs.getString("topic"),
 						rs.getString("title"), rs.getString("level"), rs.getString("excerpt"),
-						chat ? null : WordCount.of(rs.getString("draft")), chat ? rs.getInt("messages") : null,
+						chat ? null : WordCount.of(rs.getString("text")), chat ? rs.getInt("messages") : null,
 						rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("updated_at").toInstant());
 			})
 			.list();

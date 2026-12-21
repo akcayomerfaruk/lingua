@@ -62,6 +62,9 @@ lingua:
   practice:
     # Every minute, half a minute after the one above.
     cleanup-cron: "30 * * * * *"
+  listening:
+    # Every hour.
+    cleanup-cron: "0 15 * * * *"
   ai:
     api-key: ${GEMINI_API_KEY:}
     base-url: https://generativelanguage.googleapis.com
@@ -72,5 +75,9 @@ lingua:
       - gemini-3.8-flash
       - gemini-3.6-flash
       - gemini-4-hydrogen
-    # Calls per user and day. Opening a new lesson takes two to four.
+    # Read texts aloud; the first is the default.
+    speech-models:
+      - gemini-3.8-flash-lite-tts
+      - gemini-3.8-flash-tts
+    # Calls per user and day, audio included. A new lesson takes two to four, a listening three to eight.
     daily-call-limit: ${LINGUA_AI_DAILY_LIMIT:100}

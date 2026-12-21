@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
+import com.lingua.ai.Attempts;
 import com.lingua.common.WordCount;
 import com.lingua.practice.PracticeState.Assignment;
 import com.lingua.practice.PracticeState.Correction;
@@ -32,7 +33,7 @@ final class WritingRules {
 				|| !task.requirements().contains(task.lengthRequirement()) || task.minWords() == null
 				|| task.maxWords() == null || task.minWords() < MIN_WORDS || task.maxWords() > MAX_WORDS
 				|| task.minWords() > task.maxWords()) {
-			throw new PracticeAi.Unusable();
+			throw new Attempts.Unusable();
 		}
 		return task;
 	}
@@ -44,7 +45,7 @@ final class WritingRules {
 	 */
 	static Feedback checked(PracticeDrafts.WritingFeedback draft, String text, Assignment assignment) {
 		if (blank(draft.summary())) {
-			throw new PracticeAi.Unusable();
+			throw new Attempts.Unusable();
 		}
 		List<Requirement> requirements = assignment == null ? List.of()
 				: requirements(draft.requirements(), text, assignment);
@@ -52,7 +53,7 @@ final class WritingRules {
 		for (Correction correction : corrections) {
 			if (!quoted(correction.quote(), text) || blank(correction.suggestion()) || blank(correction.explanation())
 					|| !Set.of("error", "style").contains(Objects.toString(correction.kind(), ""))) {
-				throw new PracticeAi.Unusable();
+				throw new Attempts.Unusable();
 			}
 		}
 		boolean preserved = "preserved".equals(draft.revisionFaithful());
@@ -66,17 +67,17 @@ final class WritingRules {
 		Map<String, Requirement> judged = new HashMap<>();
 		for (Requirement row : present(rows)) {
 			if (row.requirement() == null || judged.put(row.requirement().strip(), row) != null) {
-				throw new PracticeAi.Unusable();
+				throw new Attempts.Unusable();
 			}
 		}
 		if (judged.size() != assignment.requirements().size()) {
-			throw new PracticeAi.Unusable();
+			throw new Attempts.Unusable();
 		}
 		List<Requirement> checked = new ArrayList<>();
 		for (String requirement : assignment.requirements()) {
 			Requirement row = judged.get(requirement.strip());
 			if (row == null) {
-				throw new PracticeAi.Unusable();
+				throw new Attempts.Unusable();
 			}
 			if (requirement.equals(assignment.lengthRequirement())) {
 				int count = WordCount.of(text);
@@ -97,7 +98,7 @@ final class WritingRules {
 		if (!Set.of(Requirement.MET, Requirement.MISSING, Requirement.UNCERTAIN).contains(status)
 				|| blank(row.explanation()) || (Requirement.MET.equals(status) && evidence.isEmpty())
 				|| !text.contains(evidence)) {
-			throw new PracticeAi.Unusable();
+			throw new Attempts.Unusable();
 		}
 		return new Requirement(requirement, status, evidence, row.explanation().strip(), null, null);
 	}

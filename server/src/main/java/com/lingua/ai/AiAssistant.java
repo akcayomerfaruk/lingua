@@ -1,5 +1,9 @@
 package com.lingua.ai;
 
+import java.time.Duration;
+
+import com.lingua.common.WavAudio;
+
 import org.springframework.stereotype.Service;
 
 /** The way other modules ask the AI: picks the model and applies the user's daily limit. */
@@ -23,6 +27,17 @@ public class AiAssistant {
 		String model = preferences.modelFor(userId, request.model());
 		limit.countCall(userId);
 		return client.generate(request.withModel(model));
+	}
+
+	/** @param model the voice model that spoke */
+	public record Speech(WavAudio audio, String model) {
+	}
+
+	/** Reads a text aloud with the user's chosen voice model. Counts as one call. */
+	public Speech speak(Long userId, String text, Duration timeout) {
+		String model = preferences.speechModelFor(userId);
+		limit.countCall(userId);
+		return new Speech(client.speak(new SpeechRequest(model, text, timeout)), model);
 	}
 
 }
