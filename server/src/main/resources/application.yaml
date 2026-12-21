@@ -59,6 +59,9 @@ lingua:
   notebooks:
     # Every minute.
     cleanup-cron: "0 * * * * *"
+  practice:
+    # Every minute, half a minute after the one above.
+    cleanup-cron: "30 * * * * *"
   ai:
     api-key: ${GEMINI_API_KEY:}
     base-url: https://generativelanguage.googleapis.com

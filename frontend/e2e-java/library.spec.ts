@@ -38,10 +38,10 @@ test('only connected areas are offered', async ({page}) => {
   const id = await createNotebook(page, 'German', 'English')
   await expect(page.locator('.desk-nav-item')).toHaveCount(5)
   await expect(page.getByRole('link', {name: 'Settings'})).toHaveCount(1)
-  for (const path of ['/study', '/study/writing', '/study/speaking/history']) {
+  for (const path of ['/study', '/study/listening', '/study/speaking/history']) {
     await page.goto(`/languages/notebook-${id}${path}`)
     await expect(page).toHaveURL(new RegExp(`/languages/notebook-${id}/study$`))
-    await expect(page.locator('.study-option')).toHaveCount(3)
+    await expect(page.locator('.study-option')).toHaveCount(5)
   }
   await page.goto(`/languages/notebook-${id}/words`)
   await page.locator('.notebook-add-button').first().click()

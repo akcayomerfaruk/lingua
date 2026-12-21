@@ -22,6 +22,8 @@ create table study_activities (id integer primary key, event_key text, course_id
 create table reading_history (course_id integer, run_id text, title text, search_title text, passage text,
     level text, word_count integer, question_count integer, correct_count integer, questions text, selections text,
     checked_answers text, finished_at text, primary key (course_id, run_id));
+create table practice_sessions (id integer primary key, course_id integer, mode text, status text, revision integer,
+    state text, audio blob, created_at text, updated_at text);
 create table context_lessons (id integer primary key, course_id integer, word_id integer, topic_id integer,
     content text, created_at text, updated_at text);
 
@@ -55,7 +57,8 @@ insert into study_activities values
      2, 1, 4, 6, '2026-07-07 18:44:17'),
     (5, 'practice:1', 9, 'practice', 'writing', null, null, 0, 0, null, null, '2026-07-07 19:00:00'),
     (6, 'reading:9:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 9, 'practice', 'reading', null, null, 0, 0, null, null,
-     '2026-07-07 19:30:00');
+     '2026-07-07 19:30:00'),
+    (7, 'practice:2', 9, 'practice', 'listening', null, null, 0, 0, null, null, '2026-07-07 19:40:00');
 -- Python wrote JSON with escaped letters; the first reading is checked, the second graded at once, the others open.
 insert into reading_history values
     (9, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Il gatto', 'il gatto', 'Il gatto è nero. Dorme sul divano.',
@@ -75,3 +78,40 @@ insert into reading_history values
      '[]', null, '2026-07-06 09:00:00'),
     (5, 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'No questions', 'no questions', 'Only text.', 'A2', 2, 0, null,
      '[]', '[]', null, '2026-07-06 08:00:00');
+-- Kept: a writing, a chat without message ids, an analysed chat. Not taken: other areas and unfinished ones.
+insert into practice_sessions values
+    (1, 9, 'writing', 'completed', 5, '{"mode": "writing", "level": "", "topic": "", "writing_format": "essay", "word_ids": [], "parent_id": nul'
+     || 'l, "input_material": "", "target": "Italian", "native": "Turkish", "words": [], "word_context": [], "topi'
+     || 'cs": [], "topic_context": [], "draft": "Il mio gatto \u00e8 nero.", "messages": [], "versions": [{"text":'
+     || ' "Il mio gatto", "feedback": {"summary": "K\u0131sa", "strengths": [], "improvements": ["Devam et"], "rev'
+     || 'ision": "", "requirements": [{"requirement": "Hayvan\u0131n\u0131 anlat", "status": "met", "evidence": "g'
+     || 'atto", "explanation": "Var"}], "task_status": "complete", "revision_needs_review": false}}], "active_mode'
+     || 'l": "m", "assignment": {"title": "Il mio animale", "prompt": "Hayvan\u0131n\u0131 anlat.", "requirements"'
+     || ': ["Hayvan\u0131n\u0131 anlat"]}, "saved_to_history": true, "history_title": "Il mio animale", "history_e'
+     || 'xcerpt": "Il mio gatto \u00e8 nero.", "feedback": {"summary": "K\u0131sa", "strengths": [], "improvements'
+     || '": ["Devam et"], "revision": "", "requirements": [{"requirement": "Hayvan\u0131n\u0131 anlat", "status": '
+     || '"met", "evidence": "gatto", "explanation": "Var"}], "task_status": "complete", "revision_needs_review": f'
+     || 'alse}}',
+     null, '2026-07-07 19:00:00.500000', '2026-07-07 19:10:00'),
+    (2, 9, 'chat', 'completed', 3, '{"mode": "chat", "level": "A2", "topic": "", "writing_format": null, "input_material": "", "target": "Ita'
+     || 'lian", "native": "Turkish", "words": [], "word_context": [], "topics": [], "topic_context": [], "draft": '
+     || '"", "messages": [{"role": "user", "text": "Ciao"}, {"role": "assistant", "text": "Ciao! Come stai?", "cor'
+     || 'rection": "", "notes": []}], "versions": [], "active_model": "m", "saved_to_history": true, "history_titl'
+     || 'e": "Ciao", "history_excerpt": "Ciao"}',
+     null, '2026-07-06 10:00:00', '2026-07-06 10:05:00'),
+    (3, 5, 'chat', 'completed', 6, '{"mode": "chat", "level": "A2", "topic": "", "writing_format": null, "input_material": "", "target": "Ita'
+     || 'lian", "native": "Turkish", "words": [], "word_context": [], "topics": [], "topic_context": [], "draft": '
+     || '"", "messages": [{"id": "u1", "role": "user", "text": "Ciao, ieri ero al mare."}, {"id": "p1", "role": "a'
+     || 'ssistant", "text": "Che bello!"}], "versions": [{"text": "", "feedback": {"title": "Al mare", "summary": '
+     || '"G\u00fczel", "strengths": [], "improvements": [], "revision": "", "evidence": [], "next_step": "Devam et'
+     || '", "editorially_reviewed": true, "transcript_snapshot": "3c03193720d0e903c44fe3ae9f85b758919dcf8edf1bcfb1'
+     || '0a166af6bec29940", "message_count": 1, "limited_sample": true}}], "active_model": "m", "saved_to_history"'
+     || ': true, "history_title": "Al mare", "history_excerpt": "Ciao, ieri ero al mare.", "feedback": {"title": "'
+     || 'Al mare", "summary": "G\u00fczel", "strengths": [], "improvements": [], "revision": "", "evidence": [], "'
+     || 'next_step": "Devam et", "editorially_reviewed": true, "transcript_snapshot": "3c03193720d0e903c44fe3ae9f8'
+     || '5b758919dcf8edf1bcfb10a166af6bec29940", "message_count": 1, "limited_sample": true}}',
+     null, '2026-07-08 10:00:00', '2026-07-08 10:05:00'),
+    (4, 9, 'speaking', 'completed', 2, '{"saved_to_history": true}',
+     null, '2026-07-08 11:00:00', '2026-07-08 11:00:00'),
+    (5, 9, 'writing', 'active', 2, '{"draft": "x"}',
+     null, '2026-07-08 12:00:00', '2026-07-08 12:00:00');

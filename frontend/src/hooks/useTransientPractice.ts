@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { backendUrl, forgetLivePractice, practicePath } from '../api/practice'
+import { isJava } from '../api/backend'
+import { backendUrl, forgetLivePractice, practicePath, sendDiscard, sendHeartbeat } from '../api/practice'
 
 /** Releases content on exit, including tab close. Deferred cleanup tolerates StrictMode. */
 export function useTransientPractice(course: number, id: number | undefined) {
@@ -11,8 +12,7 @@ export function useTransientPractice(course: number, id: number | undefined) {
     if (id === undefined || id >= 0) return
     const release = () => {
       forgetLivePractice(course, id)
-      const url = `${backendUrl}${practicePath(course)}/${id}/discard`
-      void fetch(url, {method: 'POST', keepalive: true}).catch(() => {})
+      void sendDiscard(course, id)
       void queryClient.cancelQueries({queryKey: ['practice', course, String(id)]})
       queryClient.removeQueries({queryKey: ['practice', course, String(id)]})
       queryClient.removeQueries({queryKey: ['recordings', course, String(id)]})
@@ -25,11 +25,13 @@ export function useTransientPractice(course: number, id: number | undefined) {
     const pageExit = () => {
       clearCache()
       forgetLivePractice(course, id)
-      navigator.sendBeacon(`${backendUrl}${practicePath(course)}/${id}/discard`)
+      // A beacon cannot carry the CSRF header the Java backend asks for.
+      if (isJava) void sendDiscard(course, id)
+      else navigator.sendBeacon(`${backendUrl}${practicePath(course)}/${id}/discard`)
     }
     const pageReturn = (event: PageTransitionEvent) => {if (event.persisted) window.location.reload()}
     const beat = () => {
-      void fetch(`${backendUrl}${practicePath(course)}/${id}/heartbeat`, {method: 'POST', cache: 'no-store'}).then(response => {if(response.status === 404) window.dispatchEvent(new Event('lingua:practice-expired'))}).catch(() => {})
+      void sendHeartbeat(course, id).then(response => {if(response.status === 404) window.dispatchEvent(new Event('lingua:practice-expired'))}).catch(() => {})
     }
     const heartbeat = setInterval(beat, 30000)
     const visible = () => {if(document.visibilityState === 'visible') beat()}

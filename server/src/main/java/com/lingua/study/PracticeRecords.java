@@ -18,7 +18,7 @@ public class PracticeRecords {
 
 	/** What was practised; stored in upper case, sent to the browser in lower case. */
 	public enum Mode {
-		READING
+		READING, WRITING, CHAT
 	}
 
 	private final UserCalendar calendar;

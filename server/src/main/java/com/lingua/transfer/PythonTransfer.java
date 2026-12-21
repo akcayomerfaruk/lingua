@@ -27,6 +27,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.sqlite.SQLiteConfig;
 
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -37,6 +38,10 @@ class PythonTransfer {
 
 	/** The Python version counted days by the clock of the computer it ran on. */
 	private static final ZoneId SOURCE_ZONE = ZoneId.of("Europe/Istanbul");
+
+	/** Only what the learner chose to keep; the content of an unfinished session was never stored. */
+	static final String KEPT_SESSION = "mode in ('writing', 'chat') and status = 'completed' "
+			+ "and json_extract(state, '$.saved_to_history') = 1";
 
 	private static final String FRESH_ATTEMPT = """
 			{"stage": "learn", "arranged": 0, "written": 0, "mistakes": 0, "hints": 0, "reveals": 0,
@@ -117,11 +122,13 @@ class PythonTransfer {
 			List<String> skippedLessons = new ArrayList<>();
 			int lessons = copyLessons(skippedLessons);
 			int readings = copyReadings();
+			int sessions = copySessions();
 			new TransferCheck(source, target, userId).run();
 			return new TransferReport(replaced, notebooks.size(), labels.size(), words.size(), meanings, topics.size(),
 					studies, practices, count("select count(*) from study_activities where kind not in ('word', 'topic') "
-							+ "and not (kind = 'practice' and mode = 'reading')"),
-					lessons, skippedLessons, readings, wordsWithoutMeaning());
+							+ "and not (kind = 'practice' and mode in ('reading', 'writing', 'chat'))"),
+					lessons, skippedLessons, readings, sessions,
+					count("select count(*) from practice_sessions") - sessions, wordsWithoutMeaning());
 		}
 
 		private int count(String sql) {
@@ -280,15 +287,17 @@ class PythonTransfer {
 				.size();
 		}
 
-		/** Finished readings count as practice; other practice areas come with their own steps. */
+		/** Practice in the areas this version has; the others come with their own steps. */
 		private int copyPractices() {
-			return source.sql("select * from study_activities where kind = 'practice' and mode = 'reading' order by id")
+			return source.sql("""
+					select * from study_activities
+					where kind = 'practice' and mode in ('reading', 'writing', 'chat') order by id""")
 				.query((rs, row) -> {
 					OffsetDateTime occurredAt = utc(rs.getString("occurred_at"));
 					Map<String, Object> values = new LinkedHashMap<>();
 					values.put("event_key", rs.getString("event_key"));
 					values.put("notebook_id", notebooks.get(rs.getLong("course_id")));
-					values.put("mode", "READING");
+					values.put("mode", upper(rs.getString("mode")));
 					values.put("study_day", LocalDate.ofInstant(occurredAt.toInstant(), SOURCE_ZONE));
 					values.put("occurred_at", occurredAt);
 					return insert("practice_records", values);
@@ -404,6 +413,30 @@ class PythonTransfer {
 					where b.user_id = :userId and not exists (select 1 from word_meanings m
 					  where m.word_id = w.id and m.language_code = b.native_language)
 					order by b.position, w.id""").param("userId", userId).query(String.class).list();
+		}
+
+		/** The kept writings and chats; their content is copied as it is. */
+		private int copySessions() {
+			return source.sql("select * from practice_sessions where " + KEPT_SESSION + " order by id")
+				.query((rs, row) -> {
+					JsonNode state = json.readTree(rs.getString("state"));
+					return target.sql("""
+							insert into practice_sessions (notebook_id, mode, status, kept, revision, state, title, excerpt,
+							                               finished_at, created_at, updated_at, last_seen_at)
+							values (:notebookId, :mode, 'COMPLETED', true, :revision, cast(:state as jsonb),
+							        left(:title, 80), left(:excerpt, 220), :updatedAt, :createdAt, :updatedAt, :updatedAt)""")
+						.param("notebookId", notebooks.get(rs.getLong("course_id")))
+						.param("mode", upper(rs.getString("mode")))
+						.param("revision", rs.getInt("revision"))
+						.param("state", rs.getString("state"))
+						.param("title", state.path("history_title").asString(state.path("topic").asString("")))
+						.param("excerpt", state.path("history_excerpt").asString(""))
+						.param("createdAt", utc(rs.getString("created_at")))
+						.param("updatedAt", utc(rs.getString("updated_at")))
+						.update();
+				})
+				.list()
+				.size();
 		}
 
 		/** Table and column names come from this class only, never from the data. */

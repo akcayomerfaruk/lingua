@@ -9,11 +9,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import com.lingua.ai.AiException;
-import com.lingua.entry.NotebookEntries;
+import com.lingua.entry.StudiedEntries;
 import com.lingua.notebook.NotebookAccess;
 import com.lingua.notebook.NotebookInfo;
 import com.lingua.suggestion.Languages;
@@ -53,19 +51,15 @@ class ReadingWriter {
 
 	private static final Duration QUESTIONS_TIMEOUT = Duration.ofSeconds(40);
 
-	private static final int MAX_WORDS = 20;
-
-	private static final int MAX_TOPICS = 5;
-
 	private final NotebookAccess notebooks;
 
-	private final NotebookEntries entries;
+	private final StudiedEntries entries;
 
 	private final ReadingAi ai;
 
 	private final Receipts receipts;
 
-	ReadingWriter(NotebookAccess notebooks, NotebookEntries entries, ReadingAi ai, Receipts receipts) {
+	ReadingWriter(NotebookAccess notebooks, StudiedEntries entries, ReadingAi ai, Receipts receipts) {
 		this.notebooks = notebooks;
 		this.entries = entries;
 		this.ai = ai;
@@ -74,17 +68,9 @@ class ReadingWriter {
 
 	ReadingResponses.Passage passage(Long userId, Long notebookId, ReadingRequests.Passage request) {
 		NotebookInfo notebook = notebooks.require(userId, notebookId);
-		String source = request.source() == null ? "free" : request.source();
-		List<NotebookEntries.PracticeWord> words = List.of();
-		List<NotebookEntries.PracticeTopic> topics = List.of();
-		if (!"free".equals(source)) {
-			String fallback = "selected".equals(source) ? "manual" : "auto";
-			words = pick(request.wordSelection(), fallback, request.wordIds(),
-					ids -> entries.studiedWords(notebook, ids, MAX_WORDS), NotebookEntries.PracticeWord::id);
-			topics = pick(request.topicSelection(), fallback, request.topicIds(),
-					ids -> entries.studiedTopics(notebook, ids, MAX_TOPICS), NotebookEntries.PracticeTopic::id);
-		}
-		String level = request.level() == null || "auto".equals(request.level()) ? commonLevel(words) : request.level();
+		StudiedEntries.Picked picked = entries.pick(notebook, new StudiedEntries.Choice(request.source(),
+				request.wordSelection(), request.topicSelection(), request.wordIds(), request.topicIds()));
+		String level = request.level() == null || "auto".equals(request.level()) ? picked.commonLevel() : request.level();
 		Length length = request.length() == null ? Length.MEDIUM : Length.valueOf(request.length().toUpperCase(Locale.ROOT));
 
 		Map<String, Object> input = new LinkedHashMap<>();
@@ -92,10 +78,12 @@ class ReadingWriter {
 		input.put("native_language", Languages.name(notebook.nativeLanguage()));
 		input.put("level", level);
 		input.put("topic", request.topic() == null ? "" : request.topic().strip());
-		input.put("words", words.stream()
+		input.put("words", picked.words()
+			.stream()
 			.map(word -> Map.of("term", word.term(), "meaning", Objects.requireNonNullElse(word.meaning(), "")))
 			.toList());
-		input.put("topics", topics.stream()
+		input.put("topics", picked.topics()
+			.stream()
 			.map(topic -> Map.of("title", topic.title(), "description", Objects.requireNonNullElse(topic.description(), "")))
 			.toList());
 		input.put("length", Map.of("min", length.min, "max", length.max, "aim", (length.min + length.max) / 2));
@@ -188,36 +176,6 @@ class ReadingWriter {
 			questions.set(index, questions.get(index).withExplanation(text));
 		});
 		return new Drafts.Questions(questions);
-	}
-
-	/**
-	 * The entries a text should use: the chosen ones, random ones or none.
-	 * @param fallback the selection when the request names none
-	 */
-	private static <T> List<T> pick(String selection, String fallback, List<Long> ids,
-			Function<List<Long>, List<T>> load, Function<T, Long> id) {
-		String mode = selection == null ? fallback : selection;
-		if ("none".equals(mode)) {
-			return List.of();
-		}
-		if (!"manual".equals(mode)) {
-			return load.apply(null);
-		}
-		Set<Long> wanted = new HashSet<>(ids == null ? List.of() : ids);
-		List<T> found = wanted.isEmpty() ? List.of() : load.apply(List.copyOf(wanted));
-		if (!found.stream().map(id).collect(Collectors.toSet()).equals(wanted)) {
-			throw ReadingErrors.invalidSelection();
-		}
-		return found;
-	}
-
-	/** The most common level among the words, A2 without any. */
-	private static String commonLevel(List<NotebookEntries.PracticeWord> words) {
-		Map<String, Long> counts = words.stream()
-			.map(NotebookEntries.PracticeWord::level)
-			.filter(Objects::nonNull)
-			.collect(Collectors.groupingBy(Function.identity(), LinkedHashMap::new, Collectors.counting()));
-		return counts.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse("A2");
 	}
 
 	private static Drafts.Passage usable(Drafts.Passage draft) {

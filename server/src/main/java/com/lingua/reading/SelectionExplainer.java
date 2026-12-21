@@ -15,11 +15,11 @@ import com.lingua.suggestion.PartsOfSpeech;
 import org.springframework.stereotype.Service;
 
 /**
- * Explains a word, phrase or grammar point the learner selected in a text or a lesson sentence,
+ * Explains a word, phrase or grammar point the learner selected in a text, sentence or message,
  * and makes it a candidate entry. Saves nothing.
  */
 @Service
-class SelectionExplainer {
+public class SelectionExplainer {
 
 	private static final Duration TIMEOUT = Duration.ofSeconds(30);
 
@@ -43,7 +43,28 @@ class SelectionExplainer {
 		this.receipts = receipts;
 	}
 
+	/** A message next to the one the learner selected in. */
+	public record Turn(String role, String text) {
+	}
+
+	/**
+	 * Explains a word or phrase selected in a message of a conversation. The result can be
+	 * collected like one from a text.
+	 * @param start and {@code end} count the characters of the message as code points
+	 * @param conversation the messages around it, which may decide the meaning
+	 */
+	public ReadingResponses.CandidateView explainInConversation(Long userId, Long notebookId, String message,
+			String selection, int start, int end, List<Turn> conversation) {
+		return explain(userId, notebookId, new ReadingRequests.Selection(message, selection, start, end, "word"),
+				conversation);
+	}
+
 	ReadingResponses.CandidateView explain(Long userId, Long notebookId, ReadingRequests.Selection request) {
+		return explain(userId, notebookId, request, List.of());
+	}
+
+	private ReadingResponses.CandidateView explain(Long userId, Long notebookId, ReadingRequests.Selection request,
+			List<Turn> conversation) {
 		NotebookInfo notebook = notebooks.require(userId, notebookId);
 		String passage = request.passage();
 		ReadingRules.Span span = ReadingRules.trim(passage,
@@ -70,6 +91,9 @@ class SelectionExplainer {
 				request.kind() == null ? "auto" : Candidate.TOPIC.equals(request.kind()) ? "topics" : "vocabulary");
 		input.put("source_sentences", sentences);
 		input.put("whole_sentence", wholeSentence);
+		if (!conversation.isEmpty()) {
+			input.put("conversation_context", conversation);
+		}
 
 		var task = new ReadingAi.Task<>("reading_explain", ReadingPrompts.EXPLAIN, input,
 				ReadingSchemas.analysis(codes), Drafts.Analysis.class, TIMEOUT,

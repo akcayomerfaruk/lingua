@@ -1,16 +1,15 @@
 package com.lingua.reading;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import static com.lingua.ai.AnswerSchema.BOOLEAN;
+import static com.lingua.ai.AnswerSchema.TEXT;
+import static com.lingua.ai.AnswerSchema.array;
+import static com.lingua.ai.AnswerSchema.object;
+
 import java.util.List;
 import java.util.Map;
 
 /** JSON schemas the AI must follow. Field order matters: the model writes in this order. */
 final class ReadingSchemas {
-
-	private static final Map<String, Object> TEXT = Map.of("type", "string");
-
-	private static final Map<String, Object> BOOLEAN = Map.of("type", "boolean");
 
 	static final Map<String, Object> PASSAGE = object("title", TEXT, "passage", TEXT);
 
@@ -48,20 +47,6 @@ final class ReadingSchemas {
 			fields[2 * i + 1] = TEXT;
 		}
 		return object(fields);
-	}
-
-	private static Map<String, Object> array(Map<String, Object> items, int min, int max) {
-		return Map.of("type", "array", "items", items, "minItems", min, "maxItems", max);
-	}
-
-	/** Takes name, schema, name, schema...; every field is required. */
-	private static Map<String, Object> object(Object... fields) {
-		Map<String, Object> properties = new LinkedHashMap<>();
-		for (int i = 0; i < fields.length; i += 2) {
-			properties.put((String) fields[i], fields[i + 1]);
-		}
-		return Map.of("type", "object", "properties", properties, "required", new ArrayList<>(properties.keySet()),
-				"propertyOrdering", List.copyOf(properties.keySet()));
 	}
 
 }

@@ -1,0 +1,49 @@
+package com.lingua.practice;
+
+import java.util.List;
+
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+/** What the browser sends. Fields of practice areas that are not here yet are ignored. */
+final class PracticeRequests {
+
+	private static final String SELECTION = "auto|manual|none";
+
+	private PracticeRequests() {
+	}
+
+	/**
+	 * Every field but the mode may be missing.
+	 * @param level empty means auto
+	 * @param material a text to start from: the draft of a writing, the subject of a chat
+	 */
+	record Create(@NotNull @Pattern(regexp = "writing|chat") String mode,
+			@Pattern(regexp = "|auto|A1|A2|B1|B2|C1|C2") String level,
+			@Pattern(regexp = "free|notebook|selected") String source,
+			@Pattern(regexp = SELECTION) String wordSelection, @Pattern(regexp = SELECTION) String topicSelection,
+			@Size(max = 20) List<@NotNull Long> wordIds, @Size(max = 5) List<@NotNull Long> topicIds,
+			@Pattern(regexp = "essay|article|journal|letter|opinion") String writingFormat,
+			@Size(max = 500) String topic, @Size(max = 15000) String material) {
+	}
+
+	/**
+	 * One step in a session.
+	 * @param requestId the same for a repeated request, which is then carried out only once
+	 * @param revision the revision the browser knows; an older one is rejected
+	 * @param text null if the action needs none
+	 */
+	record Action(@NotBlank @Size(max = 100) String requestId, @NotNull @Min(0) Integer revision,
+			@NotNull @Pattern(regexp = "draft|generate|message|hint|evaluate|finish|archive_finish") String action,
+			@Size(max = 20000) String text) {
+	}
+
+	/** {@code start} and {@code end} count the characters of the message as code points. */
+	record Selection(@NotBlank @Size(max = 100) String messageId, @NotBlank @Size(max = 500) String selection,
+			@NotNull @Min(0) Integer start, @NotNull @Min(1) Integer end) {
+	}
+
+}

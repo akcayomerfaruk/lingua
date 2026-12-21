@@ -88,7 +88,8 @@ final class ReadingPrompts {
 			explain the grammar demonstrated by the selection; derive a concise grammar title rather than rejecting \
 			a sentence for not being a title. When it is auto:\s""" + SENTENCE_FOCUS + """
 			 When input.whole_sentence is true, the selection covers a full source sentence: return a reliable \
-			topic explaining its most useful grammar.""" + REPAIR;
+			topic explaining its most useful grammar. When input.conversation_context is present, input.passage is \
+			one message of that conversation; use the other messages only to understand the meaning.""" + REPAIR;
 
 	static final String AUDIT = RULES + """
 			Independently audit input.draft against input.task_instruction applied to input.task_input and the \

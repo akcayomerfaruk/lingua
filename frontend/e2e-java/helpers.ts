@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 const PASSWORD = 'correct horse battery'
 
@@ -56,3 +56,21 @@ export async function addWord(page: Page, term: string, meaning: string) {
 }
 
 export const row = (page: Page, name: string) => page.locator('.notebook-entry-card').filter({has: page.getByRole('button', {name, exact: true})})
+
+/** Selects the first occurrence of the text inside the element, the way a mouse would. */
+export async function select(container: Locator, text: string) {
+  await container.evaluate((element, wanted) => {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const at = node.textContent!.indexOf(wanted)
+      if (at < 0) continue
+      const range = document.createRange()
+      range.setStart(node, at)
+      range.setEnd(node, at + wanted.length)
+      window.getSelection()!.removeAllRanges()
+      window.getSelection()!.addRange(range)
+      return
+    }
+    throw new Error(`"${wanted}" is not on the page`)
+  }, text)
+}

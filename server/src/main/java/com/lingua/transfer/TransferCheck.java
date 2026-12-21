@@ -101,11 +101,28 @@ final class TransferCheck {
 				from study_records r join notebooks b on b.id = r.notebook_id
 				where b.user_id = :userId group by 1, 2, 3""");
 		compare("practice records", """
-				select event_key, replace(substr(occurred_at, 1, 19), 'T', ' ')
-				from study_activities where kind = 'practice' and mode = 'reading'""", """
-				select r.event_key, %s
+				select event_key, mode, replace(substr(occurred_at, 1, 19), 'T', ' ')
+				from study_activities where kind = 'practice' and mode in ('reading', 'writing', 'chat')""", """
+				select r.event_key, lower(r.mode), %s
 				from practice_records r join notebooks b on b.id = r.notebook_id
 				where b.user_id = :userId""".formatted(seconds("r.occurred_at")));
+		compare("writings and chats", """
+				select %s, s.mode, s.revision, json_extract(s.state, '$.draft'), json_extract(s.state, '$.topic'),
+				       json_extract(s.state, '$.input_material'), json_extract(s.state, '$.feedback.summary'),
+				       json_extract(s.state, '$.assignment.prompt'), json_array_length(s.state, '$.versions'),
+				       (select group_concat(json_extract(m.value, '$.text'), char(31))
+				        from json_each(s.state, '$.messages') m),
+				       replace(substr(s.created_at, 1, 19), 'T', ' ')
+				from practice_sessions s join courses c on c.id = s.course_id
+				where %s""".formatted(SOURCE_NOTEBOOK, PythonTransfer.KEPT_SESSION), """
+				select b.position, lower(s.mode), s.revision, s.state ->> 'draft', s.state ->> 'topic',
+				       s.state ->> 'input_material', s.state #>> '{feedback,summary}',
+				       s.state #>> '{assignment,prompt}', jsonb_array_length(s.state -> 'versions'),
+				       (select string_agg(m.value ->> 'text', chr(31) order by m.position)
+				        from jsonb_array_elements(s.state -> 'messages') with ordinality m(value, position)),
+				       %s
+				from practice_sessions s join notebooks b on b.id = s.notebook_id
+				where b.user_id = :userId and s.kept""".formatted(seconds("s.created_at")));
 		// JSON is compared by value: PostgreSQL writes it with other spacing and key order.
 		compare("readings", """
 				select %s, r.run_id, r.title, r.passage, r.level, r.word_count, r.correct_count,

@@ -1,0 +1,218 @@
+package com.lingua.practice;
+
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+
+import com.lingua.ai.AiPreferences;
+import com.lingua.entry.NotebookEntries.PracticeTopic;
+import com.lingua.entry.NotebookEntries.PracticeWord;
+import com.lingua.entry.StudiedEntries;
+import com.lingua.notebook.NotebookAccess;
+import com.lingua.notebook.NotebookInfo;
+import com.lingua.practice.PracticeSessions.Row;
+import com.lingua.practice.PracticeState.Message;
+import com.lingua.reading.ReadingResponses;
+import com.lingua.reading.SelectionExplainer;
+import com.lingua.study.PracticeRecords;
+import com.lingua.suggestion.Languages;
+
+import org.springframework.stereotype.Service;
+
+/**
+ * Carries out the steps of a writing or a chat. A step reads the session, asks the AI without
+ * holding a database connection, and stores the result only if the session has not changed.
+ */
+@Service
+class PracticeService {
+
+	private static final int MAX_MESSAGES = 400;
+
+	private static final int MAX_CHARACTERS = 90000;
+
+	/** The explainer takes texts up to this length; longer messages are cut around the selection. */
+	private static final int EXPLAINED_LENGTH = 15000;
+
+	private static final int EXPLAINED_BEFORE = 6000;
+
+	private final NotebookAccess notebooks;
+
+	private final StudiedEntries entries;
+
+	private final PracticeSessions sessions;
+
+	private final WritingCoach coach;
+
+	private final ChatPartner partner;
+
+	private final SelectionExplainer explainer;
+
+	private final AiPreferences models;
+
+	private final Clock clock;
+
+	PracticeService(NotebookAccess notebooks, StudiedEntries entries, PracticeSessions sessions, WritingCoach coach,
+			ChatPartner partner, SelectionExplainer explainer, AiPreferences models, Clock clock) {
+		this.notebooks = notebooks;
+		this.entries = entries;
+		this.sessions = sessions;
+		this.coach = coach;
+		this.partner = partner;
+		this.explainer = explainer;
+		this.models = models;
+		this.clock = clock;
+	}
+
+	PracticeResponses.Session create(Long userId, Long notebookId, PracticeRequests.Create request) {
+		NotebookInfo notebook = notebooks.require(userId, notebookId);
+		StudiedEntries.Picked picked = entries.pick(notebook, new StudiedEntries.Choice(request.source(),
+				request.wordSelection(), request.topicSelection(), request.wordIds(), request.topicIds()));
+		var mode = PracticeRecords.Mode.valueOf(request.mode().toUpperCase(Locale.ROOT));
+		boolean writing = mode == PracticeRecords.Mode.WRITING;
+		var state = new PracticeState();
+		state.inputMaterial = request.material() == null ? "" : request.material();
+		boolean ownText = writing && !state.inputMaterial.isBlank();
+		boolean automatic = request.level() == null || request.level().isEmpty() || "auto".equals(request.level());
+		// The learner's own text sets its own level.
+		state.level = !automatic ? request.level() : ownText ? "" : picked.commonLevel();
+		state.topic = request.topic() == null ? "" : request.topic().strip();
+		state.writingFormat = writing ? request.writingFormat() : null;
+		state.targetLanguage = Languages.name(notebook.targetLanguage());
+		state.nativeLanguage = Languages.name(notebook.nativeLanguage());
+		state.words = picked.words().stream().map(PracticeWord::term).toList();
+		state.wordContext = picked.words()
+			.stream()
+			.map(word -> new PracticeState.WordContext(word.term(), word.meaning()))
+			.toList();
+		state.topics = picked.topics().stream().map(PracticeTopic::title).toList();
+		state.topicContext = picked.topics()
+			.stream()
+			.map(topic -> new PracticeState.TopicContext(topic.title(), topic.description()))
+			.toList();
+		state.draft = ownText ? state.inputMaterial : "";
+		return PracticeSessions.view(sessions.create(userId, notebookId, mode, state));
+	}
+
+	PracticeResponses.Session act(Long userId, Long notebookId, long sessionId, PracticeRequests.Action request) {
+		if (request.action().endsWith("finish")) {
+			if (sessionId > 0) {
+				notebooks.require(userId, notebookId);
+				throw PracticeErrors.completed();
+			}
+			return sessions.finish(userId, notebookId, sessionId, request.revision(), request.text(),
+					"archive_finish".equals(request.action()));
+		}
+		Row row = sessions.open(userId, notebookId, sessionId);
+		if (row.carriedOut(request.requestId())) {
+			return PracticeSessions.view(row);
+		}
+		if (row.revision() != request.revision()) {
+			throw PracticeErrors.stale();
+		}
+		// A chat in the history can still be analysed.
+		if (!row.active() && !(row.chat() && "evaluate".equals(request.action()))) {
+			throw PracticeErrors.completed();
+		}
+		if ("draft".equals(request.action())) {
+			row.state().draft = request.text() == null ? "" : request.text();
+		}
+		else if (row.chat()) {
+			chat(userId, row.state(), request);
+		}
+		else {
+			write(userId, row.state(), request);
+		}
+		return PracticeSessions.view(sessions.save(userId, notebookId, row, request.requestId()));
+	}
+
+	private void write(Long userId, PracticeState state, PracticeRequests.Action request) {
+		String model = models.modelFor(userId, null);
+		switch (request.action()) {
+			case "generate" -> {
+				if (state.assignment != null) {
+					throw PracticeErrors.alreadyGenerated();
+				}
+				state.assignment = coach.task(userId, model, state);
+			}
+			case "evaluate" -> {
+				String text = request.text() == null ? state.draft : request.text();
+				if (text.isBlank()) {
+					throw PracticeErrors.emptyText();
+				}
+				state.addVersion(text, coach.assess(userId, model, state, text));
+				state.evaluationCount = (state.evaluationCount == null ? 0 : state.evaluationCount) + 1;
+			}
+			case "hint" -> state.hint = coach.hint(userId, model, state);
+			default -> throw PracticeErrors.invalidAction();
+		}
+		state.activeModel = model;
+	}
+
+	private void chat(Long userId, PracticeState state, PracticeRequests.Action request) {
+		String model = models.modelFor(userId, null);
+		switch (request.action()) {
+			case "message" -> {
+				String text = request.text() == null ? "" : request.text();
+				if (text.isBlank()) {
+					throw PracticeErrors.emptyText();
+				}
+				int characters = state.messages.stream().mapToInt(message -> message.text().length()).sum();
+				if (state.messages.size() >= MAX_MESSAGES || characters + text.length() > MAX_CHARACTERS) {
+					throw PracticeErrors.chatLimit();
+				}
+				ChatPartner.Answer answer = partner.answer(userId, model, state, text);
+				String now = clock.instant().toString();
+				List<Message> messages = new ArrayList<>(state.messages);
+				messages.add(new Message(UUID.randomUUID().toString(), Message.USER, text, now, answer.notes(),
+						request.requestId(), null, null));
+				messages.add(new Message(UUID.randomUUID().toString(), Message.ASSISTANT, answer.reply(), now, null,
+						null, model, null));
+				state.messages = messages;
+				state.draft = "";
+			}
+			case "evaluate" -> {
+				if (state.messages.stream().noneMatch(Message::fromLearner)) {
+					throw PracticeErrors.emptyText();
+				}
+				state.addVersion("", partner.analyse(userId, model, state));
+			}
+			case "hint" -> state.hint = partner.hint(userId, model, state);
+			default -> throw PracticeErrors.invalidAction();
+		}
+		state.activeModel = model;
+	}
+
+	ReadingResponses.CandidateView explain(Long userId, Long notebookId, long sessionId,
+			PracticeRequests.Selection request) {
+		Row row = sessions.open(userId, notebookId, sessionId);
+		if (!row.chat()) {
+			throw PracticeErrors.invalidAction();
+		}
+		List<Message> messages = row.state().messages;
+		int index = 0;
+		while (index < messages.size() && !messages.get(index).id().equals(request.messageId())) {
+			index++;
+		}
+		if (index == messages.size()) {
+			throw PracticeErrors.invalidSelection();
+		}
+		String text = messages.get(index).text();
+		int length = text.codePointCount(0, text.length());
+		if (request.end() > length) {
+			throw PracticeErrors.invalidSelection();
+		}
+		int from = Math.max(0, request.start() - EXPLAINED_BEFORE);
+		int to = Math.min(length, from + EXPLAINED_LENGTH);
+		String passage = text.substring(text.offsetByCodePoints(0, from), text.offsetByCodePoints(0, to));
+		List<SelectionExplainer.Turn> around = messages.subList(Math.max(0, index - 2),
+				Math.min(messages.size(), index + 2))
+			.stream()
+			.map(message -> new SelectionExplainer.Turn(message.role(), message.text()))
+			.toList();
+		return explainer.explainInConversation(userId, notebookId, passage, request.selection(),
+				request.start() - from, request.end() - from, around);
+	}
+
+}

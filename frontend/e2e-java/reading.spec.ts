@@ -1,30 +1,12 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
-import { createNotebook, inOtherTab, register, row } from './helpers'
+import { expect, test, type Page } from '@playwright/test'
+import { createNotebook, inOtherTab, register, row, select } from './helpers'
 
 // The test server writes "Una giornata al mare", which starts with "Marco va al mare con sua sorella.".
 // Every question's right option is "Marco"; "mare" and "gatto" can be explained as words.
 
-/** Selects the first occurrence of the text inside the element, the way a mouse would. */
-async function select(container: Locator, text: string) {
-  await container.evaluate((element, wanted) => {
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const at = node.textContent!.indexOf(wanted)
-      if (at < 0) continue
-      const range = document.createRange()
-      range.setStart(node, at)
-      range.setEnd(node, at + wanted.length)
-      window.getSelection()!.removeAllRanges()
-      window.getSelection()!.addRange(range)
-      return
-    }
-    throw new Error(`"${wanted}" is not on the page`)
-  }, text)
-}
-
 async function startReading(page: Page, id: number) {
   await page.goto(`/languages/notebook-${id}/study`)
-  await expect(page.locator('.study-option')).toHaveCount(3)
+  await expect(page.locator('.study-option')).toHaveCount(5)
   await page.locator('.study-option[href$="/study/reading"]').click()
   await page.getByRole('button', {name: 'Start reading'}).click()
   await expect(page.getByRole('heading', {name: 'Una giornata al mare'})).toBeVisible()

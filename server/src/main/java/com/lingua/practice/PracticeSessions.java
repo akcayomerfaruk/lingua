@@ -1,0 +1,333 @@
+package com.lingua.practice;
+
+import java.sql.Array;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+
+import com.lingua.notebook.NotebookAccess;
+import com.lingua.study.PracticeRecords;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Stores the sessions. A temporary session is known by a negative id and is gone when it is left,
+ * or after half an hour without a sign of life. Finishing it with "keep" moves it to the history,
+ * where it is known by the positive id; finishing it otherwise removes its content.
+ */
+@Service
+@Transactional
+class PracticeSessions {
+
+	static final Duration IDLE = Duration.ofMinutes(30);
+
+	/** How long finishing can be repeated and still answers the same. */
+	static final Duration RECEIPT = Duration.ofDays(1);
+
+	private static final int KEPT_REQUESTS = 100;
+
+	private static final int EXCERPT_LENGTH = 220;
+
+	private static final int TITLE_LENGTH = 80;
+
+	record Row(long id, PracticeRecords.Mode mode, boolean active, boolean kept, int revision, PracticeState state,
+			List<String> requestIds, String title, Integer finishedRevision, Instant finishedAt, Instant createdAt,
+			Instant updatedAt, Instant lastSeenAt) {
+
+		boolean carriedOut(String requestId) {
+			return requestIds.contains(requestId);
+		}
+
+		boolean chat() {
+			return mode == PracticeRecords.Mode.CHAT;
+		}
+
+	}
+
+	private final NotebookAccess notebooks;
+
+	private final PracticeRecords practice;
+
+	private final JdbcClient jdbc;
+
+	private final JsonMapper json;
+
+	private final Clock clock;
+
+	PracticeSessions(NotebookAccess notebooks, PracticeRecords practice, JdbcClient jdbc, JsonMapper json,
+			Clock clock) {
+		this.notebooks = notebooks;
+		this.practice = practice;
+		this.jdbc = jdbc;
+		this.json = json;
+		this.clock = clock;
+	}
+
+	Row create(Long userId, Long notebookId, PracticeRecords.Mode mode, PracticeState state) {
+		notebooks.require(userId, notebookId);
+		return jdbc.sql("""
+				insert into practice_sessions (notebook_id, mode, state, created_at, updated_at, last_seen_at)
+				values (:notebookId, :mode, cast(:state as jsonb), :now, :now, :now) returning *""")
+			.param("notebookId", notebookId)
+			.param("mode", mode.name())
+			.param("state", json.writeValueAsString(state))
+			.param("now", now())
+			.query(this::row)
+			.single();
+	}
+
+	/** A session in the history, or an active one, which is then kept alive for another half hour. */
+	Row open(Long userId, Long notebookId, long publicId) {
+		notebooks.require(userId, notebookId);
+		return find(notebookId, publicId).orElseThrow(PracticeErrors::notFound);
+	}
+
+	/**
+	 * Stores a new state if nobody else changed the session since {@code revision}. If the same
+	 * request was carried out in the meantime, returns its result instead.
+	 */
+	Row save(Long userId, Long notebookId, Row changed, String requestId) {
+		notebooks.require(userId, notebookId);
+		List<String> requests = new ArrayList<>(changed.requestIds());
+		requests.add(requestId);
+		requests = requests.subList(Math.max(0, requests.size() - KEPT_REQUESTS), requests.size());
+		return jdbc.sql("""
+				update practice_sessions
+				set state = cast(:state as jsonb), request_ids = :requests, revision = revision + 1,
+				    updated_at = :now, last_seen_at = :now
+				where id = :id and notebook_id = :notebookId and revision = :revision and kept = :kept
+				  and (kept or status = 'ACTIVE')
+				returning *""")
+			.param("state", json.writeValueAsString(changed.state()))
+			.param("requests", requests.toArray(String[]::new))
+			.param("now", now())
+			.param("id", changed.id())
+			.param("notebookId", notebookId)
+			.param("revision", changed.revision())
+			.param("kept", changed.kept())
+			.query(this::row)
+			.optional()
+			.orElseGet(() -> {
+				Row current = find(notebookId, publicId(changed)).orElseThrow(PracticeErrors::notFound);
+				if (current.carriedOut(requestId)) {
+					return current;
+				}
+				throw PracticeErrors.stale();
+			});
+	}
+
+	/**
+	 * Ends a temporary session and counts it as practice if the learner wrote something. Repeated
+	 * after a lost answer it changes nothing and answers the same.
+	 * @param text the learner's latest draft, null if it is the stored one
+	 */
+	PracticeResponses.Session finish(Long userId, Long notebookId, long publicId, int revision, String text,
+			boolean keep) {
+		notebooks.require(userId, notebookId);
+		Row row = jdbc.sql("select * from practice_sessions where id = :id and notebook_id = :notebookId for update")
+			.param("id", -publicId)
+			.param("notebookId", notebookId)
+			.query(this::row)
+			.optional()
+			.orElseThrow(PracticeErrors::notFound);
+		if (!row.active()) {
+			// A session copied from the Python version was never finished here.
+			if (row.finishedRevision() == null || row.finishedAt().isBefore(clock.instant().minus(RECEIPT))) {
+				throw PracticeErrors.notFound();
+			}
+			if (row.finishedRevision() != revision + 1) {
+				throw PracticeErrors.stale();
+			}
+			return receipt(row);
+		}
+		if (row.lastSeenAt().isBefore(clock.instant().minus(IDLE))) {
+			throw PracticeErrors.notFound();
+		}
+		if (row.revision() != revision) {
+			throw PracticeErrors.stale();
+		}
+		PracticeState state = row.state();
+		if (text != null) {
+			state.draft = text;
+		}
+		boolean practised = row.chat() ? state.messages.stream().anyMatch(PracticeState.Message::fromLearner)
+				: !state.draft.isBlank();
+		if (practised) {
+			practice.record(userId, notebookId, "practice-session:" + row.id(), row.mode());
+		}
+		String excerpt = keep ? excerpt(state, row.chat()) : "";
+		return receipt(jdbc.sql("""
+				update practice_sessions
+				set status = 'COMPLETED', kept = :keep, state = cast(:state as jsonb), request_ids = '{}',
+				    title = :title, excerpt = :excerpt, revision = revision + 1, finished_revision = revision + 1,
+				    finished_at = :now, updated_at = :now
+				where id = :id returning *""")
+			.param("keep", keep)
+			.param("state", keep ? json.writeValueAsString(state) : "{}")
+			.param("title", keep ? title(state, excerpt) : "")
+			.param("excerpt", cut(excerpt, EXCERPT_LENGTH))
+			.param("now", now())
+			.param("id", row.id())
+			.query(this::row)
+			.single());
+	}
+
+	/** Fails with 404 when the content is gone, so the page can tell the learner. */
+	void keepAlive(Long userId, Long notebookId, long publicId) {
+		notebooks.require(userId, notebookId);
+		if (find(notebookId, publicId).isEmpty() && jdbc.sql("""
+				select count(*) from practice_sessions
+				where id = :id and notebook_id = :notebookId and finished_revision is not null
+				  and finished_at >= :since""")
+			.param("id", -publicId)
+			.param("notebookId", notebookId)
+			.param("since", Timestamp.from(clock.instant().minus(RECEIPT)))
+			.query(Integer.class)
+			.single() == 0) {
+			throw PracticeErrors.notFound();
+		}
+	}
+
+	/** Leaving a temporary session deletes it; a finished one is not touched by a late request. */
+	void discard(Long userId, Long notebookId, long publicId) {
+		notebooks.require(userId, notebookId);
+		jdbc.sql("""
+				delete from practice_sessions
+				where id = :id and notebook_id = :notebookId and status = 'ACTIVE'""")
+			.param("id", -publicId)
+			.param("notebookId", notebookId)
+			.update();
+	}
+
+	/** Deletes from the history; the practice stays in the statistics. */
+	void delete(Long userId, Long notebookId, long id) {
+		notebooks.require(userId, notebookId);
+		int deleted = jdbc.sql("delete from practice_sessions where id = :id and notebook_id = :notebookId and kept")
+			.param("id", id)
+			.param("notebookId", notebookId)
+			.update();
+		if (deleted == 0) {
+			throw PracticeErrors.notFound();
+		}
+	}
+
+	int deleteExpired() {
+		return jdbc.sql("""
+				delete from practice_sessions
+				where not kept and (status = 'ACTIVE' and last_seen_at < :idle
+				                    or status = 'COMPLETED' and finished_at < :receipt)""")
+			.param("idle", Timestamp.from(clock.instant().minus(IDLE)))
+			.param("receipt", Timestamp.from(clock.instant().minus(RECEIPT)))
+			.update();
+	}
+
+	private Optional<Row> find(Long notebookId, long publicId) {
+		if (publicId > 0) {
+			return jdbc.sql("select * from practice_sessions where id = :id and notebook_id = :notebookId and kept")
+				.param("id", publicId)
+				.param("notebookId", notebookId)
+				.query(this::row)
+				.optional();
+		}
+		return jdbc.sql("""
+				update practice_sessions set last_seen_at = :now
+				where id = :id and notebook_id = :notebookId and status = 'ACTIVE' and last_seen_at >= :since
+				returning *""")
+			.param("now", now())
+			.param("id", -publicId)
+			.param("notebookId", notebookId)
+			.param("since", Timestamp.from(clock.instant().minus(IDLE)))
+			.query(this::row)
+			.optional();
+	}
+
+	static long publicId(Row row) {
+		return row.kept() ? row.id() : -row.id();
+	}
+
+	static PracticeResponses.Session view(Row row) {
+		PracticeState state = row.state();
+		Boolean stale = null;
+		if (row.chat() && state.feedback != null) {
+			stale = !ChatRules.snapshot(state.messages).equals(state.feedback.transcriptSnapshot());
+		}
+		return new PracticeResponses.Session(publicId(row), row.mode().name().toLowerCase(Locale.ROOT),
+				row.active() ? "active" : "completed", row.revision(),
+				new PracticeResponses.StateView(state, row.kept() ? true : null, row.kept() ? row.title() : null, stale),
+				false, row.createdAt(), row.updatedAt(), null);
+	}
+
+	/** The answer to finishing: no content, and still under the temporary id. */
+	private static PracticeResponses.Session receipt(Row row) {
+		return new PracticeResponses.Session(-row.id(), row.mode().name().toLowerCase(Locale.ROOT),
+				"completed", row.finishedRevision(), PracticeResponses.StateView.EMPTY, false, row.createdAt(),
+				row.finishedAt(), row.kept() ? row.id() : null);
+	}
+
+	private static String title(PracticeState state, String excerpt) {
+		String title = excerpt;
+		if (state.feedback != null && state.feedback.title() != null && !state.feedback.title().isBlank()) {
+			title = state.feedback.title();
+		}
+		else if (state.assignment != null) {
+			title = state.assignment.title();
+		}
+		else if (!state.topic.isBlank()) {
+			title = state.topic;
+		}
+		return cut(title.strip(), TITLE_LENGTH).strip();
+	}
+
+	/** A chat is recognised by the learner's first message that says more than a greeting. */
+	private static String excerpt(PracticeState state, boolean chat) {
+		String text = state.draft;
+		if (chat) {
+			List<String> said = state.messages.stream()
+				.filter(PracticeState.Message::fromLearner)
+				.map(PracticeState.Message::text)
+				.toList();
+			text = said.stream()
+				.filter(message -> message.strip().length() > 12)
+				.findFirst()
+				.orElse(said.isEmpty() ? "" : said.getFirst());
+		}
+		return (text.isBlank() ? state.inputMaterial : text).strip().replaceAll("(?U)\\s+", " ");
+	}
+
+	private static String cut(String text, int length) {
+		return text.codePointCount(0, text.length()) <= length ? text
+				: text.substring(0, text.offsetByCodePoints(0, length));
+	}
+
+	private Row row(ResultSet rs, int number) throws SQLException {
+		PracticeState state = json.readValue(rs.getString("state"), PracticeState.class);
+		state.messages = ChatRules.withIds(state.messages);
+		Array requests = rs.getArray("request_ids");
+		return new Row(rs.getLong("id"), PracticeRecords.Mode.valueOf(rs.getString("mode")),
+				"ACTIVE".equals(rs.getString("status")), rs.getBoolean("kept"), rs.getInt("revision"), state,
+				List.of((String[]) requests.getArray()), rs.getString("title"),
+				rs.getObject("finished_revision", Integer.class), instant(rs, "finished_at"), instant(rs, "created_at"),
+				instant(rs, "updated_at"), instant(rs, "last_seen_at"));
+	}
+
+	private static Instant instant(ResultSet rs, String column) throws SQLException {
+		Timestamp value = rs.getTimestamp(column);
+		return value == null ? null : value.toInstant();
+	}
+
+	private Timestamp now() {
+		return Timestamp.from(clock.instant());
+	}
+
+}

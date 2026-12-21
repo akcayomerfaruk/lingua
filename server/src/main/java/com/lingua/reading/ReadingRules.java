@@ -13,6 +13,8 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.lingua.common.WordCount;
+
 /** The rules of reading that need neither Spring nor the AI. Taken over from the Python version. */
 final class ReadingRules {
 
@@ -42,8 +44,7 @@ final class ReadingRules {
 
 	/** Words are what whitespace separates, as the length options promise. */
 	static int wordCount(String text) {
-		String stripped = text.strip();
-		return stripped.isEmpty() ? 0 : SPACES.split(stripped).length;
+		return WordCount.of(text);
 	}
 
 	/** For comparing names and questions: same letters, any case, any spacing. */

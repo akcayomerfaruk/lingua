@@ -7,7 +7,7 @@ import java.util.UUID;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 
 /** What the reading page receives; the shapes are the Python version's. */
-final class ReadingResponses {
+public final class ReadingResponses {
 
 	private ReadingResponses() {
 	}
@@ -54,7 +54,7 @@ final class ReadingResponses {
 	}
 
 	/** {@code token} is null when the candidate cannot or need not be collected. */
-	record CandidateView(@JsonUnwrapped Candidate candidate, String token, Long existingId) {
+	public record CandidateView(@JsonUnwrapped Candidate candidate, String token, Long existingId) {
 	}
 
 	record Saved(String kind, Long id) {

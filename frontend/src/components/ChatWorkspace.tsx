@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { practiceApi, discardUnopenedPractice, type PracticeSession, type ChatFeedback, type ChatMessage } from '../api/practice'
+import { features } from '../api/backend'
 import { ApiError } from '../api/client'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
 import { useConfirm } from '../hooks/useConfirm'
@@ -197,7 +198,7 @@ export function ChatWorkspace({initial,courseId}:{initial:PracticeSession;course
       {feedback.next_step && <p><strong>{t('chat.nextStep')}</strong> {feedback.next_step}</p>}<small>{t('chat.analysisHint')}</small>
       {state.versions.length>1 && <details className="chat-previous"><summary>{t('studio.versions')} ({state.versions.length-1})</summary>{state.versions.slice(0,-1).map((version,i)=><div key={i}><p>{version.feedback.summary}</p><ul>{version.feedback.improvements.map((item,j)=><li key={j}>{item}</li>)}</ul></div>)}</details>}
     </section>}
-    {hasUser && <details className="chat-reference"><summary>{t('studio.continueWith')}</summary><p>{t('chat.carryHint')}</p><div className="chat-actions">{(['writing','speaking'] as const).map(mode=><button key={mode} className="btn-secondary" disabled={busy || !!pending} onClick={()=>void carry(mode)}>{t(`studio.modes.${mode}`)}</button>)}</div></details>}
+    {hasUser && <details className="chat-reference"><summary>{t('studio.continueWith')}</summary><p>{t('chat.carryHint')}</p><div className="chat-actions">{(['writing','speaking'] as const).filter(mode=>features.audioPractice || mode!=='speaking').map(mode=><button key={mode} className="btn-secondary" disabled={busy || !!pending} onClick={()=>void carry(mode)}>{t(`studio.modes.${mode}`)}</button>)}</div></details>}
     {active && <p className="chat-model">{t('studio.selectedModel')} · {state.active_model ?? '—'} · <Link to="/settings">{t('studio.settings')}</Link></p>}
     {finishOpen && <Modal title={t('chat.finish')} onClose={()=>setFinishOpen(false)} busy={busy} className="reading-dialog">
       <p>{t(analysisCurrent?'chat.reviewReady':'chat.finishHint')}</p>{text.trim() && <p>{t('chat.unsentHint')}</p>}

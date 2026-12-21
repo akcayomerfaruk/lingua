@@ -1,0 +1,144 @@
+package com.lingua.practice;
+
+import static com.lingua.practice.BrowserPractice.COMPANY;
+import static com.lingua.practice.BrowserPractice.LENGTH;
+import static com.lingua.practice.BrowserPractice.PLACE;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.List;
+
+import com.lingua.practice.PracticeState.Assignment;
+import com.lingua.practice.PracticeState.Correction;
+import com.lingua.practice.PracticeState.Evidence;
+import com.lingua.practice.PracticeState.Message;
+import com.lingua.practice.PracticeState.Note;
+import com.lingua.practice.PracticeState.Requirement;
+
+import org.junit.jupiter.api.Test;
+
+class PracticeRulesTests {
+
+	private static final String TEXT = "Ieri sono andato al mare con mia sorella e abbiamo mangiato un gelato.";
+
+	private static final Assignment TASK = task(List.of(PLACE, COMPANY, LENGTH), 10, 40);
+
+	@Test
+	void aTaskNeedsDistinctRequirementsAndARealLength() {
+		assertThat(WritingRules.checked(TASK)).isEqualTo(TASK);
+		assertUnusable(() -> WritingRules.checked(task(List.of(PLACE, PLACE, LENGTH), 10, 40)));
+		assertUnusable(() -> WritingRules.checked(task(List.of(PLACE, COMPANY), 10, 40)));
+		assertUnusable(() -> WritingRules.checked(task(List.of(PLACE, LENGTH), 50, 40)));
+		assertUnusable(() -> WritingRules.checked(task(List.of(PLACE, LENGTH), 5, 40)));
+	}
+
+	@Test
+	void theLengthIsCountedNotBelieved() {
+		var rows = List.of(row(LENGTH, "missing", ""), row(PLACE, "met", "al mare"), row(COMPANY, "met", "mia sorella"));
+		var feedback = WritingRules.checked(feedback(rows, List.of(), "preserved"), TEXT, TASK);
+		assertThat(feedback.taskStatus()).isEqualTo("complete");
+		assertThat(feedback.wordCount()).isEqualTo(13);
+		assertThat(feedback.requirements()).extracting(Requirement::requirement)
+			.as("in the order of the task")
+			.containsExactly(PLACE, COMPANY, LENGTH);
+		assertThat(feedback.requirements().getLast().measurement().count()).isEqualTo(13);
+
+		var tooShort = WritingRules.checked(
+				feedback(List.of(row(PLACE, "met", "mare"), row(COMPANY, "uncertain", ""), row(LENGTH, "met", "")),
+						List.of(), "preserved"),
+				"Il mare è bello.", TASK);
+		assertThat(tooShort.taskStatus()).isEqualTo("incomplete");
+	}
+
+	@Test
+	void everyRequirementIsJudgedOnceWithAQuoteFromTheText() {
+		assertUnusable(() -> assess(row(PLACE, "met", "mare"), row(LENGTH, "met", "")));
+		assertUnusable(() -> assess(row(PLACE, "met", "mare"), row(PLACE, "met", "mare"), row(LENGTH, "met", "")));
+		assertUnusable(() -> assess(row(PLACE, "met", ""), row(COMPANY, "missing", ""), row(LENGTH, "met", "")));
+		assertUnusable(
+				() -> assess(row(PLACE, "met", "montagna"), row(COMPANY, "missing", ""), row(LENGTH, "met", "")));
+		assertUnusable(() -> WritingRules.checked(
+				feedback(List.of(), List.of(new Correction("ho visto", "vidi", "Yanlış", "error")), "preserved"), TEXT,
+				null));
+	}
+
+	@Test
+	void aRevisionThatChangesFactsIsWithheld() {
+		var kept = WritingRules.checked(feedback(List.of(), List.of(), "preserved"), TEXT, null);
+		assertThat(kept.revision()).isEqualTo("Sono andato al mare.");
+		assertThat(kept.revisionWithheld()).isFalse();
+		assertThat(kept.taskStatus()).as("no task, no status").isNull();
+
+		var withheld = WritingRules.checked(feedback(List.of(), List.of(), "uncertain"), TEXT, null);
+		assertThat(withheld.revision()).isEmpty();
+		assertThat(withheld.revisionWithheld()).isTrue();
+	}
+
+	@Test
+	void onlyNotesThatQuoteTheMessageAreKept() {
+		var real = new Note("minor", "ho andato", "Essere kullan.", "sono andato");
+		var invented = new Note("major", "ho visto", "Yok.", "");
+		assertThat(ChatRules.notes(List.of(invented, real), "Ieri ho andato al mare")).containsExactly(real);
+		assertThat(ChatRules.notes(null, "Ciao")).isEmpty();
+	}
+
+	@Test
+	void anAnalysisMayQuoteOnlyTheLearner() {
+		var messages = List.of(message("a1", "user", "Ieri sono andato al mare"), message("a2", "assistant", "Bello!"));
+		var checked = ChatRules.checked(analysis("a1", "al mare", true), messages);
+		assertThat(checked.limitedSample()).isTrue();
+		assertThat(checked.messageCount()).isEqualTo(1);
+		assertThat(checked.transcriptSnapshot()).isEqualTo(ChatRules.snapshot(messages));
+		assertUnusable(() -> ChatRules.checked(analysis("a2", "Bello!", true), messages));
+		assertUnusable(() -> ChatRules.checked(analysis("a1", "Bello!", true), messages));
+		assertUnusable(() -> ChatRules.checked(analysis("a1", "al mare", false), messages));
+	}
+
+	@Test
+	void theFingerprintOfAConversationIsThePythonVersions() {
+		// Written by chat_quality.snapshot for the same messages.
+		assertThat(ChatRules
+			.snapshot(List.of(message("a1", "user", "Ciao \"Anna\"\nperché?"), message("a2", "assistant", "Bene"))))
+			.isEqualTo("dc7cc8a81a4f7628b9d30ed62837225ac0ae2b430b3ef1d22b939bb95fcdd723");
+	}
+
+	@Test
+	void oldMessagesGetTheirPositionAsId() {
+		assertThat(ChatRules.withIds(List.of(message(null, "user", "Ciao"), message(null, "assistant", "Ciao!"))))
+			.extracting(Message::id)
+			.containsExactly("legacy-0", "legacy-1");
+	}
+
+	private static void assertUnusable(org.assertj.core.api.ThrowableAssert.ThrowingCallable call) {
+		assertThatThrownBy(call).isInstanceOf(PracticeAi.Unusable.class);
+	}
+
+	private static void assess(Requirement... rows) {
+		WritingRules.checked(feedback(List.of(rows), List.of(), "preserved"), TEXT, TASK);
+	}
+
+	private static Assignment task(List<String> requirements, int min, int max) {
+		return new Assignment("Una giornata", "Gününü anlat.", "Arkadaşın", "Paylaşmak", List.of("Nerede?", "Kim?"),
+				requirements, min, max, LENGTH);
+	}
+
+	private static Requirement row(String requirement, String status, String evidence) {
+		return new Requirement(requirement, status, evidence, "Açıklama", null, null);
+	}
+
+	private static PracticeDrafts.WritingFeedback feedback(List<Requirement> rows, List<Correction> corrections,
+			String faithful) {
+		return new PracticeDrafts.WritingFeedback("Özet", List.of("Açık"), List.of(), "Sono andato al mare.", rows,
+				corrections, true, faithful);
+	}
+
+	private static PracticeDrafts.Analysis analysis(String messageId, String quote, boolean valid) {
+		return new PracticeDrafts.Analysis("Deniz", "Özet", List.of(), List.of(),
+				List.of(new Evidence(messageId, quote, "Açıklama", "", "strength")), "Dünü anlat.", valid);
+	}
+
+	private static Message message(String id, String role, String text) {
+		return new Message(id, role, text, null, null, null, null, null);
+	}
+
+}

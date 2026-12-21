@@ -78,7 +78,7 @@ class PythonTransferTests {
 
 		TransferReport report = transfer.run(file, email.toUpperCase(Locale.ROOT), false);
 
-		assertThat(report).isEqualTo(new TransferReport(0, 2, 2, 2, 2, 1, 4, 1, 1, 0, List.of(), 5, List.of("across")));
+		assertThat(report).isEqualTo(new TransferReport(0, 2, 2, 2, 2, 1, 4, 2, 1, 0, List.of(), 5, 3, 2, List.of("across")));
 		assertThat(Files.readAllBytes(file)).as("the source is never written").isEqualTo(before);
 
 		assertThat(this.<List<String>>json("/api/notebooks", "$[*].target_language.code")).containsExactly("it", "en");
@@ -114,6 +114,27 @@ class PythonTransferTests {
 	}
 
 	@Test
+	void keptWritingsAndChatsAreCopied() throws Exception {
+		transfer.run(file, email, false);
+
+		String history = notebook(0) + "/practice/history-page?mode=";
+		assertThat(this.<List<String>>json(history + "writing", "$.items[*].title")).containsExactly("Il mio animale");
+		int writing = json(history + "writing", "$.items[0].id");
+		String opened = notebook(0) + "/practice/" + writing;
+		assertThat(this.<String>json(opened, "$.state.draft")).isEqualTo("Il mio gatto è nero.");
+		assertThat(this.<String>json(opened, "$.state.assignment.prompt")).isEqualTo("Hayvanını anlat.");
+		assertThat(this.<String>json(opened, "$.state.versions[0].feedback.task_status")).isEqualTo("complete");
+		assertThat(this.<String>json(opened, "$.created_at")).isEqualTo("2026-07-07T19:00:00.500Z");
+
+		int old = json(history + "chat", "$.items[0].id");
+		assertThat(this.<List<String>>json(notebook(0) + "/practice/" + old, "$.state.messages[*].id"))
+			.containsExactly("legacy-0", "legacy-1");
+		int analysed = json(notebook(1) + "/practice/history-page?mode=chat", "$.items[0].id");
+		assertThat(this.<Boolean>json(notebook(1) + "/practice/" + analysed, "$.state.feedback_stale"))
+			.as("the analysis still fits the conversation").isFalse();
+	}
+
+	@Test
 	void readingsKeepTheirAnswersAndFinishedOnesCountAsPractice() throws Exception {
 		transfer.run(file, email, false);
 
@@ -125,9 +146,9 @@ class PythonTransferTests {
 		assertThat(this.<String>json(checked, "$.finished_at")).isEqualTo("2026-07-07T19:30:00.123456Z");
 		assertThat(this.<List<Boolean>>json(history + "/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "$.results[*].correct"))
 			.as("graded all at once in the Python version").containsExactly(true);
-		assertThat(this.<Integer>json(notebook(0) + "/stats/daily", "$[0].practiced")).isEqualTo(1);
+		assertThat(this.<Integer>json(notebook(0) + "/stats/daily", "$[0].practiced")).isEqualTo(2);
 		assertThat(this.<List<String>>json(notebook(0) + "/stats/days/2026-07-07", "$.practice_modes"))
-			.containsExactly("reading");
+			.containsExactlyInAnyOrder("reading", "writing");
 
 		String open = notebook(1) + "/reading/history/cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 		assertThat(this.<List<Object>>json(open, "$.results")).isEmpty();

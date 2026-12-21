@@ -26,7 +26,6 @@ const SoundPracticePage = lazy(() => import('./pages/SoundPracticePage').then(mo
 const PracticeHubPage = lazy(() => import('./pages/PracticeHubPage').then(module => ({default:module.PracticeHubPage})))
 
 const PracticePage = lazy(() => import('./pages/PracticePage').then(module => ({default:module.PracticePage})))
-const ReadingRoute = lazy(() => import('./pages/ReadingRoute').then(module => ({default:module.ReadingRoute})))
 
 const AISettingsPage = lazy(() => import('./pages/AISettingsPage').then(module => ({default:module.AISettingsPage})))
 
@@ -103,7 +102,7 @@ function App() {
         <Route path="study/vocabulary" element={<ContextVocabularyPage />} />
         <Route path="study/topics" element={<ContextTopicPage />} />
         <Route path="stats" element={<StatsPage />} />
-        {features.practiceAreas ? <>
+        {features.audioPractice ? <>
           <Route path="study/topics/:sessionId" element={<ContextTopicPage />} />
           <Route path="study/vocabulary-previous" element={<LegacyVocabularyRedirect />} />
           <Route path="study/words" element={<LegacyVocabularyRedirect />} />
@@ -122,8 +121,8 @@ function App() {
           <Route path="learn" element={<LegacyVocabularyRedirect />} />
           <Route path="review" element={<LegacyVocabularyRedirect />} />
         </> : <>
-          <Route path="study/reading" element={<ReadingRoute />} />
-          <Route path="study/reading/:sessionId" element={<ReadingRoute />} />
+          <Route path="study/:mode" element={<PracticeWithoutSoundRoute />} />
+          <Route path="study/:mode/:sessionId" element={<PracticeWithoutSoundRoute />} />
           <Route path="study/*" element={<StudyRedirect />} />
         </>}
         <Route path="topics" element={<TopicsPage />} />
@@ -147,6 +146,12 @@ function LegacyVocabularyRedirect() {
   const { courseSlug } = useParams()
   const { search, hash } = useLocation()
   return <Navigate to={`/languages/${courseSlug}/study/vocabulary${search}${hash}`} replace />
+}
+
+/** The practice areas the Java backend has; the others lead to the overview. */
+function PracticeWithoutSoundRoute() {
+  const { mode } = useParams()
+  return ['reading', 'writing', 'chat'].includes(mode ?? '') ? <PracticePage /> : <StudyRedirect />
 }
 
 /** Study areas the chosen backend does not have yet lead to the overview. */

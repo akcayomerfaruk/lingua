@@ -1,4 +1,6 @@
 import { api, ApiError } from './client'
+import { isJava } from './backend'
+import { csrfToken } from './java/session'
 import type { ReadingCandidate, ReadingSelection } from './reading'
 
 export const modes = ['grammar', 'reading', 'listening', 'speaking', 'chat', 'writing', 'shadowing', 'pronunciation'] as const
@@ -47,12 +49,19 @@ if (typeof window !== 'undefined') {
     if (key.startsWith('lingua.practice.draft.') || key.startsWith('lingua.practice.transcript.')) localStorage.removeItem(key)
   } } catch { /* Storage may be disabled; no new content is written here. */ }
 }
-export const practicePath = (course: number) => `/languages/${course}/practice`
+export const practicePath = (course: number) => isJava ? `/api/notebooks/${course}/practice` : `/languages/${course}/practice`
+/** Signs of life and leaving: sent outside the api client, because a closing page cannot wait for the answer. */
+async function signal(course: number, id: number, name: 'heartbeat' | 'discard', options: RequestInit) {
+  const headers: Record<string, string> = isJava ? {'X-XSRF-TOKEN': await csrfToken()} : {}
+  return fetch(`${backendUrl}${practicePath(course)}/${id}/${name}`, {method: 'POST', headers, ...options})
+}
+export const sendHeartbeat = (course: number, id: number) => signal(course, id, 'heartbeat', {cache: 'no-store'})
+export const sendDiscard = (course: number, id: number) => signal(course, id, 'discard', {keepalive: true}).then(() => {}, () => {})
 /** A start response can arrive after its page was left. Never delete saved listening history. */
 export function discardUnopenedPractice(course: number, id: number) {
   if (id >= 0) return
   forgetLivePractice(course, id)
-  void fetch(`${backendUrl}${practicePath(course)}/${id}/discard`, {method: 'POST', keepalive: true}).catch(() => {})
+  void sendDiscard(course, id)
 }
 export const practiceApi = {
   settings: () => api.get<AISettings>('/settings/ai'),
@@ -75,7 +84,7 @@ export const practiceApi = {
   explainChat: (course:number, id:number, message_id:string, selection:ReadingSelection & {message_revision?:number}) => api.post<ReadingCandidate>(`${practicePath(course)}/${id}/explain`,{message_id,...selection}),
   action: (course: number, session: PracticeSession, action: string, extra: object = {}) => api.post<PracticeSession>(`${practicePath(course)}/${session.id}/actions`, {request_id: crypto.randomUUID(), revision: session.revision, action, ...extra}),
 }
-export const backendUrl = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8010'
+export const backendUrl = isJava ? '' : import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8010'
 
 let preparedAudio: {course: number; id: number; blob: Blob} | undefined
 export function getPreparedListeningAudio(course: number, id: number) {
