@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Writing, chat, shadowing and pronunciation. The paths are the Python version's under the notebook. */
+/** Writing, chat, live speaking, shadowing and pronunciation. The paths are the Python version's under the notebook. */
 @RestController
 @RequestMapping("/api/notebooks/{notebookId}/practice")
 class PracticeController {
@@ -55,7 +55,7 @@ class PracticeController {
 			@RequestParam(name = "page_size", defaultValue = "5") @Min(1) @Max(50) int pageSize,
 			@RequestParam(defaultValue = "") @Size(max = 100) String search,
 			@RequestParam(
-					defaultValue = "writing,chat,shadowing,pronunciation") List<@Pattern(regexp = "writing|chat|shadowing|pronunciation") String> mode,
+					defaultValue = "writing,chat,speaking,shadowing,pronunciation") List<@Pattern(regexp = "writing|chat|speaking|shadowing|pronunciation") String> mode,
 			@RequestParam(defaultValue = "newest") @Pattern(regexp = "newest|oldest") String sort) {
 		return fresh(HttpStatus.OK,
 				history.page(user.getId(), notebookId, mode, search, page, pageSize, "oldest".equals(sort)));
@@ -93,6 +93,13 @@ class PracticeController {
 	void discard(@AuthenticationPrincipal AccountPrincipal user, @PathVariable Long notebookId,
 			@PathVariable long sessionId) {
 		sessions.discard(user.getId(), notebookId, sessionId);
+	}
+
+	/** Lets the browser talk to the provider; every connection needs a new token. */
+	@PostMapping("/{sessionId}/live-token")
+	ResponseEntity<PracticeResponses.LiveToken> live(@AuthenticationPrincipal AccountPrincipal user,
+			@PathVariable Long notebookId, @PathVariable long sessionId) {
+		return fresh(HttpStatus.OK, practice.live(user.getId(), notebookId, sessionId));
 	}
 
 	/** Explains a selection in a chat message or in a text read aloud; it is then collected like one from a text. */

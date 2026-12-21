@@ -21,7 +21,7 @@ import com.lingua.practice.PracticeState.Note;
 
 import tools.jackson.databind.json.JsonMapper;
 
-/** Checks what the AI says about a chat. Only what the learner really wrote may be quoted. */
+/** Checks what the AI says about a chat or a live conversation. Only what the learner really wrote may be quoted. */
 final class ChatRules {
 
 	private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -49,10 +49,15 @@ final class ChatRules {
 	/**
 	 * Identifies a conversation, to notice messages added after its analysis. The value is the one
 	 * the Python version stored, so its analyses stay valid after the data transfer.
+	 * @param spoken a live conversation, whose messages can also change their status
 	 */
-	static String snapshot(List<Message> messages) {
+	static String snapshot(List<Message> messages, boolean spoken) {
 		String text = messages.stream()
-			.map(message -> Stream.of(message.id(), message.role(), message.text())
+			.map(message -> (spoken
+					? Stream.<Object>of(message.id(), message.role(), message.text(),
+							Objects.requireNonNullElse(message.transcriptStatus(), Message.FINAL),
+							Boolean.TRUE.equals(message.interrupted()))
+					: Stream.<Object>of(message.id(), message.role(), message.text()))
 				.map(JSON::writeValueAsString)
 				.collect(Collectors.joining(", ", "[", "]")))
 			.collect(Collectors.joining(", ", "[", "]"));
@@ -74,9 +79,9 @@ final class ChatRules {
 			.toList();
 	}
 
-	static Feedback checked(PracticeDrafts.Analysis analysis, List<Message> messages) {
+	static Feedback checked(PracticeDrafts.Analysis analysis, List<Message> messages, boolean spoken) {
 		Map<String, String> said = messages.stream()
-			.filter(Message::fromLearner)
+			.filter(Message::assessable)
 			.collect(Collectors.toMap(Message::id, Message::text, (first, second) -> first));
 		List<Evidence> evidence = WritingRules.present(analysis.evidence());
 		boolean supported = evidence.stream()
@@ -95,7 +100,7 @@ final class ChatRules {
 		int words = said.values().stream().mapToInt(WordCount::of).sum();
 		return new Feedback(title, analysis.summary().strip(), WritingRules.texts(analysis.strengths(), 5),
 				WritingRules.texts(analysis.improvements(), 3), "", null, null, null, null, true, null, null, evidence,
-				analysis.nextStep().strip(), snapshot(messages), said.size(), words < LIMITED_WORDS);
+				analysis.nextStep().strip(), snapshot(messages, spoken), said.size(), words < LIMITED_WORDS);
 	}
 
 }

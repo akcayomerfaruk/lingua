@@ -27,6 +27,8 @@ public class FakeAi implements AiClient {
 
 	private final List<SpeechRequest> spoken = new CopyOnWriteArrayList<>();
 
+	private final List<LiveRequest> live = new CopyOnWriteArrayList<>();
+
 	private volatile Function<String, Integer> voice = text -> 1;
 
 	FakeAi(JsonMapper json) {
@@ -37,6 +39,7 @@ public class FakeAi implements AiClient {
 		answers.clear();
 		requests.clear();
 		spoken.clear();
+		live.clear();
 		voice = text -> 1;
 	}
 
@@ -84,6 +87,11 @@ public class FakeAi implements AiClient {
 		return spoken.stream().map(SpeechRequest::model).toList();
 	}
 
+	/** The live conversations opened so far, in order. */
+	public List<LiveRequest> live() {
+		return List.copyOf(live);
+	}
+
 	public byte[] lastRecording(String operation) {
 		return requests.stream()
 			.filter(request -> request.operation().equals(operation))
@@ -101,6 +109,12 @@ public class FakeAi implements AiClient {
 			samples[2 * i + 1] = (byte) (sample >> 8);
 		}
 		return new WavAudio(24000, samples);
+	}
+
+	@Override
+	public String liveToken(LiveRequest request) {
+		live.add(request);
+		return "auth_tokens/" + live.size();
 	}
 
 	@Override

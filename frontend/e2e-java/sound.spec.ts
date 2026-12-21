@@ -23,7 +23,7 @@ test('a listening is prepared, answered, continued later and deleted', async ({p
   await register(page)
   const id = await createNotebook(page, 'Italian', 'Turkish')
   await page.goto(`/languages/notebook-${id}/study`)
-  await expect(page.locator('.study-option')).toHaveCount(8)
+  await expect(page.locator('.study-option')).toHaveCount(9)
   await page.locator('.study-option[href$="/study/listening"]').click()
   await page.getByRole('button', {name: 'Start listening'}).click()
   await expect(page.getByRole('status')).toContainText('The target was 2:00. The audio is 0:01 long.')
@@ -105,12 +105,4 @@ test('a shadowing text moves to pronunciation, is recorded, reviewed and kept', 
   await expect(page.locator('.sound-feedback')).toContainText('Anlaşılır bir okuma.')
   await seconds(page, '.sound-take-card')
   await expect(page.getByRole('button', {name: 'Start recording'})).toHaveCount(0)
-})
-
-test('live speaking is not offered yet', async ({page}) => {
-  await register(page)
-  const id = await createNotebook(page, 'Italian', 'Turkish')
-  await page.goto(`/languages/notebook-${id}/study/speaking`)
-  await expect(page).toHaveURL(/\/study$/)
-  await expect(page.locator('.study-option[href$="/speaking"]')).toHaveCount(0)
 })

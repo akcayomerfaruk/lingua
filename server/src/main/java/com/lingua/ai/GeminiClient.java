@@ -5,6 +5,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.LinkedHashMap;
@@ -50,6 +52,13 @@ class GeminiClient implements AiClient {
 	/** About ten minutes. */
 	private static final int MAX_AUDIO_BYTES = 30_000_000;
 
+	private static final Duration TOKEN_TIMEOUT = Duration.ofSeconds(25);
+
+	/** How soon a conversation must begin with its token, and how long it may last. */
+	private static final Duration TOKEN_START = Duration.ofMinutes(1);
+
+	private static final Duration TOKEN_LIFE = Duration.ofMinutes(30);
+
 	private final AiProperties properties;
 
 	private final JsonMapper json;
@@ -63,7 +72,7 @@ class GeminiClient implements AiClient {
 
 	@Override
 	public <T> T generate(AiRequest<T> request) {
-		return call(request.operation(), request.model(), body(request), request.timeout(), response -> {
+		return call(request.operation(), request.model(), generation(request.model()), body(request), request.timeout(), response -> {
 			T answer = json.readValue(answerText(response), request.type());
 			if (answer == null) {
 				throw AiException.invalidResponse();
@@ -79,10 +88,33 @@ class GeminiClient implements AiClient {
 						List.of(Map.of("text", request.text(), "speech_metadata", Map.of("style", "clear and natural"))))),
 				"generationConfig", Map.of("responseModalities", List.of("AUDIO"), "speechConfig",
 						Map.of("voiceConfig", Map.of("voice", VOICE))));
-		return call("speech", request.model(), body, request.timeout(), this::audio);
+		return call("speech", request.model(), generation(request.model()), body, request.timeout(), this::audio);
 	}
 
-	private <T> T call(String operation, String model, Map<String, Object> body, Duration timeout,
+	/** The token fixes model and instruction, so the browser cannot use it for anything else. */
+	@Override
+	public String liveToken(LiveRequest request) {
+		Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+		Map<String, Object> setup = Map.of("model", "models/" + request.model(), "generationConfig",
+				Map.of("responseModalities", List.of("AUDIO")), "systemInstruction",
+				Map.of("parts", List.of(Map.of("text", request.instruction()))), "inputAudioTranscription", Map.of(),
+				"outputAudioTranscription", Map.of());
+		Map<String, Object> body = Map.of("uses", 1, "expireTime", now.plus(TOKEN_LIFE).toString(),
+				"newSessionExpireTime", now.plus(TOKEN_START).toString(), "bidiGenerateContentSetup", setup);
+		return call("live_token", request.model(), "/v1beta/auth_tokens", body, TOKEN_TIMEOUT, response -> {
+			String token = json.readTree(response).path("name").asString("");
+			if (token.isEmpty()) {
+				throw AiException.invalidResponse();
+			}
+			return token;
+		});
+	}
+
+	private static String generation(String model) {
+		return "/v1beta/models/" + model + ":generateContent";
+	}
+
+	private <T> T call(String operation, String model, String path, Map<String, Object> body, Duration timeout,
 			Function<String, T> read) {
 		if (properties.apiKey().isEmpty()) {
 			throw AiException.missingKey();
@@ -90,7 +122,7 @@ class GeminiClient implements AiClient {
 		long start = System.nanoTime();
 		String outcome = "ok";
 		try {
-			HttpResponse<String> response = send(model, body, timeout);
+			HttpResponse<String> response = send(path, body, timeout);
 			requireSuccess(response);
 			return read.apply(response.body());
 		}
@@ -132,9 +164,9 @@ class GeminiClient implements AiClient {
 		throw AiException.invalidResponse();
 	}
 
-	private HttpResponse<String> send(String model, Map<String, Object> body, Duration timeout) {
+	private HttpResponse<String> send(String path, Map<String, Object> body, Duration timeout) {
 		var httpRequest = HttpRequest
-			.newBuilder(properties.baseUrl().resolve("/v1beta/models/" + model + ":generateContent"))
+			.newBuilder(properties.baseUrl().resolve(path))
 			.header("x-goog-api-key", properties.apiKey())
 			.header("Content-Type", "application/json")
 			.POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)))

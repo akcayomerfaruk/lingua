@@ -49,8 +49,13 @@ class PracticeSessions {
 			return requestIds.contains(requestId);
 		}
 
-		boolean chat() {
-			return mode == PracticeRecords.Mode.CHAT;
+		/** A typed or a live conversation. */
+		boolean conversation() {
+			return mode == PracticeRecords.Mode.CHAT || speaking();
+		}
+
+		boolean speaking() {
+			return mode == PracticeRecords.Mode.SPEAKING;
 		}
 
 		boolean sound() {
@@ -153,13 +158,14 @@ class PracticeSessions {
 	}
 
 	/**
-	 * Ends a temporary session and counts it as practice if the learner wrote something, prepared
-	 * audio to shadow or recorded something. Repeated after a lost answer it changes nothing and
+	 * Ends a temporary session and counts it as practice if the learner wrote or said something,
+	 * prepared audio to shadow or recorded something. Repeated after a lost answer it changes nothing and
 	 * answers the same.
 	 * @param text the learner's latest draft, null if it is the stored one
+	 * @param speakingDurationMs how long the learner spoke in a live conversation, or null
 	 */
 	PracticeResponses.Session finish(Long userId, Long notebookId, long publicId, int revision, String text,
-			boolean keep) {
+			Integer speakingDurationMs, boolean keep) {
 		notebooks.require(userId, notebookId);
 		Row row = jdbc.sql("select * from practice_sessions where id = :id and notebook_id = :notebookId for update")
 			.param("id", -publicId)
@@ -187,8 +193,11 @@ class PracticeSessions {
 		if (text != null) {
 			state.draft = text;
 		}
+		if (row.speaking()) {
+			state.speakingDurationMs = speakingDurationMs;
+		}
 		boolean practised = switch (row.mode()) {
-			case CHAT -> state.messages.stream().anyMatch(PracticeState.Message::fromLearner);
+			case CHAT, SPEAKING -> state.messages.stream().anyMatch(PracticeState.Message::fromLearner);
 			case SHADOWING -> !audio.segments(row.id()).isEmpty();
 			case PRONUNCIATION -> !takes.list(row.id()).isEmpty();
 			default -> !state.draft.isBlank();
@@ -293,8 +302,8 @@ class PracticeSessions {
 	PracticeResponses.Session view(Row row) {
 		PracticeState state = row.state();
 		Boolean stale = null;
-		if (row.chat() && state.feedback != null) {
-			stale = !ChatRules.snapshot(state.messages).equals(state.feedback.transcriptSnapshot());
+		if (row.conversation() && state.feedback != null) {
+			stale = !ChatRules.snapshot(state.messages, row.speaking()).equals(state.feedback.transcriptSnapshot());
 		}
 		List<String> ready = row.sound() ? audio.segments(row.id()) : null;
 		return new PracticeResponses.Session(publicId(row), row.mode().name().toLowerCase(Locale.ROOT),
@@ -328,10 +337,10 @@ class PracticeSessions {
 		return cut(title.strip(), TITLE_LENGTH).strip();
 	}
 
-	/** A chat is recognised by the learner's first message that says more than a greeting. */
+	/** A conversation is recognised by the learner's first message that says more than a greeting. */
 	private static String excerpt(PracticeState state, Row row) {
 		String text = row.sound() ? SoundRules.passage(state) : state.draft;
-		if (row.chat()) {
+		if (row.conversation()) {
 			List<String> said = state.messages.stream()
 				.filter(PracticeState.Message::fromLearner)
 				.map(PracticeState.Message::text)

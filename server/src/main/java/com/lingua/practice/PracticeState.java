@@ -52,6 +52,12 @@ class PracticeState {
 
 	public String hint;
 
+	/** The model of the live conversation; {@link #activeModel} is the one that analysed it. */
+	public String liveModel;
+
+	/** Roughly how long the learner spoke, as the browser measured it. */
+	public Integer speakingDurationMs;
+
 	/** The text to read aloud, in shadowing and pronunciation. */
 	public Material material;
 
@@ -89,21 +95,43 @@ class PracticeState {
 	 * @param id missing in the oldest archived chats, see {@link ChatRules#withIds}
 	 * @param clientId the request that sent a learner's message
 	 * @param correction only in the oldest archived chats
+	 * @param sequence the place in a live conversation; this and all that follow are for spoken messages only
+	 * @param messageRevision raised when the browser or the learner changes the text
+	 * @param transcriptStatus partial if the recognition of the sentence was cut off
+	 * @param interrupted the learner may not have heard all of it
+	 * @param originalText what was recognised before the learner corrected it
 	 */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	record Message(String id, String role, String text, String createdAt, List<Note> notes, String clientId,
-			String model, String correction) {
+			String model, String correction, Integer sequence, Integer messageRevision, String transcriptStatus,
+			Boolean interrupted, Boolean edited, String originalText) {
 
 		static final String USER = "user";
 
 		static final String ASSISTANT = "assistant";
 
+		static final String FINAL = "final";
+
+		static final String PARTIAL = "partial";
+
+		/** A typed message. */
+		Message(String id, String role, String text, String createdAt, List<Note> notes, String clientId, String model,
+				String correction) {
+			this(id, role, text, createdAt, notes, clientId, model, correction, null, null, null, null, null, null);
+		}
+
 		boolean fromLearner() {
 			return USER.equals(role) && text != null && !text.isBlank();
 		}
 
+		/** Half a recognised sentence shows nothing about what the learner can do. */
+		boolean assessable() {
+			return fromLearner() && !PARTIAL.equals(transcriptStatus);
+		}
+
 		Message withId(String id) {
-			return new Message(id, role, text, createdAt, notes, clientId, model, correction);
+			return new Message(id, role, text, createdAt, notes, clientId, model, correction, sequence, messageRevision,
+					transcriptStatus, interrupted, edited, originalText);
 		}
 
 	}

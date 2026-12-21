@@ -49,7 +49,7 @@ export function AISettingsPage() {
     </div>
     {query.isError && <button className="btn-secondary" onClick={() => void query.refetch()}>{t('insights.retry')}</button>}
     {!value ? <p>{t('common.loading')}</p> : <>
-      {aiSections.length > 1 && <nav className="ai-sections" aria-label={t('studio.aiTitle')}>{aiSections.map(kind => <button key={kind} aria-pressed={section === kind} onClick={() => setSection(kind)}><span>{t(`studio.chain.${kind}`)}</span><small>{value[kind].models[0].replace('gemini-', 'Gemini ')}</small></button>)}</nav>}
+      <nav className="ai-sections" aria-label={t('studio.aiTitle')}>{aiSections.map(kind => <button key={kind} aria-pressed={section === kind} onClick={() => setSection(kind)}><span>{t(`studio.chain.${kind}`)}</span><small>{value[kind].models[0].replace('gemini-', 'Gemini ')}</small></button>)}</nav>
       <section className="studio-chain ai-chain-card" key={section}><h2>{t(`studio.chain.${section}`)}</h2><p>{t(`studio.chain.${section}Hint`)}</p>
         <ChainEditor chain={value[section]} catalog={options} onChange={models => setDraft({...value, [section]: {models, auto_fallback: false}})}/>
       </section>

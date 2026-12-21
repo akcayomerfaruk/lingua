@@ -28,7 +28,7 @@ record TransferReport(int replacedNotebooks, int notebooks, int labels, int word
 				Lessons: %d, not transferred: %d
 				  %s
 				Readings: %d, listenings: %d
-				Writings, chats, shadowings and pronunciations: %d, recordings: %d
+				Writings, chats, live conversations, shadowings and pronunciations: %d, recordings: %d
 				Other practice sessions (not transferred): %d
 				Words without a native meaning: %d
 				  %s""".formatted(replacedNotebooks, notebooks, labels, words, meanings, topics, studyRecords,

@@ -79,5 +79,9 @@ lingua:
     speech-models:
       - gemini-3.8-flash-lite-tts
       - gemini-3.8-flash-tts
-    # Calls per user and day, audio included. A new lesson takes two to four, a listening three to eight.
+    # Hold live conversations; the first is the default.
+    live-models:
+      - gemini-3.8-live
+    # Calls per user and day, audio included. A new lesson takes two to four, a listening three to eight,
+    # a live conversation one for every connection.
     daily-call-limit: ${LINGUA_AI_DAILY_LIMIT:100}

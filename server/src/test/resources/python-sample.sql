@@ -61,7 +61,8 @@ insert into study_activities values
     (5, 'practice:1', 9, 'practice', 'writing', null, null, 0, 0, null, null, '2026-07-07 19:00:00'),
     (6, 'reading:9:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 9, 'practice', 'reading', null, null, 0, 0, null, null,
      '2026-07-07 19:30:00'),
-    (7, 'practice:2', 9, 'practice', 'listening', null, null, 0, 0, null, null, '2026-07-07 19:40:00');
+    (7, 'practice:2', 9, 'practice', 'listening', null, null, 0, 0, null, null, '2026-07-07 19:40:00'),
+    (8, 'practice:4', 9, 'practice', 'speaking', null, null, 0, 0, null, null, '2026-07-08 11:00:00');
 -- Python wrote JSON with escaped letters; the first reading is checked, the second graded at once, the others open.
 insert into reading_history values
     (9, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Il gatto', 'il gatto', 'Il gatto è nero. Dorme sul divano.',
@@ -81,7 +82,7 @@ insert into reading_history values
      '[]', null, '2026-07-06 09:00:00'),
     (5, 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'No questions', 'no questions', 'Only text.', 'A2', 2, 0, null,
      '[]', '[]', null, '2026-07-06 08:00:00');
--- Kept: a writing, a chat without message ids, an analysed chat. Not taken: other areas and unfinished ones.
+-- Kept: a writing, a chat without message ids, an analysed chat, a live conversation. Not taken: unfinished ones.
 insert into practice_sessions values
     (1, 9, 'writing', 'completed', 5, '{"mode": "writing", "level": "", "topic": "", "writing_format": "essay", "word_ids": [], "parent_id": nul'
      || 'l, "input_material": "", "target": "Italian", "native": "Turkish", "words": [], "word_context": [], "topi'
@@ -114,7 +115,25 @@ insert into practice_sessions values
      || 'next_step": "Devam et", "editorially_reviewed": true, "transcript_snapshot": "3c03193720d0e903c44fe3ae9f8'
      || '5b758919dcf8edf1bcfb10a166af6bec29940", "message_count": 1, "limited_sample": true}}',
      null, '2026-07-08 10:00:00', '2026-07-08 10:05:00'),
-    (4, 9, 'speaking', 'completed', 2, '{"saved_to_history": true}',
+    (4, 9, 'speaking', 'completed', 2, '{"mode": "speaking", "level": "A2", "topic": "", "writing_format": null, "input_material": "", "targ'
+     || 'et": "Italian", "native": "Turkish", "words": [], "word_context": [], "topics": [], "topic_context":'
+     || ' [], "draft": "", "messages": [{"id": "s1", "sequence": 0, "role": "assistant", "text": "Ciao! Come '
+     || 'va?", "message_revision": 2, "transcript_status": "final", "interrupted": true, "created_at": "2026-'
+     || '07-08T11:00:01+00:00", "model": "live", "source": "speech_recognition"}, {"id": "s2", "sequence": 1,'
+     || ' "role": "user", "text": "Bene, vado al \"mare\".", "message_revision": 2, "transcript_status": "fin'
+     || 'al", "interrupted": false, "created_at": "2026-07-08T11:00:05+00:00", "model": "live", "source": "sp'
+     || 'eech_recognition", "original_text": "Bene, vado al male.", "edited": true}, {"id": "s3", "sequence":'
+     || ' 2, "role": "user", "text": "E poi", "message_revision": 1, "transcript_status": "partial", "interru'
+     || 'pted": false, "created_at": "2026-07-08T11:00:09+00:00", "model": "live", "source": "speech_recognit'
+     || 'ion"}], "live_model": "live", "active_model": "m", "speaking_duration_ms": 4200, "feedback": {"title'
+     || '": "Il mare", "summary": "G\u00fczel", "strengths": [], "improvements": [], "revision": "", "evidenc'
+     || 'e": [], "next_step": "Devam et", "editorially_reviewed": true, "transcript_snapshot": "a364377df050f'
+     || '06cc173a0c9c576efce4a4e3826c9e39ad4257155a90da6364c", "message_count": 1, "limited_sample": true}, "'
+     || 'versions": [{"text": "", "feedback": {"title": "Il mare", "summary": "G\u00fczel", "strengths": [], '
+     || '"improvements": [], "revision": "", "evidence": [], "next_step": "Devam et", "editorially_reviewed":'
+     || ' true, "transcript_snapshot": "a364377df050f06cc173a0c9c576efce4a4e3826c9e39ad4257155a90da6364c", "m'
+     || 'essage_count": 1, "limited_sample": true}}], "saved_to_history": true, "history_title": "Il mare", "'
+     || 'history_excerpt": "Bene, vado al \"mare\"."}',
      null, '2026-07-08 11:00:00', '2026-07-08 11:00:00'),
     (5, 9, 'writing', 'active', 2, '{"draft": "x"}',
      null, '2026-07-08 12:00:00', '2026-07-08 12:00:00');

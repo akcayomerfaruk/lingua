@@ -4,7 +4,9 @@ import java.time.Instant;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
+import com.lingua.ai.AiAssistant;
 
 /** What the practice pages receive; the shapes are the Python version's. */
 final class PracticeResponses {
@@ -35,10 +37,13 @@ final class PracticeResponses {
 
 	}
 
-	/** @param messageCount for chats only, which have no {@code wordCount} */
+	/**
+	 * @param messageCount for chats only
+	 * @param speakingDurationMs for live conversations only, if it was measured
+	 */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	record HistoryItem(long id, String mode, String status, String topic, String title, String level, String excerpt,
-			Integer wordCount, Integer messageCount, Instant createdAt, Instant updatedAt) {
+			Integer wordCount, Integer messageCount, Integer speakingDurationMs, Instant createdAt, Instant updatedAt) {
 	}
 
 	/** A recording; the sound itself is read apart from it. */
@@ -51,6 +56,30 @@ final class PracticeResponses {
 					take.segment(), take.referenceId(), take.analysis());
 		}
 
+	}
+
+	/**
+	 * What the browser needs to connect to the provider itself.
+	 * @param token valid for one connection, which must begin within a minute
+	 * @param hasHistory the conversation goes on instead of beginning
+	 */
+	record LiveToken(String token, String model, boolean hasHistory, LiveConfig config) {
+
+		static LiveToken of(AiAssistant.Live live, boolean hasHistory, String instruction) {
+			return new LiveToken(live.token(), live.model(), hasHistory,
+					new LiveConfig(new Instruction(List.of(new Part(instruction)))));
+		}
+
+	}
+
+	/** Named the way the provider's own browser client expects it. */
+	record LiveConfig(@JsonProperty("systemInstruction") Instruction systemInstruction) {
+	}
+
+	record Instruction(List<Part> parts) {
+	}
+
+	record Part(String text) {
 	}
 
 	record HistoryPage(List<HistoryItem> items, int total, int page, int pageSize) {

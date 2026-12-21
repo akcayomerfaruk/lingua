@@ -2,6 +2,7 @@ import { api, fetchFile } from './client'
 import { isJava } from './backend'
 import { csrfToken } from './java/session'
 import type { ReadingCandidate, ReadingSelection } from './reading'
+import type { LiveToken } from '../lib/liveConversation'
 
 export const modes = ['grammar', 'reading', 'listening', 'speaking', 'chat', 'writing', 'shadowing', 'pronunciation'] as const
 export type PracticeMode = typeof modes[number]
@@ -86,6 +87,11 @@ export const practiceApi = {
   },
   get: (course: number, id: number, mode?: string) => api.get<PracticeSession>(`${practicePath(course, mode)}/${id}`),
   explainChat: (course:number, id:number, message_id:string, selection:ReadingSelection & {message_revision?:number}) => api.post<ReadingCandidate>(`${practicePath(course)}/${id}/explain`,{message_id,...selection}),
+  /** Lets the browser connect to the provider once. The Java backend picks the chosen model itself. */
+  liveToken: async (course: number, id: number) => {
+    const query = isJava ? '' : `?model=${encodeURIComponent((await practiceApi.settings()).live.models[0])}`
+    return api.post<LiveToken>(`${practicePath(course)}/${id}/live-token${query}`)
+  },
   action: (course: number, session: PracticeSession, action: string, extra: object = {}) => api.post<PracticeSession>(`${practicePath(course, session.mode)}/${session.id}/actions`, {request_id: crypto.randomUUID(), revision: session.revision, action, ...extra}),
 }
 export const backendUrl = isJava ? '' : import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8010'

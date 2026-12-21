@@ -37,7 +37,7 @@ test('a writing gets a task and feedback, and is kept in the history', async ({p
   await expect(review.locator('.writing-corrections')).toContainText('sono andato')
   await review.getByText('Review task requirements').click()
   await expect(review).toContainText('13 words · Target 10–40')
-  await expect(page.locator('.studio-carry').getByRole('button')).toHaveText(['Chat'])
+  await expect(page.locator('.studio-carry').getByRole('button')).toHaveText(['Chat', 'Speaking'])
 
   await page.getByRole('button', {name: 'Finish this session'}).click()
   const dialog = page.getByRole('dialog')
@@ -69,7 +69,7 @@ test('a chat answers with notes, is analysed and finished without keeping it', a
   await say(page, 'Con mia sorella')
   await expect(page.locator('.chat-review')).toContainText('New messages are not included in this review.')
   await page.getByText('Take this a little further').click()
-  await expect(page.getByRole('button', {name: 'Speaking'})).toHaveCount(0)
+  await expect(page.getByRole('button', {name: 'Speaking'})).toBeVisible()
 
   await page.getByRole('button', {name: 'Finish conversation'}).click()
   await page.getByRole('dialog').getByRole('button', {name: 'Finish without a new review'}).click()

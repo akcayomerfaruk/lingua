@@ -6,7 +6,7 @@ import { createNotebook, inOtherTab, register, row, select } from './helpers'
 
 async function startReading(page: Page, id: number) {
   await page.goto(`/languages/notebook-${id}/study`)
-  await expect(page.locator('.study-option')).toHaveCount(8)
+  await expect(page.locator('.study-option')).toHaveCount(9)
   await page.locator('.study-option[href$="/study/reading"]').click()
   await page.getByRole('button', {name: 'Start reading'}).click()
   await expect(page.getByRole('heading', {name: 'Una giornata al mare'})).toBeVisible()

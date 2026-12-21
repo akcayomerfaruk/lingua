@@ -116,6 +116,10 @@ final class TransferCheck {
 				       json_array_length(s.state, '$.versions'),
 				       (select group_concat(json_extract(m.value, '$.text'), char(31))
 				        from json_each(s.state, '$.messages') m),
+				       (select group_concat(coalesce(json_extract(m.value, '$.transcript_status'), '-')
+				               || coalesce(json_extract(m.value, '$.original_text'), ''), char(31))
+				        from json_each(s.state, '$.messages') m),
+				       json_extract(s.state, '$.speaking_duration_ms'),
 				       replace(substr(s.created_at, 1, 19), 'T', ' ')
 				from practice_sessions s join courses c on c.id = s.course_id
 				where %s""".formatted(SOURCE_NOTEBOOK, PythonTransfer.KEPT_SESSION), """
@@ -125,6 +129,10 @@ final class TransferCheck {
 				       jsonb_array_length(s.state -> 'versions'),
 				       (select string_agg(m.value ->> 'text', chr(31) order by m.position)
 				        from jsonb_array_elements(s.state -> 'messages') with ordinality m(value, position)),
+				       (select string_agg(coalesce(m.value ->> 'transcript_status', '-')
+				               || coalesce(m.value ->> 'original_text', ''), chr(31) order by m.position)
+				        from jsonb_array_elements(s.state -> 'messages') with ordinality m(value, position)),
+				       cast(s.state ->> 'speaking_duration_ms' as int),
 				       %s
 				from practice_sessions s join notebooks b on b.id = s.notebook_id
 				where b.user_id = :userId and s.kept""".formatted(seconds("s.created_at")));

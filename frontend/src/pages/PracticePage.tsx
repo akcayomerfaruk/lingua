@@ -20,7 +20,6 @@ import { useTranslation } from 'react-i18next'
 import { useCurrentCourse, useLanguageId } from '../hooks/useCurrentCourse'
 import { modes, isArchivableMode, discardUnopenedPractice, practiceApi, practiceKey, hasLivePractice, type PracticeMode, type PracticeSession } from '../api/practice'
 import { aiSettingsApi } from '../api/aiModels'
-import { features } from '../api/backend'
 import { ApiError } from '../api/client'
 
 
@@ -282,7 +281,7 @@ export function PracticeWorkspace({initial, courseId, topicStudy = false, prepar
       {session.mode !== 'writing' && state.hint && <aside className="studio-hint">{state.hint}</aside>}
     </div>
     <div className="studio-actions">{active && <>{session.mode !== 'writing' && <button className="btn-secondary" disabled={busy} onClick={() => void submit('hint')}>{t('studio.hint')}</button>}{['chat', 'speaking'].includes(session.mode) && <button className="btn-secondary" disabled={busy || !state.messages.length} onClick={() => void submit('evaluate')}>{t('studio.evaluate')}</button>}<button className="btn-secondary" disabled={busy} onClick={() => {if (session.id < 0) {setError(''); setFinishOpen(true)} else void submit('finish')}}>{t('studio.finish')}</button></>}</div>
-    <section className="studio-carry"><h2>{t('studio.continueWith')}</h2><p>{t('studio.optional')}</p><div className="studio-actions">{(['chat', 'speaking', 'writing'] as const).filter(x => x !== session.mode && (features.liveSpeaking || x !== 'speaking')).map(mode => <button className="btn-secondary" key={mode} disabled={busy} onClick={() => void carry(mode)}>{t(`studio.modes.${mode}`)}</button>)}</div></section>
+    <section className="studio-carry"><h2>{t('studio.continueWith')}</h2><p>{t('studio.optional')}</p><div className="studio-actions">{(['chat', 'speaking', 'writing'] as const).filter(x => x !== session.mode).map(mode => <button className="btn-secondary" key={mode} disabled={busy} onClick={() => void carry(mode)}>{t(`studio.modes.${mode}`)}</button>)}</div></section>
     {active && settings.data && <p className="studio-model">{t('studio.selectedModel')} · {state.active_model || settings.data[session.mode === 'speaking' ? 'live' : 'text'].models[0]} · <Link to="/settings">{t('studio.settings')}</Link></p>}
   </div>
 }

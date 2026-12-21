@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { api, ApiError } from '../api/client'
-import { practiceApi, practicePath, discardUnopenedPractice, type PracticeSession, type ChatMessage } from '../api/practice'
-import { type LiveConversation, type LiveToken, type SpeechSegment, type VoiceState } from '../lib/liveConversation'
+import { ApiError } from '../api/client'
+import { practiceApi, discardUnopenedPractice, type PracticeSession, type ChatMessage } from '../api/practice'
+import { type LiveConversation, type SpeechSegment, type VoiceState } from '../lib/liveConversation'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
 import { useConfirm } from '../hooks/useConfirm'
 import { StudyBackControl } from './StudyBackControl'
@@ -81,8 +81,7 @@ export function SpeakingWorkspace({initial,courseId}:{initial:PracticeSession;co
   },[])
   const token=async()=>{
     if(!await sync())throw new Error('Pending transcript')
-    const settings=await practiceApi.settings(),model=settings.live.models[0]
-    return api.post<LiveToken>(`${practicePath(courseId)}/${initial.id}/live-token?model=${encodeURIComponent(model)}`)
+    return practiceApi.liveToken(courseId,initial.id)
   }
   const messages=useMemo(()=>{
     const map=new Map<string,ChatMessage>()

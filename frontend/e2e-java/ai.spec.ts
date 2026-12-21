@@ -6,8 +6,10 @@ test('the model chosen in Settings is kept and used for lessons', async ({page})
   const id = await createNotebook(page, 'Italian', 'Turkish')
   await page.getByRole('link', {name: 'Settings'}).click()
   await expect(page).toHaveURL(/\/settings$/)
-  // Live speech comes with its area.
-  await expect(page.locator('.ai-sections button')).toHaveCount(2)
+  await expect(page.locator('.ai-sections button')).toHaveCount(3)
+  await page.locator('.ai-sections button').nth(1).click()
+  await expect(page.locator('.ai-primary code')).toHaveText('gemini-3.8-live')
+  await page.locator('.ai-sections button').first().click()
   await expect(page.locator('.ai-primary code')).toHaveText('gemini-3.8-flash')
 
   await page.getByRole('button', {name: /^Choose a model/}).click()

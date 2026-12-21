@@ -44,8 +44,8 @@ class PracticeHistory {
 		String order = oldestFirst ? "created_at, id" : "created_at desc, id desc";
 		List<PracticeResponses.HistoryItem> items = jdbc.sql("""
 				select id, mode, title, excerpt, created_at, updated_at, state ->> 'topic' as topic,
-				       state ->> 'level' as level,
-				       case mode when 'CHAT' then null when 'WRITING' then state ->> 'draft'
+				       state ->> 'level' as level, cast(state ->> 'speaking_duration_ms' as int) as spoken,
+				       case when mode in ('CHAT', 'SPEAKING') then null when mode = 'WRITING' then state ->> 'draft'
 				       else coalesce(state #>> '{material,passage}', state ->> 'input_material') end as text,
 				       (select count(*) from jsonb_array_elements(state -> 'messages') as message
 				        where message ->> 'text' ~ '\\S') as messages
@@ -57,10 +57,12 @@ class PracticeHistory {
 			.param("offset", (shown - 1) * size)
 			.query((rs, row) -> {
 				boolean chat = "CHAT".equals(rs.getString("mode"));
+				boolean speaking = "SPEAKING".equals(rs.getString("mode"));
 				return new PracticeResponses.HistoryItem(rs.getLong("id"),
 						rs.getString("mode").toLowerCase(Locale.ROOT), "completed", rs.getString("topic"),
 						rs.getString("title"), rs.getString("level"), rs.getString("excerpt"),
-						chat ? null : WordCount.of(rs.getString("text")), chat ? rs.getInt("messages") : null,
+						chat || speaking ? null : WordCount.of(rs.getString("text")), chat ? rs.getInt("messages") : null,
+						speaking ? rs.getObject("spoken", Integer.class) : null,
 						rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("updated_at").toInstant());
 			})
 			.list();

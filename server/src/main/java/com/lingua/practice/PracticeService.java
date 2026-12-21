@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
+import com.lingua.ai.AiAssistant;
 import com.lingua.ai.AiPreferences;
 import com.lingua.entry.NotebookEntries.PracticeTopic;
 import com.lingua.entry.NotebookEntries.PracticeWord;
@@ -54,11 +55,13 @@ class PracticeService {
 
 	private final AiPreferences models;
 
+	private final AiAssistant ai;
+
 	private final Clock clock;
 
 	PracticeService(NotebookAccess notebooks, StudiedEntries entries, PracticeSessions sessions, WritingCoach coach,
 			ChatPartner partner, SoundCoach soundCoach, SelectionExplainer explainer, AiPreferences models,
-			Clock clock) {
+			AiAssistant ai, Clock clock) {
 		this.notebooks = notebooks;
 		this.entries = entries;
 		this.sessions = sessions;
@@ -67,6 +70,7 @@ class PracticeService {
 		this.soundCoach = soundCoach;
 		this.explainer = explainer;
 		this.models = models;
+		this.ai = ai;
 		this.clock = clock;
 	}
 
@@ -127,7 +131,7 @@ class PracticeService {
 				throw PracticeErrors.completed();
 			}
 			return sessions.finish(userId, notebookId, sessionId, request.revision(), request.text(),
-					"archive_finish".equals(request.action()));
+					request.speakingDurationMs(), "archive_finish".equals(request.action()));
 		}
 		Row row = sessions.open(userId, notebookId, sessionId);
 		if (row.carriedOut(request.requestId())) {
@@ -136,14 +140,17 @@ class PracticeService {
 		if (row.revision() != request.revision()) {
 			throw PracticeErrors.stale();
 		}
-		// A chat in the history can still be analysed.
-		if (!row.active() && !(row.chat() && "evaluate".equals(request.action()))) {
+		// A conversation in the history can still be analysed.
+		if (!row.active() && !(row.conversation() && "evaluate".equals(request.action()))) {
 			throw PracticeErrors.completed();
 		}
 		if ("draft".equals(request.action())) {
 			row.state().draft = request.text() == null ? "" : request.text();
 		}
-		else if (row.chat()) {
+		else if (row.speaking()) {
+			speak(userId, row.state(), request);
+		}
+		else if (row.conversation()) {
 			chat(userId, row.state(), request);
 		}
 		else if (row.sound()) {
@@ -197,8 +204,8 @@ class PracticeService {
 				if (text.isBlank()) {
 					throw PracticeErrors.emptyText();
 				}
-				int characters = state.messages.stream().mapToInt(message -> message.text().length()).sum();
-				if (state.messages.size() >= MAX_MESSAGES || characters + text.length() > MAX_CHARACTERS) {
+				if (state.messages.size() >= MAX_MESSAGES
+						|| characters(state.messages) + text.length() > MAX_CHARACTERS) {
 					throw PracticeErrors.chatLimit();
 				}
 				ChatPartner.Answer answer = partner.answer(userId, model, state, text);
@@ -211,16 +218,58 @@ class PracticeService {
 				state.messages = messages;
 				state.draft = "";
 			}
-			case "evaluate" -> {
-				if (state.messages.stream().noneMatch(Message::fromLearner)) {
-					throw PracticeErrors.emptyText();
-				}
-				state.addVersion("", partner.analyse(userId, model, state));
-			}
+			case "evaluate" -> analyse(userId, model, state, false);
 			case "hint" -> state.hint = partner.hint(userId, model, state);
 			default -> throw PracticeErrors.invalidAction();
 		}
 		state.activeModel = model;
+	}
+
+	private void speak(Long userId, PracticeState state, PracticeRequests.Action request) {
+		switch (request.action()) {
+			case "transcript" -> {
+				state.messages = SpokenMessages.record(state.messages, request, clock.instant());
+				if (request.model() != null) {
+					state.liveModel = request.model();
+				}
+			}
+			case "revise_transcript" ->
+				state.messages = SpokenMessages.correct(state.messages, request.messageId(), request.text());
+			case "evaluate" -> {
+				String model = models.modelFor(userId, null);
+				analyse(userId, model, state, true);
+				state.activeModel = model;
+			}
+			default -> throw PracticeErrors.invalidAction();
+		}
+	}
+
+	private void analyse(Long userId, String model, PracticeState state, boolean spoken) {
+		if (state.messages.stream().noneMatch(Message::assessable)) {
+			throw PracticeErrors.emptyText();
+		}
+		state.addVersion("", partner.analyse(userId, model, state, spoken));
+	}
+
+	/** The sound goes from the browser to the provider; the server only opens the door. */
+	PracticeResponses.LiveToken live(Long userId, Long notebookId, long sessionId) {
+		Row row = sessions.open(userId, notebookId, sessionId);
+		if (!row.speaking()) {
+			throw PracticeErrors.invalidAction();
+		}
+		if (!row.active()) {
+			throw PracticeErrors.completed();
+		}
+		List<Message> messages = row.state().messages;
+		if (messages.size() >= MAX_MESSAGES || characters(messages) >= MAX_CHARACTERS) {
+			throw PracticeErrors.chatLimit();
+		}
+		String instruction = partner.liveInstruction(row.state());
+		return PracticeResponses.LiveToken.of(ai.openLive(userId, instruction), !messages.isEmpty(), instruction);
+	}
+
+	private static int characters(List<Message> messages) {
+		return messages.stream().mapToInt(message -> message.text().length()).sum();
 	}
 
 	ReadingResponses.CandidateView explain(Long userId, Long notebookId, long sessionId,
@@ -233,7 +282,7 @@ class PracticeService {
 			return explainer.explainInConversation(userId, notebookId, SoundRules.passage(row.state()),
 					request.selection(), request.start(), request.end(), List.of());
 		}
-		if (!row.chat()) {
+		if (!row.conversation()) {
 			throw PracticeErrors.invalidAction();
 		}
 		List<Message> messages = row.state().messages;

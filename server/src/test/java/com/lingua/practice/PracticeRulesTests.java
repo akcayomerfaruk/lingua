@@ -86,21 +86,28 @@ class PracticeRulesTests {
 	@Test
 	void anAnalysisMayQuoteOnlyTheLearner() {
 		var messages = List.of(message("a1", "user", "Ieri sono andato al mare"), message("a2", "assistant", "Bello!"));
-		var checked = ChatRules.checked(analysis("a1", "al mare", true), messages);
+		var checked = ChatRules.checked(analysis("a1", "al mare", true), messages, false);
 		assertThat(checked.limitedSample()).isTrue();
 		assertThat(checked.messageCount()).isEqualTo(1);
-		assertThat(checked.transcriptSnapshot()).isEqualTo(ChatRules.snapshot(messages));
-		assertUnusable(() -> ChatRules.checked(analysis("a2", "Bello!", true), messages));
-		assertUnusable(() -> ChatRules.checked(analysis("a1", "Bello!", true), messages));
-		assertUnusable(() -> ChatRules.checked(analysis("a1", "al mare", false), messages));
+		assertThat(checked.transcriptSnapshot()).isEqualTo(ChatRules.snapshot(messages, false));
+		assertUnusable(() -> ChatRules.checked(analysis("a2", "Bello!", true), messages, false));
+		assertUnusable(() -> ChatRules.checked(analysis("a1", "Bello!", true), messages, false));
+		assertUnusable(() -> ChatRules.checked(analysis("a1", "al mare", false), messages, false));
 	}
 
 	@Test
 	void theFingerprintOfAConversationIsThePythonVersions() {
 		// Written by chat_quality.snapshot for the same messages.
 		assertThat(ChatRules
-			.snapshot(List.of(message("a1", "user", "Ciao \"Anna\"\nperché?"), message("a2", "assistant", "Bene"))))
+			.snapshot(List.of(message("a1", "user", "Ciao \"Anna\"\nperché?"), message("a2", "assistant", "Bene")), false))
 			.isEqualTo("dc7cc8a81a4f7628b9d30ed62837225ac0ae2b430b3ef1d22b939bb95fcdd723");
+	}
+
+	@Test
+	void halfASentenceIsNoEvidenceInALiveConversation() {
+		var messages = List.of(spoken("a1", "Vado al mare", Message.FINAL), spoken("a2", "E poi", Message.PARTIAL));
+		assertThat(ChatRules.checked(analysis("a1", "al mare", true), messages, true).messageCount()).isEqualTo(1);
+		assertUnusable(() -> ChatRules.checked(analysis("a2", "E poi", true), messages, true));
 	}
 
 	@Test
@@ -136,6 +143,10 @@ class PracticeRulesTests {
 	private static PracticeDrafts.Analysis analysis(String messageId, String quote, boolean valid) {
 		return new PracticeDrafts.Analysis("Deniz", "Özet", List.of(), List.of(),
 				List.of(new Evidence(messageId, quote, "Açıklama", "", "strength")), "Dünü anlat.", valid);
+	}
+
+	private static Message spoken(String id, String text, String status) {
+		return new Message(id, Message.USER, text, null, null, null, null, null, 0, 1, status, false, null, null);
 	}
 
 	private static Message message(String id, String role, String text) {

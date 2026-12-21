@@ -2,7 +2,7 @@ package com.lingua.practice;
 
 /**
  * The fixed instructions for the AI, taken over from the Python version. User data never goes in
- * here; it is sent separately as input.
+ * here; it is sent separately as input, or after the instruction where there is no separate input.
  */
 final class PracticePrompts {
 
@@ -109,6 +109,23 @@ final class PracticePrompts {
 			error/style classification and factual fidelity. Remove unsupported claims. Keep no more than three \
 			useful priorities. A short sample cannot justify broad proficiency claims. Return valid=true only if \
 			the corrected analysis is supported. Never rewrite the conversation.""";
+
+	static final String LIVE = PARTNER + """
+			This is a live spoken conversation with a language learner; the data named input follows below. \
+			Listen patiently and allow thinking pauses. Do not force every reply into another question; respond \
+			to the learner naturally. Do not interrupt the conversation to grade grammar; explanations are for \
+			the review after the call. When input.conversation has messages, continue from them without greeting \
+			again.""";
+
+	/** Added to the analysis of a live conversation. */
+	static final String TRANSCRIPT_ONLY = """
+
+			This is a speech-recognition transcript, NOT audio. Assess language and conversational interaction \
+			only; never pronunciation, accent, acoustic intelligibility, speaking speed or fluency, and reject \
+			such claims in a draft. Never use user messages with transcript_status partial as evidence. The \
+			recognizer can be wrong: phrase corrections as applying to the transcript, not as proof of what was \
+			said. Text the user edited is what they said. An interrupted assistant message may not have been \
+			heard fully.""";
 
 	private PracticePrompts() {
 	}

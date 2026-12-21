@@ -12,12 +12,13 @@ import org.springframework.validation.annotation.Validated;
 
 /**
  * {@code models} lists every model a request may name; an empty {@code defaultModel} means the first.
- * Of {@code speechModels}, which read texts aloud, the first is the default.
+ * Of {@code speechModels}, which read texts aloud, and {@code liveModels}, which hold spoken
+ * conversations, the first is the default.
  */
 @Validated
 @ConfigurationProperties("lingua.ai")
 record AiProperties(String apiKey, @NotNull URI baseUrl, String defaultModel, @NotEmpty List<String> models,
-		@NotEmpty List<String> speechModels, @Positive int dailyCallLimit) {
+		@NotEmpty List<String> speechModels, @NotEmpty List<String> liveModels, @Positive int dailyCallLimit) {
 
 	AiProperties {
 		apiKey = apiKey == null ? "" : withoutQuotes(apiKey.strip());

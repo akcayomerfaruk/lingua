@@ -43,14 +43,15 @@ class PythonTransfer {
 	private static final ZoneId SOURCE_ZONE = ZoneId.of("Europe/Istanbul");
 
 	/** Only what the learner chose to keep; the content of an unfinished session was never stored. */
-	static final String KEPT_SESSION = "mode in ('writing', 'chat', 'shadowing', 'pronunciation') and status = 'completed' "
+	static final String KEPT_SESSION = "mode in ('writing', 'chat', 'speaking', 'shadowing', 'pronunciation') and status = 'completed' "
 			+ "and json_extract(state, '$.saved_to_history') = 1";
 
 	/** Listenings are kept without asking; one without sound or questions was never shown. */
 	static final String READY_LISTENING = "mode = 'listening' and audio is not null "
 			+ "and json_array_length(state, '$.material.questions') > 0";
 
-	static final String PRACTICE_MODES = "('reading', 'listening', 'writing', 'chat', 'shadowing', 'pronunciation')";
+	static final String PRACTICE_MODES = "('reading', 'listening', 'writing', 'chat', 'speaking', "
+			+ "'shadowing', 'pronunciation')";
 
 	static final String REFERENCE_AUDIO = "select id as session, 'all' as segment, audio from practice_sessions "
 			+ "where audio is not null and " + KEPT_SESSION + " union all select session_id, segment, audio "
@@ -306,7 +307,7 @@ class PythonTransfer {
 				.size();
 		}
 
-		/** Practice in the areas this version has; the others come with their own steps. */
+		/** Practice in the areas this version has; the others were given up. */
 		private int copyPractices() {
 			return source
 				.sql("select * from study_activities where kind = 'practice' and mode in " + PRACTICE_MODES

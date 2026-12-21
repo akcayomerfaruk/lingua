@@ -4,11 +4,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.lingua.ai.Attempts;
 import com.lingua.practice.PracticeState.Feedback;
 import com.lingua.practice.PracticeState.Note;
 
 import org.springframework.stereotype.Component;
+
+import tools.jackson.databind.json.JsonMapper;
 
 /** Talks with the learner and analyses the conversation. A second AI call checks an analysis. */
 @Component
@@ -18,13 +21,24 @@ class ChatPartner {
 	record Answer(String reply, List<Note> notes) {
 	}
 
-	private record Turn(String id, String role, String text) {
+	/** The last three only for spoken messages. */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private record Turn(String id, String role, String text, String transcriptStatus, Boolean interrupted,
+			Boolean edited) {
 	}
 
 	private final PracticeAi ai;
 
-	ChatPartner(PracticeAi ai) {
+	private final JsonMapper json;
+
+	ChatPartner(PracticeAi ai, JsonMapper json) {
 		this.ai = ai;
+		this.json = json;
+	}
+
+	/** A live conversation has no separate input, so the data follows the instruction. */
+	String liveInstruction(PracticeState state) {
+		return PracticePrompts.LIVE + "\n\ninput = " + json.writeValueAsString(source(state));
 	}
 
 	Answer answer(Long userId, String model, PracticeState state, String text) {
@@ -46,17 +60,18 @@ class ChatPartner {
 		return ai.hint(userId, model, "chat_hint", PracticePrompts.CHAT_HINT, source);
 	}
 
-	Feedback analyse(Long userId, String model, PracticeState state) {
+	Feedback analyse(Long userId, String model, PracticeState state, boolean spoken) {
+		String analyse = PracticePrompts.ANALYSE + (spoken ? PracticePrompts.TRANSCRIPT_ONLY : "");
+		String audit = PracticePrompts.ANALYSE_AUDIT + (spoken ? PracticePrompts.TRANSCRIPT_ONLY : "");
 		Map<String, Object> source = source(state);
 		return Attempts.twice(source, input -> {
-			PracticeDrafts.Analysis draft = ai.ask(userId, model, "chat_analysis", PracticePrompts.ANALYSE, input,
+			PracticeDrafts.Analysis draft = ai.ask(userId, model, "chat_analysis", analyse, input,
 					PracticeSchemas.ANALYSIS, PracticeDrafts.Analysis.class);
 			Map<String, Object> review = new LinkedHashMap<>(source);
 			review.put("draft", draft);
-			PracticeDrafts.Analysis audited = ai.ask(userId, model, "chat_analysis_audit",
-					PracticePrompts.ANALYSE_AUDIT, review, PracticeSchemas.ANALYSIS_AUDIT,
+			PracticeDrafts.Analysis audited = ai.ask(userId, model, "chat_analysis_audit", audit, review, PracticeSchemas.ANALYSIS_AUDIT,
 					PracticeDrafts.Analysis.class);
-			return ChatRules.checked(audited, state.messages);
+			return ChatRules.checked(audited, state.messages, spoken);
 		});
 	}
 
@@ -72,7 +87,10 @@ class ChatPartner {
 		Map<String, Object> source = new LinkedHashMap<>();
 		source.put("context", context);
 		source.put("conversation",
-				state.messages.stream().map(message -> new Turn(message.id(), message.role(), message.text())).toList());
+				state.messages.stream()
+					.map(message -> new Turn(message.id(), message.role(), message.text(), message.transcriptStatus(),
+							message.interrupted(), message.edited()))
+					.toList());
 		return source;
 	}
 

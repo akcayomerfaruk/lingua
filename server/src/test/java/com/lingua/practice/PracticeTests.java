@@ -388,13 +388,13 @@ class PracticeTests {
 
 	@Test
 	void wrongRequestsAreRefused() throws Exception {
-		for (String body : List.of("{}", "{\"mode\": \"speaking\"}", "{\"mode\": \"chat\", \"level\": \"D1\"}",
+		for (String body : List.of("{}", "{\"mode\": \"grammar\"}", "{\"mode\": \"chat\", \"level\": \"D1\"}",
 				"{\"mode\": \"chat\", \"source\": \"other\"}")) {
 			assertThat(create(body).statusCode()).as(body).isBetween(400, 422);
 		}
 		var chat = create("{\"mode\": \"chat\"}");
 		assertThat(send(chat, "{\"revision\": 0, \"action\": \"draft\"}").statusCode()).isBetween(400, 422);
-		assertThat(act(chat, "transcript", "x").statusCode()).isBetween(400, 422);
+		assertError(act(chat, "transcript", "x"), 400, "invalid_action");
 	}
 
 	private void keep(String mode, String topic) throws Exception {

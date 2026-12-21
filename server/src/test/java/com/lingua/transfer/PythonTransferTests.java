@@ -78,7 +78,7 @@ class PythonTransferTests {
 
 		TransferReport report = transfer.run(file, email.toUpperCase(Locale.ROOT), false);
 
-		assertThat(report).isEqualTo(new TransferReport(0, 2, 2, 2, 2, 1, 4, 3, 0, 0, List.of(), 5, 2, 5, 2, 3, List.of("across")));
+		assertThat(report).isEqualTo(new TransferReport(0, 2, 2, 2, 2, 1, 4, 4, 0, 0, List.of(), 5, 2, 6, 2, 2, List.of("across")));
 		assertThat(Files.readAllBytes(file)).as("the source is never written").isEqualTo(before);
 
 		assertThat(this.<List<String>>json("/api/notebooks", "$[*].target_language.code")).containsExactly("it", "en");
@@ -132,6 +132,21 @@ class PythonTransferTests {
 		int analysed = json(notebook(1) + "/practice/history-page?mode=chat", "$.items[0].id");
 		assertThat(this.<Boolean>json(notebook(1) + "/practice/" + analysed, "$.state.feedback_stale"))
 			.as("the analysis still fits the conversation").isFalse();
+	}
+
+	@Test
+	void keptLiveConversationsKeepCorrectionsAndTheirAnalysis() throws Exception {
+		transfer.run(file, email, false);
+
+		String history = notebook(0) + "/practice/history-page?mode=speaking";
+		assertThat(this.<List<String>>json(history, "$.items[*].title")).containsExactly("Il mare");
+		assertThat(this.<Integer>json(history, "$.items[0].speaking_duration_ms")).isEqualTo(4200);
+		String opened = notebook(0) + "/practice/" + this.<Integer>json(history, "$.items[0].id");
+		assertThat(this.<String>json(opened, "$.state.messages[1].original_text")).isEqualTo("Bene, vado al male.");
+		assertThat(this.<String>json(opened, "$.state.messages[2].transcript_status")).isEqualTo("partial");
+		assertThat(this.<Boolean>json(opened, "$.state.feedback_stale")).as("the analysis still fits").isFalse();
+		assertThat(this.<List<String>>json(notebook(0) + "/stats/days/2026-07-08", "$.practice_modes"))
+			.containsExactly("speaking");
 	}
 
 	@Test

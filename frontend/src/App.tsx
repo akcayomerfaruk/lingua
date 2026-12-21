@@ -106,8 +106,8 @@ function App() {
         <Route path="study/shadowing/:sessionId" element={<SoundPracticePage key="shadowing-session" mode="shadowing" />} />
         <Route path="study/pronunciation" element={<SoundPracticePage key="pronunciation-new" mode="pronunciation" />} />
         <Route path="study/pronunciation/:sessionId" element={<SoundPracticePage key="pronunciation-session" mode="pronunciation" />} />
-        <Route path="study/:mode" element={<PracticeRoute />} />
-        <Route path="study/:mode/:sessionId" element={<PracticeRoute />} />
+        <Route path="study/:mode" element={<PracticePage />} />
+        <Route path="study/:mode/:sessionId" element={<PracticePage />} />
         {features.oldAddresses ? <>
           <Route path="study/topics/:sessionId" element={<ContextTopicPage />} />
           <Route path="study/vocabulary-previous" element={<LegacyVocabularyRedirect />} />
@@ -142,13 +142,6 @@ function LegacyVocabularyRedirect() {
   const { courseSlug } = useParams()
   const { search, hash } = useLocation()
   return <Navigate to={`/languages/${courseSlug}/study/vocabulary${search}${hash}`} replace />
-}
-
-/** Areas the chosen backend does not have lead to the overview. */
-function PracticeRoute() {
-  const { mode } = useParams()
-  const available = features.liveSpeaking || ['reading', 'listening', 'writing', 'chat'].includes(mode ?? '')
-  return available ? <PracticePage /> : <StudyRedirect />
 }
 
 function StudyRedirect() {

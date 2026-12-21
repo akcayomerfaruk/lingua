@@ -33,15 +33,15 @@ test('accounts: wrong password, sign out, session end and return to the same pag
   await expect(page.getByRole('button', {name: 'Sign out'})).toBeVisible()
 })
 
-test('only connected areas are offered', async ({page}) => {
+test('all study areas are offered', async ({page}) => {
   await register(page)
   const id = await createNotebook(page, 'German', 'English')
   await expect(page.locator('.desk-nav-item')).toHaveCount(5)
   await expect(page.getByRole('link', {name: 'Settings'})).toHaveCount(1)
-  for (const path of ['/study', '/study/speaking', '/study/speaking/history']) {
+  for (const path of ['/study', '/study/unknown']) {
     await page.goto(`/languages/notebook-${id}${path}`)
     await expect(page).toHaveURL(new RegExp(`/languages/notebook-${id}/study$`))
-    await expect(page.locator('.study-option')).toHaveCount(8)
+    await expect(page.locator('.study-option')).toHaveCount(9)
   }
   await page.goto(`/languages/notebook-${id}/words`)
   await page.locator('.notebook-add-button').first().click()

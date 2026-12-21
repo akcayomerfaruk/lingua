@@ -59,6 +59,24 @@ class AiPreferenceTests {
 	}
 
 	@Test
+	void theLiveModelIsChosenApartFromTheOthers() throws Exception {
+		var user = BrowserClient.withNewUser(port);
+		var offered = user.get("/api/ai/models");
+		String live = read(offered, "$.selected_live_model");
+		assertThat(this.<List<String>>json(offered, "$.live_models")).startsWith(live);
+
+		var chosen = user.put("/api/ai/models/selected-live", "{\"model\": \"" + live + "\"}");
+		assertThat(chosen.statusCode()).as(chosen.body()).isEqualTo(200);
+		assertThat(read(chosen, "$.selected_model").toString()).isEqualTo(read(offered, "$.selected_model"));
+		String text = read(offered, "$.default_model");
+		assertError(user.put("/api/ai/models/selected-live", "{\"model\": \"" + text + "\"}"), 422, "model_not_found");
+	}
+
+	private <T> T json(java.net.http.HttpResponse<String> response, String path) {
+		return read(response, path);
+	}
+
+	@Test
 	void eachUserHasTheirOwnChoice() throws Exception {
 		var first = BrowserClient.withNewUser(port);
 		var second = BrowserClient.withNewUser(port);

@@ -40,4 +40,18 @@ public class AiAssistant {
 		return new Speech(client.speak(new SpeechRequest(model, text, timeout)), model);
 	}
 
+	/** @param token lets the browser connect once, without knowing the key */
+	public record Live(String token, String model) {
+	}
+
+	/**
+	 * Lets the browser hold a live conversation with the user's chosen model. Counts as one call,
+	 * however long the conversation gets, and so does every reconnection.
+	 */
+	public Live openLive(Long userId, String instruction) {
+		String model = preferences.liveModelFor(userId);
+		limit.countCall(userId);
+		return new Live(client.liveToken(new LiveRequest(model, instruction)), model);
+	}
+
 }

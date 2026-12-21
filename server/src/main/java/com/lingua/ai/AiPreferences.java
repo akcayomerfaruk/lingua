@@ -12,7 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-/** The text and voice models each user chose; without a choice the server's default is used. */
+/** The text, voice and live models each user chose; without a choice the server's default is used. */
 @Component
 public class AiPreferences {
 
@@ -57,6 +57,15 @@ public class AiPreferences {
 		return stored(userId, "speech_model").filter(speechCatalog()::contains).orElse(speechCatalog().getFirst());
 	}
 
+	/** The models for live conversations; the default comes first. */
+	List<String> liveCatalog() {
+		return properties.liveModels();
+	}
+
+	String liveModelFor(Long userId) {
+		return stored(userId, "live_model").filter(liveCatalog()::contains).orElse(liveCatalog().getFirst());
+	}
+
 	/** A choice that is no longer offered is ignored, so it never blocks the AI features. */
 	Optional<String> chosen(Long userId) {
 		return stored(userId, "text_model").filter(catalog()::contains);
@@ -68,6 +77,10 @@ public class AiPreferences {
 
 	void chooseSpeech(Long userId, String model) {
 		store(userId, "speech_model", model, speechCatalog());
+	}
+
+	void chooseLive(Long userId, String model) {
+		store(userId, "live_model", model, liveCatalog());
 	}
 
 	/** The column names come from this class only. */

@@ -8,6 +8,7 @@ import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -181,6 +182,31 @@ class GeminiClientTests {
 		}
 	}
 
+	@Test
+	void getsATokenThatFixesTheConversationAndSoonExpires(CapturedOutput output) {
+		respond(200, "{\"name\": \"auth_tokens/secret\"}");
+		Instant before = Instant.now();
+		assertThat(client(KEY).liveToken(new LiveRequest("gemini-live", "Talk."))).isEqualTo("auth_tokens/secret");
+
+		assertThat(receivedPath).isEqualTo("/v1beta/auth_tokens");
+		assertThat(receivedKey).isEqualTo(KEY);
+		assertThat(JsonPath.<Integer>read(receivedBody, "$.uses")).isEqualTo(1);
+		assertThat(Instant.parse(JsonPath.read(receivedBody, "$.newSessionExpireTime")))
+			.isBetween(before.plusSeconds(58), before.plusSeconds(70));
+		assertThat(Instant.parse(JsonPath.read(receivedBody, "$.expireTime")))
+			.isBetween(before.plusSeconds(1798), before.plusSeconds(1810));
+		String setup = "$.bidiGenerateContentSetup.";
+		assertThat(JsonPath.<String>read(receivedBody, setup + "model")).isEqualTo("models/gemini-live");
+		assertThat(JsonPath.<String>read(receivedBody, setup + "systemInstruction.parts[0].text")).isEqualTo("Talk.");
+		assertThat(JsonPath.<Map<String, Object>>read(receivedBody, setup + "inputAudioTranscription")).isEmpty();
+		assertThat(output).doesNotContain("auth_tokens/secret", "Talk.");
+
+		respond(200, "{}");
+		assertThatExceptionOfType(AiException.class)
+			.isThrownBy(() -> client(KEY).liveToken(new LiveRequest("gemini-live", "Talk.")))
+			.satisfies(ex -> assertThat(ex.getCode()).isEqualTo("invalid_response"));
+	}
+
 	private static String sound(String type, byte[] data) {
 		return "{\"candidates\": [{\"content\": {\"parts\": [{\"inlineData\": {\"mimeType\": \"%s\", \"data\": \"%s\"}}]}}]}"
 			.formatted(type, Base64.getEncoder().encodeToString(data));
@@ -200,7 +226,7 @@ class GeminiClientTests {
 
 	private AiProperties properties(String key) {
 		return new AiProperties(key, URI.create("http://localhost:" + server.getAddress().getPort()), "",
-				List.of("gemini-3.6-flash"), List.of("gemini-tts"), 100);
+				List.of("gemini-3.6-flash"), List.of("gemini-tts"), List.of("gemini-live"), 100);
 	}
 
 	private static AiRequest<Answer> request(String model) {

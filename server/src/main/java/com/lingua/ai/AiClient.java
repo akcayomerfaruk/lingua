@@ -11,4 +11,7 @@ public interface AiClient {
 	/** Reads a text aloud; the same rule about transactions applies. */
 	WavAudio speak(SpeechRequest request);
 
+	/** Returns a short-lived token for one live conversation; the same rule about transactions applies. */
+	String liveToken(LiveRequest request);
+
 }

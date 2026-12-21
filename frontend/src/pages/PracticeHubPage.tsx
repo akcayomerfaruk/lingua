@@ -1,7 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { features } from '../api/backend'
 import { NavigationIcon } from '../components/NavigationIcon'
 import { NotebookPageHeading } from '../components/NotebookPageHeading'
 import '../study-directory.css'
@@ -18,11 +17,6 @@ const groupPairs = [
 ] as const
 
 type StudyArea = (typeof groupPairs)[number][number][1][number]
-type StudyGroup = (typeof groupPairs)[number][number][0]
-type GroupPair = readonly (readonly [StudyGroup, readonly StudyArea[]])[]
-
-const visiblePairs: readonly GroupPair[] = features.liveSpeaking ? groupPairs
-  : [groupPairs[0], [['express', ['writing', 'chat']], groupPairs[1][1]]]
 
 function StudyAreaIcon({ area }: { area: StudyArea }) {
   if (area === 'words') return <span className="study-letter-cards"><span>Aa</span></span>
@@ -78,7 +72,7 @@ export function PracticeHubPage() {
   return <div className="studio-hub notebook-spread study-directory">
     <NotebookPageHeading title={t('studio.directory.title')} description={t('studio.directory.subtitle')}/>
     <div className="study-directory-groups">
-      {visiblePairs.map(pair => <div className="study-directory-pair" key={pair[0][0]}>
+      {groupPairs.map(pair => <div className="study-directory-pair" key={pair[0][0]}>
         {pair.map(([group, items]) => <section className="study-directory-group" key={group} data-group={group}
           style={{'--study-card-count': items.length} as CSSProperties} aria-labelledby={`study-group-${group}`}>
           <h2 id={`study-group-${group}`} className="notebook-section-title">{t(`studio.directory.groups.${group}`)}</h2>
