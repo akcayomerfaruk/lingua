@@ -238,7 +238,7 @@ class StudyTests {
 	}
 
 	private static Map<String, Object> day(String day, int learned, int reviewed) {
-		return Map.of("day", day, "learned", learned, "reviewed", reviewed);
+		return Map.of("day", day, "learned", learned, "reviewed", reviewed, "practiced", 0);
 	}
 
 	private static Map<String, Object> nothing() {

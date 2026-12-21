@@ -6,7 +6,8 @@ import java.util.List;
 
 import com.lingua.entry.EntryKind;
 
-record DayDetail(LocalDate day, Group learned, Group reviewed) {
+/** {@code practiceModes} names what was practised that day, for example "reading". */
+record DayDetail(LocalDate day, Group learned, Group reviewed, List<String> practiceModes) {
 
 	/** {@code total} also counts deleted entries, which can no longer be listed. */
 	record Group(int total, List<Item> entries) {

@@ -416,8 +416,7 @@
     "saveError": "Enregistrement impossible. Vos saisies sont conservées.",
     "statsHint": "Le journal de vos petits pas. Choisissez un jour du calendrier.",
     "emptyWeek": "Aucune activité d’étude enregistrée cette semaine.",
-    "daySummary": "{{date}} : {{learned}} appris, {{reviewed}} révisés, {{practiced}} séances de pratique.",
-    "daySummaryStudy": "{{date}} : {{learned}} appris, {{reviewed}} révisés."
+    "daySummary": "{{date}} : {{learned}} appris, {{reviewed}} révisés, {{practiced}} séances de pratique."
   },
   "picker": {
     "choose": "Choisir un carnet",
@@ -464,10 +463,7 @@
     "recordedDays": "Activité enregistrée sur {{n}} jours.",
     "wordEntry": "Mot",
     "topicEntry": "Sujet",
-    "unavailableEntries": "Anciennes entrées dont les détails sont indisponibles : {{n}}. Le nombre d’activités est conservé.",
-    "countHintStudy": "Les nombres d'apprentissages et de révisions incluent les mots et les sujets. Une fiche peut compter à nouveau un autre jour.",
-    "activeHintStudy": "Jours avec apprentissage ou révision",
-    "calendarHintStudy": "Apprentissage et révision."
+    "unavailableEntries": "Anciennes entrées dont les détails sont indisponibles : {{n}}. Le nombre d’activités est conservé."
   },
   "practice": {
     "title": "Une séance, un petit pas.",

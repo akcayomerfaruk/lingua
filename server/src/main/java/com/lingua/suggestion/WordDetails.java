@@ -1,7 +1,7 @@
 package com.lingua.suggestion;
 
 /** The form fields of one chosen sense. The model fills them in this order. */
-record WordDetails(String partOfSpeech, String phonetic, String phoneticNative, String pronunciationNoteNative,
+public record WordDetails(String partOfSpeech, String phonetic, String phoneticNative, String pronunciationNoteNative,
 		String level, String definitionTarget, String exampleSentence, String exampleTranslation, String synonyms,
 		String antonyms, String wordFamily) {
 
@@ -15,7 +15,7 @@ record WordDetails(String partOfSpeech, String phonetic, String phoneticNative, 
 		return new Pronunciation(phonetic, phoneticNative, pronunciationNoteNative);
 	}
 
-	record Pronunciation(String phonetic, String phoneticNative, String pronunciationNoteNative) {
+	public record Pronunciation(String phonetic, String phoneticNative, String pronunciationNoteNative) {
 	}
 
 }

@@ -13,11 +13,12 @@ import org.springframework.web.bind.annotation.RestController;
 import com.jayway.jsonpath.JsonPath;
 import com.lingua.ai.AiRequest;
 import com.lingua.ai.FakeAi;
+import com.lingua.reading.BrowserReadings;
 import com.lingua.suggestion.BrowserSuggestions;
 
 import tools.jackson.databind.json.JsonMapper;
 
-/** Lets the browser tests study and get suggestions without the real AI, and skip to the next day. */
+/** Lets the browser tests study, read and get suggestions without the real AI, and skip to the next day. */
 @TestConfiguration(proxyBeanMethods = false)
 @Import({ FakeAi.class, BrowserLessons.Calendar.class })
 public class BrowserLessons {
@@ -33,6 +34,7 @@ public class BrowserLessons {
 			var lessons = new FakeLessons();
 			lessons.answerWith(ai);
 			BrowserSuggestions.answerWith(ai);
+			BrowserReadings.answerWith(ai);
 			ai.answer("write_lesson", request -> {
 				if (WORD_WITHOUT_QUOTA.equals(read(request, "$.context.term")) && request.model().contains("3.8")) {
 					throw FakeAi.quotaExceeded();

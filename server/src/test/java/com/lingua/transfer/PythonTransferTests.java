@@ -78,7 +78,7 @@ class PythonTransferTests {
 
 		TransferReport report = transfer.run(file, email.toUpperCase(Locale.ROOT), false);
 
-		assertThat(report).isEqualTo(new TransferReport(0, 2, 2, 2, 2, 1, 4, 1, 0, List.of(), List.of("across")));
+		assertThat(report).isEqualTo(new TransferReport(0, 2, 2, 2, 2, 1, 4, 1, 1, 0, List.of(), 5, List.of("across")));
 		assertThat(Files.readAllBytes(file)).as("the source is never written").isEqualTo(before);
 
 		assertThat(this.<List<String>>json("/api/notebooks", "$[*].target_language.code")).containsExactly("it", "en");
@@ -111,6 +111,35 @@ class PythonTransferTests {
 		assertThat(day).containsEntry("total", 2);
 		assertThat(this.<List<String>>json(notebook(0) + "/stats/days/2026-07-07", "$.reviewed.entries[*].name"))
 			.containsExactly("gatto");
+	}
+
+	@Test
+	void readingsKeepTheirAnswersAndFinishedOnesCountAsPractice() throws Exception {
+		transfer.run(file, email, false);
+
+		String history = notebook(0) + "/reading/history";
+		assertThat(this.<List<String>>json(history, "$.items[*].title")).containsExactly("Il gatto", "Vecchio");
+		String checked = history + "/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+		assertThat(this.<String>json(checked, "$.questions[0].question")).isEqualTo("Com'è il gatto?");
+		assertThat(this.<List<Boolean>>json(checked, "$.results[*].correct")).containsExactly(true, false);
+		assertThat(this.<String>json(checked, "$.finished_at")).isEqualTo("2026-07-07T19:30:00.123456Z");
+		assertThat(this.<List<Boolean>>json(history + "/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "$.results[*].correct"))
+			.as("graded all at once in the Python version").containsExactly(true);
+		assertThat(this.<Integer>json(notebook(0) + "/stats/daily", "$[0].practiced")).isEqualTo(1);
+		assertThat(this.<List<String>>json(notebook(0) + "/stats/days/2026-07-07", "$.practice_modes"))
+			.containsExactly("reading");
+
+		String open = notebook(1) + "/reading/history/cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+		assertThat(this.<List<Object>>json(open, "$.results")).isEmpty();
+		var answered = browser.post(open + "/answer", "{\"index\": 0, \"option\": 0}");
+		assertThat(answered.statusCode()).as(answered.body()).isEqualTo(200);
+		var unselected = browser.post(notebook(1) + "/reading/history/dddddddd-dddd-4ddd-8ddd-dddddddddddd/answer",
+				"{\"index\": 0, \"option\": 1}");
+		assertThat(unselected.statusCode()).as(unselected.body()).isEqualTo(200);
+		assertThat(this.<List<String>>json(notebook(1) + "/reading/history", "$.items[*].title"))
+			.containsExactly("Open", "No selections", "No questions");
+		List<Integer> practiced = json(notebook(1) + "/stats/daily", "$[*].practiced");
+		assertThat(practiced.stream().mapToInt(Integer::intValue).sum()).as("finished in Java").isEqualTo(2);
 	}
 
 	@Test

@@ -1,4 +1,5 @@
 import { api } from './client'
+import { isJava } from './backend'
 
 export type ReadingKind = 'word' | 'phrase' | 'topic'
 export interface ReadingQuestion { question: string; options: string[] }
@@ -39,7 +40,8 @@ export interface ArchivedReading {
   selections: (number | null)[]
   results: (ReadingResult | null)[]
 }
-const path = (id: number) => `/languages/${id}/reading`
+// Both backends take the same requests; only the address differs.
+const path = (id: number) => isJava ? `/api/notebooks/${id}/reading` : `/languages/${id}/reading`
 export const readingApi = {
   archive: (id: number, runId: string, archive: ReadingArchiveInput) =>
     api.post<ArchivedReading>(`${path(id)}/history`, {run_id: runId, ...archive}),

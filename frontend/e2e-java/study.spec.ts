@@ -69,9 +69,9 @@ test('a word goes from today through a lesson into statistics and back as a revi
   await openArea(page, 'today')
   await expect(learning.locator('.today-agenda-count')).toHaveText('0')
   await openArea(page, 'stats')
-  await expect(page.locator('.insights-day-totals span')).toHaveCount(2)
+  await expect(page.locator('.insights-day-totals span')).toHaveCount(3)
   await expect(page.locator('.insights-day-totals strong').first()).toHaveText('1')
-  await expect(page.locator('.insights-legend > span')).toHaveCount(2)
+  await expect(page.locator('.insights-legend > span')).toHaveCount(3)
   await page.locator('.insights-word').filter({hasText: 'kedi'}).click()
   await expect(page.getByRole('dialog').locator('.word-entry-title')).toHaveText('gatto')
   await page.keyboard.press('Escape')
@@ -115,11 +115,10 @@ test('mistakes, hints, shown answers and restart', async ({page}) => {
   await next(page).click()
   await expect(page.locator('.study-writing-input')).toHaveValue('')
 
-  // Selected text offers no word lookup yet.
+  // Text selected in an answer can be looked up.
   await write(page)
   await page.locator('.study-result-sentence').first().selectText()
-  await page.waitForTimeout(300)
-  await expect(page.locator('.reading-selection-button')).toHaveCount(0)
+  await expect(page.locator('.reading-selection-button')).toBeVisible()
 
   await page.getByRole('button', {name: 'Restart'}).click()
   await page.getByRole('button', {name: 'Yes'}).click()

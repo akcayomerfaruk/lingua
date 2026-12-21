@@ -100,6 +100,35 @@ final class TransferCheck {
 				select b.position, r.study_day, lower(r.mode), count(distinct r.entry_uid)
 				from study_records r join notebooks b on b.id = r.notebook_id
 				where b.user_id = :userId group by 1, 2, 3""");
+		compare("practice records", """
+				select event_key, replace(substr(occurred_at, 1, 19), 'T', ' ')
+				from study_activities where kind = 'practice' and mode = 'reading'""", """
+				select r.event_key, %s
+				from practice_records r join notebooks b on b.id = r.notebook_id
+				where b.user_id = :userId""".formatted(seconds("r.occurred_at")));
+		// JSON is compared by value: PostgreSQL writes it with other spacing and key order.
+		compare("readings", """
+				select %s, r.run_id, r.title, r.passage, r.level, r.word_count, r.correct_count,
+				       json_array_length(r.questions), replace(json(r.selections), ' ', ''),
+				       replace(nullif(json(r.checked_answers), 'null'), ' ', ''), replace(substr(r.finished_at, 1, 19), 'T', ' ')
+				from reading_history r join courses c on c.id = r.course_id""".formatted(SOURCE_NOTEBOOK), """
+				select b.position, r.run_id, r.title, r.passage, r.level, r.word_count, r.correct_count,
+				       jsonb_array_length(r.questions), replace(r.selections::text, ' ', ''),
+				       replace(nullif(r.checked_answers, 'null'::jsonb)::text, ' ', ''), %s
+				from readings r join notebooks b on b.id = r.notebook_id
+				where b.user_id = :userId""".formatted(seconds("r.finished_at")));
+		compare("reading questions", """
+				select r.run_id, q.key, json_extract(q.value, '$.question'), json_extract(q.value, '$.answer'),
+				       json_extract(q.value, '$.explanation'), coalesce(json_extract(q.value, '$.evidence'), ''),
+				       (select group_concat(o.value, char(31)) from json_each(q.value, '$.options') o)
+				from reading_history r, json_each(r.questions) q""", """
+				select r.run_id, q.position - 1, q.value ->> 'question', q.value ->> 'answer',
+				       q.value ->> 'explanation', coalesce(q.value ->> 'evidence', ''),
+				       (select string_agg(o.value, chr(31) order by o.position)
+				        from jsonb_array_elements_text(q.value -> 'options') with ordinality o(value, position))
+				from readings r join notebooks b on b.id = r.notebook_id,
+				     jsonb_array_elements(r.questions) with ordinality q(value, position)
+				where b.user_id = :userId""");
 	}
 
 	private static String seconds(String column) {

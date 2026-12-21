@@ -113,12 +113,15 @@ class PythonTransfer {
 			copyAssignedLabels("word_labels", "word_id", words);
 			copyAssignedLabels("topic_labels", "topic_id", topics);
 			int studies = copyStudies();
+			int practices = copyPractices();
 			List<String> skippedLessons = new ArrayList<>();
 			int lessons = copyLessons(skippedLessons);
+			int readings = copyReadings();
 			new TransferCheck(source, target, userId).run();
 			return new TransferReport(replaced, notebooks.size(), labels.size(), words.size(), meanings, topics.size(),
-					studies, count("select count(*) from study_activities where kind not in ('word', 'topic')"), lessons,
-					skippedLessons, wordsWithoutMeaning());
+					studies, practices, count("select count(*) from study_activities where kind not in ('word', 'topic') "
+							+ "and not (kind = 'practice' and mode = 'reading')"),
+					lessons, skippedLessons, readings, wordsWithoutMeaning());
 		}
 
 		private int count(String sql) {
@@ -273,6 +276,47 @@ class PythonTransfer {
 					values.put("occurred_at", occurredAt);
 					return insert("study_records", values);
 				})
+				.list()
+				.size();
+		}
+
+		/** Finished readings count as practice; other practice areas come with their own steps. */
+		private int copyPractices() {
+			return source.sql("select * from study_activities where kind = 'practice' and mode = 'reading' order by id")
+				.query((rs, row) -> {
+					OffsetDateTime occurredAt = utc(rs.getString("occurred_at"));
+					Map<String, Object> values = new LinkedHashMap<>();
+					values.put("event_key", rs.getString("event_key"));
+					values.put("notebook_id", notebooks.get(rs.getLong("course_id")));
+					values.put("mode", "READING");
+					values.put("study_day", LocalDate.ofInstant(occurredAt.toInstant(), SOURCE_ZONE));
+					values.put("occurred_at", occurredAt);
+					return insert("practice_records", values);
+				})
+				.list()
+				.size();
+		}
+
+		/** Readings keep their questions, chosen and checked answers; the JSON is copied as it is. */
+		private int copyReadings() {
+			return source.sql("select * from reading_history order by course_id, finished_at, run_id")
+				.query((rs, row) -> target.sql("""
+						insert into readings (notebook_id, run_id, title, passage, level, word_count, questions,
+						                      selections, checked_answers, correct_count, finished_at)
+						values (:notebookId, :runId, :title, :passage, :level, :wordCount, cast(:questions as jsonb),
+						        cast(:selections as jsonb), cast(:checked as jsonb), :correct, :finishedAt)""")
+					.param("notebookId", notebooks.get(rs.getLong("course_id")))
+					.param("runId", UUID.fromString(rs.getString("run_id")))
+					.param("title", rs.getString("title"))
+					.param("passage", rs.getString("passage"))
+					.param("level", rs.getString("level"))
+					.param("wordCount", rs.getInt("word_count"))
+					.param("questions", rs.getString("questions"))
+					.param("selections", rs.getString("selections"))
+					.param("checked", rs.getString("checked_answers"))
+					.param("correct", number(rs.getString("correct_count")))
+					.param("finishedAt", utc(rs.getString("finished_at")))
+					.update())
 				.list()
 				.size();
 		}

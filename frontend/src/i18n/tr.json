@@ -416,8 +416,7 @@
     "saveError": "Kaydedilemedi. Yeniden dene; girdiğin bilgiler korunuyor.",
     "statsHint": "Küçük adımların günlüğü. Ayrıntıları görmek için takvimden bir gün seç.",
     "emptyWeek": "Bu hafta henüz çalışma kaydı yok.",
-    "daySummary": "{{date}}: {{learned}} öğrenilen, {{reviewed}} tekrar edilen, {{practiced}} çalışma.",
-    "daySummaryStudy": "{{date}}: {{learned}} öğrenilen, {{reviewed}} tekrar edilen."
+    "daySummary": "{{date}}: {{learned}} öğrenilen, {{reviewed}} tekrar edilen, {{practiced}} çalışma."
   },
   "picker": {
     "choose": "Defter seç",
@@ -464,10 +463,7 @@
     "recordedDays": "{{n}} günde çalışma kaydı var.",
     "wordEntry": "Kelime",
     "topicEntry": "Konu",
-    "unavailableEntries": "{{n}} geçmiş kaydın ayrıntıları artık erişilebilir değil. Çalışma sayısı korunuyor.",
-    "countHintStudy": "Öğrenme ve tekrar sayıları kelime ve konuları kapsar. Aynı kayıt farklı günlerde yeniden sayılabilir.",
-    "activeHintStudy": "Öğrenme veya tekrar yapılan günler",
-    "calendarHintStudy": "Öğrenme ve tekrar."
+    "unavailableEntries": "{{n}} geçmiş kaydın ayrıntıları artık erişilebilir değil. Çalışma sayısı korunuyor."
   },
   "practice": {
     "title": "Bir oturum, küçük bir adım.",

@@ -17,7 +17,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Read-only counts over the study records. */
+/** Read-only counts over the study and practice records. */
 @Service
 @Transactional(readOnly = true)
 class StatsService {
@@ -34,17 +34,23 @@ class StatsService {
 		this.jdbc = jdbc;
 	}
 
-	/** Every day from the first study to today; days without study are zero. */
+	/** Every day from the first study or practice to today; days without either are zero. */
 	List<DailyCount> daily(Long userId, Long notebookId) {
 		notebooks.require(userId, notebookId);
 		Map<LocalDate, DailyCount> studied = jdbc.sql("""
-				select study_day,
-				       count(distinct entry_uid) filter (where mode = 'LEARN') as learned,
-				       count(distinct entry_uid) filter (where mode = 'REVIEW') as reviewed
-				from study_records where notebook_id = :notebookId group by study_day""")
+				select study_day, sum(learned) as learned, sum(reviewed) as reviewed, sum(practiced) as practiced
+				from (select study_day,
+				             count(distinct entry_uid) filter (where mode = 'LEARN') as learned,
+				             count(distinct entry_uid) filter (where mode = 'REVIEW') as reviewed,
+				             0 as practiced
+				      from study_records where notebook_id = :notebookId group by study_day
+				      union all
+				      select study_day, 0, 0, count(*) from practice_records
+				      where notebook_id = :notebookId group by study_day) days
+				group by study_day""")
 			.param("notebookId", notebookId)
 			.query((rs, row) -> new DailyCount(rs.getObject("study_day", LocalDate.class), rs.getInt("learned"),
-					rs.getInt("reviewed")))
+					rs.getInt("reviewed"), rs.getInt("practiced")))
 			.stream()
 			.collect(Collectors.toMap(DailyCount::day, Function.identity()));
 
@@ -52,14 +58,26 @@ class StatsService {
 		LocalDate first = studied.keySet().stream().min(LocalDate::compareTo).orElse(today);
 		List<DailyCount> days = new ArrayList<>();
 		for (LocalDate day = first; !day.isAfter(today); day = day.plusDays(1)) {
-			days.add(studied.getOrDefault(day, new DailyCount(day, 0, 0)));
+			days.add(studied.getOrDefault(day, new DailyCount(day, 0, 0, 0)));
 		}
 		return days;
 	}
 
 	DayDetail day(Long userId, Long notebookId, LocalDate day) {
 		NotebookInfo notebook = notebooks.require(userId, notebookId);
-		return new DayDetail(day, group(notebook, day, "LEARN"), group(notebook, day, "REVIEW"));
+		return new DayDetail(day, group(notebook, day, "LEARN"), group(notebook, day, "REVIEW"),
+				practiceModes(notebook.id(), day));
+	}
+
+	/** What was practised on that day, such as "reading", in the order it was first done. */
+	private List<String> practiceModes(Long notebookId, LocalDate day) {
+		return jdbc.sql("""
+				select lower(mode) as mode from practice_records where notebook_id = :notebookId and study_day = :day
+				group by mode order by min(occurred_at)""")
+			.param("notebookId", notebookId)
+			.param("day", day)
+			.query(String.class)
+			.list();
 	}
 
 	private DayDetail.Group group(NotebookInfo notebook, LocalDate day, String mode) {

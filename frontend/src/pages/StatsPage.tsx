@@ -12,7 +12,6 @@ import { useDailyActivity, useDailyStats } from '../hooks/useStats'
 import { useWordCounts } from '../hooks/useWords'
 import { courseSlug } from '../lib/courseSlug'
 import { localDayKey as dayKey } from '../lib/localDayKey'
-import { features } from '../api/backend'
 import { daySummary as summarizeDay } from '../lib/daySummary'
 import type { DayEntry, WordCounts } from '../types'
 import '../journal.css'
@@ -25,8 +24,7 @@ function addDays(d: Date, n: number): Date {
 const fromKey = (key: string) => new Date(`${key}T00:00:00`)
 
 const statuses = ['learned', 'reviewing', 'learning', 'new'] as const
-const allSeries = ['learned', 'reviewed', 'practiced'] as const
-const series = features.practiceAreas ? allSeries : allSeries.filter(field => field !== 'practiced')
+const series = ['learned', 'reviewed', 'practiced'] as const
 type RhythmDay = { day: string; learned: number; reviewed: number; practiced: number }
 
 function JournalRhythm({ rows, selectedDay, activeDays, describeDay, selectDay }: {
@@ -90,7 +88,7 @@ function JournalRhythm({ rows, selectedDay, activeDays, describeDay, selectDay }
 
   return <section ref={chart} className="insights-paper insights-chart">
     <div className="insights-section-heading"><h2 className="notebook-section-title">{t('insights.rhythm')}</h2><p>{t('insights.chartHint')}</p></div>
-    <div className="insights-legend"><span><i className="learned"/>{t('stats.learned')}</span><span><i className="reviewed"/>{t('insights.reviewed')}</span>{features.practiceAreas && <span><i className="practiced"/>{t('reliability.practiced')}</span>}</div>
+    <div className="insights-legend"><span><i className="learned"/>{t('stats.learned')}</span><span><i className="reviewed"/>{t('insights.reviewed')}</span><span><i className="practiced"/>{t('reliability.practiced')}</span></div>
     <div className="insights-recorded-days">{activeDays > 0 && t('insights.recordedDays', { n: activeDays })}</div>
     <div className="insights-chart-frame">
       <div className="insights-chart-scale"><span>{max.toLocaleString(i18n.language)}</span><span>0</span></div>
@@ -116,7 +114,7 @@ function JournalRhythm({ rows, selectedDay, activeDays, describeDay, selectDay }
         </div>
       </div>
     </div>
-    <p className="insights-footnote">{t(features.practiceAreas ? 'insights.countHint' : 'insights.countHintStudy')}</p>
+    <p className="insights-footnote">{t('insights.countHint')}</p>
     {tooltipText && <div className="insights-chart-tooltip" ref={bubble} aria-hidden="true">{tooltipText}</div>}
   </section>
 }
@@ -201,14 +199,14 @@ export function StatsPage() {
       <div className="insights-metrics">
         <div><span>{t('stats.learned')}</span><strong>{learned.toLocaleString(i18n.language)}</strong>{hasPreviousActivity && (learned > 0 || previousLearned > 0) && <small>{delta(learned - previousLearned)}</small>}</div>
         <div><span>{t('insights.reviewed')}</span><strong>{reviewed.toLocaleString(i18n.language)}</strong>{hasPreviousActivity && (reviewed > 0 || previousReviewed > 0) && <small>{delta(reviewed - previousReviewed)}</small>}</div>
-        <div><span>{t('desk.activeDays')}</span><strong>{activeDays}<em> / {period}</em></strong><small>{t(features.practiceAreas ? 'insights.activeHint' : 'insights.activeHintStudy')}</small></div>
+        <div><span>{t('desk.activeDays')}</span><strong>{activeDays}<em> / {period}</em></strong><small>{t('insights.activeHint')}</small></div>
       </div>
     </section>
     <p className="studio-note mb-5">{t('reliability.activityScope')}</p>
     <div className="insights-layout">
       <div className="insights-lower">
         <section className="insights-paper insights-calendar">
-          <div className="insights-section-heading"><h2 className="notebook-section-title">{t('insights.calendar')}</h2><p>{t(features.practiceAreas ? 'insights.calendarHint' : 'insights.calendarHintStudy')}</p></div>
+          <div className="insights-section-heading"><h2 className="notebook-section-title">{t('insights.calendar')}</h2><p>{t('insights.calendarHint')}</p></div>
           <div className="insights-month-nav"><button className="journal-arrow" aria-label={t('insights.prevMonth')} onClick={() => setMonth(new Date(year, monthIndex - 1, 1))}><NavigationIcon name="back"/></button><h3>{month.toLocaleDateString(i18n.language, { month: 'long', year: 'numeric' })}</h3><button className="journal-arrow journal-next" disabled={dayKey(first) >= today.slice(0, 7) + '-01'} aria-label={t('insights.nextMonth')} onClick={() => setMonth(new Date(year, monthIndex + 1, 1))}><NavigationIcon name="back"/></button></div>
           <div className="insights-calendar-grid">{Array.from({ length: 7 }, (_, i) => <span className="insights-weekday" key={i}>{addDays(new Date(2024, 0, 1), i).toLocaleDateString(i18n.language, { weekday: 'short' })}</span>)}
             {cells.map((day, i) => {
@@ -225,7 +223,7 @@ export function StatsPage() {
         <section className="insights-paper insights-day" aria-label={t('insights.dayDetail')} aria-busy={activity.isLoading}>
           <h2 className="notebook-section-title">{t('insights.dayDetail')}</h2>
           <div className="insights-day-heading"><h3><time dateTime={selectedDay}>{dateLabel(selectedDay, { day: 'numeric', month: 'long', year: 'numeric' })}</time><small>{dateLabel(selectedDay, { weekday: 'long' })}</small></h3><div><button className="journal-arrow" aria-label={t('insights.prevDay')} onClick={() => selectDay(dayKey(addDays(fromKey(selectedDay), -1)))}><NavigationIcon name="back"/></button><button className="journal-arrow journal-next" disabled={selectedDay >= today} aria-label={t('insights.nextDay')} onClick={() => selectDay(dayKey(addDays(fromKey(selectedDay), 1)))}><NavigationIcon name="back"/></button></div></div>
-          <div className="insights-day-totals"><span><strong>{selectedStat?.learned ?? 0}</strong> {t('stats.learned')}</span><span><strong>{selectedStat?.reviewed ?? 0}</strong> {t('insights.reviewed')}</span>{features.practiceAreas && <span><strong>{selectedStat?.practiced ?? 0}</strong> {t('reliability.practiced')}</span>}</div>
+          <div className="insights-day-totals"><span><strong>{selectedStat?.learned ?? 0}</strong> {t('stats.learned')}</span><span><strong>{selectedStat?.reviewed ?? 0}</strong> {t('insights.reviewed')}</span><span><strong>{selectedStat?.practiced ?? 0}</strong> {t('reliability.practiced')}</span></div>
           <div className="journal-day-content" aria-live="polite">
             {activity.isLoading ? <LoadingState label={t('common.loading')} /> : activity.isError ? <div role="alert" className="insights-empty"><p>{t('desk.loadError')}</p><button className="btn-secondary" onClick={() => void activity.refetch()}>{t('insights.retry')}</button></div> : emptyDay ? <div className="insights-empty"><NavigationIcon name="notebooks"/><h3>{t('insights.restDay')}</h3><p>{t('insights.emptyDay')}</p></div> : <div className="insights-word-groups">
               {groups.map(group => <section key={group.mode}>

@@ -416,8 +416,7 @@
     "saveError": "Salvataggio non riuscito. I dati inseriti sono conservati.",
     "statsHint": "Un diario di piccoli passi. Scegli un giorno sul calendario.",
     "emptyWeek": "Nessuna attività di studio registrata questa settimana.",
-    "daySummary": "{{date}}: {{learned}} appresi, {{reviewed}} ripassati, {{practiced}} sessioni di pratica.",
-    "daySummaryStudy": "{{date}}: {{learned}} imparati, {{reviewed}} ripassati."
+    "daySummary": "{{date}}: {{learned}} appresi, {{reviewed}} ripassati, {{practiced}} sessioni di pratica."
   },
   "picker": {
     "choose": "Scegli un quaderno",
@@ -464,10 +463,7 @@
     "recordedDays": "Attività registrate in {{n}} giorni.",
     "wordEntry": "Parola",
     "topicEntry": "Argomento",
-    "unavailableEntries": "Voci passate con dettagli non disponibili: {{n}}. Il conteggio delle attività è conservato.",
-    "countHintStudy": "I conteggi di apprendimento e ripasso includono parole e argomenti. Una voce può essere contata di nuovo in un altro giorno.",
-    "activeHintStudy": "Giorni con apprendimento o ripasso",
-    "calendarHintStudy": "Apprendimento e ripasso."
+    "unavailableEntries": "Voci passate con dettagli non disponibili: {{n}}. Il conteggio delle attività è conservato."
   },
   "practice": {
     "title": "Una sessione, un piccolo passo.",

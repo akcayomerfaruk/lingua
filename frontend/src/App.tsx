@@ -26,6 +26,7 @@ const SoundPracticePage = lazy(() => import('./pages/SoundPracticePage').then(mo
 const PracticeHubPage = lazy(() => import('./pages/PracticeHubPage').then(module => ({default:module.PracticeHubPage})))
 
 const PracticePage = lazy(() => import('./pages/PracticePage').then(module => ({default:module.PracticePage})))
+const ReadingRoute = lazy(() => import('./pages/ReadingRoute').then(module => ({default:module.ReadingRoute})))
 
 const AISettingsPage = lazy(() => import('./pages/AISettingsPage').then(module => ({default:module.AISettingsPage})))
 
@@ -120,7 +121,11 @@ function App() {
           <Route path="practice/:mode/:sessionId" element={<LegacyPracticeRedirect />} />
           <Route path="learn" element={<LegacyVocabularyRedirect />} />
           <Route path="review" element={<LegacyVocabularyRedirect />} />
-        </> : <Route path="study/*" element={<StudyRedirect />} />}
+        </> : <>
+          <Route path="study/reading" element={<ReadingRoute />} />
+          <Route path="study/reading/:sessionId" element={<ReadingRoute />} />
+          <Route path="study/*" element={<StudyRedirect />} />
+        </>}
         <Route path="topics" element={<TopicsPage />} />
         <Route path="words" element={<WordsPage />} />
         <Route path="labels" element={<LabelsPage />} />

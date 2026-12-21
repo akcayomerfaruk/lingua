@@ -5,7 +5,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /** Maps the many names a model uses for a word type to the ten types a notebook knows. */
-final class PartsOfSpeech {
+public final class PartsOfSpeech {
 
 	static final List<String> ALL = List.of("noun", "verb", "adjective", "adverb", "pronoun", "preposition",
 			"conjunction", "interjection", "article", "numeral");
@@ -32,7 +32,7 @@ final class PartsOfSpeech {
 	}
 
 	/** Null when the name fits no type. */
-	static String normalize(String name) {
+	public static String normalize(String name) {
 		if (name == null) {
 			return null;
 		}
