@@ -1,45 +1,82 @@
 # Lingua Backend
 
-Lingua'nın Spring Boot backend'i. Günlük kullanımda kökteki `start-lingua.bat` açar.
+The REST API for Lingua, built with Java 21, Spring Boot 4 and PostgreSQL 18. See the
+[main README](../README.md) for an overview and installation.
 
-Gerekenler: Java 21 ve Docker.
+## Running
+
+You need Java 21 and Docker. In `backend/`:
 
 ```powershell
-# PostgreSQL'i başlat
 docker compose up -d --wait
-
-# Uygulamayı http://127.0.0.1:8020 adresinde çalıştır
 .\mvnw.cmd spring-boot:run
+```
 
-# Testler (kendi geçici PostgreSQL container'ını açar)
+The API runs at `http://127.0.0.1:8020`. Its health check is at `/actuator/health`.
+
+## Configuration
+
+Settings are read from environment variables or from the `.env` file in the repository root.
+Environment variables take precedence.
+
+| Variable | Default | Description |
+|---|---|---|
+| `GEMINI_API_KEY` | empty | Required for the AI features |
+| `AI_TEXT_MODEL` | first model in the list | Text model used when none is selected in Settings |
+| `LINGUA_AI_DAILY_LIMIT` | `100` | AI calls per user per day |
+| `LINGUA_DB_URL` | `jdbc:postgresql://localhost:5432/lingua` | Database URL |
+| `LINGUA_DB_USER` | `lingua` | Database user |
+| `LINGUA_DB_PASSWORD` | `lingua` | Database password, for local development only |
+
+The model lists are in `src/main/resources/application.yaml`.
+
+## Structure
+
+The code is organized by feature under `com.lingua`:
+
+| Package | Responsibility |
+|---|---|
+| `account` | Registration, sign-in and sessions |
+| `notebook` | Notebooks and languages |
+| `entry` | Words, topics, labels, import and the daily agenda |
+| `lesson` | Word and topic lessons |
+| `study`, `stats` | Study records and statistics |
+| `suggestion` | Word and topic suggestions |
+| `reading`, `listening` | Reading and listening |
+| `practice` | Writing, chat, speaking, shadowing and pronunciation |
+| `ai` | Gemini client, model selection and daily limit |
+| `common` | Error format and shared utilities |
+
+- **Sessions:** Stored on the server; the browser holds an HttpOnly cookie. Write requests need a CSRF header.
+- **Ownership:** Requests under `/api/notebooks/{id}` are answered only for the owner of the notebook.
+- **Schema:** Managed by Flyway. To change it, add a new file to `src/main/resources/db/migration`;
+  never edit a migration that has already been applied.
+
+## Tests
+
+```powershell
 .\mvnw.cmd verify
 ```
 
-Sağlık kontrolü: `http://127.0.0.1:8020/actuator/health`
+Testcontainers starts a temporary PostgreSQL instance, so Docker must be running. The tests never call
+the real AI service.
 
-Arayüz için `frontend/` içinde `npm.cmd run dev` çalıştırılır (`http://127.0.0.1:5173`).
+## Backups
 
-Veritabanı bağlantısı `LINGUA_DB_URL`, `LINGUA_DB_USER` ve `LINGUA_DB_PASSWORD`
-ile değiştirilebilir. Şema değişiklikleri `src/main/resources/db/migration`
-altına Flyway dosyası olarak eklenir.
-
-Dersler Gemini ile hazırlanır. Anahtar, depo kökündeki `.env` dosyasından ya da
-ortam değişkeninden (`GEMINI_API_KEY`) okunur. `AI_TEXT_MODEL` modeli,
-`LINGUA_AI_DAILY_LIMIT` kullanıcı başına günlük AI çağrısı sınırını (100) değiştirir.
-Testler gerçek sağlayıcıya bağlanmaz.
-
-## Yedekleme
-
-`start-lingua.bat` son otomatik yedek 24 saatten eskiyse yenisini alır ve son beşini saklar.
-Yedekler depo kökündeki `backups/` klasöründedir ve Git'e girmez. Depo kökünde:
+`start-lingua.bat` makes a new automatic backup if the last one is more than 24 hours old, and keeps the
+last five in `backups/`. Manual backups are never deleted automatically. In the repository root:
 
 ```powershell
-# Şimdi yedek al (kendiliğinden silinmez)
+# Create a backup
 powershell -ExecutionPolicy Bypass -File scripts\backup-lingua.ps1
 
-# Yedeği geri yükle: önce Lingua Backend penceresini kapat
-powershell -ExecutionPolicy Bypass -File scripts\restore-lingua.ps1 -File backups\DOSYA.dump
+# Restore a backup (close the Lingua Backend window first)
+powershell -ExecutionPolicy Bypass -File scripts\restore-lingua.ps1 -File backups\FILE.dump
 ```
 
-Geri yükleme bütün veritabanını değiştirir. Önce şimdiki durumun yedeğini alır ve yedeği ayrı bir
-veritabanına yükler; hata olursa şimdiki veriler yerinde kalır.
+Restoring replaces the whole database, so the script asks you to type `EVET` (Turkish for "yes"). It first
+backs up the current state and loads the chosen file into a separate database. If that fails, the current
+data stays in place.
+
+Backups are not committed to Git, but they are on the same disk. Copy them somewhere else from time to
+time to protect against disk failure.

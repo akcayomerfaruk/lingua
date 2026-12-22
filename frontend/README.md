@@ -1,71 +1,56 @@
-# Lingua — Frontend
+# Lingua Frontend
 
-React 19, TypeScript, Vite, Tailwind CSS v4, TanStack Query, React Router,
-dnd-kit ve i18next. Güncel durum: 22 Aralık 2026.
+The user interface for Lingua, built with React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Query,
+React Router and i18next. See the [main README](../README.md) for an overview and installation.
 
-## Geliştirme
+## Running
 
-Frontend klasöründe:
+Start the [backend](../backend/README.md#running) first. Then, in `frontend/`:
 
 ```powershell
 npm.cmd ci
 npm.cmd run dev
 ```
 
-Arayüz `http://127.0.0.1:5173` adresinde açılır; önce sunucu başlatılmalıdır
-([backend/README.md](../backend/README.md)). Vite `/api` isteklerini `http://127.0.0.1:8020`
-adresine iletir; başka bir adres `LINGUA_SERVER_URL` ile verilir. 5173 doluysa başka porta
-kaymaz. API anahtarı VITE değişkenlerine konulmaz.
+The interface runs at `http://127.0.0.1:5173`. Vite forwards `/api` requests to `http://127.0.0.1:8020`.
+To use a different backend, set the `LINGUA_SERVER_URL` environment variable.
 
-Windows'ta `npm.ps1` engellenirse `npm.cmd` kullanın. Bağımlılıkların kilit
-dosyası `package-lock.json` olduğundan temiz kurulumda `npm ci` tercih edilir.
+## Commands
 
-## Sayfalar ve ortak bileşenler
+| Command | Purpose |
+|---|---|
+| `npm.cmd run dev` | Development server |
+| `npm.cmd run build` | Type check and production build |
+| `npm.cmd run lint` | ESLint |
+| `npm.cmd run test:e2e` | Browser tests |
 
-Ana sayfalar `TodayPage`, `LanguagesPage`, `WordsPage`, `TopicsPage`,
-`PracticeHubPage`, `ContextVocabularyPage`, `ContextTopicPage`, `PracticePage`,
-`SoundPracticePage`, `StatsPage`, `LabelsPage`, `AISettingsPage` bileşenleridir.
-Okuma, `PracticePage` üzerinden `ReadingPage` bileşenine ayrılır.
-Güncel yolların kaynağı `src/App.tsx` dosyasıdır.
+## Structure
 
-- `NotebookShell` ve `WorkspaceLayout`: defter/gezinti bağlamı.
-- `EntryDialog`, `NotebookDetail`, `WordForm`, `TopicForm`: ortak kayıt yüzeyleri.
-- `ConfirmProvider` / `useConfirm`: ortalanmış uygulama içi onay; dersin
-  Baştan başla eylemi de burayı kullanır.
-- `useDraftGuard`, `TransientNotice`: kaydedilmemiş/geçici içerikte çıkış koruması.
-  Sekmeyi kapatma/yenileme için tarayıcının standart uyarısı kullanılır.
-- `SearchField`, `NotebookListControls`, `ListPagination`: liste kontrolleri.
-- `ReadingSelect`, `ReadingNotebookSources`, `StudioInputChoice`: çalışma hazırlığı.
-- `NotebookLesson`: kelime ve konu için ortak tanıma + 5 dizme + 5 yazma akışı.
-
-Kelime ve konu ekranları sunucuda sayfalanan liste düzenidir; eski üç sütunlu
-Kanban ve eski Learn/Review bileşenleri kaldırılmıştır. Ayarlar doğrudan
-Çalışma yardımcın başlığıyla açılır; Veri ve gizlilik kartı yoktur.
-
-## Tasarım, diller ve veri
-
-Kırık beyaz–adaçayı defter görünümü `src/index.css`, `src/learning-path.css`
-ve `src/reading.css` içinde tanımlıdır. Sistem sans-serif ve Georgia kullanılır.
-Arayüz metni değişince `src/i18n/{en,tr,it,es,de,fr}.json` birlikte güncellenir;
-anahtar kümeleri eşit olmalıdır. Sayfalar ve başlangıçta seçilmemiş diller lazy yüklenir.
-
-Bütün kayıtlar sunucudadır. `src/api/mapping.ts`, sunucunun gönderdiği biçimleri
-sayfaların kullandığı biçimlere çevirir.
-
-## Kontroller
-
-```powershell
-npm.cmd run build
-npm.cmd run lint
-npm.cmd run test:e2e
+```text
+src/App.tsx       Routes
+src/pages/        Pages
+src/components/   Shared components and practice screens
+src/hooks/        Data and behavior hooks
+src/api/          Backend requests and data mapping
+src/lib/          Audio, navigation and formatting helpers
+src/i18n/         Interface texts (tr, en, it, es, de, fr)
+e2e/              Playwright tests
 ```
 
-Build TypeScript ve üretim paketini kontrol eder; lint ayrı kontroldür.
-Playwright yapılandırması `playwright.config.ts`, senaryolar konularına göre `e2e/`
-içindedir. Testler Edge, geçici PostgreSQL ve sahte AI ile 8022/5179 portlarında çalışır;
-Java 21 ve Docker gerekir. 8020/5173 servislerini kullanmaz.
+When you add or change an interface text, update all six language files. The keys must be the same in
+every file.
 
-Geçen test sayısını güncel çıktıdan alın. Gerçek Gemini dilsel kalitesi,
-mikrofon/hoparlör ve gerçek mobil dokunma ayrı kabul kontrolleridir.
+## Browser tests
 
-[Ana rehber](../README.md) · [Sunucu](../backend/README.md)
+The tests run in Microsoft Edge and need Java 21 and Docker. Playwright starts the backend on port 8022, with
+a temporary database and fake AI, and the interface on port 5179. A running copy of Lingua is not affected.
+
+```powershell
+# One file
+npm.cmd run test:e2e -- library
+
+# One test by name
+npm.cmd run test:e2e -- -g "words: edit"
+```
+
+The automated tests do not cover a real microphone or real Gemini responses.

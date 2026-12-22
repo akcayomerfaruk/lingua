@@ -1,105 +1,95 @@
 # Lingua
 
-Güncelleme: 22 Aralık 2026.
+[![Backend](https://github.com/akcayomerfaruk/lingua/actions/workflows/backend.yml/badge.svg)](https://github.com/akcayomerfaruk/lingua/actions/workflows/backend.yml)
 
-Lingua, kendi bilgisayarında çalışan çok dilli bir dil öğrenme
-defteri ve çalışma yardımcısıdır. Kelime ve konu defterlerini, bağlamla öğrenmeyi,
-aralıklı tekrarı ve çalışma istatistiklerini bir arada tutar. Hazır bir müfredat
-veya zorunlu öğrenme sırası dayatmaz.
+A web app for language learners that runs on your own computer. It brings together personal word and
+topic notebooks, spaced repetition and AI-assisted practice. There is no fixed curriculum: you decide
+what to study, and Lingua keeps your notes and review schedule.
 
-Bir defterin teknik karşılığı **kurs**tur: hedef dil + ana dil + en fazla üç
-yardımcı dil. Her kursun kayıtları ve ilerlemesi ayrıdır. Diller ve kapak rengi
-oluşturma sırasında seçilir; sonradan yalnız defter sırası değiştirilebilir veya
-defter onayla silinebilir. Kelimeler ve konular düzenlenebilir.
+## Features
 
-## Ekranlar
+- **Notebooks:** A target language, a native language and up to three helper languages. Each notebook has its own content and progress.
+- **Words and topics:** Meanings in several languages, pronunciation, labels, search, filters, and CSV import and export.
+- **Lessons:** Recognition, word ordering and sentence writing. An unfinished lesson continues where you left off.
+- **Spaced repetition:** Learned items come back at intervals of 1, 3, 7, 14 and 30 days.
+- **AI-assisted practice:** Reading, listening, writing, chat, live speaking, shadowing and pronunciation.
+- **Statistics:** 7, 30 and 90-day views, a study calendar and daily details.
+- **Accounts:** Users see only their own notebooks.
 
-| Ekran | Adres | İşlev |
-|---|---|---|
-| Bugün | `/` veya `/languages/:courseSlug/today` | Açık defterin öğrenme ve tekrar gündemi |
-| Defterlerim | `/languages` | Defter oluşturma, açma, sıralama ve silme |
-| Kelimeler | `/languages/:courseSlug/words` | Çok dilli anlamlar, telaffuz, etiketler, arama/filtre/sayfalama ve CSV aktarımı |
-| Konular | `/languages/:courseSlug/topics` | Kişisel konu defteri; arama, etiket, durum ve seviye filtreleri; CSV aktarımı |
-| Çalışma | `/languages/:courseSlug/study` | Dokuz çalışma alanına giriş |
-| Kelime çalışması | `/languages/:courseSlug/study/vocabulary` | Tanıma, kelime dizme ve cümle kurma; öğrenme ve tekrar |
-| Konu çalışması | `/languages/:courseSlug/study/topics` | Kayıtlı kişisel konuyla öğrenme ve tekrar |
-| Diğer çalışmalar | `/languages/:courseSlug/study/:mode` | Okuma, dinleme, yazı, sohbet, konuşma, shadowing ve telaffuz |
-| İstatistik | `/languages/:courseSlug/stats` | 7/30/90 günlük görünüm, takvim, gün ayrıntısı, kelime/konu ilerlemesi |
-| Etiketler | `/languages/:courseSlug/labels` | Kursa ve kullanım kapsamına bağlı etiketler |
-| Ayarlar | `/settings` | Metin, canlı konuşma ve dinleme sesi için model seçimi |
+Languages you can study, also available for the interface: Turkish, English, Italian, Spanish, German and French.
 
-`:courseSlug`, `notebook-3` biçimindedir. Arayüz dili
-kurs dillerinden bağımsızdır: Türkçe, İngilizce, İtalyanca, İspanyolca, Almanca,
-Fransızca.
+## Tech stack
 
-## Kurulum — Windows / PowerShell
+| Layer | Technologies |
+|---|---|
+| Backend | Java 21, Spring Boot 4, Spring Security, Spring Data JPA, Flyway |
+| Database | PostgreSQL 18 (Docker) |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Query |
+| AI | Google Gemini |
+| Testing | JUnit, Testcontainers, Playwright |
 
-Gerekenler: Git, Java 21, Docker Desktop ve Node.js. Proje kökünde:
+## Installation
+
+The start and backup scripts are for Windows. You need:
+
+- Java 21
+- Node.js 22.12 or later
+- Docker Desktop
 
 ```powershell
+git clone https://github.com/akcayomerfaruk/lingua.git
+cd lingua
 npm.cmd --prefix frontend ci
-
-if (!(Test-Path -LiteralPath .env)) {
-    Copy-Item -LiteralPath .env.example -Destination .env
-}
+Copy-Item .env.example .env
 ```
 
-`.env` içindeki `GEMINI_API_KEY` alanını kendi anahtarınızla doldurun. AI özellikleri
-bu anahtarı kullanır; defter, kelime ve konu kayıtları için gerekmez.
-Veritabanı tablolarını sunucu ilk açılışta oluşturur.
+To use the AI features, add a [Google AI Studio](https://aistudio.google.com/apikey) key to
+`GEMINI_API_KEY` in `.env`. Notebooks, words and topics work without a key.
 
-## Çalıştırma
+## Running the app
 
 ```powershell
 .\start-lingua.bat
 ```
 
-Başlatıcı Docker'ı, PostgreSQL'i, Java sunucusunu (**8020**) ve arayüzü (**5173**)
-açar. Çalışan servisleri ikinci kez başlatmaz; port doluysa başka bir porta kaymaz.
-İlk açılışta bir hesap oluşturulur.
+The script starts the database, the backend and the frontend, then opens <http://127.0.0.1:5173> in
+your browser. Create an account the first time you open it. To stop the app, close the two windows
+the script opened.
 
-## Öğrenme, AI ve veri
+## Project structure
 
-- Kelime/konu durumları `new`, `learning`, `reviewing`, `learned` şeklindedir.
-  Öğrenme tamamlanınca ilk tekrar +1 gün; sonraki başarılı planlı tekrarlar
-  +3, +7, +14, +30 gün sonrasına planlanır. Son tekrar tamamlanınca mezun olunur.
-  Bunlar sabit ürün kurallarıdır; kişiye özel bilimsel bir hafıza ölçümü değildir.
-- AI için her yetenekte tek kayıtlı model kullanılır; otomatik başka modele
-  geçiş yoktur. Kelime/konu önerileri kullanıcı kaydetmeden deftere eklenmez.
-- Okuma, yazı, sohbet, konuşma,
-  shadowing ve telaffuzun geçici içeriği yenileme/çıkışta geri getirilemez.
-- Defterler PostgreSQL'de, Docker'ın `lingua_postgres-data` biriminde tutulur.
-  `docker compose down -v` bu birimi, yani bütün verileri siler.
-- Başlatıcı son otomatik yedek 24 saatten eskiyse `backups/` altına yenisini alır ve
-  son beşini saklar. Elle alınan yedekler silinmez. Yedekler aynı disktedir; komutlar
-  [backend/README.md](backend/README.md) içindedir.
-- `.env` yedeğe dahil değildir; yedek dosyası kişisel verilerinizi içerir.
-
-Her kullanıcı kendi hesabıyla girer ve yalnız kendi defterlerini görür. Uygulama yerel
-kullanım içindir; internete açık dağıtım için hazırlanmamıştır. AI ile işlenen seçili
-içerik Gemini'ye gönderilir. Anahtar tarayıcıya veya GitHub'a konulmaz.
-
-## Kontroller ve belgeler
-
-```powershell
-# Sunucu testleri (Docker gerekir)
-Push-Location backend
-.\mvnw.cmd verify
-Pop-Location
-
-# Arayüz
-npm.cmd --prefix frontend run build
-npm.cmd --prefix frontend run lint
-npm.cmd --prefix frontend run test:e2e
+```text
+backend/    Spring Boot application and database schema
+frontend/   React interface and browser tests
+scripts/    Start, backup and restore scripts
+method/     Research notes from the design phase (in Turkish)
 ```
 
-Tarayıcı testleri Edge, geçici veritabanı ve sahte AI ile 8022/5179 portlarında çalışır.
-Gerçek Gemini kalitesi ve mikrofon ayrıca denenir.
+Development details: [backend/README.md](backend/README.md) ·
+[frontend/README.md](frontend/README.md)
 
-- [Sunucu rehberi](backend/README.md): çalıştırma, yedekleme ve geri yükleme.
-- [Arayüz rehberi](frontend/README.md): geliştirme, bileşenler ve tarayıcı testleri.
-- `method/`: 3 Ekim 2026 tarihli araştırma/tasarım analizleri; güncel özellik
-  listesi veya bilimsel öğrenme-etkililiği kanıtı değildir.
+## Tests
 
-`output/`, `.playwright-cli/`, `.env`, veritabanı ve yerel yedekler Git dışında
-tutulur; commit ve push bunları paylaşmaz.
+```powershell
+# in backend/
+.\mvnw.cmd verify
+
+# in frontend/
+npm.cmd run lint
+npm.cmd run build
+npm.cmd run test:e2e
+```
+
+The backend and browser tests need Docker. They use a temporary database and fake AI responses, so
+they do not touch your data or your Gemini quota.
+
+## Data and privacy
+
+- Your data is stored in PostgreSQL on your computer. The start script makes at most one automatic backup a day
+  and keeps the last five in `backups/`. See [Backups](backend/README.md#backups).
+- The AI features send the relevant text and audio to Google Gemini.
+- Only the backend reads the API key. For live speaking, the browser receives a single-use token.
+- The app is configured for local use only and is not ready to be deployed on the internet.
+
+> [!WARNING]
+> `docker compose down -v` permanently deletes the database.
