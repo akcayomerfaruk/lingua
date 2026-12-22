@@ -495,7 +495,7 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
 </div></details>
 
       {showStartLearning && (
-        <label className="mt-4 flex cursor-pointer select-none items-center gap-2 text-sm text-slate-600">
+        <label className="entry-form-check mt-4 flex cursor-pointer select-none items-center gap-2 text-sm text-slate-600">
           <input
             type="checkbox"
             checked={startLearning}

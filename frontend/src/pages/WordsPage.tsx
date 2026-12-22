@@ -268,7 +268,7 @@ export function WordsPage() {
     setNotebookWordId(wordId)
     setDrawerMode('preview')
     setDetailWordId(wordId)
-    if (!window.matchMedia('(min-width: 1100px)').matches) setPreviewOpen(true)
+    if (!window.matchMedia('(min-width: 68.75rem)').matches) setPreviewOpen(true)
   }
 
   async function reloadEdited() {

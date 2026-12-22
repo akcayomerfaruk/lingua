@@ -201,3 +201,45 @@ test('an empty journal day shows one calm message instead of zeros', async ({pag
   await expect(page.locator('.insights-day .notebook-message')).toContainText(en.insights.restDay)
   await expect(page.locator('.insights-day-totals')).toHaveCount(0)
 })
+
+test('on a touch screen list and journal controls answer in a finger-sized area', async ({page, browser, nb}) => {
+  await nb.addWord('reluctant', 'isteksiz')
+  const touch = await browser.newContext({storageState: await page.context().storageState(), hasTouch: true, isMobile: true, viewport: {width: 390, height: 844}, baseURL: 'http://127.0.0.1:5179'})
+  try {
+    const phone = await touch.newPage()
+    await phone.goto(`${nb.base}/words`)
+    for (const selector of ['.entry-row-tools button', '.entry-speak-icon', '.entry-status-control', '.notebook-filter-chip', '.notebook-list-controls button, .notebook-labels-link']) {
+      const control = phone.locator('main').locator(selector).first()
+      await expect(control).toBeVisible()
+      // The area may be larger than what is drawn: it is measured by what answers 21px above and below the middle.
+      expect(await control.evaluate(element => {
+        element.scrollIntoView({block: 'center'})
+        const box = element.getBoundingClientRect()
+        const x = box.x + box.width / 2, y = box.y + box.height / 2
+        return [-21, 21].every(distance => element.contains(document.elementFromPoint(x, y + distance)))
+      }), selector).toBe(true)
+    }
+    await phone.goto(`${nb.base}/stats`)
+    expect((await phone.locator('.insights-segments button').first().boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  } finally {
+    await touch.close()
+  }
+})
+
+test('a larger browser text size enlarges the pages without breaking them', async ({page, nb}) => {
+  await nb.addWord('reluctant', 'isteksiz')
+  const browserSettings = await page.context().newCDPSession(page)
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({width, height: 900})
+    for (const [path, text] of [['/words', '.notebook-entry-card p, .notebook-row-term'], ['/stats', '.insights-section-heading p'], ['/study', '.study-option p']]) {
+      const size = () => page.locator(text).first().evaluate(element => parseFloat(getComputedStyle(element).fontSize))
+      await browserSettings.send('Page.setFontSizes', {fontSizes: {standard: 16, fixed: 13}})
+      await page.goto(nb.base + path)
+      const normal = await size()
+      await browserSettings.send('Page.setFontSizes', {fontSizes: {standard: 24, fixed: 19}})
+      // Titles step down one size on narrow pages, so not everything grows by the full half.
+      await expect.poll(size).toBeGreaterThan(normal * 1.2)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${path} at ${width}px`).toBeLessThanOrEqual(0)
+    }
+  }
+})

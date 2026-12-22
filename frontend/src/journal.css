@@ -88,7 +88,7 @@
 
 .journal .insights-chart { min-height: 390px; }
 /* Beside the notebook totals the chart uses the height it is given. */
-@media (min-width: 801px) { .journal .insights-chart-frame.insights-chart-frame { --rhythm-plot-height: 270px; } }
+@media (min-width: 50.0625rem) { .journal .insights-chart-frame.insights-chart-frame { --rhythm-plot-height: 270px; } }
 .journal .insights-legend { margin-top: 16px; gap: 10px 16px; font-size: var(--text-xs); }
 .journal .practiced { background: var(--journal-blue); }
 .journal .insights-recorded-days { block-size: 20px; margin-top: 4px; color: var(--color-slate-500); font-size: var(--text-xs); line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -176,19 +176,19 @@
 .journal-inventory-error { margin-top: 20px; font-size: var(--text-xs); }
 .journal-inventory-error .btn-secondary { margin-top: 8px; }
 
-@media (max-width: 1100px) {
+@media (max-width: 68.75rem) {
   .journal .insights-layout { grid-template-columns: minmax(0, 1fr) 260px; gap: 22px; }
   .journal .insights-lower { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 20px; }
   .journal .insights-paper { padding: 20px; }
 }
-@media (max-width: 800px) {
+@media (max-width: 50rem) {
   .journal .insights-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'details' 'chart' 'progress'; }
   .journal .insights-lower { grid-template-columns: minmax(0, 1fr); }
   .journal .insights-progress { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
   .journal .insights-progress > h2, .journal-scope, .journal .insights-streak { grid-column: 1 / -1; }
   .journal-inventory-item + .journal-inventory-item { border: 0; padding: 0; }
 }
-@media (max-width: 540px) {
+@media (max-width: 33.75rem) {
   .journal .insights-toolbar { gap: 12px; }
   .journal .insights-segments { width: 100%; }
   .journal .insights-segments button { padding-inline: 10px; }
@@ -210,3 +210,4 @@
 @media (prefers-reduced-motion: reduce) {
   .journal *, .journal *::before, .journal *::after { transition: none; scroll-behavior: auto; }
 }
+.journal .insights-metrics > div > * { hyphens: auto; overflow-wrap: anywhere; }

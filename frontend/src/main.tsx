@@ -43,3 +43,4 @@ void i18nReady.then(() => createRoot(document.getElementById('root')!).render(
 
 import './entry-library.css'
 import './menu.css'
+import './touch.css'

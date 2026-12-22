@@ -123,7 +123,7 @@ export function TopicsPage() {
 
   function selectTopic(topic: Topic) {
     setSelectedTopicId(topic.id)
-    if (window.innerWidth < 1100) setPreviewOpen(true)
+    if (!window.matchMedia('(min-width: 68.75rem)').matches) setPreviewOpen(true)
   }
 
   function toggleStatus(status: TopicStatus) {

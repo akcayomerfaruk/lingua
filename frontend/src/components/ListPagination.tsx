@@ -47,7 +47,7 @@ export function ListPagination({ kind, page, shownPage = page, pageSize, total, 
 function PageButton({ value, current, onPage }: { value: number; current: number; onPage: (page: number) => void }) {
   return <button type="button" onClick={() => onPage(value)} disabled={value === current}
     aria-current={value === current ? 'page' : undefined}
-    className={`grid h-8 min-w-8 place-items-center rounded-lg px-2 text-sm font-medium transition ${value === current ? 'cursor-default bg-sage-600 text-white' : 'cursor-pointer text-slate-500 hover:bg-sage-50 hover:text-sage-700'}`}>
+    className={`pager-page grid h-8 min-w-8 place-items-center rounded-lg px-2 text-sm font-medium transition ${value === current ? 'cursor-default bg-sage-600 text-white' : 'cursor-pointer text-slate-500 hover:bg-sage-50 hover:text-sage-700'}`}>
     {value}
   </button>
 }

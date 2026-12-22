@@ -27,7 +27,7 @@
 .notebook-course-dialog [aria-invalid=true] { border-color:var(--color-clay-700); }
 .notebook-course-dialog button:focus-visible { outline:2px solid var(--color-sage-600); outline-offset:2px; }
 .notebook-course-dialog fieldset:disabled { opacity:.6; }
-@media(max-width:600px) {
+@media(max-width:37.5rem) {
   .notebook-course-dialog > div.modal-body { padding:20px; }
   .notebook-course-dialog > .modal-footer { padding:14px 20px; }
   .notebook-course-dialog > .modal-footer button { flex:1; min-width:0; white-space:normal; }

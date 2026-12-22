@@ -104,10 +104,10 @@
 .notebook-heading.notebook-page-heading { align-items: flex-end; margin-bottom: clamp(24px, 3.3vw, 44px); }
 .notebook-page-heading h1 { color: var(--color-slate-800); }
 .notebook-page-heading > div:first-child { min-width: 0; }
-@media (max-width: 639px) {
+@media (max-width: 39.9375rem) {
   .notebook-heading.notebook-page-heading { flex-direction: column; gap: 14px; }
 }
-@media (max-width: 600px) {
+@media (max-width: 37.5rem) {
   .notebook-heading.notebook-page-heading { align-items: flex-start; }
 }
 .spread-action:is(.btn-primary,.btn-secondary,.btn-ghost) {
@@ -149,6 +149,6 @@
   background: var(--color-sage-600);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 37.5rem) {
   .spread-heading .notebook-description { margin-top: 9px; }
 }

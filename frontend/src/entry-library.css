@@ -12,7 +12,7 @@
 .notebook-filter-chip:hover { background:var(--color-sage-50); color:var(--color-sage-800); }
 .notebook-filter-chip[aria-pressed=true] { background:var(--color-sage-100); color:var(--color-sage-800); }
 .notebook-filter-chip:focus-visible { outline:2px solid var(--color-sage-600); outline-offset:2px; }
-@media (max-width:369px) {
+@media (max-width:23.0625rem) {
   .notebook-list-toolbar { grid-template-columns:minmax(0,1fr); justify-items:start; }
 }
 .notebook-entry-card.is-selected { border-color:var(--color-sage-400); }
@@ -148,7 +148,7 @@
 .import-preview dt { font-size: var(--text-xs); color:var(--color-slate-500); }
 .import-preview dd { font-size: var(--text-xs); color:var(--color-slate-700); white-space:pre-wrap; }
 .library-page button:focus-visible,.entry-label-picker button:focus-visible,.entry-dialog button:focus-visible,.entry-form summary:focus-visible { outline:2px solid var(--color-sage-600); outline-offset:3px; }
-@media(max-width:639px) {
+@media(max-width:39.9375rem) {
   .library-page .notebook-page-heading { flex-flow:row wrap; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:20px; }
   .library-page .notebook-page-heading .notebook-description,.notebook-labels-text { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   .library-page .notebook-heading-actions { flex-wrap:nowrap; margin-top:-6px; }
@@ -178,4 +178,4 @@
 .pager-arrow { display:grid; place-items:center; min-width:36px; min-height:36px; padding:6px; color:var(--color-slate-600); }
 .pager-arrow:disabled { opacity:.35; background:none; }
 /* Otherwise a long word drops its last letter to the next line. */
-@media (max-width: 360px) { .notebook-row-term, .study-fiche-top strong { font-size: var(--text-lg); } }
+@media (max-width: 22.5rem) { .notebook-row-term, .study-fiche-top strong { font-size: var(--text-lg); } }

@@ -104,7 +104,7 @@
 .today-week .today-week-strip strong { border: 0; border-radius: var(--radius-control); width: 28px; height: 28px; color: var(--color-slate-500); }
 .today-week-strip > .is-today time { color: var(--color-sage-700); font-weight: 600; }
 .today-week-strip > .is-today strong { outline: 1px solid var(--color-sage-300); outline-offset: 2px; }
-@media (min-width: 641px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 40.0625rem) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .today-agenda-section > .deck::before,
   .today-agenda-section > .deck::after,
   .today-agenda-section > .deck > .today-entry-card { transition: transform .2s ease; }
@@ -112,16 +112,16 @@
   .today-agenda-section > .deck:hover::after { transform: translate(16px, 16px); }
   .today-agenda-section > .deck:hover > .today-entry-card { transform: translateY(-3px); }
 }
-@media (max-width: 900px) { .today-agenda { gap: 22px; } }
-@media (max-width: 760px) {
+@media (max-width: 56.25rem) { .today-agenda { gap: 22px; } }
+@media (max-width: 47.5rem) {
   .today-page { gap: 24px; }
 }
-@media (max-width: 640px) {
+@media (max-width: 40rem) {
   .today-agenda-section > .deck { --deck-step: 5px; }
   .today-start { flex-direction: column; align-items: stretch; min-height: 0; }
   .today-start > .btn-primary { width: 100%; }
 }
-@media (max-width: 600px) {
+@media (max-width: 37.5rem) {
   .today-agenda { grid-template-columns: minmax(0,1fr); gap: 24px; }
   .today-week .desk-week { gap: 8px; }
   .today-week .desk-week > div { flex-direction: column; gap: 4px; }

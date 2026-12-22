@@ -24,7 +24,7 @@
 .voice-controls > .reading-error{grid-column:1/-1}
 .voice-panel .chat-panel-heading {background:var(--study-page-tint, var(--spread-sand));color:var(--study-page-ink, var(--spread-sand-dark))}
 .voice-pending{font-size: var(--text-sm);display:flex;align-items:center;gap:12px;margin-top:12px}.voice-edit{font-size: var(--text-xs);margin-top:4px;padding:3px 5px}.voice-panel .is-user>small{text-align:end}.chat-previous{margin-top:20px}.chat-previous>div{border-top:1px solid var(--color-slate-200);padding-top:12px;margin-top:12px}.speaking-workspace textarea{display:block;width:100%;border:1px solid var(--color-slate-200);border-radius: var(--radius-control);padding:12px;background:var(--color-white)}
-@media(max-width:760px){
+@media(max-width:47.5rem){
   .voice-controls{grid-template-columns:minmax(0,1fr);gap:12px}
   .voice-buttons button{padding-inline:12px}
   .voice-pending{align-items:flex-start;flex-wrap:wrap}

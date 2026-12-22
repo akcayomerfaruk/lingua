@@ -136,20 +136,20 @@
 .page-skeleton-sheet i:nth-child(3) { width: 64%; }
 
 /* Long labels (German, French) need the free space beside the notebook name. */
-@media (min-width: 1240px) {
+@media (min-width: 77.5rem) {
   .notebook-header:has(.desk-navigation) { grid-template-columns: minmax(0, auto) auto auto; justify-content: space-between; }
 }
 
-@media (min-width: 1560px) {
+@media (min-width: 97.5rem) {
   .notebook-header:has(.desk-navigation) { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
 }
 
-@media (761px <= width < 1240px) {
+@media (47.5625rem <= width < 77.5rem) {
   .desk-navigation { grid-column: 1 / -1; grid-row: 2; }
   .notebook-header .masthead-actions { grid-column: 2; grid-row: 1; }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 47.5rem) {
   .notebook-app .notebook-container { --notebook-gutter: clamp(16px, 5vw, 20px); }
   .notebook-header { min-height: 68px; padding-block: 10px; column-gap: 8px; }
   .notebook-header .notebook-brand { font-size: var(--text-title); }
@@ -211,7 +211,7 @@
     gap: 4px;
     padding: 4px 1px;
     border-radius: var(--radius-control);
-    font-size: clamp(10px, 2.9vw, 12px);
+    font-size: clamp(10px, 2.9vw, .75rem);
     overflow-wrap: anywhere;
   }
   .desk-nav-icon { display: grid; place-items: center; width: min(55px, 100%); height: 30px; border-radius: 999px; }
@@ -223,7 +223,7 @@
   .desk-nav-item, .desk-navigation[data-indicator-animate] > .desk-nav-indicator { transition: none; }
 }
 
-@media (max-width: 360px) {
+@media (max-width: 22.5rem) {
   .notebook-header { column-gap: 4px; }
   .notebook-header .masthead-actions { gap: 4px; }
   .notebook-header-identity { gap: 4px; }

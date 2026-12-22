@@ -50,4 +50,4 @@
 .sound-next {color:var(--color-sage-600)}.sound-feedback details {font-size: var(--text-sm)}.sound-feedback small {color:var(--color-slate-500)}
 .sound-models {font-size: var(--text-sm);color:var(--color-slate-500)}.sound-models summary {cursor:pointer;padding:10px 0}.sound-models p {margin:8px 0}
 .sound-status {color:var(--color-sage-600);font-size: var(--text-sm)}.sound-bottom {padding:4px 0 12px}
-@media(max-width:600px){.sound-workspace{gap:17px}.sound-heading{gap:10px}.sound-passage{font-size: var(--text-base);line-height:1.85}.sound-player-options{gap:12px}.sound-player-options .reading-select{width:140px}.sound-pending{padding:16px}.sound-reference,.sound-recordings{gap:16px}}
+@media(max-width:37.5rem){.sound-workspace{gap:17px}.sound-heading{gap:10px}.sound-passage{font-size: var(--text-base);line-height:1.85}.sound-player-options{gap:12px}.sound-player-options .reading-select{width:140px}.sound-pending{padding:16px}.sound-reference,.sound-recordings{gap:16px}}

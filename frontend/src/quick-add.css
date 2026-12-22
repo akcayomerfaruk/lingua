@@ -29,7 +29,7 @@
   from { opacity: 0; transform: translateY(28px); }
   to { opacity: 1; transform: none; }
 }
-@media (max-width: 640px) {
+@media (max-width: 40rem) {
   .entry-dialog.quick-add-panel {
     inset: auto 0 0;
     width: 100%;

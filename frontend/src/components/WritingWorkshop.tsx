@@ -20,7 +20,7 @@ export function WritingWorkshop({session,text,busy,saved,target,onEdit,onEvaluat
   const {assignment,feedback,versions} = session.state
   const active = session.status === 'active'
   const count = text.trim() ? text.trim().split(/\s+/).length : 0
-  const [taskOpen,setTaskOpen] = useState(()=>window.matchMedia('(min-width: 900px)').matches)
+  const [taskOpen,setTaskOpen] = useState(()=>window.matchMedia('(min-width: 56.25rem)').matches)
   const signature = JSON.stringify(versions.at(-1))
   const previousReview = useRef(signature)
   useEffect(()=>{

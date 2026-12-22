@@ -1,0 +1,27 @@
+/* On a touch screen every control answers in an area of about 44px. A mouse keeps the compact sizes.
+   :root:root outranks the page styles that load later. */
+@media (pointer: coarse) {
+  :root:root :is(
+    .btn-primary, .btn-secondary, .btn-ghost, .page-back, .notebook-filter-chip,
+    .today-show-all, .study-fiche-action, .insights-text-link, .insights-segments button, .insights-calendar-footer button,
+    .insights-calendar-grid button, .reading-topic-modes button, .sound-scopes button, .notebook-speed-buttons button,
+    .entry-label-options > button, .entry-dialog-delete, .entry-form-check, .notebook-clear-filters, .entry-edit, .entry-expand,
+    .notebook-organizer-edit
+  ) { min-height: 44px; }
+
+  :root:root :is(
+    .btn-icon, .journal-arrow, .pager-page, .entry-dialog-icon, .entry-audio .speech-control, .speech-control:not(.entry-speak-icon),
+    .lesson-audio button, .reading-remove, .entry-label-color-trigger, .notebook-player-tools button
+  ) { min-width: 44px; min-height: 44px; }
+  :root:root :is(.btn-icon, .entry-dialog-icon) { display: inline-grid; place-items: center; }
+
+  :root:root main summary { min-height: 44px; align-content: center; }
+
+  /* Inside a card these keep their size and only the touch area grows. ::after is the speech button's tooltip. */
+  :root:root .entry-speak-icon { width: 44px; min-width: 44px; min-height: 0; }
+  :root:root :is(.notebook-brand, .entry-status-control, .notebook-row-term) { position: relative; }
+  :root:root :is(.entry-speak-icon, .notebook-brand, .notebook-row-term)::before { content: ''; position: absolute; inset: -9px 0; }
+  :root:root .entry-status-control::before { content: ''; position: absolute; inset: -5px 0; }
+  :root:root :is(.studio-model, .chat-model) a { position: relative; }
+  :root:root :is(.studio-model, .chat-model) a::before { content: ''; position: absolute; inset: -14px -6px; }
+}

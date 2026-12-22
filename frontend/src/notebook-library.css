@@ -51,7 +51,7 @@
 .notebook-organizer button:focus-visible { outline:2px solid var(--color-sage-600); outline-offset:2px; }
 .notebook-library .notebook-organizer-card.is-dragging { box-shadow: var(--shadow-raised); }
 
-@media(max-width:600px) {
+@media(max-width:37.5rem) {
   .notebook-library-header { align-items:flex-start; flex-direction:column; gap:20px; }
   .notebook-library-actions { width:100%; }
   .desk-cover .desk-cover-open { min-height:280px; }

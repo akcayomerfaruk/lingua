@@ -18,7 +18,7 @@
 .account-switch button { min-height: 32px; color: var(--color-sage-600); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .account-switch button:focus-visible { outline: 2px solid var(--color-sage-600); outline-offset: 3px; border-radius: 4px; }
 
-@media (max-width: 760px) {
+@media (max-width: 47.5rem) {
   .account-main { padding-block: 20px; }
   .notebook-page.account-card { grid-template-columns: minmax(0, 1fr); max-width: 440px; }
   .account-cover { flex-direction: row; gap: 14px; padding: 14px 18px; text-align: start; }
