@@ -52,6 +52,9 @@ class GeminiClient implements AiClient {
 	/** About ten minutes. */
 	private static final int MAX_AUDIO_BYTES = 30_000_000;
 
+	/** Pauses before asking a busy model again. Longer texts take several calls, so one refusal must not end them. */
+	private static final List<Duration> BUSY_PAUSES = List.of(Duration.ofSeconds(1), Duration.ofSeconds(3));
+
 	private static final Duration TOKEN_TIMEOUT = Duration.ofSeconds(25);
 
 	/** How soon a conversation must begin with its token, and how long it may last. */
@@ -122,7 +125,7 @@ class GeminiClient implements AiClient {
 		long start = System.nanoTime();
 		String outcome = "ok";
 		try {
-			HttpResponse<String> response = send(path, body, timeout);
+			HttpResponse<String> response = sendUntilFree(path, body, timeout);
 			requireSuccess(response);
 			return read.apply(response.body());
 		}
@@ -162,6 +165,26 @@ class GeminiClient implements AiClient {
 			}
 		}
 		throw AiException.invalidResponse();
+	}
+
+	/** All tries share the timeout. The provider answers a busy model with 503 and does no work. */
+	private HttpResponse<String> sendUntilFree(String path, Map<String, Object> body, Duration timeout) {
+		long deadline = System.nanoTime() + timeout.toNanos();
+		HttpResponse<String> response = send(path, body, timeout);
+		for (Duration pause : BUSY_PAUSES) {
+			if (response.statusCode() != 503 || deadline - System.nanoTime() <= pause.toNanos()) {
+				return response;
+			}
+			try {
+				Thread.sleep(pause);
+			}
+			catch (InterruptedException ex) {
+				Thread.currentThread().interrupt();
+				throw AiException.unavailable();
+			}
+			response = send(path, body, Duration.ofNanos(deadline - System.nanoTime()));
+		}
+		return response;
 	}
 
 	private HttpResponse<String> send(String path, Map<String, Object> body, Duration timeout) {

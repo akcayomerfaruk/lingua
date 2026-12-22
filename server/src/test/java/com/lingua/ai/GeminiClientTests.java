@@ -13,6 +13,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.jayway.jsonpath.JsonPath;
 import com.lingua.common.WavAudio;
@@ -91,6 +92,22 @@ class GeminiClientTests {
 		respond(status, "{\"error\": {\"message\": \"private provider text\"}}");
 
 		assertFailure(KEY, code);
+	}
+
+	@Test
+	void busyModelIsAskedAgain() {
+		var calls = new AtomicInteger();
+		handle(exchange -> {
+			boolean busy = calls.incrementAndGet() == 1;
+			byte[] bytes = (busy ? "{}" : answer("{\\\"word\\\": \\\"gatto\\\"}")).getBytes(StandardCharsets.UTF_8);
+			exchange.sendResponseHeaders(busy ? 503 : 200, bytes.length);
+			exchange.getResponseBody().write(bytes);
+		});
+
+		var patient = new AiRequest<>("test", "gemini-3.6-flash", "Translate.", Map.of("text", "kedi"),
+				Map.of("type", "object"), Answer.class, Duration.ofSeconds(20));
+		assertThat(client(KEY).generate(patient)).isEqualTo(new Answer("gatto"));
+		assertThat(calls).hasValue(2);
 	}
 
 	@Test
