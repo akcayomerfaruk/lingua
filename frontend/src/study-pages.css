@@ -19,20 +19,20 @@
   place-items: center;
   width: clamp(34px, 5vw, 50px);
   height: clamp(34px, 5vw, 50px);
-  border-radius: 11px;
+  border-radius: var(--radius-box);
   color: var(--study-page-ink, var(--color-sage-700));
   background: var(--color-white);
 }
 .study-page-icon svg { width: 22px; height: 22px; }
-.study-page-heading .session-title { font-size: clamp(28px, 4vw, 46px); }
-.study-page-heading .notebook-description { max-width: 62ch; margin-top: 7px; color: var(--color-slate-700); font-size: 15px; line-height: 1.6; }
+.study-page-heading .session-title { font-size: var(--text-page); }
+.study-page-heading .notebook-description { max-width: 62ch; margin-top: 7px; color: var(--color-slate-700); font-size: var(--text-base); line-height: 1.6; }
 .study-page-heading > .spread-action { display: inline-flex; align-items: center; gap: 8px; background: var(--color-white); }
 .study-page-heading > .spread-action svg { flex-shrink: 0; }
 .study-page-heading > .spread-action:hover { background: var(--color-sage-50); color: var(--study-page-ink); }
 .study-preparation .studio-paper { border-radius: var(--spread-radius); }
 .studio-session-meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.studio-session-heading > p { margin-bottom: 6px; color: var(--study-page-ink, var(--color-sage-700)); font-size: 14px; }
-.studio-session-heading .session-title { margin: 0; font-size: clamp(30px, 4vw, 52px); }
+.studio-session-heading > p { margin-bottom: 6px; color: var(--study-page-ink, var(--color-sage-700)); font-size: var(--text-sm); }
+.studio-session-heading .session-title { margin: 0; font-size: var(--text-page); }
 .study-setup-actions {
   display: flex;
   flex-wrap: wrap;
@@ -46,7 +46,7 @@
 
 @media (max-width: 640px) {
   .study-page-heading-copy { flex-basis: 100%; }
-  .study-page-heading .notebook-description { font-size: 14px; }
+  .study-page-heading .notebook-description { font-size: var(--text-sm); }
   .study-setup-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; }
   .study-setup-actions > .btn-primary { justify-content: center; }
 }

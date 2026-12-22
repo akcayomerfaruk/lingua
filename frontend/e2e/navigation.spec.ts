@@ -289,8 +289,8 @@ test('the responsive notebook menu switches sections safely and opens the existi
   const groups = page.locator('.study-directory-group')
   const groupNames = ['Defterinden çalış', 'Oku ve dinle', 'Yaz ve konuş', 'Ses ve telaffuz']
   const cardNames = [['Kelime çalışması', 'Konu çalışması'], ['Okuma', 'Dinleme'], ['Yazı atölyesi', 'Sohbet', 'Konuşma'], ['Shadowing', 'Telaffuz']]
-  const groupColors = ['rgb(47, 90, 67)', 'rgb(58, 91, 110)', 'rgb(122, 90, 56)', 'rgb(154, 79, 59)']
-  const cardShadow = 'rgba(38, 45, 40, 0.12) 0px 20px 44px 0px'
+  const groupColors = ['rgb(71, 102, 83)', 'rgb(58, 91, 110)', 'rgb(122, 90, 56)', 'rgb(154, 79, 59)']
+  const cardShadow = 'rgba(38, 51, 45, 0.04) 0px 2px 4px 0px, rgba(38, 51, 45, 0.12) 0px 14px 36px 0px'
   await expect(groups.locator('h2')).toHaveText(groupNames)
   await page.evaluate(async () => { await document.fonts.ready })
   const pairs = page.locator('.study-directory-pair')
@@ -364,7 +364,7 @@ test('the responsive notebook menu switches sections safely and opens the existi
     await expect(action).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     await card.locator('.study-option-icon').hover()
     await expect(action).toHaveCSS('background-color', color)
-    await expect(action).toHaveCSS('color', 'rgb(255, 255, 255)')
+    await expect(action).toHaveCSS('color', 'rgb(254, 254, 253)')
     await expect(card).toHaveCSS('box-shadow', cardShadow)
     await expect(card).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, -4)')
   }

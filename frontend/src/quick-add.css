@@ -3,14 +3,13 @@
   align-items: center;
   gap: 7px;
   border: none;
-  box-shadow: 0 1px 2px rgba(31,61,45,.18), 0 6px 14px -4px rgba(31,61,45,.28);
   transition: transform .15s ease, box-shadow .15s ease;
 }
 .quick-add-primary.btn-primary:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(31,61,45,.20), 0 10px 20px -6px rgba(31,61,45,.34);
+  box-shadow: var(--shadow-rest);
 }
-.quick-add-primary.btn-primary:active:not(:disabled) { transform: none; box-shadow: 0 1px 2px rgba(31,61,45,.2); }
+.quick-add-primary.btn-primary:active:not(:disabled) { transform: none; box-shadow: none; }
 .quick-add-primary.btn-primary:focus-visible { outline: 2px solid var(--color-sage-600); outline-offset: 2px; }
 .quick-add-primary > svg { width: 16px; height: 16px; flex: none; }
 
@@ -37,12 +36,10 @@
     inset: auto 0 0;
     width: 100%;
     max-height: calc(100dvh - 24px);
-    border-radius: 18px 18px 0 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
     animation-name: quick-add-sheet;
   }
   .quick-add-actions > button { flex: 1; }
-  .quick-add-primary.btn-primary { box-shadow: 0 6px 14px -4px rgba(31,61,45,.28); }
-  .quick-add-primary.btn-primary:hover:not(:disabled) { box-shadow: 0 10px 20px -6px rgba(31,61,45,.34); }
 }
 @media (prefers-reduced-motion: reduce) {
   .entry-dialog.quick-add-panel { animation: none; }

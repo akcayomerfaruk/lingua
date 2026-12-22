@@ -308,7 +308,7 @@ test('notebook overview pages and agenda links share the responsive layout', asy
     expect((await preview.boundingBox())!.height).toBeGreaterThanOrEqual(160)
     expect((await preview.boundingBox())!.height).toBeLessThanOrEqual(180)
     const todayTitles = page.locator('.today-agenda-group h2, .today-week-heading h2')
-    await expect(todayTitles.first()).toHaveCSS('font-size','27px')
+    await expect(todayTitles.first()).toHaveCSS('font-size',width <= 760 ? '24px' : '28px')
     expect(await todayTitles.evaluateAll(elements => elements.every(el => getComputedStyle(el,'::before').content === 'none'))).toBeTruthy()
     const subheading = page.locator('#today-word_review')
     await expect(subheading).toHaveCSS('font-weight','600')
@@ -450,7 +450,7 @@ test('notebook overview pages and agenda links share the responsive layout', asy
         } else await expect(panel).toBeHidden()
       } else {
         const titles = page.locator('.notebook-section-title')
-        await expect(titles.first()).toHaveCSS('font-size','27px')
+        await expect(titles.first()).toHaveCSS('font-size',page.viewportSize()!.width <= 760 ? '24px' : '28px')
         expect(await titles.evaluateAll(elements => elements.every(el => {
           const line = getComputedStyle(el,'::after')
           return line.width === '32px' && line.height === '3px' && getComputedStyle(el,'::before').content === 'none'
@@ -499,7 +499,7 @@ test('study pages share the same Back position and history search layout', async
   const base = `${nb.base}/study`
   const historyModes = ['reading','listening','writing','chat','speaking','shadowing','pronunciation']
   const studyAccents: Record<string, string> = {
-    vocabulary:'rgb(47, 90, 67)', topics:'rgb(47, 90, 67)',
+    vocabulary:'rgb(71, 102, 83)', topics:'rgb(71, 102, 83)',
     reading:'rgb(58, 91, 110)', listening:'rgb(58, 91, 110)',
     writing:'rgb(122, 90, 56)', chat:'rgb(122, 90, 56)', speaking:'rgb(122, 90, 56)',
     shadowing:'rgb(154, 79, 59)', pronunciation:'rgb(154, 79, 59)',
