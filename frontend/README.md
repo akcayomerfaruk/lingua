@@ -13,7 +13,7 @@ npm.cmd run dev
 ```
 
 Arayüz `http://127.0.0.1:5173` adresinde açılır; önce sunucu başlatılmalıdır
-([server/README.md](../server/README.md)). Vite `/api` isteklerini `http://127.0.0.1:8020`
+([backend/README.md](../backend/README.md)). Vite `/api` isteklerini `http://127.0.0.1:8020`
 adresine iletir; başka bir adres `LINGUA_SERVER_URL` ile verilir. 5173 doluysa başka porta
 kaymaz. API anahtarı VITE değişkenlerine konulmaz.
 
@@ -68,4 +68,4 @@ Java 21 ve Docker gerekir. 8020/5173 servislerini kullanmaz.
 Geçen test sayısını güncel çıktıdan alın. Gerçek Gemini dilsel kalitesi,
 mikrofon/hoparlör ve gerçek mobil dokunma ayrı kabul kontrolleridir.
 
-[Ana rehber](../README.md) · [Sunucu](../server/README.md)
+[Ana rehber](../README.md) · [Sunucu](../backend/README.md)

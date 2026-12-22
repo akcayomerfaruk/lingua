@@ -2,7 +2,7 @@
 setlocal
 chcp 65001 >nul
 title Lingua Backend
-cd /d "%~dp0..\server"
+cd /d "%~dp0..\backend"
 echo ==============================================
 echo   LINGUA BACKEND - Port 8020
 echo ==============================================

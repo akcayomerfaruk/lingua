@@ -72,7 +72,7 @@ açar. Çalışan servisleri ikinci kez başlatmaz; port doluysa başka bir port
   `docker compose down -v` bu birimi, yani bütün verileri siler.
 - Başlatıcı son otomatik yedek 24 saatten eskiyse `backups/` altına yenisini alır ve
   son beşini saklar. Elle alınan yedekler silinmez. Yedekler aynı disktedir; komutlar
-  [server/README.md](server/README.md) içindedir.
+  [backend/README.md](backend/README.md) içindedir.
 - `.env` yedeğe dahil değildir; yedek dosyası kişisel verilerinizi içerir.
 
 Her kullanıcı kendi hesabıyla girer ve yalnız kendi defterlerini görür. Uygulama yerel
@@ -83,7 +83,7 @@ içerik Gemini'ye gönderilir. Anahtar tarayıcıya veya GitHub'a konulmaz.
 
 ```powershell
 # Sunucu testleri (Docker gerekir)
-Push-Location server
+Push-Location backend
 .\mvnw.cmd verify
 Pop-Location
 
@@ -96,7 +96,7 @@ npm.cmd --prefix frontend run test:e2e
 Tarayıcı testleri Edge, geçici veritabanı ve sahte AI ile 8022/5179 portlarında çalışır.
 Gerçek Gemini kalitesi ve mikrofon ayrıca denenir.
 
-- [Sunucu rehberi](server/README.md): çalıştırma, yedekleme ve geri yükleme.
+- [Sunucu rehberi](backend/README.md): çalıştırma, yedekleme ve geri yükleme.
 - [Arayüz rehberi](frontend/README.md): geliştirme, bileşenler ve tarayıcı testleri.
 - `method/`: 3 Ekim 2026 tarihli araştırma/tasarım analizleri; güncel özellik
   listesi veya bilimsel öğrenme-etkililiği kanıtı değildir.

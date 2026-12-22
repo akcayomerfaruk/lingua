@@ -33,7 +33,7 @@ if (!(Test-Docker)) {
         Start-Sleep -Seconds 2
     }
 }
-Invoke-Docker compose -f (Join-Path $projectDir 'server\compose.yaml') up -d --wait
+Invoke-Docker compose -f (Join-Path $projectDir 'backend\compose.yaml') up -d --wait
 # Before the server starts, so the copy also precedes any change of the tables.
 if (Test-BackupDue) {
     try { Write-Output "Gunluk yedek alindi: $(New-LinguaBackup 'automatic')" }
@@ -44,7 +44,7 @@ $backendUrl = 'http://127.0.0.1:8020/actuator/health'
 $frontendUrl = 'http://127.0.0.1:5173/actuator/health'
 $serverStarted = $false
 foreach ($service in @(
-    @{ Label='Backend'; Port=8020; Url=$backendUrl; Runner='run-server.bat' },
+    @{ Label='Backend'; Port=8020; Url=$backendUrl; Runner='run-backend.bat' },
     @{ Label='Frontend'; Port=5173; Url=$frontendUrl; Runner='run-frontend.bat' }
 )) {
     if (Test-Ready $service.Url) { Write-Output "$($service.Label) zaten calisiyor."; continue }

@@ -31,7 +31,7 @@ frontend/playwright-report/
 /revision/
 
 # Sunucu
-server/target/
+backend/target/
 
 # Veritabani yedekleri
 /backups/

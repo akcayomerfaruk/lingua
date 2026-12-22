@@ -1,4 +1,4 @@
-# Lingua Server
+# Lingua Backend
 
 Lingua'nın Spring Boot backend'i. Günlük kullanımda kökteki `start-lingua.bat` açar.
 
