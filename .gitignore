@@ -46,3 +46,6 @@ frontend/playwright-report/
 
 # Java backend
 server/target/
+
+# Veritabani yedekleri
+/backups/

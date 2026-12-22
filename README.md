@@ -59,11 +59,9 @@ Backend başlangıcı veritabanını ve idempotent şema geçişlerini hazırlar
 .\start-lingua.bat
 ```
 
-Başlatıcı hazır servisleri kontrol eder; backend **8010**, frontend **5173**
-portunu kullanır. Backend 8000'de başlatılmaz. Frontend portu doluysa başlatıcı
-başka bir porta kaymaz. Başlatıcının backend'i `--reload` kullanmaz; backend
-kodu değiştiğinde yeniden başlatmak gerekir. Çalışan servisleri ikinci kez
-başlatmayın. Elle başlatma için alt klasörlerin README dosyalarına bakın.
+Başlatıcı Docker'ı, PostgreSQL'i, Java sunucusunu (**8020**) ve arayüzü (**5173**)
+açar. Çalışan servisleri ikinci kez başlatmaz; port doluysa başka bir porta kaymaz.
+Gerekenler: Docker Desktop, Java 21 ve Node.js. İlk açılışta bir hesap oluşturulur.
 
 ## Öğrenme, AI ve veri
 
@@ -73,14 +71,13 @@ başlatmayın. Elle başlatma için alt klasörlerin README dosyalarına bakın.
   Bunlar sabit ürün kurallarıdır; kişiye özel bilimsel bir hafıza ölçümü değildir.
 - AI için her yetenekte tek kayıtlı model kullanılır; otomatik başka modele
   geçiş yoktur. Kelime/konu önerileri kullanıcı kaydetmeden deftere eklenmez.
-- Kalıcı defterler, ders ilerlemesi, istatistikler, DB ayarları ve kayıtlı
-  dinlemeler `backend/lingua.db` içinde tutulur. Okuma, yazı, sohbet, konuşma,
+- Okuma, yazı, sohbet, konuşma,
   shadowing ve telaffuzun geçici içeriği yenileme/çıkışta geri getirilemez.
-- Otomatik yedekleme açılışta ve saatlik bakımda kontrol edilir. Son otomatik
-  kopyadan 24 saat geçmeden yenisi alınmaz; `backend/backups` altında son beş
-  otomatik kopya korunur. Bu kopyalar aynı disktedir. Açık veritabanını sıradan
-  dosya kopyasıyla yedeklemek yerine tutarlı SQLite snapshot kullanılmalıdır;
-  elle dosya kopyalanacaksa önce backend kapatılmalıdır.
+- Defterler PostgreSQL'de, Docker'ın `lingua_postgres-data` biriminde tutulur.
+  `docker compose down -v` bu birimi, yani bütün verileri siler.
+- Başlatıcı son otomatik yedek 24 saatten eskiyse `backups/` altına yenisini alır ve
+  son beşini saklar. Elle alınan yedekler silinmez. Yedekler aynı disktedir; komutlar
+  [server/README.md](server/README.md) içindedir.
 - Ayarlarda Veri ve gizlilik kartı, yedek indirme veya geri yükleme alanı yoktur.
   Teknik bakım API'leri backend'de korunur. `.env` ve geçici içerikler yedeğe
   dahil değildir; yedek veritabanı özel kullanıcı verisi içerir.

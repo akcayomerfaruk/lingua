@@ -1,7 +1,6 @@
 # Lingua Server
 
-Lingua'nın Spring Boot backend'i. Geliştirme aşamasındadır; uygulama şu an
-`backend/` altındaki FastAPI servisini kullanır.
+Lingua'nın Spring Boot backend'i. Günlük kullanımda kökteki `start-lingua.bat` açar.
 
 Gerekenler: Java 21 ve Docker.
 
@@ -29,6 +28,22 @@ Dersler Gemini ile hazırlanır. Anahtar, depo kökündeki `.env` dosyasından y
 ortam değişkeninden (`GEMINI_API_KEY`) okunur. `AI_TEXT_MODEL` modeli,
 `LINGUA_AI_DAILY_LIMIT` kullanıcı başına günlük AI çağrısı sınırını (100) değiştirir.
 Testler gerçek sağlayıcıya bağlanmaz.
+
+## Yedekleme
+
+`start-lingua.bat` son otomatik yedek 24 saatten eskiyse yenisini alır ve son beşini saklar.
+Yedekler depo kökündeki `backups/` klasöründedir ve Git'e girmez. Depo kökünde:
+
+```powershell
+# Şimdi yedek al (kendiliğinden silinmez)
+powershell -ExecutionPolicy Bypass -File scripts\backup-lingua.ps1
+
+# Yedeği geri yükle: önce Lingua Backend penceresini kapat
+powershell -ExecutionPolicy Bypass -File scripts\restore-lingua.ps1 -File backups\DOSYA.dump
+```
+
+Geri yükleme bütün veritabanını değiştirir. Önce şimdiki durumun yedeğini alır ve yedeği ayrı bir
+veritabanına yükler; hata olursa şimdiki veriler yerinde kalır.
 
 ## Python sürümünden veri aktarma
 
