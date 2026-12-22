@@ -591,7 +591,14 @@
     "notebookHint": "Tekrar ediliyor / Öğrenildi",
     "ownText": "Kendi metnini getir (isteğe bağlı)",
     "carried": "Önceki çalışmandaki metin beraberinde gelecek.",
-    "start": "Sayfamı aç",
+    "start": {
+      "writing": "Yazmaya başla",
+      "chat": "Sohbete başla",
+      "speaking": "Konuşmaya geç",
+      "shadowing": "Shadowing'e başla",
+      "pronunciation": "Telaffuza başla",
+      "grammar": "Çalışmaya başla"
+    },
     "independent": "Ön koşul yok. Buradan, kendi hızında başla.",
     "blankPage": "Sana ait bir sayfa",
     "materialTitle": "Çalışmanı hazırlayalım",

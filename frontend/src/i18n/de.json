@@ -591,7 +591,14 @@
     "notebookHint": "In Wiederholung / Gelernt",
     "ownText": "Eigenen Text verwenden (optional)",
     "carried": "Der vorherige Text wird übernommen.",
-    "start": "Meine Seite öffnen",
+    "start": {
+      "writing": "Schreiben beginnen",
+      "chat": "Chat beginnen",
+      "speaking": "Zum Gespräch",
+      "shadowing": "Shadowing beginnen",
+      "pronunciation": "Aussprache üben",
+      "grammar": "Übung beginnen"
+    },
     "independent": "Keine Voraussetzungen. Starte in deinem Tempo.",
     "blankPage": "Deine eigene Seite",
     "materialTitle": "Übung vorbereiten",

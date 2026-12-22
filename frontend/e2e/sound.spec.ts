@@ -70,7 +70,7 @@ test('a shadowing text moves to pronunciation, is recorded, reviewed and kept', 
   await register(page)
   const id = await createNotebook(page, 'Italian', 'Turkish')
   await page.goto(`/languages/notebook-${id}/study/shadowing`)
-  await page.getByRole('button', {name: 'Open my page'}).click()
+  await page.getByRole('button', {name: 'Start shadowing'}).click()
   await expect(page).toHaveURL(/\/study\/shadowing\/-\d+$/)
   await page.getByRole('button', {name: 'Prepare recording'}).click()
   await seconds(page, '.sound-reference')

@@ -15,7 +15,7 @@ test('lost completion response can be retried without a second event or blank se
     } else await route.continue()
   })
   await page.goto(`${nb.base}/study/writing`)
-  await page.getByRole('button',{name:en.studio.start,exact:true}).click()
+  await page.getByRole('button',{name:en.studio.start.writing,exact:true}).click()
   // A page left empty is not counted as practice.
   await page.locator('.studio-editor').fill('Ieri sono andata al mare.')
   const finish = page.getByRole('button',{name:en.studio.finish,exact:true})
@@ -53,7 +53,7 @@ test('each independent practice has an opt-in history and reopens its original c
         await page.getByRole('textbox',{name:en.reading.topic,exact:true}).fill(source)
       }
     }
-    await page.getByRole('button',{name:en.studio.start,exact:true}).click()
+    await page.getByRole('button',{name:en.studio.start[mode as keyof typeof en.studio.start],exact:true}).click()
     const editor = page.locator('textarea.studio-editor')
     const latest = 'My final draft with an unsaved change.'
     if (mode === 'writing') {
@@ -126,7 +126,7 @@ test('late practice creation stays on the chosen page and discards transient con
     await route.fulfill({response})
   })
   await page.goto(`${nb.base}/study/writing`)
-  await page.getByRole('button',{name:en.studio.start,exact:true}).click()
+  await page.getByRole('button',{name:en.studio.start.writing,exact:true}).click()
   await ready
   await page.locator('.desk-navigation').getByRole('link',{name:en.nav.stats,exact:true}).click()
   await expect(page.locator('.insights')).toBeVisible()
@@ -164,7 +164,7 @@ test('manual word selection reaches later pages and preserves selections', async
 
 test('failed carry shows retry and preserves the writing draft', async ({page, nb}) => {
   await page.goto(`${nb.base}/study/writing`)
-  await page.getByRole('button',{name:en.studio.start,exact:true}).click()
+  await page.getByRole('button',{name:en.studio.start.writing,exact:true}).click()
   await page.locator('.studio-editor').fill('Keep this writing when switching fails.')
   await page.route(`${nb.api}/practice`, route => route.request().method()==='POST' ? route.fulfill({status:503,json:{detail:{code:'provider_unavailable'}}}) : route.continue())
   await page.locator('.studio-carry').getByRole('button',{name:en.studio.modes.chat,exact:true}).click()
@@ -177,7 +177,7 @@ test('failed carry shows retry and preserves the writing draft', async ({page, n
 
 test('writing renders evidence and derived task status instead of contradictory summary', async ({page, nb}) => {
   await page.goto(`${nb.base}/study/writing`)
-  await page.getByRole('button',{name:en.studio.start,exact:true}).click()
+  await page.getByRole('button',{name:en.studio.start.writing,exact:true}).click()
   await page.locator('.studio-editor').fill('My sister uses a wheelchair.')
   await page.route('**/practice/*/actions',async route => {
     if (route.request().postDataJSON().action !== 'evaluate') {await route.continue();return}
@@ -208,7 +208,7 @@ test('writing renders evidence and derived task status instead of contradictory 
 test('writing requirements are visible before the first evaluation', async ({page, nb}) => {
   await page.goto(`${nb.base}/study/writing`)
   await expect(page.locator('.reading-entry, .reading-own-text')).toHaveCount(0)
-  await page.getByRole('button',{name:en.studio.start,exact:true}).click()
+  await page.getByRole('button',{name:en.studio.start.writing,exact:true}).click()
   const draft = page.locator('textarea.studio-editor')
   await expect(draft).toHaveValue('')
   await expect(draft).toHaveCSS('resize','none')
@@ -229,7 +229,7 @@ test('writing requirements are visible before the first evaluation', async ({pag
 test('writing prepares its task, reviews edits with evidence and archives the latest draft', async ({page, nb}) => {
   await page.setViewportSize({width:1440,height:1000})
   await page.goto(`${nb.base}/study/writing`)
-  await page.getByRole('button',{name:en.studio.start,exact:true}).click()
+  await page.getByRole('button',{name:en.studio.start.writing,exact:true}).click()
   await expect(page.locator('.studio-editor')).toBeVisible()
   await expect(page.locator('.desk-title')).toHaveText('Una giornata speciale')
   await expect(page.locator('.writing-requirements')).toContainText('10-40 kelime yaz')

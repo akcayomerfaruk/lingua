@@ -33,6 +33,10 @@
 .studio-session-meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .studio-session-heading > p { margin-bottom: 6px; color: var(--study-page-ink, var(--color-sage-700)); font-size: var(--text-sm); }
 .studio-session-heading .session-title { margin: 0; font-size: var(--text-page); }
+/* One line under the title; the details open below it. */
+.session-notice { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 0 0 18px; color: var(--color-slate-500); font-size: var(--text-sm); line-height: 1.6; }
+.session-notice summary { padding-block: 4px; color: var(--color-sage-600); cursor: pointer; }
+.session-notice details[open] { flex-basis: 100%; }
 .study-setup-actions {
   display: flex;
   flex-wrap: wrap;

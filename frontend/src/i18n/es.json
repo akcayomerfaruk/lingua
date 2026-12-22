@@ -591,7 +591,14 @@
     "notebookHint": "En repaso / Aprendido",
     "ownText": "Usar tu texto (opcional)",
     "carried": "El texto anterior te acompañará.",
-    "start": "Abrir mi página",
+    "start": {
+      "writing": "Empezar a escribir",
+      "chat": "Empezar a chatear",
+      "speaking": "Ir a la conversación",
+      "shadowing": "Empezar el shadowing",
+      "pronunciation": "Practicar la pronunciación",
+      "grammar": "Empezar la práctica"
+    },
     "independent": "Sin requisitos. Empieza a tu ritmo.",
     "blankPage": "Una página para ti",
     "materialTitle": "Preparemos tu práctica",

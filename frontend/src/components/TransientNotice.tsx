@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ConfirmationDialog } from './ConfirmationDialog'
 
 
-export function TransientNotice({active, allowLeave, draft = false, compact = false}: {active: boolean; allowLeave?: () => boolean; draft?: boolean; compact?: boolean}) {
+export function TransientNotice({active, allowLeave, draft = false}: {active: boolean; allowLeave?: () => boolean; draft?: boolean}) {
   const {t} = useTranslation()
   const blocker = useBlocker(() => active && !allowLeave?.())
   const [expired, setExpired] = useState(false)
@@ -15,8 +15,11 @@ export function TransientNotice({active, allowLeave, draft = false, compact = fa
     window.addEventListener('lingua:practice-expired',expire)
     return () => {window.removeEventListener('beforeunload',warn); window.removeEventListener('lingua:practice-expired',expire)}
   },[active, allowLeave])
-  return <>{!draft && <><p role={expired ? 'alert' : undefined} className="studio-note">{t(expired ? 'reliability.expired' : compact ? 'writingReview.temporaryHint' : 'reliability.transientHint')} {!expired && !compact && t('reliability.receiptHint')}</p>
-    {compact && !expired && <details className="writing-storage-details"><summary>{t('writingReview.storageDetails')}</summary><p className="studio-note">{t('reliability.transientHint')} {t('reliability.receiptHint')}</p></details>}</>}
+  return <>
+    {!draft && <div className="session-notice">
+      <p role={expired ? 'alert' : undefined}>{t(expired ? 'reliability.expired' : 'writingReview.temporaryHint')}</p>
+      {!expired && <details><summary>{t('writingReview.storageDetails')}</summary><p>{t('reliability.transientHint')} {t('reliability.receiptHint')}</p></details>}
+    </div>}
     {blocker.state === 'blocked' && <ConfirmationDialog kind="leave" confirmLabel={draft ? undefined : t('reliability.leave')} cancelLabel={draft ? undefined : t('reading.return')}
       title={t(draft ? 'reliability.discardDraft' : 'reliability.leaveTitle')} onConfirm={() => blocker.proceed()} onCancel={() => blocker.reset()}>
       <p>{t(draft ? 'reliability.unsaved' : 'reliability.leaveHint')}</p>

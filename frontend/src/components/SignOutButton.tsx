@@ -42,7 +42,7 @@ export function SignOutButton() {
     void navigate({ pathname, search, hash }, { replace: true, state: { ...(state as object | null), signOut: true } })
   }
 
-  return <button type="button" className="library-settings nav-control" disabled={busy} onClick={ask}
+  return <button type="button" className="library-settings nav-control sign-out" disabled={busy} onClick={ask}
     aria-label={t('account.signOut')} title={`${t('account.signOut')} · ${session.account.email}`}>
     <span className="nav-control-icon"><NavigationIcon name="sign-out"/></span>
     <span className="nav-control-label">{t('account.signOut')}</span>

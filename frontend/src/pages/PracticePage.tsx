@@ -137,7 +137,7 @@ function PracticeSetup({mode, courseId}: {mode: PracticeMode; courseId: number})
       {error && <p role="alert">{error}</p>}
       <footer className="study-setup-actions">
         <p className="studio-note" role={busy ? 'status' : undefined}>{t(mode === 'writing' ? busy ? 'writingReview.preparing' : level === 'auto' ? 'writingReview.autoLevelHint' : 'studio.independent' : 'studio.independent')}</p>
-        <button className="btn-primary spread-action" disabled={busy} onClick={() => void start()}>{t(busy ? 'common.loading' : 'studio.start')}</button>
+        <button className="btn-primary spread-action" disabled={busy} onClick={() => void start()}>{t(busy ? 'common.loading' : `studio.start.${mode}`)}</button>
       </footer>
     </fieldset></div>
   </div>
@@ -255,12 +255,12 @@ export function PracticeWorkspace({initial, courseId, topicStudy = false, prepar
         <span className="session-status" data-active={active}>{t(active ? 'studio.active' : 'studio.completed')}</span>
       </div>
     </div>
-    {session.id < 0 && <TransientNotice active={active} compact={session.mode === 'writing'} allowLeave={() => current.current.status === 'completed'}/>}
     <header className="studio-session-heading">
       <p>{t(`studio.modes.${topicStudy ? 'topics' : session.mode}`)}</p>
       <h1 className="desk-title session-title" lang={state.assignment?.title || state.material?.title ? target : undefined} dir="auto">{state.history_title || state.assignment?.title || state.material?.title || state.topic || t('studio.blankPage')}</h1>
       {state.words.length > 0 && <div className="studio-vocabulary">{state.words.map((w, i) => <span key={i}>{w}</span>)}</div>}
     </header>
+    {session.id < 0 && <TransientNotice active={active} allowLeave={() => current.current.status === 'completed'}/>}
     {error && !finishOpen && <div className="studio-error" role="alert">{error} {canRetry && <button className="btn-secondary" disabled={busy} onClick={() => retry.current?.()}>{t('insights.retry')}</button>} <Link to="/settings">{t('studio.settings')}</Link></div>}
     {finishOpen && <PracticeFinishDialog busy={busy} error={error} onClose={()=>setFinishOpen(false)}
       onFinish={archive=>void submit(archive ? 'archive_finish' : 'finish', {text})}/>}

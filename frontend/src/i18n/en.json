@@ -591,7 +591,14 @@
     "notebookHint": "Reviewing / Learned",
     "ownText": "Bring your own text (optional)",
     "carried": "The text from your previous practice will come with you.",
-    "start": "Open my page",
+    "start": {
+      "writing": "Start writing",
+      "chat": "Start chatting",
+      "speaking": "Go to conversation",
+      "shadowing": "Start shadowing",
+      "pronunciation": "Practise pronunciation",
+      "grammar": "Start practice"
+    },
     "independent": "No prerequisites. Start here, at your own pace.",
     "blankPage": "A page of your own",
     "materialTitle": "Let’s prepare your practice",

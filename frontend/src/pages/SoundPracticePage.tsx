@@ -59,7 +59,7 @@ function SoundSession({mode}:{mode:'shadowing'|'pronunciation'}){
       {error&&<p role="alert" className="studio-error">{error}</p>}
       <footer className="study-setup-actions">
         <p className="studio-note">{t(`sound.focusHint.${focus}`)}</p>
-        <button className="btn-primary spread-action" disabled={busy||entry==='own'&&!text.trim()} onClick={()=>void start()}>{t(busy?'common.loading':'studio.start')}</button>
+        <button className="btn-primary spread-action" disabled={busy||entry==='own'&&!text.trim()} onClick={()=>void start()}>{t(busy?'common.loading':`studio.start.${mode}`)}</button>
       </footer>
     </fieldset></section>
   </div>

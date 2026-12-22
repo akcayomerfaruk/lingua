@@ -216,7 +216,7 @@ textarea { resize: none; overflow: auto; }
 .notebook-language-name small { font-size: var(--text-xs); color: var(--color-slate-500); }
 .notebook-language-placeholder { font: var(--text-lg) var(--font-serif); color: var(--color-slate-500); }
 .notebook-language-options { margin-top: 8px; box-shadow: none; }
-.notebook-language-results { max-height: 188px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-block: 4px; }
+.notebook-language-results { max-height: 220px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-block: 4px; }
 .notebook-language-results > p { padding: 14px 8px; font-size: var(--text-sm); color: var(--color-slate-500); }
 @media(max-width:540px) { .notebook-course-dialog > div:first-child { padding: 20px; } .notebook-course-dialog > div:first-child h2 { font-size: var(--text-xl); } .notebook-course-dialog > div:last-child { padding: 20px; } .notebook-course-form > button[type=submit] { width: 100%; } }
 .notebook-organizer { border: 1px solid var(--color-slate-200); border-radius: var(--radius-control); background: var(--color-slate-100); padding: 20px; }

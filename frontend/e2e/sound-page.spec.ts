@@ -6,11 +6,11 @@ import { installSoundHarness } from './soundHarness'
 
 test.beforeEach(({page}) => installSoundHarness(page))
 
-async function openOwn(page:Page,nb:Notebook,mode='pronunciation'){
+async function openOwn(page:Page,nb:Notebook,mode:'pronunciation'|'shadowing'='pronunciation'){
   await page.goto(`${nb.base}/study/${mode}`)
   await page.getByRole('button',{name:en.reading.own,exact:false}).click()
   await page.locator('textarea').fill('I enjoy walking in the park. We meet near the river.')
-  await page.getByRole('button',{name:en.studio.start,exact:true}).click()
+  await page.getByRole('button',{name:en.studio.start[mode],exact:true}).click()
   await expect(page.locator('.sound-workspace')).toBeVisible()
 }
 async function prepare(page:Page){
@@ -86,7 +86,7 @@ test('sentence practice keeps one reference, saves an idempotent take and archiv
 
 test('partial preparation recovers after audio failure and lexical selection uses the reference',async ({page, nb})=>{
   await page.goto(`${nb.base}/study/shadowing`)
-  await page.getByRole('button',{name:en.studio.start,exact:true}).click()
+  await page.getByRole('button',{name:en.studio.start.shadowing,exact:true}).click()
   let failed=false
   await page.route('**/audio?*',async route=>{if(!failed&&route.request().method()==='POST'){failed=true;await route.fulfill({status:503,json:{detail:{code:'quota_exceeded'}}});return}await route.continue()})
   await page.getByRole('button',{name:en.studio.prepareAudio,exact:true}).click()

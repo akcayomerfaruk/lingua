@@ -147,11 +147,11 @@ export function SoundWorkspace({initial,courseId}:{initial:PracticeSession;cours
     onClick={()=>void prepare()}>{t(audio?'sound.loadAgain':ready?'studio.reloadAudio':'studio.prepareAudio')}</button>
   return <div ref={root} className="sound-workspace" onPlayCapture={exclusive}>
     <StudyBackControl to={active?base:history}/>
-    {active&&<TransientNotice active allowLeave={()=>leaving.current} compact/>}
     <header className="sound-heading">
       <div><h1 className="session-title" dir="auto">{session.state.history_title||t(`studio.modes.${mode}`)}</h1><p className="notebook-description">{t(mode==='shadowing'?'sound.shadowingIntro':'sound.pronunciationIntro')}</p></div>
       <span className="session-status"><NavigationIcon name="headphones"/>{[session.state.level, t(`sound.focus.${session.state.sound_focus||'rhythm'}`)].filter(Boolean).join(' · ')}</span>
     </header>
+    {active&&<TransientNotice active allowLeave={()=>leaving.current}/>}
     {!active&&<p className="sound-storage-note">{t('sound.archived')}</p>}
     <div className="sound-announcements" aria-live="polite">{error&&<p className="studio-error" role="alert">{error}</p>}{busy&&<p role="status" className="sound-status">{t(`sound.stages.${busy.split(':')[0]}`,{defaultValue:t('common.loading')})}</p>}</div>
     <section className="studio-paper sound-reference" aria-labelledby="sound-reference-heading">

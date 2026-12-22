@@ -133,3 +133,53 @@ test('a filter names itself without moving the list, and a slow status change sh
   await expect(page.getByRole('alert')).toContainText(en.desk.saveError)
   await expect(status).toHaveAttribute('data-status', 'new')
 })
+
+test('a lesson can be started without scrolling to its end', async ({page, nb}) => {
+  await nb.addWord('counterrevolutionaries', 'karşı devrimciler')
+  for (const [width, height] of [[1440, 800], [390, 780], [320, 640]]) {
+    await page.setViewportSize({width, height})
+    await page.goto(`${nb.base}/study/vocabulary?mode=learn&q=counterrevolutionaries`)
+    await page.locator('.study-picker-fiche').last().getByRole('button').click()
+    const begin = page.getByRole('button', {name:en.studyFlow.begin, exact:true})
+    await expect(begin).toBeEnabled()
+    await page.evaluate(() => window.scrollTo(0, 0))
+    // Nothing, the phone's bottom navigation included, may cover it.
+    await expect.poll(() => begin.evaluate(button => {
+      const box = button.getBoundingClientRect()
+      return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+    })).toBe(true)
+    const title = page.getByRole('heading', {level:1, name:'counterrevolutionaries'})
+    expect(await title.evaluate(heading => heading.clientHeight / parseFloat(getComputedStyle(heading).lineHeight))).toBeLessThan(1.5)
+  }
+})
+
+test('on a phone signing out is in the settings, away from the settings button', async ({page, nb}) => {
+  await page.setViewportSize({width:390, height:780})
+  await page.goto(`${nb.base}/words`)
+  await expect(page.locator('.notebook-add-button').first()).toBeVisible()
+  await expect(page.getByRole('button', {name:en.account.signOut})).toHaveCount(0)
+  await page.getByRole('link', {name:en.studio.settings}).click()
+  await page.getByRole('button', {name:en.account.signOut}).click()
+  await expect(page.getByRole('heading', {name:'Sign in'})).toBeVisible()
+})
+
+test('the tab names the open page and notebook', async ({page, nb}) => {
+  await page.goto(`${nb.base}/words`)
+  await expect(page).toHaveTitle(/^Words · .+ · Lingua$/)
+  await page.getByRole('link', {name:en.nav.topics, exact:true}).click()
+  await expect(page).toHaveTitle(/^Topics · .+ · Lingua$/)
+  await page.goto('/settings')
+  await expect(page).toHaveTitle('Settings · Lingua')
+})
+
+test('the sign-in page follows the browser language until one is chosen', async ({browser}) => {
+  const context = await browser.newContext({locale:'tr-TR'})
+  const page = await context.newPage()
+  await page.goto('/')
+  await expect(page.getByRole('heading', {name:'Giriş yap'})).toBeVisible()
+  await expect(page).toHaveTitle('Giriş yap · Lingua')
+  await page.evaluate(() => localStorage.setItem('lingua.uiLang', 'de'))
+  await page.reload()
+  await expect(page.getByRole('heading', {name:'Anmelden'})).toBeVisible()
+  await context.close()
+})

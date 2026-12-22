@@ -24,7 +24,10 @@ const STORAGE_KEY = 'lingua.uiLang'
 
 function initialLang(): UiLang {
   const saved = localStorage.getItem(STORAGE_KEY)
-  return SUPPORTED_LANGS.includes(saved as UiLang) ? (saved as UiLang) : 'en' // varsayilan EN
+  const supported = (lang: string | null) => SUPPORTED_LANGS.find(item => item === lang)
+  // Until the user picks a language, follow the browser's own order of preference.
+  const preferred = navigator.languages.map(tag => supported(tag.toLowerCase().split('-')[0]))
+  return supported(saved) ?? preferred.find(lang => lang !== undefined) ?? 'en'
 }
 
 i18n.on('languageChanged', language => { document.documentElement.lang = language })

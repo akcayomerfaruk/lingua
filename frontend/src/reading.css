@@ -263,6 +263,7 @@ html:has(.reading-page), body:has(.reading-page) { overflow-anchor: none; }
   .reading-pick-list label { flex-wrap: wrap; }
   .reading-pick-list span { margin-left: 29px; width: 100%; }
   .reading-selection-button { left: 50% !important; top: auto !important; bottom: calc(22px + var(--mobile-nav-clearance, env(safe-area-inset-bottom))); }
+  .notebook-lesson:has(.lesson-intro-bar) .reading-selection-button { bottom: calc(84px + var(--mobile-nav-clearance, env(safe-area-inset-bottom))); }
   .reading-page:has(.reading-evidence-return) .reading-selection-button { bottom: calc(76px + var(--mobile-nav-clearance, env(safe-area-inset-bottom))); }
 }
 @media (prefers-reduced-motion: reduce) { .reading-paper { animation: none; } .reading-own-paper, .reading-page .reading-topic-input, .reading-entry button { transition: none; } .reading-entry button { transform: none !important; } }

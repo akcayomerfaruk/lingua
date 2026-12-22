@@ -591,7 +591,14 @@
     "notebookHint": "En révision / Appris",
     "ownText": "Apporter un texte (facultatif)",
     "carried": "Le texte précédent t’accompagnera.",
-    "start": "Ouvrir ma page",
+    "start": {
+      "writing": "Commencer à écrire",
+      "chat": "Commencer le tchat",
+      "speaking": "Aller à la conversation",
+      "shadowing": "Commencer le shadowing",
+      "pronunciation": "Travailler la prononciation",
+      "grammar": "Commencer l’exercice"
+    },
     "independent": "Aucun prérequis. Commence à ton rythme.",
     "blankPage": "Une page à toi",
     "materialTitle": "Préparons ta séance",

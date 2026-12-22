@@ -7,12 +7,15 @@ import { ApiError } from '../api/client'
 import { useOperationNotification } from '../hooks/useOperationNotification'
 import { NotebookChevron } from '../components/NotebookChevron'
 import { MenuOption, NotebookMenu } from '../components/NotebookMenu'
+import { SignOutButton } from '../components/SignOutButton'
+import { useAccount } from '../hooks/useAccount'
 import { SettingsBackButton } from '../components/SettingsBackButton'
 import { UiLangDropdown } from '../components/UiLangDropdown'
 
 
 export function AISettingsPage() {
   const { t } = useTranslation()
+  const session = useAccount()
   const query = useQuery({queryKey: ['ai-settings'], queryFn: aiSettingsApi.read})
   const qc = useQueryClient()
   const [draft, setDraft] = useState<AISettings | null>(null)
@@ -47,6 +50,10 @@ export function AISettingsPage() {
       <span>{t('notebook.interfaceLanguage')}</span>
       <UiLangDropdown/>
     </div>
+    {session && <div className="settings-language">
+      <span>{session.account.email}</span>
+      <SignOutButton/>
+    </div>}
     {query.isError && <button className="btn-secondary" onClick={() => void query.refetch()}>{t('insights.retry')}</button>}
     {!value ? <p>{t('common.loading')}</p> : <>
       <nav className="ai-sections" aria-label={t('studio.aiTitle')}>{aiSections.map(kind => <button key={kind} aria-pressed={section === kind} onClick={() => setSection(kind)}><span>{t(`studio.chain.${kind}`)}</span><small>{value[kind].models[0].replace('gemini-', 'Gemini ')}</small></button>)}</nav>

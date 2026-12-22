@@ -10,6 +10,7 @@ import { NotebookShell } from './components/NotebookShell'
 import { CreateNotebookDialog } from './components/CreateNotebookDialog'
 import { PageSkeleton } from './components/LoadingBar'
 import { useNotebookNavigation } from './hooks/useNotebookNavigation'
+import { usePageTitle } from './hooks/usePageTitle'
 import { useOperationNotification } from './hooks/useOperationNotification'
 import { StartPage } from './pages/StartPage'
 import { NavigationIcon } from './components/NavigationIcon'
@@ -53,6 +54,7 @@ function NotebookLayout({ inlineCreateOpen, setInlineCreateOpen }: {
     setPage({ pathname, tabParent, enter: !!tabParent && tabParent === page.tabParent })
   }
   useNotebookNavigation(pathname)
+  usePageTitle(pathname)
   const mainClass = 'notebook-container py-6 sm:py-8'
 
   return (

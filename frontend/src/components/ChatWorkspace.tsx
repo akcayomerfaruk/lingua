@@ -164,8 +164,8 @@ export function ChatWorkspace({initial,courseId}:{initial:PracticeSession;course
   }
   return <div className="chat-workspace">
     <StudyBackControl to={state.saved_to_history?historyUrl:base}/>
-    {initial.id<0 && <TransientNotice compact active={active} allowLeave={()=>leaving.current}/>}
     <ConversationHeading title={state.history_title || state.topic || t('studio.modes.chat')} level={state.level} active={active}/>
+    {initial.id<0 && <TransientNotice active={active} allowLeave={()=>leaving.current}/>}
     {state.input_material && <details className="chat-reference"><summary>{t('chat.reference')}</summary><p lang={target} dir="auto">{state.input_material}</p></details>}
     {!active && state.draft.trim() && <details className="chat-reference"><summary>{t('chat.unsentDraft')}</summary><p lang={target} dir="auto">{state.draft}</p></details>}
     <section className="chat-panel" aria-label={t('studio.modes.chat')}>

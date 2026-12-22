@@ -148,8 +148,8 @@ export function SpeakingWorkspace({initial,courseId}:{initial:PracticeSession;co
   const editMessage=useCallback((id:string,text:string)=>{setError('');setEditing({id,text})},[setEditing,setError])
   return <div className="chat-workspace speaking-workspace">
     <StudyBackControl to={session.state.saved_to_history?history:base}/>
-    {initial.id<0&&<TransientNotice compact active={active} allowLeave={()=>leaving.current}/>}
     <ConversationHeading title={session.state.history_title||session.state.topic||t('studio.modes.speaking')} level={session.state.level} active={active}/>
+    {initial.id<0&&<TransientNotice active={active} allowLeave={()=>leaving.current}/>}
     {session.state.input_material&&<details className="chat-reference"><summary>{t('chat.reference')}</summary><p lang={target} dir="auto">{session.state.input_material}</p></details>}
     {active&&<details className="voice-privacy"><summary>{t('speaking.privacy')}</summary><p>{t('speaking.privacyDetail')}</p></details>}
     <section className="chat-panel voice-panel" aria-label={t('studio.modes.speaking')}>

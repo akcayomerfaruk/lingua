@@ -155,7 +155,7 @@
   .notebook-header .notebook-brand { font-size: var(--text-title); }
   .notebook-header .masthead-actions { gap: 6px; }
   .notebook-header .masthead-actions .nav-control { width: 44px; padding: 0; }
-  .notebook-header .masthead-actions .nav-control-label, .masthead-actions .ui-language { display: none; }
+  .notebook-header .masthead-actions .nav-control-label, .masthead-actions .ui-language, .masthead-actions .sign-out { display: none; }
   .settings-language {
     display: flex;
     align-items: center;
@@ -167,6 +167,9 @@
     border-radius: var(--spread-radius);
     background: var(--color-white);
   }
+  .settings-language > span { min-width: 0; overflow-wrap: anywhere; }
+  .settings-language > .sign-out { flex-shrink: 0; padding: 6px 12px 6px 6px; }
+  .settings-language > .sign-out .nav-control-label { display: block; }
   .notebook-switcher { position: static; }
   .notebook-switcher-backdrop {
     position: fixed;

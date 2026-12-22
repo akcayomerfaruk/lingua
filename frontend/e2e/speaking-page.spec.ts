@@ -7,7 +7,7 @@ test('voice keeps one transcript, separates utterances, mutes, drains, corrects 
   await installVoiceHarness(page)
   await page.setViewportSize({width:1440,height:1000})
   await page.goto(`${nb.base}/study/speaking`)
-  await page.getByRole('button',{name:en.studio.start,exact:true}).click()
+  await page.getByRole('button',{name:en.studio.start.speaking,exact:true}).click()
   await expect(page.locator('.voice-panel')).toBeVisible()
   await page.getByRole('button',{name:en.speaking.start,exact:true}).click()
   await expect(page.locator('.voice-status')).toContainText(en.speaking.phases.listening)
@@ -68,7 +68,7 @@ test('voice keeps one transcript, separates utterances, mutes, drains, corrects 
 test('voice releases an early closed connection without claiming to listen',async ({page, nb})=>{
   await installVoiceHarness(page,true)
   await page.goto(`${nb.base}/study/speaking`)
-  await page.getByRole('button',{name:en.studio.start,exact:true}).click()
+  await page.getByRole('button',{name:en.studio.start.speaking,exact:true}).click()
   await page.getByRole('button',{name:en.speaking.start,exact:true}).click()
   await expect(page.locator('.voice-status')).toContainText(en.speaking.phases.error)
   expect(await page.evaluate(()=>(window as unknown as {voiceTracks:{stopped:boolean}[]}).voiceTracks.every(t=>t.stopped))).toBeTruthy()
@@ -81,7 +81,7 @@ test('voice releases an early closed connection without claiming to listen',asyn
 test('live playback locks a reply rate, schedules chunks without gaps and mutes only the output',async ({page, nb})=>{
   await installVoiceHarness(page)
   await page.goto(`${nb.base}/study/speaking`)
-  await page.getByRole('button',{name:en.studio.start,exact:true}).click()
+  await page.getByRole('button',{name:en.studio.start.speaking,exact:true}).click()
   const output=page.getByRole('group',{name:en.audioPlayer.liveOutput,exact:true})
   await expect(output.locator('.notebook-speed-buttons button')).toHaveCount(7)
   await output.getByRole('button',{name:'2×',exact:true}).click()
@@ -108,7 +108,7 @@ test('live playback locks a reply rate, schedules chunks without gaps and mutes 
 test('voice retains failed records, resets playback on restart and binds word lookup to the transcript',async ({page, nb})=>{
   await installVoiceHarness(page)
   await page.goto(`${nb.base}/study/speaking`)
-  await page.getByRole('button',{name:en.studio.start,exact:true}).click()
+  await page.getByRole('button',{name:en.studio.start.speaking,exact:true}).click()
   await page.getByRole('button',{name:en.speaking.start,exact:true}).click()
   await expect(page.locator('.voice-status')).toContainText(en.speaking.phases.listening)
   let fail=true
@@ -143,7 +143,7 @@ test('voice retains failed records, resets playback on restart and binds word lo
 test('voice resumes a provider session without unmuting and drains final recognition on stop',async ({page, nb})=>{
   await installVoiceHarness(page)
   await page.goto(`${nb.base}/study/speaking`)
-  await page.getByRole('button',{name:en.studio.start,exact:true}).click()
+  await page.getByRole('button',{name:en.studio.start.speaking,exact:true}).click()
   await page.getByRole('button',{name:en.speaking.start,exact:true}).click()
   await expect(page.locator('.voice-status')).toContainText(en.speaking.phases.listening)
   await page.getByRole('button',{name:en.speaking.mute,exact:true}).click()

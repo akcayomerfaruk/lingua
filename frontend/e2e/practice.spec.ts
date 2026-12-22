@@ -8,7 +8,7 @@ const TEXT = 'Ieri ho andato al mare con mia sorella e abbiamo mangiato un gelat
 async function start(page: Page, id: number, area: 'writing' | 'chat') {
   await page.goto(`/languages/notebook-${id}/study`)
   await page.locator(`.study-option[href$="/study/${area}"]`).click()
-  await page.getByRole('button', {name: 'Open my page'}).click()
+  await page.getByRole('button', {name: area === 'writing' ? 'Start writing' : 'Start chatting'}).click()
   await expect(page).toHaveURL(new RegExp(`/study/${area}/-\\d+$`))
 }
 

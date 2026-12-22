@@ -1,5 +1,5 @@
 .chat-workspace{color:var(--color-slate-800)}
-.chat-workspace>.studio-note{font-size: var(--text-sm);margin-bottom:5px}.chat-workspace>.writing-storage-details{margin-bottom:18px}
+
 .chat-heading{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:14px 22px;margin:clamp(20px,3vw,36px) 0 22px}
 .chat-heading h1{flex:1 1 400px}
 .chat-session-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}

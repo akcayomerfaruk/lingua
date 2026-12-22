@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api/client'
 import { accountApi, type Account } from '../api/account'
+import { useDocumentTitle } from '../hooks/usePageTitle'
 import { UiLangDropdown } from './UiLangDropdown'
 import '../account.css'
 
@@ -20,6 +21,7 @@ export function SignInPage({ expired, onSignedIn }: { expired: boolean; onSigned
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const hintId = useId()
+  useDocumentTitle(t(registering ? 'account.registerTitle' : 'account.signInTitle'))
   const submit = useMutation({
     mutationFn: () => (registering ? accountApi.register : accountApi.login)(email.trim(), password),
     onSuccess: onSignedIn,

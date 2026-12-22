@@ -181,3 +181,5 @@
 /* Page arrows: as large as the numbers beside them, and clearly faint when there is nowhere to go. */
 .pager-arrow { display:grid; place-items:center; min-width:36px; min-height:36px; padding:6px; color:var(--color-slate-600); }
 .pager-arrow:disabled { opacity:.35; background:none; }
+/* Otherwise a long word drops its last letter to the next line. */
+@media (max-width: 360px) { .notebook-row-term, .study-fiche-top strong { font-size: var(--text-lg); } }

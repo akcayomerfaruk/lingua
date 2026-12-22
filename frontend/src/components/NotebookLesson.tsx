@@ -12,6 +12,7 @@ import { focusStudy } from '../lib/studyFocus'
 import { lessonQuestion } from '../hooks/useLessonDraft'
 import { useLessonReadingProgress } from '../hooks/useLessonReadingProgress'
 import { lessonFocusPattern } from '../lib/lessonFocus'
+import { hasLongWord } from '../lib/longWord'
 
 export type LessonAct = (action: string, answer?: string, order?: number[]) => Promise<void>
 type LessonRequest = {action:string; answer:string; order:number[]; requestId:string; model?:string}
@@ -88,6 +89,8 @@ export function NotebookLesson({initial, courseId, langCode, onClose}: {initial:
   const canSwitch = import.meta.env.DEV && lesson.development_stage_switch
   const preparationFailure = failed?.request.action === 'prepare' ? failed : null
   const preparationError = preparationFailure?.code ?? (preparation.error ? lessonErrorCode(preparation.error) : null)
+  const recovery = failed && failed.request.action !== 'prepare' && <LessonRecovery code={failed.code} model={failed.request.model}
+    onRetry={model => void runAction({...failed.request, model})}/>
   function copySource(event:ClipboardEvent<HTMLElement>) {
     if ((event.target as Element).closest('textarea,input,[contenteditable]')) return
     const selection = window.getSelection()
@@ -104,7 +107,7 @@ export function NotebookLesson({initial, courseId, langCode, onClose}: {initial:
     <header className="lesson-header">
       <span className="lesson-kind-icon"><NavigationIcon name={content.kind === 'topic' ? 'topics' : 'words'}/></span>
       <div className="lesson-heading-copy"><p className="lesson-kind">{t(content.kind === 'topic' ? 'studio.modes.topics' : 'studio.modes.words')}</p>
-        <h1 className="session-title" tabIndex={-1} lang={langCode} dir="auto">{content.term}</h1>
+        <h1 className="session-title" tabIndex={-1} lang={langCode} dir="auto" data-long-word={hasLongWord(content.term) || undefined}>{content.term}</h1>
         {content.kind !== 'topic' && content.meaning && <p className="lesson-identity">{content.meaning}</p>}
       </div>
       {content.level && <span className="lesson-level session-status">{content.level}</span>}
@@ -124,13 +127,7 @@ export function NotebookLesson({initial, courseId, langCode, onClose}: {initial:
         </li>
       })}
     </ol>
-    {stage === 0 ? <section ref={readingSurface} className="lesson-introduction"><LessonIntroduction lesson={lesson} langCode={langCode} busy={busy} blocked={!!lesson.practice_pending} onBegin={() => void act('next')}/>
-      {lesson.practice_pending && (preparationError && !busy
-        ? <LessonRecovery code={preparationError} model={preparationFailure?.request.model} onRetry={model => void runAction({
-          action:'prepare', answer:'', order:[], requestId:getPreparationId(lesson), model,
-        })}/>
-        : <p className="lesson-practice-preparation" role="status">{t('lessonNotebook.practicePreparing')}</p>)}
-    </section>
+    {stage === 0 ? <section ref={readingSurface} className="lesson-introduction"><LessonIntroduction lesson={lesson} langCode={langCode}/></section>
       : stage === 4 ? <section className="lesson-summary">
         <div className="path-actions"><button className="btn-primary" disabled={busy} onClick={() => void act('next')}>{t('studyFlow.finishStage')}</button></div>
       </section> : stage === 3 ? <section ref={readingSurface} className="lesson-summary">
@@ -144,13 +141,22 @@ export function NotebookLesson({initial, courseId, langCode, onClose}: {initial:
         </dl>
         <div className="path-actions"><button type="button" className="btn-primary" onClick={onClose}>{t(content.kind === 'topic' ? 'lessonNotebook.returnTopics' : 'lessonNotebook.returnWords')}</button></div>
       </section> : exercise && <LessonExercise key={`exercise:${lesson.attempt_id}:${lessonQuestion(lesson)}`} lesson={lesson} langCode={langCode} busyAction={busyAction} act={act}/>}
-    {failed && failed.request.action !== 'prepare' && <LessonRecovery code={failed.code} model={failed.request.model}
-      onRetry={model => void runAction({...failed.request, model})}/>}
+    {stage !== 0 && recovery}
     <LessonLexicon key={`${lesson.attempt_id}:${lessonQuestion(lesson)}`} courseId={courseId} container={article} target={langCode} disabled={busy}/>
+    {/* Stays at the bottom of the screen, so its messages belong inside it. */}
+    {stage === 0 && <div className="lesson-intro-bar">
+      {lesson.practice_pending ? preparationError && !busy
+        ? <LessonRecovery code={preparationError} model={preparationFailure?.request.model} onRetry={model => void runAction({
+          action:'prepare', answer:'', order:[], requestId:getPreparationId(lesson), model,
+        })}/>
+        : <p className="lesson-practice-preparation" role="status">{t('lessonNotebook.practicePreparing')}</p>
+        : recovery}
+      <button type="button" className="btn-primary" disabled={busy || lesson.practice_pending} onClick={() => void act('next')}>{t(busy ? 'common.loading' : 'studyFlow.begin')}</button>
+    </div>}
   </article>
 }
 
-function LessonIntroduction({lesson, langCode, busy, blocked, onBegin}: {lesson:ContextLesson; langCode:string; busy:boolean; blocked:boolean; onBegin:()=>void}) {
+function LessonIntroduction({lesson, langCode}: {lesson:ContextLesson; langCode:string}) {
   const {t} = useTranslation()
   const [more, setMore] = useState(false)
   const {content} = lesson
@@ -167,7 +173,6 @@ function LessonIntroduction({lesson, langCode, busy, blocked, onBegin}: {lesson:
     </div>
     <section className="lesson-examples"><h2>{t('lessonNotebook.examples')}</h2><div className="lesson-example-grid">{(more ? examples : examples.slice(0,6)).map((example,index) => <div className="context-example" key={index}><div className="lesson-example-top"><span className="lesson-example-pattern" lang={langCode}>{example.collocation}</span><SpeakButton text={example.sentence} langCode={langCode} variant="lesson"/></div><blockquote data-lesson-sentence lang={langCode} dir="auto"><LessonSentence sentence={example.sentence} term={content.kind === 'topic' ? '' : content.term} partOfSpeech={content.part_of_speech} language={langCode}/></blockquote><p>{example.translation}</p></div>)}</div></section>
     {examples.length > 6 && <button className="btn-ghost" onClick={() => setMore(!more)}>{t(more ? 'studyFlow.fewerExamples' : 'studyFlow.moreExamples')}</button>}
-    <div className="path-actions lesson-intro-actions"><button className="btn-primary" disabled={busy || blocked} onClick={onBegin}>{t(busy ? 'common.loading' : 'studyFlow.begin')}</button></div>
   </>
 }
 

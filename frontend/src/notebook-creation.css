@@ -20,7 +20,7 @@
 .notebook-course-dialog .notebook-language-name small { font-size: var(--text-xs); line-height:1.4; }
 .notebook-course-dialog .notebook-language-code { min-width:28px; height:30px; font-size: var(--text-xs); background:var(--color-slate-100); }
 .notebook-course-dialog .notebook-language-placeholder { font: 400 var(--text-sm)/1.5 var(--font-sans); }
-.notebook-course-dialog .notebook-language-results { position:relative; max-height:184px; }
+.notebook-course-dialog .notebook-language-results { position:relative; }
 .notebook-course-dialog .notebook-color-picker label { min-height:44px; border-radius: var(--radius-control); }
 .notebook-setup-note { color:var(--color-slate-500); font-size: var(--text-xs); line-height:1.7; }
 .notebook-field-error { margin-top:8px; color:var(--color-clay-700); font-size: var(--text-sm); line-height:1.6; }
