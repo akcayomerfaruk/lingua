@@ -197,7 +197,7 @@ test('topics and labels: add, conflict, status, import and label order', async (
   const labels = page.locator('#main-content li')
   await expect(labels).toHaveCount(2)
   await expect(labels.first()).toContainText('Basics')
-  await page.getByRole('button', {name: /Basics/}).focus()
+  await page.getByRole('button', {name: /order.*Basics/i}).focus()
   await page.keyboard.press('Space')
   await page.keyboard.press('ArrowRight')
   await page.waitForTimeout(300)

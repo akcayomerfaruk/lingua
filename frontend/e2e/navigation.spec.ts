@@ -326,30 +326,33 @@ test('the responsive notebook menu switches sections safely and opens the existi
         })),
       }
     }))
+    // Four cards in the first row, five in the second; each row fills the page with equal cards.
     for (const {bounds, sections:[left, right], cards} of layout) {
       expect(bounds.left).toBeCloseTo(words.x + parseFloat(words.paddingInlineStart), 1)
       expect(bounds.right).toBeCloseTo(words.x + words.width - parseFloat(words.paddingInlineEnd), 1)
       expect(right.top).toBeCloseTo(left.top)
       expect(right.left - left.right).toBeCloseTo(40)
       for (const card of cards) {
-        expect(Math.abs(card.width - layout[0].cards[0].width)).toBeLessThan(1)
+        expect(Math.abs(card.width - (bounds.width - 40 - 16 * (cards.length - 2)) / cards.length)).toBeLessThan(1)
         expect(Math.abs(card.height - layout[0].cards[0].height)).toBeLessThan(1)
         expect(Math.abs(card.actionBottom - card.top - (cards[0].actionBottom - cards[0].top))).toBeLessThan(1)
       }
     }
     expect(layout[1].bounds.top - layout[0].bounds.bottom).toBeCloseTo(40)
     const [, chat, speaking, shadowing] = layout[1].cards
-    expect(speaking.top > chat.top, `${width}px speaking card wrap`).toBe(true)
+    expect(speaking.top, `${width}px speaking card stays in the row`).toBeCloseTo(chat.top)
     expect(shadowing.top).toBeCloseTo(chat.top)
-    expect(layout[0].cards[0].width).toBeCloseTo((layout[0].bounds.width - 72) / 4, 1)
   }
   await wordsPage.close()
-  for (const [width, columns, stacked] of [[1201,2,false],[1200,3,true],[901,3,true],[900,2,true],[640,1,true]] as const) {
+  for (const [width, columns, stacked] of [[1201,3,false],[1200,3,true],[901,3,true],[900,2,true],[640,1,true]] as const) {
     await page.setViewportSize({width,height:900})
     const [first, second] = await groups.evaluateAll(items => items.slice(0,2).map(item => item.getBoundingClientRect().toJSON()))
     expect(second.top > first.top, `${width}px group layout`).toBe(stacked)
     const columnsCss = await groups.nth(2).locator('.study-directory-options').evaluate(row => getComputedStyle(row).gridTemplateColumns)
     expect(columnsCss.split(' ')).toHaveLength(columns)
+    const [writing, , speaking] = await groups.nth(2).locator('.study-option').evaluateAll(items => items.map(item => item.getBoundingClientRect().width))
+    if (width === 900) expect(speaking).toBeGreaterThan(writing * 2)
+    else expect(speaking).toBeCloseTo(writing, 0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
   }
   await page.setViewportSize({width:1920,height:900})

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { NavigationIcon } from './NavigationIcon'
 import { MenuOption, NotebookMenu } from './NotebookMenu'
 import { NotebookPageHeading } from './NotebookPageHeading'
+import { NotebookMessage } from './NotebookMessage'
 import { QuickAddButton } from './QuickAddPanel'
 
 
@@ -21,13 +22,11 @@ export function NotebookHeading({ title, description, labelScope, onAdd, addLabe
 }
 
 export function NotebookListEmpty({ icon, message, add }: {
-  icon: 'words' | 'topics' | 'find-text'; message: string; add?: { label: string; onClick: () => void }
+  icon: 'words' | 'topics' | 'search'; message: string; add?: { label: string; onClick: () => void }
 }) {
-  return <div className="notebook-list-empty">
-    <span className="notebook-list-empty-icon"><NavigationIcon name={icon}/></span>
-    <p>{message}</p>
+  return <NotebookMessage art={icon} title={message}>
     {add && <QuickAddButton label={add.label} onClick={add.onClick}/>}
-  </div>
+  </NotebookMessage>
 }
 
 export function FilterChip({ active, color, onClick, children }: { active: boolean; color?: string; onClick: () => void; children: ReactNode }) {

@@ -1,3 +1,4 @@
+import { NotebookMessage } from '../components/NotebookMessage'
 import { EntryRowActions, EntryStatusMenu } from '../components/EntryRowActions'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { TopicNotebookDetail } from '../components/NotebookDetail'
@@ -196,7 +197,7 @@ export function TopicsPage() {
       {importTopics.isError && <p role="alert" className="text-sm text-rose-700">{t('desk.loadError')}</p>}
       {isLoading ? (
         <PageSkeleton label={t('common.loading')}/>
-      ) : isError ? <div className="usability-empty" role="alert"><p>{t('desk.loadError')}</p><button className="btn-secondary" onClick={() => void refetch()}>{t('insights.retry')}</button></div> : (
+      ) : isError ? <NotebookMessage art="error" role="alert" text={t('desk.loadError')}><button type="button" className="btn-secondary" onClick={() => void refetch()}>{t('insights.retry')}</button></NotebookMessage> : (
         <div className="notebook-columns">
           <section className="min-w-0 space-y-4" aria-label={t('nav.topics')}>
             <div className="notebook-list-toolbar">
@@ -219,7 +220,7 @@ export function TopicsPage() {
             </ListStatusBar>
             <p role="status" className="sr-only">{isFetching ? t('library.updating') : t('topics.resultCount', { n: total })}</p>
             <LoadingBar active={isFetching} label={t('library.updating')} />
-            {total === 0 ? <NotebookListEmpty icon={hasFilters ? 'find-text' : 'topics'} message={t(hasFilters ? 'usability.noMatches' : 'topics.empty')}
+            {total === 0 ? <NotebookListEmpty icon={hasFilters ? 'search' : 'topics'} message={t(hasFilters ? 'usability.noMatches' : 'topics.empty')}
               add={hasFilters ? undefined : { label: t('quickAdd.firstTopic'), onClick: () => setAddOpen(true) }} /> : <ul className={`notebook-list ${isPlaceholderData ? 'is-stale' : ''}`} data-list-start tabIndex={-1} aria-busy={isFetching}>
               {visible.map((topic, index) => <TopicListRow key={topic.id} topic={topic} position={(currentPage - 1) * pageSize + index + 1} selected={topic.id === selectedTopic?.id} status={pendingStatuses.get(topic.id) ?? topic.status} onAction={onRowAction} onSetStatus={onRowStatus} />)}
             </ul>}

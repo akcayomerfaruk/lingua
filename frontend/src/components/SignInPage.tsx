@@ -5,6 +5,7 @@ import { ApiError } from '../api/client'
 import { accountApi, type Account } from '../api/account'
 import { useDocumentTitle } from '../hooks/usePageTitle'
 import { UiLangDropdown } from './UiLangDropdown'
+import '../notebook-message.css'
 import '../account.css'
 
 const MIN_PASSWORD_LENGTH = 12
@@ -46,6 +47,8 @@ export function SignInPage({ expired, onSignedIn }: { expired: boolean; onSigned
     </div></header>
     <main className="notebook-container account-main">
       <section className="notebook-page account-card">
+        <div className="account-cover" aria-hidden="true"><AccountDrawing/><p>{t('notebook.footer')}</p></div>
+        <div className="account-form">
         <h1>{t(registering ? 'account.registerTitle' : 'account.signInTitle')}</h1>
         <p className="account-intro">{t(registering ? 'account.registerIntro' : 'account.signInIntro')}</p>
         {expired && !registering && <p role="status" className="account-notice">{t('account.expired')}</p>}
@@ -70,7 +73,27 @@ export function SignInPage({ expired, onSignedIn }: { expired: boolean; onSigned
         <p className="account-switch">{t(registering ? 'account.haveAccount' : 'account.noAccount')}{' '}
           <button type="button" onClick={switchForm}>{t(registering ? 'account.signIn' : 'account.register')}</button>
         </p>
+        </div>
       </section>
     </main>
   </div>
+}
+
+/** A notebook with a word card and a speech bubble, in the drawing language of the study cards. */
+function AccountDrawing() {
+  return <svg viewBox="0 0 220 180" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+    <g transform="rotate(-5 110 100)">
+      <rect x="62" y="24" width="106" height="140" rx="10" className="illustration-ink" opacity=".25"/>
+      <rect x="54" y="18" width="106" height="140" rx="10" className="illustration-paper"/>
+      <path d="M64 18h10v140H64a10 10 0 0 1-10-10V28a10 10 0 0 1 10-10Z" className="illustration-ink"/>
+      <path d="M130 18h16v38l-8-7-8 7V18Z" className="illustration-ink"/>
+      <path d="M90 76h52"/><path d="M90 94h54m-54 16h40m-40 16h48" opacity=".35"/>
+    </g>
+    <g transform="rotate(8 180 62)">
+      <rect x="152" y="38" width="58" height="46" rx="10" fill="var(--spread-sand)" stroke="var(--color-white)"/>
+      <text x="181" y="70" textAnchor="middle" fill="var(--spread-sand-dark)" stroke="none">Aa</text>
+    </g>
+    <path d="M20 96h42a10 10 0 0 1 10 10v16a10 10 0 0 1-10 10H40l-14 11 2-11h-8a10 10 0 0 1-10-10v-16a10 10 0 0 1 10-10Z" fill="var(--spread-clay-ink)" stroke="var(--color-white)"/>
+    <path d="M25 110h32m-32 9h20" className="illustration-light"/>
+  </svg>
 }

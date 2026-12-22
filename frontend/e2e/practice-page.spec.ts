@@ -40,7 +40,7 @@ test('each independent practice has an opt-in history and reopens its original c
     await page.goto(base)
     await page.getByRole('link',{name:title,exact:true}).click()
     await expect(page.getByRole('heading',{name:en.practiceArchive.empty,exact:true})).toBeVisible()
-    await expect(page.locator('.reading-history-welcome').getByRole('link')).toHaveCount(0)
+    await expect(page.locator('.notebook-message').getByRole('link')).toHaveCount(0)
     await page.getByRole('link',{name:en.common.back,exact:true}).click()
     await expect(page).toHaveURL(new RegExp(`${base}$`))
     if (mode === 'shadowing' || mode === 'pronunciation') {

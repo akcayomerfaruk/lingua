@@ -1,3 +1,6 @@
+import '../quick-add.css'
+import { NavigationIcon } from '../components/NavigationIcon'
+import { NotebookMessage } from '../components/NotebookMessage'
 import SearchField from '../components/SearchField'
 import { CreateNotebookDialog } from '../components/CreateNotebookDialog'
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, pointerWithin, rectIntersection, useSensor, useSensors } from '@dnd-kit/core'
@@ -110,7 +113,7 @@ export function LanguagesPage({inlineCreateOpen}: {inlineCreateOpen: boolean}) {
       <div><h1 className="desk-title">{t('desk.notebooks')}</h1><p className="notebook-description">{t('picker.intro')}</p></div>
       <div className="notebook-library-actions">
         {list.length > 0 && <button type="button" disabled={busy} onClick={() => {setManage(value => !value);setOrderStatus('idle')}} className={`spread-action ${manage ? 'btn-primary' : 'btn-secondary'}`}>{t(manage ? 'notebookLibrary.done' : 'notebookLibrary.manage')}</button>}
-        {!manage && <button type="button" disabled={busy} onClick={() => setAddOpen(true)} className="btn-primary spread-action">+ {t('notebookLibrary.new')}</button>}
+        {!manage && <button type="button" disabled={busy} onClick={() => setAddOpen(true)} className="btn-primary spread-action quick-add-primary"><NavigationIcon name="plus"/>{t('notebookLibrary.new')}</button>}
       </div>
     </header>
     {!manage && list.length > 0 && <div className="library-toolbar">
@@ -119,7 +122,7 @@ export function LanguagesPage({inlineCreateOpen}: {inlineCreateOpen: boolean}) {
     </div>}
     {deleteLang.isError && <p role="alert" className="notebook-field-error">{t('desk.saveError')}</p>}
     {isLoading ? <LoadingState label={t('common.loading')}/> : isError ? <NotebookLoadError retrying={isFetching} onRetry={() => void refetch()} />
-      : list.length === 0 ? <div className="notebook-library-empty"><h2>{t('notebookLibrary.emptyTitle')}</h2><p>{t('notebookLibrary.emptyDescription')}</p><button className="btn-primary" onClick={() => setAddOpen(true)}>+ {t('notebookLibrary.new')}</button></div>
+      : list.length === 0 ? <NotebookMessage art="notebook" title={t('notebookLibrary.emptyTitle')} text={t('notebookLibrary.emptyDescription')}><button type="button" className="btn-primary spread-action quick-add-primary" onClick={() => setAddOpen(true)}><NavigationIcon name="plus"/>{t('notebookLibrary.new')}</button></NotebookMessage>
       : manage ? <section className="notebook-organizer">
         <div className="notebook-order-status" role={orderStatus === 'error' ? 'alert' : 'status'}>
           {orderStatus !== 'idle' && <span>{t(`notebookLibrary.order${orderStatus === 'saving' ? 'Saving' : 'Failed'}`)}</span>}
@@ -132,7 +135,7 @@ export function LanguagesPage({inlineCreateOpen}: {inlineCreateOpen: boolean}) {
           </SortableContext>
         </DndContext>
       </section>
-      : visible.length === 0 ? <div className="notebook-library-empty"><p>{t('usability.noMatches')}</p><button className="btn-secondary" onClick={() => setSearch('')}>{t('usability.clearFilters')}</button></div>
+      : visible.length === 0 ? <NotebookMessage art="search" title={t('usability.noMatches')}><button className="btn-secondary" onClick={() => setSearch('')}>{t('usability.clearFilters')}</button></NotebookMessage>
       : <ul className="notebook-shelf">{visible.map(lang => <li key={lang.id} data-notebook-slug={courseSlug(lang)} data-color={lang.color ?? 'sage'} className={`desk-cover ${selectedSlug === courseSlug(lang) ? 'is-current' : ''}`}>
         <Link className="desk-cover-open" to={`/languages/${courseSlug(lang)}/today`} aria-label={t('notebookLibrary.open',{name:identity(lang)})} onClick={event => {
           if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return

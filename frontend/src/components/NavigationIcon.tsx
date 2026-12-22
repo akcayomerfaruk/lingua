@@ -1,4 +1,4 @@
-export function NavigationIcon({ name }: { name: 'back' | 'label' | 'notebooks' | 'language' | 'settings' | 'plus' | 'sign-out' | 'forward' | 'down' | 'previous' | 'next' | 'repeat' | 'info' | 'find-text' | 'today' | 'words' | 'topics' | 'study' | 'journal' | 'check' | 'microphone' | 'headphones' }) {
+export function NavigationIcon({ name }: { name: 'back' | 'label' | 'notebooks' | 'language' | 'settings' | 'plus' | 'sign-out' | 'forward' | 'down' | 'previous' | 'next' | 'repeat' | 'info' | 'find-text' | 'today' | 'words' | 'topics' | 'study' | 'journal' | 'check' | 'microphone' | 'headphones' | 'reading' | 'writing' | 'chat' | 'shadowing' | 'pronunciation' | 'edit' | 'delete' | 'grip' }) {
   return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {name === 'plus' && <path d="M12 5v14M5 12h14"/>}
     {name === 'check' && <path d="m5 12 4 4 10-10"/>}
@@ -10,6 +10,14 @@ export function NavigationIcon({ name }: { name: 'back' | 'label' | 'notebooks' 
     {name === 'journal' && <><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M7 3v5m10-5v5M3 10h18"/></>}
     {name === 'microphone' && <><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-3 0h6"/></>}
     {name === 'headphones' && <><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="13" width="4" height="7" rx="1.5"/><rect x="17" y="13" width="4" height="7" rx="1.5"/></>}
+    {name === 'reading' && <path d="M12 6.5C9.5 4.8 6.5 4.5 3 5v13c3.5-.5 6.5-.2 9 1.5 2.5-1.7 5.5-2 9-1.5V5c-3.5-.5-6.5-.2-9 1.5Zm0 0v13"/>}
+    {name === 'writing' && <path d="M12 20h8M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19l-4 1Z"/>}
+    {name === 'chat' && <path d="M10 15H8l-4 3V6a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v2m-5 0h7a2 2 0 0 1 2 2v10l-3.5-3H12a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2Z"/>}
+    {name === 'shadowing' && <path d="M3 10v4m3.6-7v10M10.2 4v16m3.6-13v10m3.6-12v14M21 10v4"/>}
+    {name === 'pronunciation' && <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5Zm11.5-.5a4.5 4.5 0 0 1 0 6m2.7-8.5a8 8 0 0 1 0 11"/>}
+    {name === 'edit' && <path d="m4 20 4-1L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Zm10-13 3 3"/>}
+    {name === 'delete' && <path d="M5 7h14M10 7V4.5h4V7m-7.5 0 .8 12.5h9.4L17.5 7M10.5 11v5m3-5v5"/>}
+    {name === 'grip' && <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" strokeWidth="2.6"/>}
     {name === 'forward' && <path d="M5 12h14m-6-6 6 6-6 6"/>}
     {name === 'down' && <path d="M12 5v14m-6-6 6 6 6-6"/>}
     {name === 'previous' && <path d="m14.5 6-6 6 6 6"/>}

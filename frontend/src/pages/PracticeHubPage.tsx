@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { NavigationIcon } from '../components/NavigationIcon'
 import { NotebookPageHeading } from '../components/NotebookPageHeading'
+import '../notebook-message.css'
 import '../study-directory.css'
 
 const groupPairs = [

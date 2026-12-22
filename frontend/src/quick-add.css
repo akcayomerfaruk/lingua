@@ -20,9 +20,7 @@
 .quick-add-actions > button { cursor: pointer; }
 .study-activity-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .study-activity-filters .notebook-filter-chip:not([aria-pressed="true"]) { border-color: var(--color-slate-200); }
-.notebook-list-empty .quick-add-primary.btn-primary,
-.vocabulary-picker-empty .quick-add-primary.btn-primary { min-height: 48px; padding-inline: 20px; }
-.vocabulary-picker-empty > .quick-add-primary { margin-top: 14px; }
+.notebook-message .quick-add-primary.btn-primary { min-height: 48px; padding-inline: 20px; }
 @keyframes quick-add-slide {
   from { opacity: 0; transform: translateX(24px); }
   to { opacity: 1; transform: none; }

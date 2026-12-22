@@ -1,3 +1,4 @@
+import { NotebookMessage } from '../components/NotebookMessage'
 import { BackControl } from '../components/BackControl'
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core'
 import type { DragEndEvent, Modifier } from '@dnd-kit/core'
@@ -7,6 +8,9 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { useConfirm } from '../hooks/useConfirm'
+import { NavigationIcon } from '../components/NavigationIcon'
+import { NotebookPageHeading } from '../components/NotebookPageHeading'
+import { QuickAddButton } from '../components/QuickAddPanel'
 import { LabelBadge } from '../components/LabelBadge'
 import { LabelColorPalette } from '../components/LabelColorPalette'
 import { LABEL_PALETTE } from '../components/labelColors'
@@ -68,6 +72,12 @@ export function LabelsPage() {
     if (changed || edited) setLocalList(serverList)
   }
 
+  function openAdd() {
+    setName('')
+    setColor(LABEL_PALETTE[0])
+    setAddOpen(true)
+  }
+
   function create(e: React.FormEvent) {
     e.preventDefault()
     if (!name.trim()) return
@@ -122,22 +132,18 @@ export function LabelsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="notebook-heading">
-        <div><BackControl to={returnTo}>{t(scope === 'topic' ? 'nav.topics' : 'nav.words')}</BackControl><h1 className="desk-title">{t(scope === 'topic' ? 'labels.topicTitle' : 'labels.wordTitle')}</h1></div>
-        <button onClick={() => { setName(''); setColor(LABEL_PALETTE[0]); setAddOpen(true) }} className="btn-primary shrink-0 px-3 py-2">
-          + {t('labels.add')}
-        </button>
-      </div>
+      <BackControl to={returnTo}>{t(scope === 'topic' ? 'nav.topics' : 'nav.words')}</BackControl>
+      <NotebookPageHeading title={t(scope === 'topic' ? 'labels.topicTitle' : 'labels.wordTitle')} description={t('library.labelsHint')}>
+        <QuickAddButton label={t('labels.add')} onClick={openAdd}/>
+      </NotebookPageHeading>
       {(createLabel.isError || updateLabel.isError || reorderLabels.isError || deleteLabel.isError) && <p role="alert" className="text-rose-700">{t('desk.saveError')}</p>}
 
       {isLoading ? (
         <LoadingState label={t('common.loading')} />
-      ) : isError ? <div className="usability-empty" role="alert"><p>{t('desk.loadError')}</p><button className="btn-secondary" onClick={() => void refetch()}>{t('insights.retry')}</button></div> : localList.length === 0 ? (
-        <div className="card mx-auto w-full max-w-2xl flex flex-col items-center gap-1 border-dashed bg-white/50 p-10 text-center">
-          <p className="font-serif text-2xl text-slate-700">{t('labels.empty')}</p>
-          <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">{t('library.labelsHint')}</p>
-          <button type="button" className="btn-ghost mt-4" onClick={() => {setName('');setColor(LABEL_PALETTE[0]);setAddOpen(true)}}>+ {t('labels.add')}</button>
-        </div>
+      ) : isError ? <NotebookMessage art="error" role="alert" text={t('desk.loadError')}><button type="button" className="btn-secondary" onClick={() => void refetch()}>{t('insights.retry')}</button></NotebookMessage> : localList.length === 0 ? (
+        <NotebookMessage art="label" title={t('labels.empty')}>
+          <QuickAddButton label={t('labels.add')} onClick={openAdd}/>
+        </NotebookMessage>
       ) : (
         <DndContext
           sensors={sensors}
@@ -149,7 +155,7 @@ export function LabelsPage() {
           onDragCancel={() => setActiveId(null)}
         >
           <SortableContext items={localList.map((l) => l.id)} strategy={rectSortingStrategy}>
-            <ul ref={sortingArea} className="isolate grid grid-cols-1 gap-3 overflow-clip p-1.5 min-[420px]:grid-cols-2 md:grid-cols-4">
+            <ul ref={sortingArea} className="isolate grid grid-cols-1 gap-3 overflow-clip -mx-1.5 p-1.5 min-[420px]:grid-cols-2 md:grid-cols-4">
               {localList.map((label) => (
                 <SortableLabelCard
                   key={label.id}
@@ -239,17 +245,17 @@ function SortableLabelCard({
         ref={setActivatorNodeRef}
         {...attributes}
         {...listeners}
-        className="cursor-grab touch-none text-slate-300 hover:text-sage-500 active:cursor-grabbing"
+        className="btn-icon cursor-grab touch-none text-slate-500 active:cursor-grabbing"
         aria-label={`${t('languages.reorder')}: ${label.name}`}
       >
-        ⠿
+        <NavigationIcon name="grip"/>
       </button>
       <div className="flex-1 min-w-0">
         <LabelBadge label={label} />
       </div>
       <div className="flex shrink-0 gap-1 transition">
-        <button onClick={onEdit} className="btn-icon" title={t('common.edit')}>✎</button>
-        <button onClick={onDelete} className="btn-icon-danger" title={t('common.delete')}>✕</button>
+        <button type="button" onClick={onEdit} className="btn-icon" title={t('common.edit')} aria-label={`${t('common.edit')}: ${label.name}`}><NavigationIcon name="edit"/></button>
+        <button type="button" onClick={onDelete} className="btn-icon btn-icon-danger" title={t('common.delete')} aria-label={`${t('common.delete')}: ${label.name}`}><NavigationIcon name="delete"/></button>
       </div>
     </li>
   )

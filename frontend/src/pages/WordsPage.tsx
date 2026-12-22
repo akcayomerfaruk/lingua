@@ -1,3 +1,4 @@
+import { NotebookMessage } from '../components/NotebookMessage'
 import { EntryRowActions, EntryStatusMenu } from '../components/EntryRowActions'
 import { NotebookHeading, NotebookListEmpty, FilterChip, FilterMenu, FilterSection, ActiveFilterChip, ListStatusBar, SortMenu, TransferMenu } from '../components/NotebookListControls'
 import SearchField from '../components/SearchField'
@@ -462,12 +463,9 @@ export function WordsPage() {
       {pageQuery.isLoading ? (
         <PageSkeleton/>
       ) : pageQuery.isError ? (
-        <div className="usability-empty" role="alert">
-          <p>{t('desk.loadError')}</p>
-          <button type="button" className="btn-secondary" onClick={() => void pageQuery.refetch()}>{t('insights.retry')}</button>
-        </div>
+        <NotebookMessage art="error" role="alert" text={t('desk.loadError')}><button type="button" className="btn-secondary" onClick={() => void pageQuery.refetch()}>{t('insights.retry')}</button></NotebookMessage>
       ) : items.length === 0 ? (
-        <NotebookListEmpty icon={hasFilters ? 'find-text' : 'words'} message={t(hasFilters ? 'words.noResults' : 'words.empty')}
+        <NotebookListEmpty icon={hasFilters ? 'search' : 'words'} message={t(hasFilters ? 'words.noResults' : 'words.empty')}
           add={hasFilters ? undefined : { label: t('quickAdd.firstWord'), onClick: () => setAddOpen(true) }} />
       ) : (
         <ul className={`notebook-list ${pageQuery.isPlaceholderData ? 'is-stale' : ''}`} data-list-start tabIndex={-1} aria-busy={pageQuery.isFetching}>

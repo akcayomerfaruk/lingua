@@ -1,3 +1,4 @@
+import { NotebookMessage } from './NotebookMessage'
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -99,18 +100,10 @@ export function PracticeHistoryPage({courseId, mode}: {courseId: number; mode: '
       <SearchField value={search} maxLength={100} onChange={e => change({q:e.target.value,page:1})} placeholder={searchLabel} aria-label={searchLabel}/>
       <StudyHistorySort value={sort} onChange={value => change({sort:value,page:1})}/>
     </div>}
-    {history.isError ? <div className="studio-error" role="alert">{t('studio.error')} <button className="btn-secondary" onClick={() => void history.refetch()}>{t('insights.retry')}</button></div>
+    {history.isError ? <NotebookMessage art="error" role="alert" inset text={t('studio.error')}><button className="btn-secondary" onClick={() => void history.refetch()}>{t('insights.retry')}</button></NotebookMessage>
       : history.isPending ? <p role="status">{t('common.loading')}</p>
-      : !total && !filtered ? <div className="reading-history-welcome">
-        <div className="reading-history-mark"><NavigationIcon name="notebooks"/></div>
-        <div>
-          <h2>{t(listening ? 'listening.empty' : 'practiceArchive.empty')}</h2>
-          <p>{t(listening ? 'listening.emptyHint' : 'practiceArchive.emptyHint')}</p>
-        </div>
-      </div>
-      : !total ? <div className="listening-history-empty">
-        <h2>{t('listening.noMatches')}</h2>
-      </div> : <>
+      : !total && !filtered ? <NotebookMessage art="history" inset title={t(listening ? 'listening.empty' : 'practiceArchive.empty')} text={t(listening ? 'listening.emptyHint' : 'practiceArchive.emptyHint')}/>
+      : !total ? <NotebookMessage art="search" inset title={t('listening.noMatches')}/> : <>
       <StudyHistoryDays items={history.data.items} locale={i18n.resolvedLanguage} timestamp={historyTimestamp}
         renderEntry={row => {
           const title = row.title || titleFallback

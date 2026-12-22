@@ -193,7 +193,7 @@ export function ReadingPage({courseId, archive, historyUrl}: {courseId:number; a
       else returnToSetup()
     }}>{t('common.back')}</BackControl> : <StudyBackControl to={archive ? archiveUrl : studyUrl}/>}
     {preparation ? <>
-      <StudyPageHeading title={t('studio.modes.reading')} icon="notebooks"/>
+      <StudyPageHeading title={t('studio.modes.reading')} icon="reading"/>
       <section className="reading-setup">
         {error ? <>
           <p role="alert" className="reading-error">{error}</p>
@@ -204,7 +204,7 @@ export function ReadingPage({courseId, archive, historyUrl}: {courseId:number; a
         </p>}
       </section>
     </> : !material ? <>
-      <StudyPageHeading title={t('studio.modes.reading')} description={t('studio.directory.descriptions.reading')} icon="notebooks">
+      <StudyPageHeading title={t('studio.modes.reading')} description={t('studio.directory.descriptions.reading')} icon="reading">
         <Link className="btn-secondary spread-action" to={archiveUrl}><NavigationIcon name="journal"/>{t('reading.history.title')}</Link>
       </StudyPageHeading>
       <div className="study-picker-sheet reading-picker-sheet">
@@ -235,7 +235,7 @@ export function ReadingPage({courseId, archive, historyUrl}: {courseId:number; a
       </div>
       <article className="reading-paper reading-session">
         <header className="reading-session-title">
-          <span className="study-page-icon"><NavigationIcon name="notebooks"/></span>
+          <span className="study-page-icon"><NavigationIcon name="reading"/></span>
           <h1 className="session-title" lang={material.level ? targetCode : undefined} dir="auto">{material.title}</h1>
           {material.level && <span className="reading-paper-level session-status notebook-entry-chip" aria-label={`${t('reading.level')} ${material.level}`}>{material.level}</span>}
         </header>

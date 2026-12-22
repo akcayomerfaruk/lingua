@@ -12,10 +12,6 @@
 .notebook-filter-chip:hover { background:var(--color-sage-50); color:var(--color-sage-800); }
 .notebook-filter-chip[aria-pressed=true] { background:var(--color-sage-100); color:var(--color-sage-800); }
 .notebook-filter-chip:focus-visible { outline:2px solid var(--color-sage-600); outline-offset:2px; }
-.notebook-list-empty { display:grid; justify-items:start; gap:12px; padding:clamp(28px, 5vw, 55px) 20px; border:1px solid var(--color-slate-200); border-radius: var(--spread-radius); background:var(--color-white); color:var(--color-slate-600); font-size: var(--text-base); text-align:start; }
-.notebook-list-empty-icon { display:grid; place-items:center; width:48px; height:48px; border-radius: var(--radius-box); background:var(--spread-sage); color:var(--color-sage-700); }
-.notebook-list-empty-icon svg { width:22px; height:22px; }
-.notebook-list-empty button { display:inline-flex; align-items:center; gap:7px; }
 @media (max-width:369px) {
   .notebook-list-toolbar { grid-template-columns:minmax(0,1fr); justify-items:start; }
 }

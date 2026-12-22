@@ -111,12 +111,12 @@ test('a filter names itself without moving the list, and a slow status change sh
   for (const width of [1440, 390]) {
     await page.setViewportSize({width, height:844})
     await page.goto(`${nb.base}/words`)
-    const list = page.locator('.notebook-list, .notebook-list-empty')
+    const list = page.locator('.notebook-list, .notebook-message')
     const top = (await list.boundingBox())!.y
     await page.getByRole('button', {name:en.words.filters, exact:true}).click()
     await page.locator('.menu-filters').getByRole('button', {name:'B1', exact:true}).click()
     await expect(page.locator('.notebook-list-summary')).toContainText('B1')
-    await expect(page.locator('.notebook-list-empty')).toBeVisible()
+    await expect(page.locator('.notebook-message')).toBeVisible()
     expect(Math.abs((await list.boundingBox())!.y - top)).toBeLessThanOrEqual(1)
   }
 
@@ -182,4 +182,22 @@ test('the sign-in page follows the browser language until one is chosen', async 
   await page.reload()
   await expect(page.getByRole('heading', {name:'Anmelden'})).toBeVisible()
   await context.close()
+})
+
+test('a short page keeps its footer at the bottom of the screen', async ({page, nb}) => {
+  for (const [width, height] of [[1440, 1000], [390, 900]]) {
+    await page.setViewportSize({width, height})
+    await page.goto(`${nb.base}/labels?scope=word`)
+    await expect(page.locator('.notebook-message[data-art="label"]')).toBeVisible()
+    const footer = (await page.locator('.notebook-footer').boundingBox())!
+    // On a phone the footer ends where the bottom navigation starts.
+    const end = width === 390 ? (await page.locator('.desk-navigation').boundingBox())!.y : height
+    expect(Math.abs(footer.y + footer.height - end)).toBeLessThanOrEqual(1)
+  }
+})
+
+test('an empty journal day shows one calm message instead of zeros', async ({page, nb}) => {
+  await page.goto(`${nb.base}/stats`)
+  await expect(page.locator('.insights-day .notebook-message')).toContainText(en.insights.restDay)
+  await expect(page.locator('.insights-day-totals')).toHaveCount(0)
 })

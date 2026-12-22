@@ -11,6 +11,7 @@ import { studyMode, type StudyMode } from '../lib/studyMode'
 import { StudyBackControl } from './StudyBackControl'
 import { StudyPageHeading } from './StudyPageHeading'
 import { NotebookLesson } from './NotebookLesson'
+import { NotebookMessage } from './NotebookMessage'
 import { LessonRecovery } from './LessonRecovery'
 import { Modal } from './Modal'
 import { StudyModeChoice } from './StudyModeChoice'
@@ -234,13 +235,13 @@ function StudyWorkspace({kind}: {kind:Kind}) {
           </div>
           <LoadingBar active={fetching && !currentQuery.isPending} label={t('common.loading')}/>
           <div ref={grid} tabIndex={-1} className="study-picker-grid" aria-busy={fetching}>
-            {currentQuery.isPending ? <LoadingState label={t('common.loading')}/> : currentQuery.isError ? <div role="alert" className="vocabulary-picker-empty"><p>{t('path.error')}</p><button className="btn-secondary" onClick={() => void currentQuery.refetch()}>{t('insights.retry')}</button></div> : data?.items.length ? data.items.map(entry => <article className={`notebook-entry-card study-picker-fiche ${mode === 'learn' ? 'is-learning' : ''}`} key={entry.id}>
+            {currentQuery.isPending ? <LoadingState label={t('common.loading')}/> : currentQuery.isError ? <NotebookMessage art="error" role="alert" inset text={t('path.error')}><button className="btn-secondary" onClick={() => void currentQuery.refetch()}>{t('insights.retry')}</button></NotebookMessage> : data?.items.length ? data.items.map(entry => <article className={`notebook-entry-card study-picker-fiche ${mode === 'learn' ? 'is-learning' : ''}`} key={entry.id}>
               <div className="study-fiche-copy"><div className="study-fiche-top"><strong lang={course?.target_language.code}>{entry.title}</strong>{entry.level && <span className="lesson-level">{entry.level}</span>}</div>{entry.part && <small>{t(`words.partsOfSpeech.${entry.part}`,{defaultValue:entry.part})}</small>}<p>{entry.detail || '—'}</p></div>
               <footer><button type="button" className="study-fiche-action" disabled={fetching} aria-label={`${t(mode === 'review' ? 'todayAgenda.repeat' : 'todayAgenda.learn')}: ${entry.title}`} onClick={() => start(entry)}>{t(mode === 'review' ? 'todayAgenda.repeat' : 'todayAgenda.learn')}<NavigationIcon name="forward"/></button></footer>
-            </article>) : <div className="vocabulary-picker-empty"><p role="status">{t(emptyMessage)}</p>
+            </article>) : <NotebookMessage art={search || level || part || todayFilter ? 'search' : isWord ? 'words' : 'topics'} role="status" inset title={t(emptyMessage)}>
               {notebookTotal === 0 && !todayFilter && !search && !level && !part &&
                 <QuickAddButton label={t(isWord ? 'quickAdd.firstWord' : 'quickAdd.firstTopic')} onClick={() => setAddOpen(true)}/>}
-            </div>}
+            </NotebookMessage>}
           </div>
           {!!data?.total && <ListPagination kind={isWord ? 'words' : 'topics'} page={page} shownPage={currentQuery.isPlaceholderData ? entries.data?.page : page} pageSize={pageSize} total={data.total} totalPages={data.total_pages} onPage={changePage} onPageSize={value => update({size:String(value),page:null})} hideSinglePageNav/>}
         </section>

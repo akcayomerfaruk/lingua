@@ -149,7 +149,7 @@ export function SoundWorkspace({initial,courseId}:{initial:PracticeSession;cours
     <StudyBackControl to={active?base:history}/>
     <header className="sound-heading">
       <div><h1 className="session-title" dir="auto">{session.state.history_title||t(`studio.modes.${mode}`)}</h1><p className="notebook-description">{t(mode==='shadowing'?'sound.shadowingIntro':'sound.pronunciationIntro')}</p></div>
-      <span className="session-status"><NavigationIcon name="headphones"/>{[session.state.level, t(`sound.focus.${session.state.sound_focus||'rhythm'}`)].filter(Boolean).join(' · ')}</span>
+      <span className="session-status"><NavigationIcon name={mode}/>{[session.state.level, t(`sound.focus.${session.state.sound_focus||'rhythm'}`)].filter(Boolean).join(' · ')}</span>
     </header>
     {active&&<TransientNotice active allowLeave={()=>leaving.current}/>}
     {!active&&<p className="sound-storage-note">{t('sound.archived')}</p>}

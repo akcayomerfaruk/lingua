@@ -1,3 +1,4 @@
+import { NotebookMessage } from '../components/NotebookMessage'
 import { useDeferredValue, useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
@@ -41,11 +42,10 @@ function ReadingFromHistory({courseId,id,historyUrl}: {courseId:number; id:strin
   const missing = error instanceof ApiError && (error.status === 404 || error.status === 422)
   return <div className="reading-page">
     <StudyBackControl to={historyUrl}/>
-    <div className="reading-history-empty">
-      {error ? <><p role="alert">{t(missing ? 'reading.history.missing' : 'reading.history.loadError')}</p>
-        {!missing && <button type="button" className="btn-secondary" onClick={()=>void reading.refetch()}>{t('insights.retry')}</button>}</>
-        : <p role="status">{t('common.loading')}</p>}
-    </div>
+    {error ? <NotebookMessage art="error" role="alert" text={t(missing ? 'reading.history.missing' : 'reading.history.loadError')}>
+        {!missing && <button type="button" className="btn-secondary" onClick={()=>void reading.refetch()}>{t('insights.retry')}</button>}
+      </NotebookMessage>
+      : <p className="reading-history-empty" role="status">{t('common.loading')}</p>}
   </div>
 }
 
@@ -115,17 +115,10 @@ function ReadingHistoryList({courseId,base}: {courseId:number; base:string}) {
           onChange={event=>changeList('q',event.target.value)}/>
         <StudyHistorySort value={sort} onChange={order=>changeList('sort',order)}/>
       </div>}
-      {history.isError ? <div className="reading-history-empty"><p role="alert">{t('reading.history.loadError')}</p>
-        <button type="button" className="btn-secondary" onClick={()=>void history.refetch()}>{t('insights.retry')}</button></div>
+      {history.isError ? <NotebookMessage art="error" role="alert" inset text={t('reading.history.loadError')}><button type="button" className="btn-secondary" onClick={()=>void history.refetch()}>{t('insights.retry')}</button></NotebookMessage>
         : history.isPending || history.isPlaceholderData ? <p className="reading-history-empty" role="status">{t('common.loading')}</p>
-        : emptyHistory ? <div className="reading-history-welcome">
-          <div className="reading-history-mark"><NavigationIcon name="notebooks"/></div>
-          <div>
-            <h2>{t('reading.history.empty')}</h2>
-            <p>{t('reading.history.emptyHint')}</p>
-          </div>
-        </div>
-        : items.length === 0 ? <div className="reading-history-empty"><h2>{t('reading.history.noMatches')}</h2></div>
+        : emptyHistory ? <NotebookMessage art="history" inset title={t('reading.history.empty')} text={t('reading.history.emptyHint')}/>
+        : items.length === 0 ? <NotebookMessage art="search" inset title={t('reading.history.noMatches')}/>
         : <StudyHistoryDays items={items} locale={i18n.resolvedLanguage} timestamp={item=>item.finished_at}
               renderEntry={item=>{
                 const next = new URLSearchParams(params)

@@ -1,3 +1,4 @@
+import { NotebookMessage } from '../components/NotebookMessage'
 import { useTopicCounts } from '../hooks/useTopics'
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -190,7 +191,7 @@ export function StatsPage() {
   const emptyDay = groups.every(group => group.total === 0 && group.words.length + group.topics.length === 0) && (selectedStat?.practiced ?? 0) === 0 && practiceModes.length === 0
 
   if (daily.isLoading || counts.isLoading) return <PageSkeleton label={t('common.loading')} heading/>
-  if (daily.isError || counts.isError) return <div role="alert" className="insights-empty"><p>{t('desk.loadError')}</p><button className="btn-secondary" onClick={() => { void daily.refetch(); void counts.refetch() }}>{t('insights.retry')}</button></div>
+  if (daily.isError || counts.isError) return <NotebookMessage art="error" role="alert" text={t('desk.loadError')}><button className="btn-secondary" onClick={() => { void daily.refetch(); void counts.refetch() }}>{t('insights.retry')}</button></NotebookMessage>
 
   return <div className="notebook-spread insights journal">
     <NotebookPageHeading title={t('insights.title')} description={t('insights.subtitle')}/>
@@ -223,9 +224,9 @@ export function StatsPage() {
         <section className="insights-paper insights-day" aria-label={t('insights.dayDetail')} aria-busy={activity.isLoading}>
           <h2 className="notebook-section-title">{t('insights.dayDetail')}</h2>
           <div className="insights-day-heading"><h3><time dateTime={selectedDay}>{dateLabel(selectedDay, { day: 'numeric', month: 'long', year: 'numeric' })}</time><small>{dateLabel(selectedDay, { weekday: 'long' })}</small></h3><div><button className="journal-arrow" aria-label={t('insights.prevDay')} onClick={() => selectDay(dayKey(addDays(fromKey(selectedDay), -1)))}><NavigationIcon name="previous"/></button><button className="journal-arrow" disabled={selectedDay >= today} aria-label={t('insights.nextDay')} onClick={() => selectDay(dayKey(addDays(fromKey(selectedDay), 1)))}><NavigationIcon name="next"/></button></div></div>
-          <div className="insights-day-totals"><span><strong>{selectedStat?.learned ?? 0}</strong> {t('stats.learned')}</span><span><strong>{selectedStat?.reviewed ?? 0}</strong> {t('insights.reviewed')}</span><span><strong>{selectedStat?.practiced ?? 0}</strong> {t('reliability.practiced')}</span></div>
+          {!emptyDay && <div className="insights-day-totals"><span><strong>{selectedStat?.learned ?? 0}</strong> {t('stats.learned')}</span><span><strong>{selectedStat?.reviewed ?? 0}</strong> {t('insights.reviewed')}</span><span><strong>{selectedStat?.practiced ?? 0}</strong> {t('reliability.practiced')}</span></div>}
           <div className="journal-day-content" aria-live="polite">
-            {activity.isLoading ? <LoadingState label={t('common.loading')} /> : activity.isError ? <div role="alert" className="insights-empty"><p>{t('desk.loadError')}</p><button className="btn-secondary" onClick={() => void activity.refetch()}>{t('insights.retry')}</button></div> : emptyDay ? <div className="insights-empty"><NavigationIcon name="notebooks"/><h3>{t('insights.restDay')}</h3><p>{t('insights.emptyDay')}</p></div> : <div className="insights-word-groups">
+            {activity.isLoading ? <LoadingState label={t('common.loading')} /> : activity.isError ? <NotebookMessage art="error" role="alert" inset text={t('desk.loadError')}><button className="btn-secondary" onClick={() => void activity.refetch()}>{t('insights.retry')}</button></NotebookMessage> : emptyDay ? <NotebookMessage art="quiet" level="h4" inset title={t('insights.restDay')} text={t('insights.emptyDay')}/> : <div className="insights-word-groups">
               {groups.map(group => <section key={group.mode}>
                 <h4>{group.title}<span className="journal-count">{Math.max(group.total, group.words.length + group.topics.length)}</span></h4>
                 {group.words.map(word => <button key={word.id} className="insights-word" onClick={() => setDetail({ kind: 'word', entry: word })}><span className="journal-entry-kind">{t('insights.wordEntry')}</span><strong>{word.title}</strong><span>{word.detail ?? ''}</span></button>)}

@@ -115,7 +115,7 @@ function PracticeSetup({mode, courseId}: {mode: PracticeMode; courseId: number})
   return <div className="studio-setup study-preparation" data-study-mode={mode}>
     <StudyBackControl to={`${base}/study`}/>
     <TransientNotice draft active={!!topic.trim()} allowLeave={() => entering.current}/>
-    <StudyPageHeading title={t(`studio.modes.${mode}`)} description={t(`studio.descriptions.${mode}`)} icon={mode === 'speaking' ? 'microphone' : mode === 'writing' ? 'notebooks' : 'study'}>
+    <StudyPageHeading title={t(`studio.modes.${mode}`)} description={t(`studio.descriptions.${mode}`)} icon={mode}>
       {hasHistory && <Link className="btn-secondary spread-action" to={`${base}/study/${mode}/history`} aria-disabled={busy || undefined}
         tabIndex={busy ? -1 : undefined} onClick={event=>{if (busy) event.preventDefault()}}>
         <NavigationIcon name="journal"/>{t('practiceArchive.title', {mode:t(`studio.modes.${mode}`)})}

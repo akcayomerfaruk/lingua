@@ -49,7 +49,7 @@ function SoundSession({mode}:{mode:'shadowing'|'pronunciation'}){
   }
   const historyTitle=t('practiceArchive.title',{mode:t(`studio.modes.${mode}`)})
   return <div className="learning-path studio-sound studio-sound-setup study-preparation" data-study-mode={mode}><StudyBackControl to={base}/><TransientNotice draft active={!!text.trim()} allowLeave={()=>leaving.current}/>
-    <StudyPageHeading title={t(`studio.modes.${mode}`)} description={t(mode==='shadowing'?'sound.shadowingIntro':'sound.pronunciationIntro')} icon={mode==='shadowing'?'headphones':'microphone'}>
+    <StudyPageHeading title={t(`studio.modes.${mode}`)} description={t(mode==='shadowing'?'sound.shadowingIntro':'sound.pronunciationIntro')} icon={mode}>
       <Link className="btn-secondary spread-action" to={history}><NavigationIcon name="journal"/>{historyTitle}</Link>
     </StudyPageHeading>
     <StudioInputChoice value={entry} onChange={setEntry} disabled={busy} sound/>

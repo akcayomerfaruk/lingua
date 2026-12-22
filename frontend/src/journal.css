@@ -75,11 +75,7 @@
 .journal .insights-day-totals { padding: 14px 0; margin-bottom: 0; flex-wrap: wrap; gap: 8px 20px; }
 .journal .insights-day-totals > span { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-xs); }
 .journal .insights-day-totals strong { font-size: var(--text-xl); margin: 0; font-variant-numeric: tabular-nums; }
-.journal-day-content:has(> .insights-empty) { display: grid; align-content: center; flex: 1; }
-.journal-day-content > .insights-empty { text-align: start; }
-.journal .insights-empty { padding: 30px 0 18px; }
-.journal .insights-empty > svg { width: 26px; height: 26px; color: var(--color-sage-400); margin-bottom: 12px; }
-.journal .insights-empty h3 { font-size: var(--text-xl); }
+.journal-day-content:has(> .notebook-message) { display: grid; align-content: center; flex: 1; }
 .journal .insights-word-groups { max-height: 300px; padding: 18px 3px 3px; scrollbar-gutter: stable; }
 .journal .insights-word-groups h4 { display: flex; gap: 8px; align-items: center; font-size: var(--text-sm); font-weight: 500; color: var(--color-slate-600); }
 .journal-count { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: var(--radius-control); background: var(--journal-sage); font-size: var(--text-xs); font-weight: 400; }
@@ -91,6 +87,8 @@
 .journal-history-note { margin-top: 12px; padding: 10px 12px; border-left: 2px solid var(--color-slate-300); background: var(--color-sage-50); color: var(--color-sage-600); font-size: var(--text-xs); line-height: 1.7; }
 
 .journal .insights-chart { min-height: 390px; }
+/* Beside the notebook totals the chart uses the height it is given. */
+@media (min-width: 801px) { .journal .insights-chart-frame.insights-chart-frame { --rhythm-plot-height: 270px; } }
 .journal .insights-legend { margin-top: 16px; gap: 10px 16px; font-size: var(--text-xs); }
 .journal .practiced { background: var(--journal-blue); }
 .journal .insights-recorded-days { block-size: 20px; margin-top: 4px; color: var(--color-slate-500); font-size: var(--text-xs); line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
