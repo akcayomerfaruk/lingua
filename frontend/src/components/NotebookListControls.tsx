@@ -14,7 +14,7 @@ export function NotebookHeading({ title, description, labelScope, onAdd, addLabe
   const location = useLocation()
   return <NotebookPageHeading title={title} description={description}>
     <div className="notebook-heading-actions">
-      <Link className="btn-secondary spread-action" state={{returnTo: location.pathname + location.search}} to={labelScope === 'topic' ? '../labels?scope=topic' : '../labels'}>{t('nav.labels')}</Link>
+      <Link className="btn-secondary spread-action notebook-labels-link" state={{returnTo: location.pathname + location.search}} to={labelScope === 'topic' ? '../labels?scope=topic' : '../labels'}><NavigationIcon name="label"/><span className="notebook-labels-text">{t('nav.labels')}</span></Link>
       <QuickAddButton label={addLabel} onClick={onAdd}/>
     </div>
   </NotebookPageHeading>
@@ -32,6 +32,19 @@ export function NotebookListEmpty({ icon, message, add }: {
 
 export function FilterChip({ active, color, onClick, children }: { active: boolean; color?: string; onClick: () => void; children: ReactNode }) {
   return <button type="button" aria-pressed={active} onClick={onClick} style={active && color ? { backgroundColor: `color-mix(in srgb, ${color} 12%, #fffefa)`, borderColor: color, color: '#29332f' } : undefined} className="notebook-filter-chip">{children}</button>
+}
+
+/** Status choices, then how many entries they leave, with the filter and sort menus in the same line. */
+export function ListStatusBar({ statuses, count, onClear, children }: { statuses: ReactNode; count: ReactNode; onClear?: () => void; children: ReactNode }) {
+  const { t } = useTranslation()
+  return <div className="notebook-status-toolbar">
+    <div className="notebook-status-chips">{statuses}</div>
+    <div className="notebook-list-tools">
+      <span className="notebook-list-count">{count}</span>
+      {onClear && <button type="button" className="notebook-clear-filters" onClick={onClear} aria-label={t('usability.clearFilters')} title={t('usability.clearFilters')}><span aria-hidden="true">×</span><span className="notebook-clear-label">{t('usability.clearFilters')}</span></button>}
+      {children}
+    </div>
+  </div>
 }
 
 export function ActiveFilterChip({ onClear, children }: { onClear: () => void; children: ReactNode }) {

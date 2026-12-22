@@ -108,7 +108,8 @@ test(`first return from startup preserves the notebook while loading (${variant.
   await page.goto('/')
   await expect(page.locator('[data-notebook-ready]')).toBeVisible()
   await expect(page.locator('.desk-quick')).toBeVisible()
-  await expect(page.locator('.today-agenda-section.is-empty')).toHaveCount(4)
+  await expect(page.locator('.today-start')).toBeVisible()
+  await expect(page.locator('.today-agenda-groups')).toHaveCount(0)
   await expect(page.locator('.today-week-strip')).toBeVisible()
   if (variant.name === 'desktop') {
     await page.locator('.notebook-switcher-trigger').click()

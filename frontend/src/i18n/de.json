@@ -369,14 +369,11 @@
     "pause": "Pause machen",
     "savedPlace": "Dein Stand bleibt erhalten.",
     "title": "Heute, eine neue Seite.",
-    "intro": "Mach dort weiter, wo du aufgehört hast.",
     "first": "Öffne dein erstes Heft.",
     "firstHint": "Wähle eine Sprache und sammle Wörter und Themen.",
     "continue": "Weiterlernen",
     "due": "Zur Wiederholung",
     "learning": "Zu lernen",
-    "capture": "Halte ein neues Wort fest.",
-    "topicHint": "Platz für dein nächstes Thema.",
     "week": "Die letzten sieben Tage",
     "journal": "Lerntagebuch",
     "reviews": "Wiederholt",
@@ -400,7 +397,13 @@
     "saveError": "Speichern fehlgeschlagen. Deine Eingaben bleiben erhalten.",
     "statsHint": "Ein Tagebuch kleiner Schritte. Wähle einen Tag im Kalender.",
     "emptyWeek": "Diese Woche wurde noch keine Lernaktivität erfasst.",
-    "daySummary": "{{date}}: {{learned}} gelernt, {{reviewed}} wiederholt, {{practiced}} Übungseinheiten."
+    "daySummary": "{{date}}: {{learned}} gelernt, {{reviewed}} wiederholt, {{practiced}} Übungseinheiten.",
+    "startTitle": "Dein Lernstoff für heute ist bereit",
+    "startNext": "Als Nächstes: {{title}}",
+    "start": "Starten",
+    "idleTitle": "Heute wartet nichts",
+    "idleHint": "Wähle ein Wort aus deinem Heft oder füge etwas Neues hinzu.",
+    "idleAction": "Wort wählen"
   },
   "picker": {
     "choose": "Heft auswählen",
@@ -871,7 +874,9 @@
     "learn": "Lernen",
     "dueToday": "Heute",
     "overdue": "{{date}} · Überfällig",
-    "showAll": "Alle anzeigen"
+    "showAll": "Alle anzeigen",
+    "none_review": "Heute gibt es nichts zu wiederholen.",
+    "none_learning": "Zurzeit lernst du nichts Neues."
   },
   "studySelection": {
     "learnedToday": "Heute gelernt",

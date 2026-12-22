@@ -159,7 +159,7 @@
 .study-picker-grid {scroll-margin-top:20px}
 .study-picker-grid:focus-visible {outline:2px solid var(--color-sage-600);outline-offset:5px}
 .study-picker-grid>.vocabulary-picker-empty,.study-picker-grid>[aria-busy=true] {grid-column:1 / -1}
-.notebook-entry-card {position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:18px;min-width:0;min-height:174px;padding:18px;border:1px solid var(--color-sage-200);border-radius: var(--radius-box);background:var(--color-white);box-shadow: var(--shadow-rest);transition:transform 180ms,border-color 180ms}
+.notebook-entry-card {position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:14px;min-width:0;min-height:150px;padding:18px;border:1px solid var(--color-sage-200);border-radius: var(--radius-box);background:var(--color-white);box-shadow: var(--shadow-rest);transition:transform 180ms,border-color 180ms}
 .notebook-entry-card::before {content:'';position:absolute;inset-block:18px;inset-inline-start:-1px;width:3px;background:var(--color-sage-300);border-radius: 2px;pointer-events:none}
 .study-picker-fiche.is-learning::before {background:var(--color-sand-300)}
 .study-fiche-top {display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
@@ -295,6 +295,10 @@
 .lesson-notice p {margin:0;line-height:1.6}
 @media(max-width:760px) {
  .study-picker-grid,.notebook-list {grid-template-columns:minmax(0,1fr)}
+ .study-picker-grid,.notebook-list {gap:12px}
+ .notebook-entry-card {padding:14px 16px;min-height:0;gap:10px}
+ .notebook-entry-card .notebook-card-position {display:none}
+ .notebook-entry-card .study-fiche-copy>p {margin-top:4px;-webkit-line-clamp:2}
  .lesson-example-grid {grid-template-columns:1fr}
  .lesson-step {padding:12px 8px;font-size: var(--text-xs)}
  .learning-path .notebook-lesson {padding:16px;gap:20px}
@@ -309,7 +313,6 @@
  .study-picker-sheet .study-mode-choice .study-mode-option {padding:12px 14px;font-size: var(--text-sm)}
  .study-picker-sheet .vocabulary-picker {padding:20px 15px}
  .study-picker-sheet .path-heading {align-items:flex-start;flex-wrap:wrap}
- .notebook-entry-card {padding:17px;min-height:166px}
  .notebook-lesson .study-progress {grid-template-columns:repeat(2,minmax(0,1fr))}
  .lesson-step {gap:8px}
  .study-progress .lesson-step>.lesson-step-marker {flex-basis:28px;height:28px}

@@ -1,9 +1,10 @@
-export function NavigationIcon({ name }: { name: 'back' | 'notebooks' | 'language' | 'settings' | 'plus' | 'sign-out' | 'forward' | 'down' | 'previous' | 'next' | 'repeat' | 'info' | 'find-text' | 'today' | 'words' | 'topics' | 'study' | 'journal' | 'check' | 'microphone' | 'headphones' }) {
+export function NavigationIcon({ name }: { name: 'back' | 'label' | 'notebooks' | 'language' | 'settings' | 'plus' | 'sign-out' | 'forward' | 'down' | 'previous' | 'next' | 'repeat' | 'info' | 'find-text' | 'today' | 'words' | 'topics' | 'study' | 'journal' | 'check' | 'microphone' | 'headphones' }) {
   return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {name === 'plus' && <path d="M12 5v14M5 12h14"/>}
     {name === 'check' && <path d="m5 12 4 4 10-10"/>}
     {name === 'today' && <><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"/></>}
     {name === 'words' && <path d="M6 4h12v16l-6-4-6 4V4Z"/>}
+    {name === 'label' && <><path d="M4 11.5V5a1 1 0 0 1 1-1h6.5l8 8a1 1 0 0 1 0 1.4l-6.1 6.1a1 1 0 0 1-1.4 0l-8-8Z"/><path d="M8.5 8.5h.01"/></>}
     {name === 'topics' && <path d="M8 5h12M8 12h12M8 19h12M4 5h.01M4 12h.01M4 19h.01"/>}
     {name === 'study' && <><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4V8Z"/></>}
     {name === 'journal' && <><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M7 3v5m10-5v5M3 10h18"/></>}

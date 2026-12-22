@@ -1,5 +1,5 @@
 import { EntryRowActions, EntryStatusMenu } from '../components/EntryRowActions'
-import { NotebookHeading, NotebookListEmpty, FilterChip, FilterMenu, FilterSection, ActiveFilterChip, SortMenu, TransferMenu } from '../components/NotebookListControls'
+import { NotebookHeading, NotebookListEmpty, FilterChip, FilterMenu, FilterSection, ActiveFilterChip, ListStatusBar, SortMenu, TransferMenu } from '../components/NotebookListControls'
 import SearchField from '../components/SearchField'
 import { ListPagination } from '../components/ListPagination'
 import { useEffect, useMemo, useState } from 'react'
@@ -407,22 +407,12 @@ export function WordsPage() {
         <TransferMenu exporting={exporting} canExport={Boolean(data?.total)} onExport={() => void exportCsv()} onImport={() => setImportOpen(true)} />
       </div>
 
-      <div className="notebook-status-toolbar">
-        <div className="flex flex-wrap items-center gap-2">
-          <FilterChip active={statusFilters.length === 0} onClick={() => toggleUrlValue('status', null)}>
-            {t('learning.all')}
-          </FilterChip>
-          {LEARNING_STATUSES.map((status) => (
-            <FilterChip
-              key={status}
-              active={statusFilters.includes(status)}
-              onClick={() => toggleUrlValue('status', status)}
-            >
-              {t(`learning.${status}`)}
-            </FilterChip>
-          ))}
-        </div>
-        <div className="flex items-center justify-end gap-2 sm:justify-start">
+      <ListStatusBar count={data && t('words.resultCount', { n: data.total })}
+        onClear={hasFilters ? () => { setSearchInput(''); setSearchParams(current => { const next = new URLSearchParams(current); for (const key of ['search', 'status', 'level', 'pos', 'label', 'page']) next.delete(key); return next }, { replace: true }) } : undefined}
+        statuses={<>
+          <FilterChip active={statusFilters.length === 0} onClick={() => toggleUrlValue('status', null)}>{t('learning.all')}</FilterChip>
+          {LEARNING_STATUSES.map((status) => <FilterChip key={status} active={statusFilters.includes(status)} onClick={() => toggleUrlValue('status', status)}>{t(`learning.${status}`)}</FilterChip>)}
+        </>}>
           <WordFilterMenu
             labels={allLabels}
             levelFilters={levelFilters}
@@ -434,8 +424,7 @@ export function WordsPage() {
             onLabel={(value) => toggleUrlValue('label', value == null ? null : String(value))}
           />
           <SortMenu value={sortKey} options={SORT_OPTIONS} onChange={setSort} />
-        </div>
-      </div>
+      </ListStatusBar>
 
       {activeExtraFilters > 0 && (
         <div className="flex flex-wrap items-center gap-2">
@@ -456,20 +445,6 @@ export function WordsPage() {
           ))}
         </div>
       )}
-
-      <div className="flex items-center justify-between gap-3 text-sm text-slate-500">
-        <span>{data && t('words.resultCount', { n: data.total })}</span>
-        {(search || statusFilters.length > 0 || activeExtraFilters > 0) && (
-          <button
-            type="button"
-            className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-sage-300 hover:bg-sage-50 hover:text-sage-700"
-            onClick={() => { setSearchInput(''); setSearchParams(current => { const next = new URLSearchParams(current); for (const key of ['search', 'status', 'level', 'pos', 'label', 'page']) next.delete(key); return next }, { replace: true }) }}
-          >
-            <span aria-hidden="true" className="text-base leading-none text-slate-400">×</span>
-            {t('usability.clearFilters')}
-          </button>
-        )}
-      </div>
 
       {exportError && <p role="alert" className="text-sm text-rose-700">{t('library.exportError')}</p>}
       <p className="sr-only" role="status">{pageQuery.isFetching ? t('library.updating') : data ? t('words.resultCount', { n: data.total }) : ''}</p>
@@ -612,7 +587,8 @@ function WordListRow({
       <div className="study-fiche-copy">
         <div className="notebook-card-position">{String(position).padStart(2, '0')}</div>
         <div className="study-fiche-top">
-          <button type="button" className="notebook-row-term notebook-row-select" aria-pressed={selected} onClick={event => {event.stopPropagation(); onPreview()}}>{word.term}</button>
+          <div className="notebook-row-heading"><button type="button" className="notebook-row-term notebook-row-select" aria-pressed={selected} onClick={event => {event.stopPropagation(); onPreview()}}>{word.term}</button>
+            {langCode && <SpeakButton text={word.term} langCode={langCode} variant="compact" className="shrink-0" />}</div>
           {word.level && <span className="notebook-entry-chip bg-sage-50 font-medium text-sage-600">{word.level}</span>}
         </div>
         <p>{word.primary_meaning || '—'}</p>
@@ -621,7 +597,6 @@ function WordListRow({
       <footer>
         <div className="notebook-row-meta">
           {word.phonetic && <span>{word.phonetic}</span>}
-          {langCode && <SpeakButton text={word.term} langCode={langCode} variant="compact" className="shrink-0" />}
           {word.lexical_kind === 'phrase' && <span className="rounded-md bg-sage-50 px-2 py-1 text-xs text-sage-600">{t('reading.kinds.phrase')}</span>}
           {word.part_of_speech && (
             <span className="rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-600">

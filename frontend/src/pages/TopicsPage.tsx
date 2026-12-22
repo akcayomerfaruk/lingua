@@ -3,7 +3,7 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { TopicNotebookDetail } from '../components/NotebookDetail'
 import { useLabels } from '../hooks/useLabels'
 import { topicsApi, type TopicInput } from '../api/topics'
-import { NotebookHeading, NotebookListEmpty, FilterChip as TopicFilterChip, FilterMenu, FilterSection, ActiveFilterChip, SortMenu, TransferMenu } from '../components/NotebookListControls'
+import { NotebookHeading, NotebookListEmpty, FilterChip as TopicFilterChip, FilterMenu, FilterSection, ActiveFilterChip, ListStatusBar, SortMenu, TransferMenu } from '../components/NotebookListControls'
 import { ImportTopicsModal } from '../components/ImportTopicsModal'
 import { downloadCsv } from '../lib/csv'
 import { topicsToCsv } from '../lib/topicCsv'
@@ -194,26 +194,20 @@ export function TopicsPage() {
               <SearchField value={searchInput} onChange={e => setSearchInput(e.target.value)} placeholder={t('usability.searchTopics')} aria-label={t('usability.searchTopics')} />
               <TransferMenu exporting={exporting} canExport={Boolean(total)} onExport={() => void exportCsv()} onImport={() => setImportOpen(true)} />
             </div>
-            <div className="notebook-status-toolbar">
-              <div className="flex flex-wrap items-center gap-2">
+            <ListStatusBar count={t('topics.resultCount', { n: total })} onClear={hasFilters ? clearFilters : undefined}
+              statuses={<>
                 <TopicFilterChip active={statusFilters.length === 0} onClick={() => { toggleFilter('status', null) }}>{t('learning.all')}</TopicFilterChip>
                 {ALL_STATUSES.map(status => <TopicFilterChip key={status} active={statusFilters.includes(status)} onClick={() => toggleStatus(status)}>{t(`learning.${status}`)}</TopicFilterChip>)}
-              </div>
-              <div className="flex items-center justify-end gap-2 sm:justify-start">
+              </>}>
                 <TopicFilterMenu labels={labels.data ?? []} selectedLabels={labelFilters} levels={levelFilters}
                   onLabel={value => { toggleFilter('label', value === null ? null : String(value)) }}
                   onLevel={value => { toggleFilter('level', value) }} />
                 <SortMenu value={sort} options={TOPIC_SORTS} onChange={setSort} />
-              </div>
-            </div>
+            </ListStatusBar>
             {(levelFilters.length > 0 || labelFilters.length > 0) && <div className="flex flex-wrap items-center gap-2">
               {TOPIC_LEVELS.filter(level => levelFilters.includes(level)).map(level => <ActiveFilterChip key={level} onClear={() => { toggleFilter('level', level) }}>{t('words.fields.level')}: {level}</ActiveFilterChip>)}
               {(labels.data ?? []).filter(label => labelFilters.includes(label.id)).map(label => <ActiveFilterChip key={label.id} onClear={() => { toggleFilter('label', String(label.id)) }}>{t('labels.filterByLabel')}: {label.name}</ActiveFilterChip>)}
             </div>}
-            <div className="flex items-center justify-between gap-3 text-sm text-slate-500">
-              <span>{t('topics.resultCount', { n: total })}</span>
-              {(search || statusFilters.length > 0 || labelFilters.length > 0 || levelFilters.length > 0) && <button className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-sage-300 hover:bg-sage-50 hover:text-sage-700" onClick={clearFilters}><span aria-hidden="true" className="text-base leading-none text-slate-400">×</span>{t('usability.clearFilters')}</button>}
-            </div>
             <p role="status" className="sr-only">{isFetching ? t('library.updating') : t('topics.resultCount', { n: total })}</p>
             <LoadingBar active={isFetching} label={t('library.updating')} />
             {total === 0 ? <NotebookListEmpty icon={hasFilters ? 'find-text' : 'topics'} message={t(hasFilters ? 'usability.noMatches' : 'topics.empty')}

@@ -369,14 +369,11 @@
     "pause": "Take a break",
     "savedPlace": "Your place is saved.",
     "title": "Today, a new page.",
-    "intro": "Pick up where you left off.",
     "first": "Open your first notebook.",
     "firstHint": "Choose a language and start collecting words and topics.",
     "continue": "Continue studying",
     "due": "Due for review",
     "learning": "To learn",
-    "capture": "Capture a word you came across.",
-    "topicHint": "Make room for your next topic.",
     "week": "The last seven days",
     "journal": "Study journal",
     "reviews": "Reviewed",
@@ -400,7 +397,13 @@
     "saveError": "Could not save. Try again; your entries are preserved.",
     "statsHint": "A journal of small steps. Select a calendar day to explore it.",
     "emptyWeek": "No study activity recorded this week yet.",
-    "daySummary": "{{date}}: {{learned}} learned, {{reviewed}} reviewed, {{practiced}} practice sessions."
+    "daySummary": "{{date}}: {{learned}} learned, {{reviewed}} reviewed, {{practiced}} practice sessions.",
+    "startTitle": "Ready for today",
+    "startNext": "Next: {{title}}",
+    "start": "Start",
+    "idleTitle": "Nothing is waiting today",
+    "idleHint": "Pick a word from your notebook, or add something new.",
+    "idleAction": "Pick a word"
   },
   "picker": {
     "choose": "Choose a notebook",
@@ -871,7 +874,9 @@
     "learn": "Learn",
     "dueToday": "Today",
     "overdue": "{{date}} · Overdue",
-    "showAll": "View all"
+    "showAll": "View all",
+    "none_review": "Nothing to review today.",
+    "none_learning": "Nothing is being learned right now."
   },
   "studySelection": {
     "learnedToday": "Learned today",

@@ -369,14 +369,11 @@
     "pause": "Faire une pause",
     "savedPlace": "Votre progression est conservée.",
     "title": "Aujourd’hui, une nouvelle page.",
-    "intro": "Reprends là où tu en étais.",
     "first": "Ouvrez votre premier carnet.",
     "firstHint": "Choisissez une langue et rassemblez vos mots et sujets.",
     "continue": "Continuer à étudier",
     "due": "À réviser",
     "learning": "À apprendre",
-    "capture": "Notez un mot rencontré.",
-    "topicHint": "Une page pour votre prochain sujet.",
     "week": "Les sept derniers jours",
     "journal": "Journal d’étude",
     "reviews": "Révisés",
@@ -400,7 +397,13 @@
     "saveError": "Enregistrement impossible. Vos saisies sont conservées.",
     "statsHint": "Le journal de vos petits pas. Choisissez un jour du calendrier.",
     "emptyWeek": "Aucune activité d’étude enregistrée cette semaine.",
-    "daySummary": "{{date}} : {{learned}} appris, {{reviewed}} révisés, {{practiced}} séances de pratique."
+    "daySummary": "{{date}} : {{learned}} appris, {{reviewed}} révisés, {{practiced}} séances de pratique.",
+    "startTitle": "Le travail du jour est prêt",
+    "startNext": "À suivre : {{title}}",
+    "start": "Commencer",
+    "idleTitle": "Rien ne vous attend aujourd’hui",
+    "idleHint": "Choisissez un mot de votre cahier ou ajoutez quelque chose.",
+    "idleAction": "Choisir un mot"
   },
   "picker": {
     "choose": "Choisir un carnet",
@@ -871,7 +874,9 @@
     "learn": "Apprendre",
     "dueToday": "Aujourd’hui",
     "overdue": "{{date}} · En retard",
-    "showAll": "Tout afficher"
+    "showAll": "Tout afficher",
+    "none_review": "Rien à réviser aujourd’hui.",
+    "none_learning": "Aucun apprentissage en cours."
   },
   "studySelection": {
     "learnedToday": "Appris aujourd’hui",

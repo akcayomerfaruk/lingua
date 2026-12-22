@@ -369,14 +369,11 @@
     "pause": "Hacer una pausa",
     "savedPlace": "Tu lugar se conserva.",
     "title": "Hoy, una nueva página.",
-    "intro": "Continúa donde lo dejaste.",
     "first": "Abre tu primer cuaderno.",
     "firstHint": "Elige un idioma y reúne palabras y temas.",
     "continue": "Seguir estudiando",
     "due": "Para repasar",
     "learning": "Por aprender",
-    "capture": "Anota una palabra que encontraste.",
-    "topicHint": "Una página para tu próximo tema.",
     "week": "Los últimos siete días",
     "journal": "Diario de estudio",
     "reviews": "Repasadas",
@@ -400,7 +397,13 @@
     "saveError": "No se pudo guardar. Tus datos se conservan.",
     "statsHint": "Un diario de pequeños pasos. Elige un día del calendario.",
     "emptyWeek": "Aún no hay actividad de estudio registrada esta semana.",
-    "daySummary": "{{date}}: {{learned}} aprendidos, {{reviewed}} repasados, {{practiced}} sesiones de práctica."
+    "daySummary": "{{date}}: {{learned}} aprendidos, {{reviewed}} repasados, {{practiced}} sesiones de práctica.",
+    "startTitle": "El estudio de hoy está listo",
+    "startNext": "Siguiente: {{title}}",
+    "start": "Empezar",
+    "idleTitle": "Hoy no hay nada pendiente",
+    "idleHint": "Elige una palabra de tu cuaderno o añade algo nuevo.",
+    "idleAction": "Elegir una palabra"
   },
   "picker": {
     "choose": "Elegir un cuaderno",
@@ -871,7 +874,9 @@
     "learn": "Aprender",
     "dueToday": "Hoy",
     "overdue": "{{date}} · Atrasado",
-    "showAll": "Ver todo"
+    "showAll": "Ver todo",
+    "none_review": "Hoy no hay nada que repasar.",
+    "none_learning": "Ahora mismo no estás aprendiendo nada."
   },
   "studySelection": {
     "learnedToday": "Aprendidas hoy",

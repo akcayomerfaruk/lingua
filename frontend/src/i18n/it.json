@@ -369,14 +369,11 @@
     "pause": "Fai una pausa",
     "savedPlace": "Il tuo punto viene conservato.",
     "title": "Oggi, una nuova pagina.",
-    "intro": "Riprendi da dove eri rimasto.",
     "first": "Apri il primo quaderno.",
     "firstHint": "Scegli una lingua e raccogli parole e argomenti.",
     "continue": "Continua a studiare",
     "due": "Da ripassare",
     "learning": "Da imparare",
-    "capture": "Annota una parola incontrata.",
-    "topicHint": "Una pagina per il prossimo argomento.",
     "week": "Gli ultimi sette giorni",
     "journal": "Diario di studio",
     "reviews": "Ripassate",
@@ -400,7 +397,13 @@
     "saveError": "Salvataggio non riuscito. I dati inseriti sono conservati.",
     "statsHint": "Un diario di piccoli passi. Scegli un giorno sul calendario.",
     "emptyWeek": "Nessuna attività di studio registrata questa settimana.",
-    "daySummary": "{{date}}: {{learned}} appresi, {{reviewed}} ripassati, {{practiced}} sessioni di pratica."
+    "daySummary": "{{date}}: {{learned}} appresi, {{reviewed}} ripassati, {{practiced}} sessioni di pratica.",
+    "startTitle": "Lo studio di oggi è pronto",
+    "startNext": "Prossimo: {{title}}",
+    "start": "Inizia",
+    "idleTitle": "Oggi non c’è nulla in attesa",
+    "idleHint": "Scegli una parola dal quaderno o aggiungi qualcosa di nuovo.",
+    "idleAction": "Scegli una parola"
   },
   "picker": {
     "choose": "Scegli un quaderno",
@@ -871,7 +874,9 @@
     "learn": "Impara",
     "dueToday": "Oggi",
     "overdue": "{{date}} · In ritardo",
-    "showAll": "Mostra tutto"
+    "showAll": "Mostra tutto",
+    "none_review": "Oggi non c’è nulla da ripassare.",
+    "none_learning": "Al momento non stai imparando nulla."
   },
   "studySelection": {
     "learnedToday": "Imparate oggi",

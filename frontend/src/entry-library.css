@@ -24,11 +24,16 @@
 .notebook-entry-card:focus-within { z-index:1; }
 .notebook-entry-card:has([aria-expanded=true]) { z-index:2; }
 .notebook-card-position { color:var(--color-slate-500); font-size: var(--text-xs); margin-bottom:7px; }
+.notebook-row-heading { display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; min-width:0; }
 .notebook-row-select { display:block; max-width:100%; text-align:start; cursor:pointer; background:none; border:0; padding:0; }
 .notebook-row-term { font: 400 var(--text-xl)/1.25 var(--font-serif); letter-spacing:-.02em; overflow-wrap:anywhere; }
 .notebook-row-select:focus-visible { outline:2px solid var(--color-sage-600); outline-offset:4px; border-radius: 2px; }
 .notebook-row-meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font-size: var(--text-xs); color:var(--color-slate-500); overflow-wrap:anywhere; }
-.notebook-row-actions { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px 8px; margin-top:10px; }
+/* Status, details and tools keep the same place on every card. */
+.notebook-list .notebook-entry-card > footer { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px 12px; }
+.notebook-row-actions { display:contents; }
+.notebook-row-meta { grid-area:1 / 2; }
+.notebook-row-actions > .entry-row-tools { grid-area:1 / 3; }
 .entry-row-tools { display:flex; align-items:center; gap:2px; }
 .entry-row-tools .btn-icon,.library-page .entry-speak-icon { display:grid; place-items:center; width:36px; height:36px; padding:8px; border-radius: var(--radius-control); }
 .library-page .entry-speak-icon { width:32px; height:30px; padding:6px; }
@@ -148,7 +153,15 @@
 .import-preview dd { font-size: var(--text-xs); color:var(--color-slate-700); white-space:pre-wrap; }
 .library-page button:focus-visible,.entry-label-picker button:focus-visible,.entry-dialog button:focus-visible,.entry-form summary:focus-visible { outline:2px solid var(--color-sage-600); outline-offset:3px; }
 @media(max-width:639px) {
-  .library-page .notebook-heading-actions { padding-top:0; }
+  .library-page .notebook-page-heading { flex-flow:row wrap; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:20px; }
+  .library-page .notebook-page-heading .notebook-description,.notebook-labels-text { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .library-page .notebook-heading-actions { flex-wrap:nowrap; margin-top:-6px; }
+  .library-page .notebook-labels-link { width:44px; padding:0; justify-content:center; }
+  .notebook-list-toolbar { gap:12px; }
+  /* A hidden tooltip still widens the page beside a long word. */
+  .notebook-row-heading .speech-control::after { display:none; }
+  .notebook-row-meta { grid-area:1 / 1 / auto / -1; }
+  .notebook-row-meta ~ .notebook-row-actions > * { grid-row:2; }
   .library-transfer { align-self:flex-end; }
   .entry-status-control { min-height:36px; }
   .entry-row-tools .btn-icon { width:40px; height:40px; }

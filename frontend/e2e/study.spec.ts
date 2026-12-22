@@ -67,7 +67,7 @@ test('a word goes from today through a lesson into statistics and back as a revi
   await page.getByRole('button', {name: 'Back to word practice'}).click()
 
   await openArea(page, 'today')
-  await expect(learning.locator('.today-agenda-count')).toHaveText('0')
+  await expect(page.locator('.today-start')).toContainText('Nothing is waiting today')
   await openArea(page, 'stats')
   await expect(page.locator('.insights-day-totals span')).toHaveCount(3)
   await expect(page.locator('.insights-day-totals strong').first()).toHaveText('1')

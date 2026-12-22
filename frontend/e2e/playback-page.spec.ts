@@ -17,7 +17,7 @@ test('word speech plays directly at normal and half speed across list, details, 
     definition_target:'An example for a playback test.',example_sentence:'This is a sound controls example.',
     phonetic:'/saʊnd/',pronunciation_note_native:'Ünlü sese dikkat et.',synonyms:'sample'})
   await page.goto(`${nb.base}/words`)
-  const rowAudio=page.locator('.notebook-row-meta')
+  const rowAudio=page.locator('.notebook-row-heading')
   await rowAudio.getByRole('button',{name:`${en.words.speakSlow}: ${text}`,exact:true}).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(await page.evaluate(()=>(window as unknown as {speechCalls:SpeechSynthesisUtterance[]}).speechCalls.at(-1)!.rate)).toBeCloseTo(.55*.5)

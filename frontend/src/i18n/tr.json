@@ -369,14 +369,11 @@
     "pause": "Ara ver",
     "savedPlace": "Kaldığın yer korunur.",
     "title": "Bugün, yeni bir sayfa.",
-    "intro": "Kaldığın yerden devam et.",
     "first": "İlk defterini aç.",
     "firstHint": "Öğrenmek istediğin dili seç; kelimelerin ve konuların burada biriksin.",
     "continue": "Çalışmaya devam et",
     "due": "Tekrarı gelen",
     "learning": "Öğrenilecek",
-    "capture": "Karşılaştığın bir kelimeyi defterine al.",
-    "topicHint": "Sıradaki konuna bir sayfa ayır.",
     "week": "Son yedi gün",
     "journal": "Çalışma günlüğü",
     "reviews": "Tekrar edilen",
@@ -400,7 +397,13 @@
     "saveError": "Kaydedilemedi. Yeniden dene; girdiğin bilgiler korunuyor.",
     "statsHint": "Küçük adımların günlüğü. Ayrıntıları görmek için takvimden bir gün seç.",
     "emptyWeek": "Bu hafta henüz çalışma kaydı yok.",
-    "daySummary": "{{date}}: {{learned}} öğrenilen, {{reviewed}} tekrar edilen, {{practiced}} çalışma."
+    "daySummary": "{{date}}: {{learned}} öğrenilen, {{reviewed}} tekrar edilen, {{practiced}} çalışma.",
+    "startTitle": "Bugünün çalışması hazır",
+    "startNext": "Sıradaki: {{title}}",
+    "start": "Başla",
+    "idleTitle": "Bugün bekleyen çalışma yok",
+    "idleHint": "Defterinden bir kelime seç ya da yeni bir şey ekle.",
+    "idleAction": "Kelime seç"
   },
   "picker": {
     "choose": "Defter seç",
@@ -871,7 +874,9 @@
     "learn": "Öğren",
     "dueToday": "Bugün",
     "overdue": "{{date}} · Gecikmiş",
-    "showAll": "Tümünü gör"
+    "showAll": "Tümünü gör",
+    "none_review": "Bugün tekrar edilecek kayıt yok.",
+    "none_learning": "Şu anda öğrenilen kayıt yok."
   },
   "studySelection": {
     "learnedToday": "Bugün öğrenilenler",

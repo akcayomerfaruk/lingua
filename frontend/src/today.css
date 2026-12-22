@@ -1,19 +1,21 @@
 /* Today’s agenda and capture actions. */
 .today-page { display: grid; gap: clamp(24px, 3.4vw, 42px); }
 .today-date { display: block; margin-bottom: 10px; color: var(--color-sage-700); font-size: var(--text-sm); }
-.today-page .desk-quick { gap: 20px; }
-.today-page .desk-quick > .today-quick-add { --capture-tone: var(--spread-sage-dark); display: flex; align-items: center; min-width: 0; gap: 14px; padding: 18px clamp(14px, 2.2vw, 28px); border: none; border-radius: var(--spread-radius); background: var(--color-white); box-shadow: var(--shadow-rest); text-align: start; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease; }
-.today-page .desk-quick > .today-quick-add:nth-child(2) { --capture-tone: var(--spread-sand-dark); }
-.today-page .desk-quick > .today-quick-add > .desk-add-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius-box); background: var(--spread-sage); color: var(--color-sage-700); flex-shrink: 0; }
-.today-page .desk-quick > .today-quick-add:nth-child(2) > .desk-add-icon { background: var(--spread-sand); color: var(--color-sand-700); }
-.today-quick-copy { display: grid; min-width: 0; }
-.today-page .today-quick-copy > strong { font: 400 var(--text-2xl)/1.2 var(--font-serif); letter-spacing: -.025em; overflow-wrap: anywhere; }
-.today-page .today-quick-copy > span { margin-top: 5px; color: var(--color-slate-600); font-size: var(--text-sm); line-height: 1.5; }
-.today-capture-plus { display: grid; place-items: center; flex: 0 0 36px; height: 36px; margin-inline-start: auto; border-radius: 50%; background: var(--capture-tone); color: var(--color-white); box-shadow: var(--shadow-rest); transition: transform .15s ease; }
-.today-page .desk-quick > .today-quick-add:hover { transform: translateY(-2px); box-shadow: var(--shadow-raised); }
-.today-quick-add:hover .today-capture-plus { transform: scale(1.06); }
-.today-page .desk-quick > .today-quick-add:focus-visible { outline: 2px solid var(--color-sage-600); outline-offset: 3px; }
-.today-page .desk-quick > .today-quick-add:active { transform: translateY(0); }
+.today-heading { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; }
+.today-heading > div:first-child { min-width: 0; }
+.today-page .desk-quick { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* One clear way in: what is waiting, what comes first, and the button that opens it. */
+.today-start { display: flex; align-items: center; justify-content: space-between; gap: 20px 32px; min-height: 156px; padding: clamp(20px, 2.6vw, 34px); border-radius: var(--spread-radius); background: var(--spread-sage); }
+.today-start.is-loading { justify-content: center; color: var(--color-slate-600); font-size: var(--text-sm); }
+.today-start-copy { min-width: 0; }
+.today-start h2 { margin: 0; color: var(--color-slate-800); font: 400 var(--text-2xl)/1.2 var(--font-serif); letter-spacing: -.02em; }
+.today-start-next { margin: 8px 0 0; color: var(--color-slate-700); font-size: var(--text-base); line-height: 1.5; overflow-wrap: anywhere; }
+.today-start-counts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.today-start-counts li { padding: 5px 12px; border-radius: 999px; background: var(--color-white); color: var(--color-sage-700); font-size: var(--text-sm); line-height: 1.4; }
+.today-start-counts li.is-learning { color: var(--color-sand-700); }
+.today-start-counts strong { margin-inline-start: 3px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.today-start > .btn-primary { flex: none; min-height: 48px; padding-inline: 24px; }
 .today-agenda-groups { gap: 36px; }
 .today-agenda-group.is-learning { --section-accent: var(--spread-sand-ink); --section-ink: var(--spread-sand-dark); }
 .today-agenda-group > .today-agenda { margin-top: 16px; }
@@ -88,10 +90,8 @@
 .today-entry-card.is-learning-card .today-entry-action { background: var(--color-slate-100); border-color: var(--color-sand-100); color: var(--color-sand-700); }
 .today-entry-card:hover .today-entry-action { background: var(--color-sage-200); }
 .today-entry-card.is-learning-card:hover .today-entry-action { background: var(--color-sand-100); }
-.today-agenda-empty { margin: 0; padding: 18px 0; color: var(--color-slate-500); font-size: var(--text-sm); line-height: 1.6; }
-.today-agenda-section.is-empty .today-agenda-empty { flex: 1; padding: 14px 16px; border-radius: var(--radius-box); background: var(--color-white); border: 1px solid var(--color-slate-200); }
-.today-agenda-empty button { margin-top: 10px; }
-.today-agenda-loading { display: grid; place-items: center; min-height: 209px; border: 1px solid var(--color-slate-200); border-radius: var(--radius-box); color: var(--color-slate-500); font-size: var(--text-sm); background: var(--color-slate-50); }
+.today-agenda-empty { margin: 0; color: var(--color-slate-500); font-size: var(--text-sm); line-height: 1.6; }
+.today-agenda-group > .today-agenda-empty { margin-top: 12px; }
 .today-week { padding: clamp(15px, 2.4vw, 30px); border: 1px solid var(--color-slate-200); border-radius: var(--spread-radius); background: var(--color-white); }
 .today-week-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 4px 14px; }
 .today-week-heading .desk-journal-button { margin-inline-start: auto; }
@@ -115,30 +115,18 @@
 @media (max-width: 900px) { .today-agenda { gap: 22px; } }
 @media (max-width: 760px) {
   .today-page { gap: 24px; }
-  .today-page .desk-quick { grid-template-columns: 1fr 1fr; gap: 12px; }
-  .today-page .desk-quick > .today-quick-add { padding: 13px; gap: 9px; }
-  .today-page .today-quick-copy > strong { font-size: var(--text-lg); }
-  .today-page .today-quick-copy > span { display: none; }
-  .today-capture-plus { flex-basis: 28px; height: 28px; }
-  .today-page .desk-quick > .today-quick-add > .desk-add-icon { width: 30px; height: 30px; }
 }
 @media (max-width: 640px) {
   .today-agenda-section > .deck { --deck-step: 5px; }
-  .today-page .desk-quick > .today-quick-add { padding: 10px; gap: 7px; }
-  .today-page .desk-quick > .today-quick-add:hover { box-shadow: var(--shadow-raised); }
-  .today-page .today-quick-copy > strong { font-size: var(--text-base); }
-  .today-page .desk-quick > .today-quick-add > .desk-add-icon { width: 24px; height: 26px; }
-  .today-capture-plus { flex-basis: 24px; height: 24px; }
-  .today-capture-plus svg { width: 14px; height: 14px; }
+  .today-start { flex-direction: column; align-items: stretch; min-height: 0; }
+  .today-start > .btn-primary { width: 100%; }
 }
 @media (max-width: 600px) {
   .today-agenda { grid-template-columns: minmax(0,1fr); gap: 24px; }
   .today-week .desk-week { gap: 8px; }
   .today-week .desk-week > div { flex-direction: column; gap: 4px; }
 }
-@media (max-width: 360px) { .today-page .desk-quick > .today-quick-add { padding: 12px 9px; gap: 6px; } .today-page .today-quick-copy > strong { font-size: var(--text-base); } .today-page .desk-quick > .today-quick-add > .desk-add-icon { width: 25px; height: 28px; } }
 @media (prefers-reduced-motion: reduce) {
-  .today-page .desk-quick > .today-quick-add, .today-entry-card { transition: none; }
-  .today-page .desk-quick > .today-quick-add:hover, .today-entry-card:hover { transform: none; }
-  .today-capture-plus, .today-quick-add:hover .today-capture-plus { transition: none; transform: none; }
+  .today-entry-card { transition: none; }
+  .today-entry-card:hover { transform: none; }
 }

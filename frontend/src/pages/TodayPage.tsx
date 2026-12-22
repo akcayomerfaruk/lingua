@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLanguages } from '../hooks/useLanguages'
 import { useDailyStats } from '../hooks/useStats'
@@ -16,19 +16,27 @@ import '@fontsource/inter/latin-ext-600.css'
 
 
 export function TodayPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { courseSlug: slug } = useParams()
   const query = useLanguages()
   const course = findCourseBySlug(query.data ?? [], slug)
-  const today = new Date()
+  if (course) return <div className="notebook-spread today-page"><DeskCourse key={course.id} course={course}/></div>
   return <div className="notebook-spread today-page">
-    <header className="spread-heading">
+    <TodayHeading/>
+    {query.isLoading ? <LoadingState label={t('common.loading')}/> : query.isError ? <p role="alert">{t('desk.loadError')}</p> : <section className="notebook-page desk-welcome"><span className="notebook-bookmark" aria-hidden="true"/><h2>{t('desk.first')}</h2><p>{t('desk.firstHint')}</p><Link className="btn-primary" to="/languages">{t('desk.notebooks')}<NavigationIcon name="forward"/></Link></section>}
+  </div>
+}
+
+function TodayHeading({children}:{children?:ReactNode}) {
+  const { t, i18n } = useTranslation()
+  const today = new Date()
+  return <header className="spread-heading today-heading">
+    <div>
       <time className="today-date" dateTime={localDayKey(today)}>{today.toLocaleDateString(i18n.language,{weekday:'long',day:'numeric',month:'long'})}</time>
       <h1 className="desk-title">{t('desk.title')}</h1>
-      <p className="notebook-description">{t('desk.intro')}</p>
-    </header>
-    {query.isLoading ? <LoadingState label={t('common.loading')}/> : query.isError ? <p role="alert">{t('desk.loadError')}</p> : course ? <DeskCourse key={course.id} course={course}/> : <section className="notebook-page desk-welcome"><span className="notebook-bookmark" aria-hidden="true"/><h2>{t('desk.first')}</h2><p>{t('desk.firstHint')}</p><Link className="btn-primary" to="/languages">{t('desk.notebooks')}<NavigationIcon name="forward"/></Link></section>}
-  </div>
+    </div>
+    {children}
+  </header>
 }
 
 function DeskCourse({course}:{course:Language}) {
@@ -42,10 +50,12 @@ function DeskCourse({course}:{course:Language}) {
   const reviewed = week.reduce((n,d)=>n+d.reviewed,0)
   const activeDays = week.filter(d=>d.learned+d.reviewed+d.practiced>0).length
   return <>
-    <section className="desk-quick">
-      <button type="button" className="today-quick-add" onClick={() => setAdding('word')}><span className="desk-add-icon"><NavigationIcon name="words"/></span><span className="today-quick-copy"><strong>{t('words.add')}</strong><span>{t('desk.capture')}</span></span><span className="today-capture-plus"><NavigationIcon name="plus"/></span></button>
-      <button type="button" className="today-quick-add" onClick={() => setAdding('topic')}><span className="desk-add-icon"><NavigationIcon name="topics"/></span><span className="today-quick-copy"><strong>{t('topics.add')}</strong><span>{t('desk.topicHint')}</span></span><span className="today-capture-plus"><NavigationIcon name="plus"/></span></button>
-    </section>
+    <TodayHeading>
+      <div className="desk-quick">
+        <button type="button" className="btn-secondary spread-action" onClick={() => setAdding('word')}><NavigationIcon name="plus"/>{t('words.add')}</button>
+        <button type="button" className="btn-secondary spread-action" onClick={() => setAdding('topic')}><NavigationIcon name="plus"/>{t('topics.add')}</button>
+      </div>
+    </TodayHeading>
     {adding && <QuickAddPanel kind={adding} course={course} onClose={() => setAdding(null)}/>}
     <ContextAgenda courseId={course.id} base={base}/>
     <section className="today-week"><div className="today-week-heading"><h2 className="notebook-section-title">{t('desk.week')}</h2><Link className="today-show-all desk-journal-button" to={`${base}/stats`}>{t('desk.journal')}</Link></div>

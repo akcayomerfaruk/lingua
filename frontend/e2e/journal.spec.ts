@@ -181,7 +181,7 @@ test('review cards present a start action without a scheduled date', async ({pag
   }
 })
 
-test('today exposes capture actions before compact empty agenda on mobile', async ({page, nb}) => {
+test('today keeps adding on top and says plainly when nothing is waiting', async ({page, nb}) => {
   await page.setViewportSize({width:390,height:844})
   await page.route('**/agenda', route => route.fulfill({json:Object.fromEntries(
     ['word_review','topic_review','word_learning','topic_learning'].map(group => [group,{total:0,first:null}]))}))
@@ -189,8 +189,32 @@ test('today exposes capture actions before compact empty agenda on mobile', asyn
   const quick = page.locator('.desk-quick')
   await expect(quick).toBeVisible()
   expect((await quick.boundingBox())!.y).toBeLessThan(600)
-  await expect(page.locator('.today-agenda-section.is-empty')).toHaveCount(4)
-  expect((await page.locator('.today-agenda-empty').first().boundingBox())!.height).toBeLessThan(80)
+  const start = page.locator('.today-start')
+  await expect(start.getByRole('heading')).toHaveText(en.desk.idleTitle)
+  await expect(start.getByRole('link',{name:en.desk.idleAction})).toHaveAttribute('href',/\/study\/vocabulary\?mode=learn$/)
+  await expect(page.locator('.today-agenda-group')).toHaveCount(0)
+})
+
+test('today starts with the oldest promise: reviews first, then new material', async ({page, nb}) => {
+  const nothing = {total:0, first:null}
+  const entry = (id: number, name: string) => ({id, name, detail:'', level:null, next_review_date:null})
+  const agenda = {word_review:nothing, topic_review:{total:2,first:entry(7,'Due topic')}, word_learning:{total:3,first:entry(5,'fresh word')}, topic_learning:nothing}
+  let failing = true
+  await page.route('**/agenda', route => failing ? route.fulfill({status:500,json:{}}) : route.fulfill({json:agenda}))
+  await page.goto(`${nb.base}/today`)
+  const start = page.locator('.today-start')
+  await expect(start.getByRole('button',{name:en.insights.retry})).toBeVisible({timeout:15000})
+  failing = false
+  await start.getByRole('button',{name:en.insights.retry}).click()
+  await expect(start).toContainText('Due topic')
+  await expect(start.locator('.is-review strong')).toHaveText('2')
+  await expect(start.locator('.is-learning strong')).toHaveText('3')
+  await expect(start.getByRole('link',{name:en.desk.start,exact:true})).toHaveAttribute('href',/\/study\/topics\?mode=review&topic=7$/)
+  await expect(page.locator('.today-agenda-section.is-empty')).toHaveCount(2)
+  agenda.topic_review = nothing as typeof agenda.topic_review
+  await page.reload()
+  await expect(start.getByRole('link',{name:en.desk.start,exact:true})).toHaveAttribute('href',/\/study\/vocabulary\?mode=learn&word=5$/)
+  await expect(page.locator('.today-agenda-group.is-review')).toContainText(en.todayAgenda.none_review)
 })
 
 test('today opens matching study lists and shares a safe quick-add panel on desktop and mobile', async ({page, nb}) => {
@@ -205,20 +229,18 @@ test('today opens matching study lists and shares a safe quick-add panel on desk
   await page.setViewportSize({width:1440,height:900})
   await page.goto(url + '/today')
   const count = (group: string) => page.locator(`[aria-labelledby="today-${group}"] .today-agenda-count`)
-  for (const [group, route, total] of [['word_learning','vocabulary',2],['topic_learning','topics',1],['word_review','vocabulary',0],['topic_review','topics',0]] as const) {
+  await expect(page.locator('.today-agenda-group.is-review')).toContainText(en.todayAgenda.none_review)
+  for (const [group, route, total] of [['word_learning','vocabulary',2],['topic_learning','topics',1]] as const) {
     await expect(count(group)).toHaveText(String(total))
     await page.locator(`[aria-labelledby="today-${group}"]`).getByRole('link',{name:en.todayAgenda.showAll}).click()
-    const learn = group.endsWith('learning')
-    await expect(page).toHaveURL(url + `/study/${route}?mode=${learn ? 'learn&filter=due' : 'review'}`)
+    await expect(page).toHaveURL(url + `/study/${route}?mode=learn&filter=due`)
     await expect(page.locator('.study-picker-fiche')).toHaveCount(total)
-    if (learn) {
-      const pending = page.getByRole('button',{name:en.quickAdd.pending.replace('{{count}}',String(total))})
-      await expect(pending).toBeVisible()
-      await page.reload()
-      await expect(pending).toHaveAttribute('aria-pressed','true')
-      await pending.click()
-      await expect(page.locator('.study-picker-fiche')).toHaveCount(total + 1)
-    }
+    const pending = page.getByRole('button',{name:en.quickAdd.pending.replace('{{count}}',String(total))})
+    await expect(pending).toBeVisible()
+    await page.reload()
+    await expect(pending).toHaveAttribute('aria-pressed','true')
+    await pending.click()
+    await expect(page.locator('.study-picker-fiche')).toHaveCount(total + 1)
     await page.getByRole('link',{name:en.quickAdd.backToday,exact:true}).click()
     await expect(page).toHaveURL(url + '/today')
   }
@@ -229,7 +251,6 @@ test('today opens matching study lists and shares a safe quick-add panel on desk
   await page.getByRole('link',{name:en.quickAdd.backToday,exact:true}).click()
   await expect(page).toHaveURL(url + '/today')
   const wordButton = page.locator('.desk-quick button').first()
-  await expect(wordButton).toHaveCSS('border-top-width','0px')
   await wordButton.click()
   const dialog = page.getByRole('dialog')
   const first = dialog.locator('[data-quick-add-first]')
@@ -466,6 +487,7 @@ test('notebook pages use the shared gutters and keep controls within the viewpor
   const screens = [
     {path: `${base}/today`, action: '.desk-quick button'},
     {path: `${base}/words`, action: '.notebook-heading .notebook-add-button'},
+    {path: `${base}/words?status=learning`, action: '.notebook-list-tools > :last-child button'},
     {path: `${base}/topics`, action: '.notebook-heading .notebook-add-button'},
     {path: `${base}/stats`, action: '.insights-segments button'},
     {path: '/languages', action: '.notebook-library-header .btn-primary'},
