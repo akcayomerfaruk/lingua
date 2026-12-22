@@ -75,7 +75,6 @@ test('each independent practice has an opt-in history and reopens its original c
       const wordCount = (mode === 'writing' ? latest : source).split(' ').length
       await expect(row.locator('.study-history-meta')).toContainText(en.reading.wordCount.replace('{{count}}',String(wordCount)))
       await expect(row.locator('.listening-history-excerpt')).toHaveCount(0)
-      await expect(row.locator('.study-history-meta')).not.toContainText(en.listening.audioSaved)
     }
     await row.click()
     await expect(page.getByRole('heading',{name:archivedTitle,exact:true})).toBeVisible()

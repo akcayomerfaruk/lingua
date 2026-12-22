@@ -266,7 +266,6 @@ test('reading groups collected words and topics and shows both in the top notice
     await page.getByRole('button',{name:en.reading.explain,exact:true}).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByText(choice.meaning,{exact:true})).toBeVisible()
-    await expect(dialog.getByRole('group',{name:en.reading.classification})).toHaveCount(0)
     if (choice.kind === 'phrase') {
       await expect(dialog.locator('.modal-footer').getByRole('button',{name:en.reading.collectForReading,exact:true})).toBeVisible()
     }

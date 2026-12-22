@@ -43,7 +43,7 @@
 .writing-correction-pair small { display: block; margin-bottom: 5px; font: var(--text-xs)/1.6 var(--font-sans); color: var(--color-slate-500); }
 .writing-review .writing-requirement h3 { font-weight: 500; margin-top: 0; }
 .writing-review-history { border-top: 1px solid var(--color-slate-200); padding-top: 16px; }
-@media (max-width: 56.1875rem) { .writing-workshop { grid-template-columns: minmax(0,1fr); gap: 15px; } }
+@media (max-width: 56.25rem) { .writing-workshop { grid-template-columns: minmax(0,1fr); gap: 15px; } }
 @media (max-width: 33.75rem) {
   .writing-main .writing-draft-sheet .studio-editor { height: 280px; padding: 12px; font-size: var(--text-base); }
   .writing-correction-pair { grid-template-columns: minmax(0,1fr); }
