@@ -41,6 +41,8 @@ public class BrowserLessons {
 			BrowserPractice.answerWith(ai);
 			BrowserListenings.answerWith(ai);
 			BrowserSound.answerWith(ai);
+			// Only the generated listening is too short; anything else is long enough to skip around in.
+			ai.speakFor(text -> text.startsWith("Una giornata al mare") ? 1 : 4);
 			ai.answer("write_lesson", request -> {
 				if (WORD_WITHOUT_QUOTA.equals(read(request, "$.context.term")) && request.model().contains("3.8")) {
 					throw FakeAi.quotaExceeded();

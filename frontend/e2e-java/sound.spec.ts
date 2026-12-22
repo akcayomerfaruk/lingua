@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { installSoundHarness } from '../e2e/soundHarness'
+import { installSoundHarness } from './soundHarness'
 import { createNotebook, inOtherTab, register, select } from './helpers'
 
 // In the test server the first option of every question is the right one, and speech is a plain tone.

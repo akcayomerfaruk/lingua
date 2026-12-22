@@ -1,7 +1,7 @@
 import {test,expect,type Page} from '@playwright/test'
 import {readFileSync} from 'node:fs'
 const en=JSON.parse(readFileSync(new URL('../src/i18n/en.json',import.meta.url),'utf8'))
-import {installSoundHarness} from './soundHarness'
+import {installSoundHarness} from '../e2e-java/soundHarness'
 const backend='http://127.0.0.1:8012'
 
 test.beforeEach(async({page,request})=>{

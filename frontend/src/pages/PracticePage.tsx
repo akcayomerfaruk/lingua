@@ -263,7 +263,7 @@ export function PracticeWorkspace({initial, courseId, topicStudy = false, prepar
     </header>
     {error && !finishOpen && <div className="studio-error" role="alert">{error} {canRetry && <button className="btn-secondary" disabled={busy} onClick={() => retry.current?.()}>{t('insights.retry')}</button>} <Link to="/settings">{t('studio.settings')}</Link></div>}
     {finishOpen && <PracticeFinishDialog busy={busy} error={error} onClose={()=>setFinishOpen(false)}
-      onFinish={archive=>void submit(archive ? 'archive_finish' : 'finish', archive ? {text} : {})}/>}
+      onFinish={archive=>void submit(archive ? 'archive_finish' : 'finish', {text})}/>}
     <div className="studio-paper">
       {session.mode === 'writing' && <WritingWorkshop session={session} text={text} busy={busy} saved={saved} target={target}
         onEdit={edit} onEvaluate={()=>void submit('evaluate',{text})} onGenerate={()=>void submit('generate')} onHint={()=>void submit('hint')}/>}

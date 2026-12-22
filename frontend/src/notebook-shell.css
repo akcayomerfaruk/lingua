@@ -219,7 +219,9 @@
 }
 
 @media (max-width: 360px) {
-  .notebook-header-identity { gap: 8px; }
+  .notebook-header { column-gap: 4px; }
+  .notebook-header .masthead-actions { gap: 4px; }
+  .notebook-header-identity { gap: 4px; }
   .notebook-switcher .notebook-switcher-trigger { gap: 5px; padding-inline: 5px; }
   .notebook-switcher-trigger .notebook-switcher-code { min-width: 25px; }
   .notebook-switcher-trigger .notebook-chevron { width: 12px; }

@@ -1,6 +1,6 @@
 import { test,expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { installVoiceHarness,voiceEvent,voiceSamples } from './voiceHarness'
+import { installVoiceHarness,voiceEvent,voiceSamples } from '../e2e-java/voiceHarness'
 const en=JSON.parse(readFileSync(new URL('../src/i18n/en.json',import.meta.url),'utf8'))
 const backend='http://127.0.0.1:8012'
 let cid:number

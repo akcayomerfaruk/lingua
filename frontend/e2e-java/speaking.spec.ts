@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { installVoiceHarness, voiceEvent, voiceSamples } from '../e2e/voiceHarness'
+import { installVoiceHarness, voiceEvent, voiceSamples } from './voiceHarness'
 import { createNotebook, inOtherTab, register, select } from './helpers'
 
 // The microphone and the provider are played by the harness; the token and the transcript are the server's.

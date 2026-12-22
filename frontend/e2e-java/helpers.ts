@@ -3,7 +3,7 @@ import { expect, type Locator, type Page } from '@playwright/test'
 const PASSWORD = 'correct horse battery'
 
 /** Changes data the way another tab would: same session, outside the page under test. */
-export async function inOtherTab(page: Page, method: 'GET' | 'PUT' | 'POST', path: string, data?: unknown) {
+export async function inOtherTab(page: Page, method: 'GET' | 'PUT' | 'POST' | 'DELETE', path: string, data?: unknown) {
   const token = (await page.context().cookies()).find(cookie => cookie.name === 'XSRF-TOKEN')?.value ?? ''
   const response = await page.request.fetch(path, {method, data, headers: {'X-XSRF-TOKEN': token}})
   expect(response.ok(), await response.text()).toBeTruthy()
