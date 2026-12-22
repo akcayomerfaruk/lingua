@@ -240,7 +240,7 @@ test('a larger browser text size enlarges the pages without breaking them', asyn
   const browserSettings = await page.context().newCDPSession(page)
   for (const width of [1440, 390]) {
     await page.setViewportSize({width, height: 900})
-    for (const [path, text] of [['/words', '.notebook-entry-card p, .notebook-row-term'], ['/stats', '.insights-section-heading p'], ['/study', '.study-option p']]) {
+    for (const [path, text] of [['/words', '.notebook-entry-card p, .notebook-row-term'], ['/stats', '.insights-metrics span'], ['/study', '.study-option p']]) {
       const size = () => page.locator(text).first().evaluate(element => parseFloat(getComputedStyle(element).fontSize))
       await browserSettings.send('Page.setFontSizes', {fontSizes: {standard: 16, fixed: 13}})
       await page.goto(nb.base + path)

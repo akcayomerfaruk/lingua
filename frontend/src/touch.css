@@ -3,7 +3,7 @@
 @media (pointer: coarse) {
   :root:root :is(
     .btn-primary, .btn-secondary, .btn-ghost, .page-back, .notebook-filter-chip,
-    .today-show-all, .study-fiche-action, .insights-text-link, .insights-segments button, .insights-calendar-footer button,
+    .today-show-all, .study-fiche-action, .insights-segments button, .insights-calendar-footer button,
     .insights-calendar-grid button, .reading-topic-modes button, .sound-scopes button, .notebook-speed-buttons button,
     .entry-label-options > button, .entry-dialog-delete, .entry-form-check, .notebook-clear-filters, .notebook-active-filter, .entry-edit, .entry-expand
   ) { min-height: 44px; }

@@ -73,7 +73,6 @@ test('study journal keeps daily details first, a wide chart and all periods visi
     await expect(chart.locator('.insights-chart-scale span')).toHaveText(['1','0'])
     await expect(chart.locator('.insights-chart-scale')).toHaveCSS('font-variant-numeric','lining-nums tabular-nums')
     await expect(chart.getByText('Bu dönemde henüz çalışma kaydı yok.',{exact:true})).toHaveCount(0)
-    await expect(chart.locator('.insights-recorded-days')).toBeEmpty()
     const visibleLabels = bars.locator('.insights-bar-label:not(:empty)')
     if (days === 7) await expect(visibleLabels).toHaveCount(7)
     if (days === 30) {
@@ -89,7 +88,6 @@ test('study journal keeps daily details first, a wide chart and all periods visi
     const toolbar = (await page.locator('.insights-toolbar').boundingBox())!
     expect(Math.abs(range.x + range.width - toolbar.x - toolbar.width)).toBeLessThan(2)
   }
-  await expect(page.locator('.insights-metrics > div').first().locator('small')).toHaveCount(0)
   await expect(page.locator('.insights-metrics strong').first()).toHaveCSS('font-variant-numeric', 'lining-nums tabular-nums')
   await page.setViewportSize({width:390,height:844})
   const chartBox = (await chart.boundingBox())!
@@ -97,6 +95,9 @@ test('study journal keeps daily details first, a wide chart and all periods visi
   expect(progressBox.y).toBeGreaterThanOrEqual(chartBox.y + chartBox.height)
   const detailsBox = (await page.locator('.insights-lower').boundingBox())!
   expect(detailsBox.y + detailsBox.height).toBeLessThan(chartBox.y)
+  // An empty day takes one line on a phone.
+  await expect(page.getByText(tr.insights.emptyDay,{exact:true})).toBeVisible()
+  await expect(page.locator('.insights-day .notebook-message-art')).toBeHidden()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy()
 
   // A record outside seven days populates the longer period without moving the graph.
@@ -114,7 +115,6 @@ test('study journal keeps daily details first, a wide chart and all periods visi
   await page.getByRole('button',{name:tr.insights.days.replace('{{n}}','30'),exact:true}).click()
   await expect(bars).toHaveCount(30)
   await expect(chart.locator('.insights-bar-pair i')).toHaveCount(1)
-  await expect(chart.locator('.insights-recorded-days')).toHaveText(tr.insights.recordedDays.replace('{{n}}','1'))
   expect((await chart.boundingBox())!.height).toBeCloseTo(emptyHeight, 0)
 
   // Older activity survives even when its stable entry identity is unavailable.
@@ -137,7 +137,6 @@ test('study journal keeps daily details first, a wide chart and all periods visi
   const barBox = (await bar.boundingBox())!
   const valueBox = (await bar.locator('.insights-bar-pair .learned').boundingBox())!
   expect(Math.abs(barBox.x + barBox.width/2 - valueBox.x - valueBox.width/2)).toBeLessThan(1)
-  await expect(page.locator('.insights-metrics > div').first().locator('small')).toHaveCount(0)
   for (const days of [30,90]) {
     await page.getByRole('button',{name:tr.insights.days.replace('{{n}}',String(days)),exact:true}).click()
     await expect(page.locator('.insights-bar-day')).toHaveCount(days)

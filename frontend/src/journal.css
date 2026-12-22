@@ -4,21 +4,7 @@
   --journal-blue: var(--color-mist-500);
 }
 
-.journal .insights-text-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--color-sage-600);
-  font-size: var(--text-sm);
-  line-height: 1.3;
-  border-radius: var(--radius-control);
-  transition: color 150ms, background-color 150ms;
-}
-.journal .insights-text-link svg { width: 16px; height: 16px; flex-shrink: 0; }
-.journal .insights-text-link:hover { color: var(--color-slate-800); text-decoration: underline; text-underline-offset: 4px; }
-.journal a:focus-visible { outline: 2px solid var(--color-sage-600); outline-offset: 3px; }
-
-.journal .insights-overview { padding: clamp(15px, 2.3vw, 27px); margin-bottom: 12px; border: 1px solid var(--color-slate-200); border-radius: var(--spread-radius); background: var(--color-white); }
+.journal .insights-overview { padding: clamp(15px, 2.3vw, 27px); margin-bottom: 28px; border: 1px solid var(--color-slate-200); border-radius: var(--spread-radius); background: var(--color-white); }
 .journal .insights-toolbar { justify-content: space-between; flex-wrap: wrap; gap: 14px 24px; }
 .journal .insights-toolbar .insights-segments { margin-left: auto; }
 .journal .insights-segments { background: var(--color-paper); border-color: var(--color-slate-200); border-radius: 999px; }
@@ -27,8 +13,6 @@
 .journal .insights-segments button[aria-pressed=true] { background: var(--journal-sage); color: var(--color-sage-700); box-shadow: inset 0 0 0 1px var(--color-sage-200), 0 1px 2px color-mix(in srgb, var(--color-slate-800) 4%, transparent); }
 .journal .insights-metrics { margin-top: 22px; }
 .journal .insights-metrics strong { font-size: var(--text-page); font-variant-numeric: tabular-nums; }
-.journal .insights-metrics small { font-size: var(--text-xs); }
-.journal > .studio-note { font-size: var(--text-xs); margin-bottom: 28px; }
 
 .journal .insights-layout {
   grid-template-columns: minmax(0, 1fr) 290px;
@@ -39,10 +23,8 @@
 }
 .journal .insights-lower { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 24px; align-items: stretch; }
 .journal .insights-paper { padding: 24px; background: var(--color-white); border-color: var(--color-slate-200); border-radius: var(--spread-radius); box-shadow: none; }
-.journal .insights-section-heading { display: block; }
 .journal .insights-calendar { --section-accent: var(--spread-blue-ink); --section-ink: var(--spread-blue-dark); }
 .journal .insights-day { --section-accent: var(--spread-sand-ink); --section-ink: var(--spread-sand-dark); }
-.journal .insights-section-heading p { font-size: var(--text-xs); margin-top: 8px; }
 
 .journal .insights-month-nav { margin: 18px 0 12px; }
 .journal .insights-month-nav h3 { font-size: var(--text-base); }
@@ -86,19 +68,17 @@
 .journal-practices li { border: 1px solid var(--color-mist-100); background: var(--color-mist-50); border-radius: var(--radius-control); padding: 6px 10px; font-size: var(--text-xs); color: var(--color-mist-700); }
 .journal-history-note { margin-top: 12px; padding: 10px 12px; border-left: 2px solid var(--color-slate-300); background: var(--color-sage-50); color: var(--color-sage-600); font-size: var(--text-xs); line-height: 1.7; }
 
-.journal .insights-chart { min-height: 390px; }
 /* Beside the notebook totals the chart uses the height it is given. */
 @media (min-width: 50.0625rem) { .journal .insights-chart-frame.insights-chart-frame { --rhythm-plot-height: 270px; } }
 .journal .insights-legend { margin-top: 16px; gap: 10px 16px; font-size: var(--text-xs); }
 .journal .practiced { background: var(--journal-blue); }
-.journal .insights-recorded-days { block-size: 20px; margin-top: 4px; color: var(--color-slate-500); font-size: var(--text-xs); line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .journal .insights-chart-frame {
   --rhythm-plot-height: 180px;
   --rhythm-label-height: 28px;
   display: grid;
   grid-template-columns: minmax(14px, max-content) minmax(0, 1fr);
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 16px;
 }
 .journal .insights-chart-frame .insights-chart-scale { position: static; block-size: var(--rhythm-plot-height); text-align: end; }
 .journal .insights-chart-scroll { margin-inline-start: 0; overflow: visible; padding: 0; }
@@ -151,7 +131,6 @@
 }
 
 .journal .insights-progress { display: block; padding: 22px; background: var(--color-slate-50); }
-.journal-scope { margin-top: 7px; font-size: var(--text-xs); color: var(--color-slate-500); }
 .journal-inventory-item { margin-top: 22px; }
 .journal-inventory-item + .journal-inventory-item { padding-top: 20px; border-top: 1px solid var(--color-sage-200); }
 .journal-inventory-item h3 { display: flex; align-items: baseline; gap: 10px; }
@@ -162,17 +141,12 @@
 .journal-status-reviewing { background: var(--color-sage-400); }
 .journal-status-learning { background: var(--color-sand-500); }
 .journal-status-new { background: var(--color-sage-200); }
-.journal .journal-inventory-item dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; font-size: var(--text-xs); }
+.journal .journal-inventory-item dl { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--text-xs); }
 .journal .journal-inventory-item dl > div { margin: 0; gap: 6px; }
 .journal-inventory-item dt { display: flex; align-items: center; gap: 5px; }
 .journal-inventory-item dt i { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
-.journal .journal-inventory-item .insights-text-link { margin-top: 12px; min-height: 32px; font-size: var(--text-xs); }
-.journal .journal-inventory-item .journal-inventory-link { justify-content: center; width: fit-content; max-width: 100%; min-height: 40px; padding: 10px 12px; border: 1px solid var(--color-sage-200); background: var(--color-sage-50); color: var(--color-sage-700); text-decoration: none; transition: background-color 150ms, border-color 150ms, color 150ms; }
-.journal .journal-inventory-link:hover { background: var(--color-sage-100); border-color: var(--color-sage-300); color: var(--color-sage-800); text-decoration: none; }
-.journal .journal-inventory-link:active { background: var(--color-sage-200); }
-.journal .insights-streak { margin-top: 20px; padding-top: 16px; }
+.journal .insights-streak { align-items: baseline; margin-top: 20px; padding-top: 16px; }
 .journal .insights-streak > strong { font-size: var(--text-2xl); }
-.journal .insights-streak small { font-size: var(--text-xs); line-height: 1.6; }
 .journal-inventory-error { margin-top: 20px; font-size: var(--text-xs); }
 .journal-inventory-error .btn-secondary { margin-top: 8px; }
 
@@ -185,16 +159,20 @@
   .journal .insights-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'details' 'chart' 'progress'; }
   .journal .insights-lower { grid-template-columns: minmax(0, 1fr); }
   .journal .insights-progress { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
-  .journal .insights-progress > h2, .journal-scope, .journal .insights-streak { grid-column: 1 / -1; }
+  .journal .insights-progress > h2, .journal .insights-streak { grid-column: 1 / -1; }
   .journal-inventory-item + .journal-inventory-item { border: 0; padding: 0; }
+  .journal .insights-overview { margin-bottom: 22px; }
+  /* An empty day is one line where the card has no calendar beside it. */
+  .journal-day-content > .notebook-message:not([role=alert]) { display: block; min-height: 0; padding: 14px 0 0; text-align: start; }
+  .journal-day-content > .notebook-message:not([role=alert]) :is(.notebook-message-art, h4) { display: none; }
 }
 @media (max-width: 33.75rem) {
   .journal .insights-toolbar { gap: 12px; }
   .journal .insights-segments { width: 100%; }
   .journal .insights-segments button { padding-inline: 10px; }
-  .journal .insights-metrics > div { padding-inline: 10px; gap: 7px; }
+  .journal .insights-metrics { grid-template-columns: repeat(3, auto); }
+  .journal .insights-metrics > div { justify-content: space-between; padding-inline: 10px; gap: 7px; }
   .journal .insights-metrics > div:first-child { padding-left: 0; }
-  .journal .insights-metrics small { font-size: var(--text-xs); line-height: 1.6; }
   .journal .insights-metrics strong { font-size: var(--text-title); }
   .journal .insights-paper { padding: 20px 16px; }
   .journal .insights-calendar-grid { gap: 5px; }
