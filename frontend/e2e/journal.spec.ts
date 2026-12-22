@@ -442,32 +442,28 @@ test('notebook overview pages and agenda links share the responsive layout', asy
         } else {
           expect(second.y).toBeGreaterThan(first.y + first.height)
         }
-        await expect(row.locator('.notebook-card-position')).toHaveText('01')
         await expect(row.locator('.entry-status-control')).toBeVisible()
-        await expect(row.locator('.entry-row-tools button')).toHaveCount(2)
+        await expect(row.locator('.entry-row-tools button')).toHaveCount(1)
         await row.locator('.entry-row-tools button[aria-expanded]').click()
         await expect(row.locator('.entry-action-popover')).toBeVisible()
         expect(await noOverflow()).toBeTruthy()
         await page.keyboard.press('Escape')
-        await expect(row.locator('.notebook-entry-chip').first()).toHaveCSS('border-radius','8px')
-        if (route === 'topics') {
-          const sizes = await row.locator('.notebook-entry-chip').evaluateAll(chips => chips.map(chip => [Math.round(chip.getBoundingClientRect().height * 10) / 10, getComputedStyle(chip).fontSize]))
-          expect(sizes).toEqual([[24,'12px'],[24,'12px']])
-          await expect(row.getByText('Örnek açıklama.', {exact:true})).toBeVisible()
-        } else {
+        if (route === 'topics') await expect(row.getByText('Örnek açıklama.', {exact:true})).toBeVisible()
+        else {
           await expect(row.getByText('Anlam', {exact:true})).toBeVisible()
-          await expect(row.getByText('/wɜːd/', {exact:true})).toBeVisible()
-          await expect(row.getByText('İsim', {exact:true})).toBeVisible()
           await expect(row.getByRole('button',{name:/^Seslendir:/})).toBeVisible()
-          await expect(row.getByRole('button',{name:/^Yavaş seslendir:/})).toBeVisible()
         }
         const panel = page.locator('.notebook-detail-panel')
         if (width === 1440) {
           await expect(panel).toHaveCSS('position','sticky')
           await expect(panel).toHaveCSS('overflow-y','auto')
-          await page.evaluate(() => window.scrollTo(0, 350))
+          // A low window, so that the short list still scrolls.
+          const full = page.viewportSize()!
+          await page.setViewportSize({width, height:420})
+          await page.evaluate(() => window.scrollTo(0, 200))
           await expect.poll(async () => (await panel.boundingBox())?.y).toBe(24)
           await page.evaluate(() => window.scrollTo(0, 0))
+          await page.setViewportSize(full)
         } else await expect(panel).toBeHidden()
       } else {
         const titles = page.locator('.notebook-section-title')
@@ -487,7 +483,7 @@ test('notebook pages use the shared gutters and keep controls within the viewpor
   const screens = [
     {path: `${base}/today`, action: '.desk-quick button'},
     {path: `${base}/words`, action: '.notebook-heading .notebook-add-button'},
-    {path: `${base}/words?status=learning`, action: '.notebook-list-tools > :last-child button'},
+    {path: `${base}/words?status=learning`, action: '.notebook-filter-menu > button'},
     {path: `${base}/topics`, action: '.notebook-heading .notebook-add-button'},
     {path: `${base}/stats`, action: '.insights-segments button'},
     {path: '/languages', action: '.notebook-library-header .btn-primary'},

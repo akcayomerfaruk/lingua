@@ -1,7 +1,14 @@
 /* The notebook index and its reading/editing surfaces share paper and sage. */
-.library-page .notebook-heading-actions { align-items:center; padding:0; flex-wrap:wrap; }
+.library-page .notebook-page-heading { align-items:center; margin-bottom:20px; }
+.library-page .notebook-page-heading > div:first-child { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; }
+.notebook-heading-count { color:var(--color-slate-500); font-size:var(--text-sm); white-space:nowrap; }
+.library-page .notebook-heading-actions { align-items:center; padding:0; flex-wrap:nowrap; }
+.notebook-more > button { display:grid; place-items:center; width:44px; min-height:44px; padding:0; }
+.notebook-more > button > svg { width:18px; height:18px; }
+.notebook-filter-menu > button { min-height:44px; }
 .library-page .notebook-add-button { display:inline-flex; align-items:center; gap:7px; }
-.notebook-list-toolbar { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px 24px; }
+.notebook-list-toolbar { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:8px; }
+.notebook-list-toolbar > .notebook-search-field { margin-inline-end:8px; }
 .library-page .notebook-detail-panel {
   position: sticky;
   top: 24px;
@@ -12,41 +19,36 @@
 .notebook-filter-chip:hover { background:var(--color-sage-50); color:var(--color-sage-800); }
 .notebook-filter-chip[aria-pressed=true] { background:var(--color-sage-100); color:var(--color-sage-800); }
 .notebook-filter-chip:focus-visible { outline:2px solid var(--color-sage-600); outline-offset:2px; }
-@media (max-width:23.0625rem) {
-  .notebook-list-toolbar { grid-template-columns:minmax(0,1fr); justify-items:start; }
-}
+@media (min-width:40rem) { .add-label-phone { display:none; } }
 .notebook-entry-card.is-selected { border-color:var(--color-sage-400); }
 .notebook-entry-card.is-selected::before { background:var(--spread-sage-ink); }
 .notebook-entry-card:focus-within { z-index:1; }
 .notebook-entry-card:has([aria-expanded=true]) { z-index:2; }
-.notebook-card-position { color:var(--color-slate-500); font-size: var(--text-xs); margin-bottom:7px; }
-.notebook-row-heading { display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; min-width:0; }
+.notebook-row-heading { grid-area:1 / 1 / auto / span 2; display:flex; align-items:center; gap:4px; min-width:0; }
 .notebook-row-select { display:block; max-width:100%; text-align:start; cursor:pointer; background:none; border:0; padding:0; }
 .notebook-row-term { font: 400 var(--text-xl)/1.25 var(--font-serif); letter-spacing:-.02em; overflow-wrap:anywhere; }
 .notebook-row-select:focus-visible { outline:2px solid var(--color-sage-600); outline-offset:4px; border-radius: 2px; }
-.notebook-row-meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font-size: var(--text-xs); color:var(--color-slate-500); overflow-wrap:anywhere; }
-/* Status, details and tools keep the same place on every card. */
-.notebook-list .notebook-entry-card > footer { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px 12px; }
-.notebook-row-actions { display:contents; }
-.notebook-row-meta { grid-area:1 / 2; }
-.notebook-row-actions > .entry-row-tools { grid-area:1 / 3; }
+/* Word and sound, then the meaning; the menu and the status keep the right edge on every card.
+   Three columns let a long word run on above the status. */
+.notebook-list > .notebook-entry-card { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-content:center; align-items:center; gap:2px 0; min-height:0; }
+.notebook-list > .notebook-entry-card > p { grid-area:2 / 1; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; color:var(--color-slate-500); font-size:var(--text-sm); line-height:1.6; overflow-wrap:anywhere; }
+.notebook-list > .notebook-entry-card > .entry-row-tools { grid-area:1 / 3; justify-self:end; }
+.notebook-list > .notebook-entry-card > .entry-row-status { grid-area:2 / 2 / auto / span 2; margin-inline-start:12px; align-self:start; justify-self:end; }
 .entry-row-tools { display:flex; align-items:center; gap:2px; }
 .entry-row-tools .btn-icon,.library-page .entry-speak-icon { display:grid; place-items:center; width:36px; height:36px; padding:8px; border-radius: var(--radius-control); }
 .library-page .entry-speak-icon { width:32px; height:30px; padding:6px; }
 .entry-row-tools svg,.entry-speak-icon svg { width:17px; height:17px; }
 .entry-speech-controls { display:inline-flex; align-items:center; gap:4px; }
 .entry-speech-controls button[aria-pressed=true] { background:var(--color-sage-100); color:var(--color-sage-700); }
-.library-transfer { flex-shrink:0; }
-.library-transfer>button { min-height:44px; }
-.entry-status-control { display:flex; align-items:center; justify-content:center; gap:6px; min-height:32px; padding:5px 9px; border:1px solid var(--color-sage-200); border-radius: 999px; background:var(--color-slate-100); color:var(--color-slate-600); font-size: var(--text-xs); white-space:nowrap; cursor:pointer; }
-.entry-status-control i { width:5px; height:5px; border-radius: 50%; background:var(--color-slate-400); flex-shrink:0; }
-.entry-status-control[data-status=learning] { background:var(--color-sand-50); border-color:var(--color-sand-100); color:var(--color-sand-700); }
+.entry-status-control { display:flex; align-items:center; justify-content:center; gap:6px; min-height:28px; margin-inline-end:-4px; padding:3px 6px; border-radius: 999px; color:var(--color-slate-600); font-size: var(--text-xs); white-space:nowrap; cursor:pointer; }
+.entry-status-control i { width:7px; height:7px; border-radius: 50%; background:var(--color-slate-400); flex-shrink:0; }
+.entry-status-control[data-status=learning] { color:var(--color-sand-700); }
 .entry-status-control[data-status=learning] i { background:var(--color-sand-500); }
-.entry-status-control[data-status=reviewing] { background:var(--color-mist-50); border-color:var(--color-mist-100); color:var(--color-mist-700); }
+.entry-status-control[data-status=reviewing] { color:var(--color-mist-700); }
 .entry-status-control[data-status=reviewing] i { background:var(--color-mist-500); }
-.entry-status-control[data-status=learned] { background:var(--color-sage-100); border-color:var(--color-sage-200); color:var(--color-sage-600); }
+.entry-status-control[data-status=learned] { color:var(--color-sage-700); }
 .entry-status-control[data-status=learned] i { background:var(--color-sage-500); }
-.entry-status-control:hover { filter:brightness(.98); }
+.entry-status-control:hover { background:var(--color-slate-100); }
 .library-pagination { border-top:1px solid var(--color-slate-200); margin-top:12px; }
 .entry-detail-toolbar { margin-bottom:18px; }
 .entry-facts { gap:8px 18px; margin-top:12px; }
@@ -149,17 +151,18 @@
 .import-preview dd { font-size: var(--text-xs); color:var(--color-slate-700); white-space:pre-wrap; }
 .library-page button:focus-visible,.entry-label-picker button:focus-visible,.entry-dialog button:focus-visible,.entry-form summary:focus-visible { outline:2px solid var(--color-sage-600); outline-offset:3px; }
 @media(max-width:39.9375rem) {
-  .library-page .notebook-page-heading { flex-flow:row wrap; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:20px; }
-  .library-page .notebook-page-heading .notebook-description,.notebook-labels-text { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-  .library-page .notebook-heading-actions { flex-wrap:nowrap; margin-top:-6px; }
-  .library-page .notebook-labels-link { width:44px; padding:0; justify-content:center; }
-  .notebook-list-toolbar { gap:12px; }
+  .library-page .notebook-page-heading { flex-flow:row nowrap; align-items:center; justify-content:space-between; gap:8px; }
+  .library-page .notebook-page-heading > div:first-child { display:grid; }
+  .add-label { display:none; }
+  /* With a long title or large text the add button gives way first: its label drops out of sight and the plus stays. */
+  .library-page .notebook-heading-actions { flex:0 9999 auto; min-width:44px; margin-inline-end:-4px; }
+  .notebook-list-toolbar > .notebook-search-field { margin-inline-end:0; }
+  .notebook-filter-menu > button { padding-inline:12px; }
+  /* Drawn 36px high; the clear border keeps the 44px touch area. */
+  .library-page .notebook-heading-actions .notebook-add-button { flex:0 1 auto; flex-wrap:wrap; align-content:flex-start; min-width:44px; height:2.75rem; min-height:0; padding:.5rem 12px; gap:1.5rem 5px; overflow:hidden; border:4px solid transparent; background-clip:padding-box; box-shadow:none; line-height:1.25rem; white-space:nowrap; }
+  .library-page .notebook-heading-actions .notebook-add-button svg { height:1.25rem; }
   /* A hidden tooltip still widens the page beside a long word. */
   .notebook-row-heading .speech-control::after { display:none; }
-  .notebook-row-meta { grid-area:1 / 1 / auto / -1; }
-  .notebook-row-meta ~ .notebook-row-actions > * { grid-row:2; }
-  .library-transfer { align-self:flex-end; }
-  .entry-status-control { min-height:36px; }
   .entry-row-tools .btn-icon { width:40px; height:40px; }
   .entry-dialog-header { padding:16px 18px; }
   .entry-dialog-header h2 { font-size: var(--text-xl); }

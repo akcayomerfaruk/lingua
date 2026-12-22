@@ -269,7 +269,6 @@ html:has(.lesson-intro-bar) {scroll-padding-bottom:calc(84px + var(--mobile-nav-
  .study-picker-grid,.notebook-list {grid-template-columns:minmax(0,1fr)}
  .study-picker-grid,.notebook-list {gap:12px}
  .notebook-entry-card {padding:14px 16px;min-height:0;gap:10px}
- .notebook-entry-card .notebook-card-position {display:none}
  .notebook-entry-card .study-fiche-copy>p {margin-top:4px;-webkit-line-clamp:2}
  .lesson-example-grid {grid-template-columns:1fr}
  .lesson-step {padding:12px 8px;font-size: var(--text-xs)}

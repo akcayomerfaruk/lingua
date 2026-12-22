@@ -22,11 +22,14 @@ export function SpeakButton({
   langCode,
   className = '',
   variant = 'icon',
+  slow = true,
 }: {
   text: string
   langCode: string
   className?: string
   variant?: 'icon' | 'detail' | 'lesson' | 'compact'
+  /** Also offer half speed. */
+  slow?: boolean
 }) {
   const {t}=useTranslation()
   const available=useCanSpeak(langCode)
@@ -54,7 +57,7 @@ export function SpeakButton({
   const compact=variant==='compact'||variant==='icon'
   const groupClass=variant==='lesson'?'lesson-audio':variant==='detail'?'entry-audio':'entry-speech-controls'
   return <span className={`${groupClass} ${className}`} onClick={event=>event.stopPropagation()}>
-    {SPEECH_BUTTON_RATES.map(rate => <button type="button" key={rate} className={`speech-control ${compact?'btn-icon entry-speak-icon':''}`} data-tooltip={t(rate===1?'words.speak':'words.speakSlow')} aria-pressed={phase==='speaking'&&speed===rate} aria-label={`${t(rate===1?'words.speak':'words.speakSlow')}: ${text}`} onClick={()=>toggle(rate)}><PlayerIcon name={phase==='speaking'&&speed===rate?'stop':rate===1?'volume':'slow'}/></button>)}
+    {SPEECH_BUTTON_RATES.filter(rate => slow || rate === 1).map(rate => <button type="button" key={rate} className={`speech-control ${compact?'btn-icon entry-speak-icon':''}`} data-tooltip={t(rate===1?'words.speak':'words.speakSlow')} aria-pressed={phase==='speaking'&&speed===rate} aria-label={`${t(rate===1?'words.speak':'words.speakSlow')}: ${text}`} onClick={()=>toggle(rate)}><PlayerIcon name={phase==='speaking'&&speed===rate?'stop':rate===1?'volume':'slow'}/></button>)}
     {phase==='error'&&<span role="status">{t('audioPlayer.error')}</span>}
   </span>
 }

@@ -5,7 +5,7 @@
     .btn-primary, .btn-secondary, .btn-ghost, .page-back, .notebook-filter-chip,
     .today-show-all, .study-fiche-action, .insights-text-link, .insights-segments button, .insights-calendar-footer button,
     .insights-calendar-grid button, .reading-topic-modes button, .sound-scopes button, .notebook-speed-buttons button,
-    .entry-label-options > button, .entry-dialog-delete, .entry-form-check, .notebook-clear-filters, .entry-edit, .entry-expand
+    .entry-label-options > button, .entry-dialog-delete, .entry-form-check, .notebook-clear-filters, .notebook-active-filter, .entry-edit, .entry-expand
   ) { min-height: 44px; }
 
   :root:root :is(
@@ -20,7 +20,9 @@
   :root:root .entry-speak-icon { width: 44px; min-width: 44px; min-height: 0; }
   :root:root :is(.notebook-brand, .entry-status-control, .notebook-row-term) { position: relative; }
   :root:root :is(.entry-speak-icon, .notebook-brand, .notebook-row-term)::before { content: ''; position: absolute; inset: -9px 0; }
-  :root:root .entry-status-control::before { content: ''; position: absolute; inset: -5px 0; }
+  /* Keeps the touch areas of the card menu and the status below it apart. */
+  :root:root .notebook-list > .notebook-entry-card { row-gap: 8px; }
+  :root:root .entry-status-control::before { content: ''; position: absolute; inset: -8px 0; }
   :root:root :is(.studio-model, .chat-model) a { position: relative; }
   :root:root :is(.studio-model, .chat-model) a::before { content: ''; position: absolute; inset: -14px -6px; }
 }

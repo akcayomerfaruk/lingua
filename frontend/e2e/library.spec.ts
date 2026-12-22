@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import { addWord, createNotebook, inOtherTab, register, row, signIn } from './helpers'
+import { addWord, createNotebook, editRow, inOtherTab, register, row, signIn } from './helpers'
 
 test('accounts: wrong password, sign out, session end and return to the same page', async ({page, browser}) => {
   const email = await register(page)
@@ -90,7 +90,7 @@ test('words: edit, conflict, status, search, undo and CSV', async ({page}) => {
   await row(page, 'cane').locator('.entry-status-control').click()
   await row(page, 'cane').locator('.entry-action-popover').getByRole('button', {name: 'Learning'}).click()
   await expect(row(page, 'cane').locator('.entry-status-control')).toHaveAttribute('data-status', 'learning')
-  await row(page, 'cane').getByRole('button', {name: /^Edit/}).click()
+  await editRow(page, 'cane')
   const dialog = page.getByRole('dialog')
   const meaning = dialog.locator('.entry-form-section').first().locator('input.input').nth(1)
   await expect(meaning).toHaveValue('köpek')
@@ -100,7 +100,7 @@ test('words: edit, conflict, status, search, undo and CSV', async ({page}) => {
   await page.keyboard.press('Escape')
 
   // The word changes elsewhere while its form is open.
-  await row(page, 'gatto').getByRole('button', {name: /^Edit/}).click()
+  await editRow(page, 'gatto')
   await expect(meaning).toHaveValue('kedi')
   const listed = (await inOtherTab(page, 'GET', `${words}?search=gatto`)).items[0]
   const current = await inOtherTab(page, 'GET', `${words}/${listed.id}`)
@@ -119,7 +119,7 @@ test('words: edit, conflict, status, search, undo and CSV', async ({page}) => {
   // Search, then export only what is found.
   await page.locator('.notebook-list-toolbar input').fill('gat')
   await expect(page.locator('.notebook-entry-card')).toHaveCount(1)
-  await page.locator('.notebook-list-toolbar button[aria-expanded]').click()
+  await page.locator('.notebook-more > button').click()
   await page.getByRole('button', {name: /^Export/}).click()
   const download = page.waitForEvent('download')
   await page.getByRole('button', {name: 'Yes'}).click()
@@ -131,7 +131,7 @@ test('words: edit, conflict, status, search, undo and CSV', async ({page}) => {
   const lines = csv.trimEnd().split(/\r?\n/)
   const changed = [lines[0], lines[1].replace('pisi', 'kedicik'), lines[1].replace('gatto', 'topo').replace('pisi', 'fare'),
     lines[1].replace('gatto', 'ciao').replace(/^("?ciao"?),[^,]*/, '$1,greeting')].join('\r\n')
-  await page.locator('.notebook-list-toolbar button[aria-expanded]').click()
+  await page.locator('.notebook-more > button').click()
   await page.getByRole('button', {name: /^Import/}).click()
   await dialog.locator('input[type=file]').setInputFiles({name: 'animals.csv', mimeType: 'text/csv', buffer: Buffer.from(changed)})
   await dialog.getByRole('button', {name: /Replace/}).first().click()
@@ -171,7 +171,7 @@ test('topics and labels: add, conflict, status, import and label order', async (
   await page.locator('.entry-action-popover').getByRole('button', {name: 'Learning'}).click()
   await expect(row(page, 'Passé composé').locator('.entry-status-control')).toHaveAttribute('data-status', 'learning')
 
-  await row(page, 'Passé composé').getByRole('button', {name: /^Edit/}).click()
+  await editRow(page, 'Passé composé')
   const topic = (await inOtherTab(page, 'GET', `${base}/topics`)).items[0]
   await inOtherTab(page, 'PUT', `${base}/topics/${topic.id}`, {...topic, label_ids: [], description: 'Changed elsewhere'})
   await dialog.locator('[name=description]').fill('My text')
@@ -186,11 +186,11 @@ test('topics and labels: add, conflict, status, import and label order', async (
   await expect(row(page, 'Passé composé')).toContainText('My text')
 
   const csv = 'title,description,level,labels\r\nArticles,Le and la,A1,"[""Basics"",""Nouns""]"\r\nPassé composé,Skipped,A1,[]'
-  await page.locator('.notebook-list-toolbar button[aria-expanded]').click()
+  await page.locator('.notebook-more > button').click()
   await page.getByRole('button', {name: /^Import/}).click()
   await dialog.locator('input[type=file]').setInputFiles({name: 'topics.csv', mimeType: 'text/csv', buffer: Buffer.from(csv)})
   await dialog.locator('.btn-primary').click()
-  await expect(row(page, 'Articles')).toContainText('Basics')
+  await expect(row(page, 'Articles')).toContainText('Le and la')
   await page.keyboard.press('Escape')
 
   await page.goto(`/languages/notebook-${id}/labels?scope=topic`)

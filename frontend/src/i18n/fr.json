@@ -4,7 +4,6 @@
     "footer": "À ton rythme, un peu chaque jour.",
     "words": "Mes mots",
     "eyebrow": "Carnet de mots",
-    "description": "Les mots que tu découvres, les exemples, ce que tu apprends.",
     "entry": "Page du mot",
     "selectHint": "Choisis un mot pour ouvrir sa page.",
     "native": "Langue maternelle : {{language}}"
@@ -144,8 +143,8 @@
       "meaning": "Sens",
       "definition": "Définition"
     },
-    "filters": "Filtres",
-    "sort": "Trier",
+    "filters": "Filtrer",
+    "sort": "Tri",
     "resultCount": "{{n}} mots",
     "resultRange": "{{start}}–{{end}} sur {{total}}",
     "perPage": "Par page",
@@ -287,7 +286,6 @@
     "unavailableEntries": "Anciennes entrées dont les détails sont indisponibles : {{n}}. Le nombre d’activités est conservé."
   },
   "usability": {
-    "topicsHint": "Planifie ce que tu veux apprendre et suis tes sujets en cours.",
     "searchTopics": "Rechercher un sujet…",
     "noMatches": "Aucun résultat pour cette recherche.",
     "clearFilters": "Effacer les filtres",
@@ -844,7 +842,6 @@
     "wordDiscard": "Quitter sans enregistrer",
     "wordKeepEditing": "Continuer à modifier",
     "actions": "Autres actions",
-    "transfer": "Transfert",
     "myTopics": "Mes sujets",
     "updating": "Actualisation des résultats…",
     "exportWords": "Exporter les mots",
@@ -854,7 +851,6 @@
     "deleteTopic": "Supprimer le sujet",
     "aiComplete": "Compléter avec l’IA",
     "labelsHint": "Regroupe tes entrées avec des étiquettes, comme Voyages, Travail ou Vie quotidienne.",
-    "reviewTime": "C’est le moment de réviser",
     "importHeaderError": "Les colonnes ne correspondent pas aux langues de ce carnet. Télécharge son modèle et conserve les en-têtes de colonnes.",
     "importReadError": "Le fichier n’a pas pu être lu. Sélectionne-le à nouveau et réessaie.",
     "preview": "Aperçu des entrées",

@@ -4,7 +4,6 @@
     "footer": "In deinem Tempo, jeden Tag ein wenig.",
     "words": "Meine Wörter",
     "eyebrow": "Wörterheft",
-    "description": "Entdeckte Wörter, Beispielsätze und das, was du lernst.",
     "entry": "Wortseite",
     "selectHint": "Wähle ein Wort, um seine Seite zu öffnen.",
     "native": "Muttersprache: {{language}}"
@@ -144,8 +143,8 @@
       "meaning": "Bedeutung",
       "definition": "Definition"
     },
-    "filters": "Filter",
-    "sort": "Sortieren",
+    "filters": "Filtern",
+    "sort": "Sortierung",
     "resultCount": "{{n}} Wörter",
     "resultRange": "{{start}}–{{end}} von {{total}}",
     "perPage": "Pro Seite",
@@ -287,7 +286,6 @@
     "unavailableEntries": "Frühere Einträge ohne verfügbare Details: {{n}}. Deine Aktivitätszahl bleibt erhalten."
   },
   "usability": {
-    "topicsHint": "Plane dein Lernen und behalte deine aktuellen Themen im Blick.",
     "searchTopics": "Thema suchen…",
     "noMatches": "Keine Ergebnisse für deine Suche.",
     "clearFilters": "Filter löschen",
@@ -844,7 +842,6 @@
     "wordDiscard": "Ohne Speichern schließen",
     "wordKeepEditing": "Weiter bearbeiten",
     "actions": "Weitere Aktionen",
-    "transfer": "Übertragen",
     "myTopics": "Meine Themen",
     "updating": "Ergebnisse werden aktualisiert…",
     "exportWords": "Wörter exportieren",
@@ -854,7 +851,6 @@
     "deleteTopic": "Thema löschen",
     "aiComplete": "Mit KI ergänzen",
     "labelsHint": "Gruppiere Einträge mit Etiketten, etwa Reisen, Arbeit oder Alltag.",
-    "reviewTime": "Zeit zum Wiederholen",
     "importHeaderError": "Die Spalten passen nicht zu den Sprachen dieses Hefts. Lade die Vorlage herunter und behalte die Spaltenüberschriften bei.",
     "importReadError": "Die Datei konnte nicht gelesen werden. Wähle sie erneut und versuche es noch einmal.",
     "preview": "Eintragsvorschau",

@@ -4,7 +4,6 @@
     "footer": "Al tuo ritmo, un po’ ogni giorno.",
     "words": "Le mie parole",
     "eyebrow": "Quaderno delle parole",
-    "description": "Le parole che scopri, le frasi di esempio, ciò che impari.",
     "entry": "Pagina della parola",
     "selectHint": "Scegli una parola per aprire la sua pagina.",
     "native": "Lingua madre: {{language}}"
@@ -144,8 +143,8 @@
       "meaning": "Significato",
       "definition": "Definizione"
     },
-    "filters": "Filtri",
-    "sort": "Ordina",
+    "filters": "Filtra",
+    "sort": "Ordine",
     "resultCount": "{{n}} parole",
     "resultRange": "{{start}}–{{end}} di {{total}}",
     "perPage": "Per pagina",
@@ -287,7 +286,6 @@
     "unavailableEntries": "Voci passate con dettagli non disponibili: {{n}}. Il conteggio delle attività è conservato."
   },
   "usability": {
-    "topicsHint": "Pianifica cosa imparare e segui ciò su cui stai lavorando.",
     "searchTopics": "Cerca argomento…",
     "noMatches": "Nessun risultato per questa ricerca.",
     "clearFilters": "Cancella filtri",
@@ -844,7 +842,6 @@
     "wordDiscard": "Esci senza salvare",
     "wordKeepEditing": "Continua a modificare",
     "actions": "Altre azioni",
-    "transfer": "Trasferimento",
     "myTopics": "I miei argomenti",
     "updating": "Aggiornamento dei risultati…",
     "exportWords": "Esporta parole",
@@ -854,7 +851,6 @@
     "deleteTopic": "Elimina argomento",
     "aiComplete": "Completa con IA",
     "labelsHint": "Raggruppa le voci con etichette, come Viaggi, Lavoro o Vita quotidiana.",
-    "reviewTime": "È ora di ripassare",
     "importHeaderError": "Le colonne non corrispondono alle lingue di questo quaderno. Scarica il modello e mantieni le intestazioni delle colonne.",
     "importReadError": "Impossibile leggere il file. Selezionalo di nuovo e riprova.",
     "preview": "Anteprima delle voci",

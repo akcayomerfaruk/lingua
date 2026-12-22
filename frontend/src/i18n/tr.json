@@ -4,7 +4,6 @@
     "footer": "Kendi hızında, her gün biraz.",
     "words": "Kelimelerim",
     "eyebrow": "Kelime defteri",
-    "description": "Karşılaştığın kelimeler, örnek cümlelerin, öğrendiklerin.",
     "entry": "Kelimenin sayfası",
     "selectHint": "Bir kelime seç, sayfasını aç.",
     "native": "Ana dil: {{language}}"
@@ -144,8 +143,8 @@
       "meaning": "Anlamı",
       "definition": "Tanımı"
     },
-    "filters": "Filtreler",
-    "sort": "Sırala",
+    "filters": "Filtrele",
+    "sort": "Sıralama",
     "resultCount": "{{n}} kelime",
     "resultRange": "{{total}} kelimeden {{start}}–{{end}} arası",
     "perPage": "Sayfa başına",
@@ -287,7 +286,6 @@
     "unavailableEntries": "{{n}} geçmiş kaydın ayrıntıları artık erişilebilir değil. Çalışma sayısı korunuyor."
   },
   "usability": {
-    "topicsHint": "Öğreneceklerini planla, üzerinde çalıştıklarını takip et.",
     "searchTopics": "Konu ara…",
     "noMatches": "Aramana uygun sonuç bulunamadı.",
     "clearFilters": "Filtreleri temizle",
@@ -844,7 +842,6 @@
     "wordDiscard": "Kaydetmeden çık",
     "wordKeepEditing": "Düzenlemeye devam et",
     "actions": "Diğer işlemler",
-    "transfer": "Aktarım",
     "myTopics": "Konularım",
     "updating": "Sonuçlar güncelleniyor…",
     "exportWords": "Kelimeleri dışa aktar",
@@ -854,7 +851,6 @@
     "deleteTopic": "Konuyu sil",
     "aiComplete": "YZ ile tamamla",
     "labelsHint": "Etiketlerle kayıtlarını bir araya getir. Örneğin: Seyahat, İş veya Günlük yaşam.",
-    "reviewTime": "Tekrar zamanı",
     "importHeaderError": "Sütunlar bu defterin dilleriyle eşleştirilemedi. Bu defterin şablonunu indir; sütun başlıklarını koruyarak dosyanı düzenle.",
     "importReadError": "Dosya okunamadı. Dosyayı yeniden seçip deneyebilirsin.",
     "preview": "Kayıt önizlemesi",

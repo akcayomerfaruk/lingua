@@ -8,13 +8,11 @@ export function EntryRowActions({ name, onEdit, onView, onDelete }: {
 }) {
   const { t } = useTranslation()
   return <div className="entry-row-tools" onClick={event => event.stopPropagation()}>
-    <button type="button" className="btn-icon" onClick={onEdit} title={t('common.edit')} aria-label={`${t('common.edit')}: ${name}`}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m4 20 4-1L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Zm10-13 3 3" /></svg>
-    </button>
     <NotebookMenu triggerClass="btn-icon" label={`${t('library.actions')}: ${name}`} chevron={null} panelClass="entry-action-popover"
       trigger={<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>}>
       {close => <>
         <MenuOption onSelect={() => { close(); onView() }}>{t('detail.expand')}</MenuOption>
+        <MenuOption onSelect={() => { close(); onEdit() }}>{t('common.edit')}</MenuOption>
         <MenuOption danger onSelect={() => { close(); onDelete() }}>{t('common.delete')}</MenuOption>
       </>}
     </NotebookMenu>
@@ -32,8 +30,8 @@ export function EntryStatusMenu({ status, name, kind, onChange }: {
     const reset = status === 'reviewing' || status === 'learned'
     if (!reset || await confirm({ message: t(`${kind === 'word' ? 'learning' : 'topics'}.resetConfirm`, { status: t(`learning.${next}`) }), danger: true })) onChange(next)
   }
-  return <div onClick={event => event.stopPropagation()}>
-    <NotebookMenu triggerClass="entry-status-control" status={status} panelClass="entry-action-popover opens-start"
+  return <div className="entry-row-status" onClick={event => event.stopPropagation()}>
+    <NotebookMenu triggerClass="entry-status-control" status={status} panelClass="entry-action-popover"
       label={`${t('detail.learningStatus')}: ${name}, ${t(`learning.${status}`)}`}
       trigger={<><i aria-hidden="true"/>{t(`learning.${status}`)}</>}>
       {close => (['new', 'learning'] as const).map(value => <MenuOption key={value} selected={value === status}

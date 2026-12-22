@@ -57,6 +57,11 @@ export async function addWord(page: Page, term: string, meaning: string) {
 
 export const row = (page: Page, name: string) => page.locator('.notebook-entry-card').filter({has: page.getByRole('button', {name, exact: true})})
 
+export async function editRow(page: Page, name: string) {
+  await row(page, name).locator('.entry-row-tools button').first().click()
+  await row(page, name).getByRole('button', {name: 'Edit', exact: true}).click()
+}
+
 /** Selects the first occurrence of the text inside the element, the way a mouse would. */
 export async function select(container: Locator, text: string) {
   await container.evaluate((element, wanted) => {

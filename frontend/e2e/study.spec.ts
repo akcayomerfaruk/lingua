@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { createNotebook, inOtherTab, register } from './helpers'
+import { createNotebook, editRow, inOtherTab, register } from './helpers'
 
 // The test server writes its own lessons: "Kedi 7" is the translation of "Arrange gatto 7." or "Write gatto 7.".
 
@@ -157,7 +157,7 @@ test('a lesson changed elsewhere is loaded again, and editing asks about its pro
   await arrange(page)
 
   await page.goto(`/languages/notebook-${id}/words`)
-  await page.getByRole('button', {name: 'Edit: gatto'}).click()
+  await editRow(page, 'gatto')
   const dialog = page.getByRole('dialog')
   await dialog.locator('.entry-form-section').first().locator('input.input').nth(1).fill('erkek kedi')
   await dialog.getByRole('button', {name: 'Save'}).click()

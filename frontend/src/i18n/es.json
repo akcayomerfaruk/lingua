@@ -4,7 +4,6 @@
     "footer": "A tu ritmo, un poco cada día.",
     "words": "Mis palabras",
     "eyebrow": "Cuaderno de palabras",
-    "description": "Palabras que descubres, frases de ejemplo y lo que aprendes.",
     "entry": "Página de la palabra",
     "selectHint": "Elige una palabra para abrir su página.",
     "native": "Lengua materna: {{language}}"
@@ -144,8 +143,8 @@
       "meaning": "Significado",
       "definition": "Definición"
     },
-    "filters": "Filtros",
-    "sort": "Ordenar",
+    "filters": "Filtrar",
+    "sort": "Orden",
     "resultCount": "{{n}} palabras",
     "resultRange": "{{start}}–{{end}} de {{total}}",
     "perPage": "Por página",
@@ -287,7 +286,6 @@
     "unavailableEntries": "Entradas anteriores sin detalles disponibles: {{n}}. Se conserva el recuento de actividad."
   },
   "usability": {
-    "topicsHint": "Planifica qué aprender y sigue lo que estás trabajando.",
     "searchTopics": "Buscar tema…",
     "noMatches": "No hay resultados para tu búsqueda.",
     "clearFilters": "Borrar filtros",
@@ -844,7 +842,6 @@
     "wordDiscard": "Salir sin guardar",
     "wordKeepEditing": "Seguir editando",
     "actions": "Más acciones",
-    "transfer": "Transferencia",
     "myTopics": "Mis temas",
     "updating": "Actualizando resultados…",
     "exportWords": "Exportar palabras",
@@ -854,7 +851,6 @@
     "deleteTopic": "Eliminar tema",
     "aiComplete": "Completar con IA",
     "labelsHint": "Agrupa entradas con etiquetas, como Viajes, Trabajo o Vida cotidiana.",
-    "reviewTime": "Hora de repasar",
     "importHeaderError": "Las columnas no coinciden con los idiomas de este cuaderno. Descarga su plantilla y conserva los encabezados de columna.",
     "importReadError": "No se pudo leer el archivo. Selecciónalo otra vez e inténtalo de nuevo.",
     "preview": "Vista previa de entradas",

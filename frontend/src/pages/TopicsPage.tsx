@@ -4,14 +4,13 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { TopicNotebookDetail } from '../components/NotebookDetail'
 import { useLabels } from '../hooks/useLabels'
 import { topicsApi, type TopicInput } from '../api/topics'
-import { NotebookHeading, NotebookListEmpty, FilterChip as TopicFilterChip, FilterMenu, FilterSection, ActiveFilterChip, ListStatusBar, SortMenu, TransferMenu } from '../components/NotebookListControls'
+import { NotebookHeading, ListMoreMenu, NotebookListEmpty, FilterChip as TopicFilterChip, FilterMenu, FilterSection, ActiveFilters, type ActiveFilter } from '../components/NotebookListControls'
 import { ImportTopicsModal } from '../components/ImportTopicsModal'
 import { downloadCsv } from '../lib/csv'
 import { topicsToCsv } from '../lib/topicCsv'
 import { useStableCallback } from '../hooks/useStableCallback'
 import { LIST_START } from '../lib/scrollHistory'
 import SearchField from '../components/SearchField'
-import { LabelBadge } from '../components/LabelBadge'
 import { labelColor } from '../components/labelColors'
 import { ListPagination, type ListPageSize } from '../components/ListPagination'
 import { TopicForm } from '../components/TopicForm'
@@ -126,10 +125,6 @@ export function TopicsPage() {
     if (!window.matchMedia('(min-width: 68.75rem)').matches) setPreviewOpen(true)
   }
 
-  function toggleStatus(status: TopicStatus) {
-    toggleFilter('status', status)
-  }
-
   function submitEdit(values: TopicInput) {
     if (!editTopicObj) return
     updateTopic.mutate(
@@ -187,10 +182,15 @@ export function TopicsPage() {
     } catch { setTransferError(true) } finally {setExporting(false)}
   }
 
-  const hasFilters = Boolean(search || statusFilters.length || labelFilters.length || levelFilters.length)
+  const activeFilters: ActiveFilter[] = [
+    ...statusFilters.map(status => ({ key: status, field: t('words.sortOptions.status'), value: t(`learning.${status}`), clear: () => toggleFilter('status', status) })),
+    ...levelFilters.map(level => ({ key: level, field: t('words.fields.level'), value: level, clear: () => toggleFilter('level', level) })),
+    ...(labels.data ?? []).filter(label => labelFilters.includes(label.id)).map(label => ({ key: `label-${label.id}`, field: t('nav.labels'), value: label.name, clear: () => toggleFilter('label', String(label.id)) })),
+  ]
+  const hasFilters = Boolean(search || activeFilters.length || labelFilters.length)
   return (
     <div className="notebook-spread library-page space-y-4">
-      <NotebookHeading title={t('library.myTopics')} description={t('usability.topicsHint')} labelScope="topic" onAdd={() => setAddOpen(true)} addLabel={t('topics.add')} />
+      <NotebookHeading title={t('library.myTopics')} count={result ? t('topics.resultCount', { n: total }) : null} onAdd={() => setAddOpen(true)} addLabel={t('topics.add')} />
       {(updateTopic.isError || deleteTopic.isError || saveStatus.isError) && <p role="alert" className="text-rose-600">{t('desk.saveError')}</p>}
       {navigationError && <p role="alert" className="text-sm text-rose-700">{t('desk.loadError')}</p>}
       {transferError && <p role="alert" className="text-sm text-rose-700">{t('library.exportError')}</p>}
@@ -202,27 +202,19 @@ export function TopicsPage() {
           <section className="min-w-0 space-y-4" aria-label={t('nav.topics')}>
             <div className="notebook-list-toolbar">
               <SearchField value={searchInput} onChange={e => setSearchInput(e.target.value)} placeholder={t('usability.searchTopics')} aria-label={t('usability.searchTopics')} />
-              <TransferMenu exporting={exporting} canExport={Boolean(total)} onExport={() => void exportCsv()} onImport={() => setImportOpen(true)} />
-            </div>
-            <ListStatusBar count={t('topics.resultCount', { n: total })} onClear={hasFilters ? clearFilters : undefined}
-              filters={(levelFilters.length > 0 || labelFilters.length > 0) && <>
-                {TOPIC_LEVELS.filter(level => levelFilters.includes(level)).map(level => <ActiveFilterChip key={level} onClear={() => { toggleFilter('level', level) }}>{t('words.fields.level')}: {level}</ActiveFilterChip>)}
-                {(labels.data ?? []).filter(label => labelFilters.includes(label.id)).map(label => <ActiveFilterChip key={label.id} onClear={() => { toggleFilter('label', String(label.id)) }}>{t('labels.filterByLabel')}: {label.name}</ActiveFilterChip>)}
-              </>}
-              statuses={<>
-                <TopicFilterChip active={statusFilters.length === 0} onClick={() => { toggleFilter('status', null) }}>{t('learning.all')}</TopicFilterChip>
-                {ALL_STATUSES.map(status => <TopicFilterChip key={status} active={statusFilters.includes(status)} onClick={() => toggleStatus(status)}>{t(`learning.${status}`)}</TopicFilterChip>)}
-              </>}>
-                <TopicFilterMenu labels={labels.data ?? []} selectedLabels={labelFilters} levels={levelFilters}
+              <FilterMenu activeCount={activeFilters.length} statuses={statusFilters} onStatus={status => toggleFilter('status', status)} sort={sort} sortOptions={TOPIC_SORTS} onSort={setSort}>
+                <TopicFilterSections labels={labels.data ?? []} selectedLabels={labelFilters} levels={levelFilters}
                   onLabel={value => { toggleFilter('label', value === null ? null : String(value)) }}
                   onLevel={value => { toggleFilter('level', value) }} />
-                <SortMenu value={sort} options={TOPIC_SORTS} onChange={setSort} />
-            </ListStatusBar>
+              </FilterMenu>
+              <ListMoreMenu labelScope="topic" exporting={exporting} canExport={Boolean(total)} onExport={() => void exportCsv()} onImport={() => setImportOpen(true)} />
+            </div>
+            <ActiveFilters filters={activeFilters} onClear={clearFilters} />
             <p role="status" className="sr-only">{isFetching ? t('library.updating') : t('topics.resultCount', { n: total })}</p>
-            <LoadingBar active={isFetching} label={t('library.updating')} />
+            <LoadingBar active={isFetching || exporting} label={t('library.updating')} />
             {total === 0 ? <NotebookListEmpty icon={hasFilters ? 'search' : 'topics'} message={t(hasFilters ? 'usability.noMatches' : 'topics.empty')}
-              add={hasFilters ? undefined : { label: t('quickAdd.firstTopic'), onClick: () => setAddOpen(true) }} /> : <ul className={`notebook-list ${isPlaceholderData ? 'is-stale' : ''}`} data-list-start tabIndex={-1} aria-busy={isFetching}>
-              {visible.map((topic, index) => <TopicListRow key={topic.id} topic={topic} position={(currentPage - 1) * pageSize + index + 1} selected={topic.id === selectedTopic?.id} status={pendingStatuses.get(topic.id) ?? topic.status} onAction={onRowAction} onSetStatus={onRowStatus} />)}
+              add={hasFilters ? undefined : { label: t('quickAdd.firstTopic'), onClick: () => setAddOpen(true) }} onClear={hasFilters ? clearFilters : undefined} /> : <ul className={`notebook-list ${isPlaceholderData ? 'is-stale' : ''}`} data-list-start tabIndex={-1} aria-busy={isFetching}>
+              {visible.map(topic => <TopicListRow key={topic.id} topic={topic} selected={topic.id === selectedTopic?.id} status={pendingStatuses.get(topic.id) ?? topic.status} onAction={onRowAction} onSetStatus={onRowStatus} />)}
             </ul>}
             {total > 0 && <ListPagination kind="topics" page={isPlaceholderData ? page : currentPage} shownPage={currentPage} pageSize={pageSize} total={total} totalPages={totalPages} onPage={setPage} onPageSize={size => { const firstIndex = (currentPage - 1) * pageSize; setPageSize(size); localStorage.setItem('lingua.topics.pageSize', String(size)); setPage(Math.floor(firstIndex / size) + 1, true) }} />}
           </section>
@@ -249,7 +241,7 @@ export function TopicsPage() {
     </div>
   )
 }
-function TopicFilterMenu({ labels, selectedLabels, levels, onLabel, onLevel }: {
+function TopicFilterSections({ labels, selectedLabels, levels, onLabel, onLevel }: {
   labels: Label[]
   selectedLabels: number[]
   levels: WordLevel[]
@@ -257,7 +249,7 @@ function TopicFilterMenu({ labels, selectedLabels, levels, onLabel, onLevel }: {
   onLevel: (value: WordLevel | null) => void
 }) {
   const { t } = useTranslation()
-  return <FilterMenu activeCount={selectedLabels.length + levels.length}>
+  return <>
     <FilterSection title={t('words.fields.level')}>
       <TopicFilterChip active={levels.length === 0} onClick={() => onLevel(null)}>{t('learning.all')}</TopicFilterChip>
       {TOPIC_LEVELS.map(level => <TopicFilterChip key={level} active={levels.includes(level)} onClick={() => onLevel(level)}>{level}</TopicFilterChip>)}
@@ -266,42 +258,22 @@ function TopicFilterMenu({ labels, selectedLabels, levels, onLabel, onLevel }: {
       <TopicFilterChip active={selectedLabels.length === 0} onClick={() => onLabel(null)}>{t('labels.all')}</TopicFilterChip>
       {labels.map(item => <TopicFilterChip key={item.id} active={selectedLabels.includes(item.id)} color={labelColor(item.color)} onClick={() => onLabel(item.id)}>{item.name}</TopicFilterChip>)}
     </FilterSection>
-  </FilterMenu>
+  </>
 }
 
 type RowAction = 'select' | 'view' | 'edit' | 'delete'
 
-const TopicListRow = memo(function TopicListRow({ topic, status, position, selected, onAction, onSetStatus }: {
-  topic: Topic; status: TopicStatus; position: number; selected: boolean
+const TopicListRow = memo(function TopicListRow({ topic, status, selected, onAction, onSetStatus }: {
+  topic: Topic; status: TopicStatus; selected: boolean
   onAction: (action: RowAction, topic: Topic) => void
   onSetStatus: (topicId: number, status: TopicStatus) => void
 }) {
-  const visibleLabels = topic.labels.slice(0, 2)
   return <li className={`notebook-entry-card cursor-pointer ${selected ? 'is-selected' : ''}`} onClick={() => onAction('select', topic)}>
-    <div className="study-fiche-copy">
-      <div className="notebook-card-position">{String(position).padStart(2, '0')}</div>
-      <div className="study-fiche-top">
-        <button type="button" className="notebook-row-term notebook-row-select" aria-pressed={selected} onClick={event => {event.stopPropagation(); onAction('select', topic)}}>{topic.title}</button>
-        {topic.level && <span className="notebook-entry-chip bg-sage-50 font-medium text-sage-600">{topic.level}</span>}
-      </div>
-      <p>{topic.description || '—'}</p>
+    <div className="notebook-row-heading">
+      <button type="button" className="notebook-row-term notebook-row-select" aria-pressed={selected} onClick={event => {event.stopPropagation(); onAction('select', topic)}}>{topic.title}</button>
     </div>
-    <footer>
-      {(topic.labels.length > 0 || topic.next_review_date) && <div className="notebook-row-meta">
-        {visibleLabels.map(label => <LabelBadge key={label.id} label={label} />)}
-        {topic.labels.length > 2 && <span className="text-xs text-slate-400">+{topic.labels.length - 2}</span>}
-        {topic.next_review_date && <ReviewDate value={topic.next_review_date}/>}
-      </div>}
-      <div className="notebook-row-actions">
-        <EntryStatusMenu kind="topic" status={status} name={topic.title} onChange={next => onSetStatus(topic.id, next)}/>
-        <EntryRowActions name={topic.title} onView={() => onAction('view', topic)} onEdit={() => onAction('edit', topic)} onDelete={() => onAction('delete', topic)}/>
-      </div>
-    </footer>
+    <p>{topic.description || '—'}</p>
+    <EntryStatusMenu kind="topic" status={status} name={topic.title} onChange={next => onSetStatus(topic.id, next)}/>
+    <EntryRowActions name={topic.title} onView={() => onAction('view', topic)} onEdit={() => onAction('edit', topic)} onDelete={() => onAction('delete', topic)}/>
   </li>
 })
-
-function ReviewDate({ value }: { value: string }) {
-  const {t, i18n} = useTranslation()
-  const date = new Intl.DateTimeFormat(i18n.resolvedLanguage, {dateStyle:'long'}).format(new Date(`${value}T12:00:00`))
-  return <time dateTime={value} title={`${t('topics.nextReview')}: ${date}`}>{t('library.reviewTime')} · {date}</time>
-}

@@ -38,7 +38,9 @@ test('tab navigation animates only the incoming page and slides one persistent t
   await expect(main).toHaveCSS('animation-name','none')
   await expect.poll(() => indicatorAlignment()).toBeLessThan(1)
   await expect(indicator).toHaveCSS('transition-duration','0.25s, 0.25s')
-  expect(await indicator.evaluate(el => el.getAnimations().length)).toBe(0)
+  // The web font widens the tab by 2px when it arrives, and the indicator follows it.
+  await page.evaluate(() => document.fonts.ready)
+  await expect.poll(() => indicator.evaluate(el => el.getAnimations().length)).toBe(0)
 
   let releaseModule!: () => void
   let releaseWords!: () => void
@@ -301,7 +303,7 @@ test('the responsive notebook menu switches sections safely and opens the existi
     const area = document.querySelector('#main-content')!
     const {width, x} = area.getBoundingClientRect()
     const {maxWidth, paddingInlineStart, paddingInlineEnd} = getComputedStyle(area)
-    const text = [...heading.querySelectorAll('h1, p')].map(element => {
+    const text = [...heading.querySelectorAll('h1')].map(element => {
       const {fontFamily, fontSize, color, lineHeight, letterSpacing} = getComputedStyle(element)
       const {x, y} = element.getBoundingClientRect()
       return {fontFamily, fontSize, color, lineHeight, letterSpacing, x, y}

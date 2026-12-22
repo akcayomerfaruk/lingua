@@ -4,7 +4,6 @@
     "footer": "At your own pace, a little every day.",
     "words": "My words",
     "eyebrow": "Word notebook",
-    "description": "Words you discover, example sentences, things you learn.",
     "entry": "Word page",
     "selectHint": "Choose a word to open its page.",
     "native": "Native language: {{language}}"
@@ -144,8 +143,8 @@
       "meaning": "Meaning",
       "definition": "Definition"
     },
-    "filters": "Filters",
-    "sort": "Sort",
+    "filters": "Filter",
+    "sort": "Order",
     "resultCount": "{{n}} words",
     "resultRange": "{{start}}–{{end}} of {{total}}",
     "perPage": "Per page",
@@ -287,7 +286,6 @@
     "unavailableEntries": "Earlier entries with unavailable details: {{n}}. Your activity count is preserved."
   },
   "usability": {
-    "topicsHint": "Plan what to learn and keep track of what you are working on.",
     "searchTopics": "Search topic…",
     "noMatches": "No results match your search.",
     "clearFilters": "Clear filters",
@@ -844,7 +842,6 @@
     "wordDiscard": "Leave without saving",
     "wordKeepEditing": "Keep editing",
     "actions": "More actions",
-    "transfer": "Transfer",
     "myTopics": "My topics",
     "updating": "Updating results…",
     "exportWords": "Export words",
@@ -854,7 +851,6 @@
     "deleteTopic": "Delete topic",
     "aiComplete": "Complete with AI",
     "labelsHint": "Group entries with labels, such as Travel, Work or Everyday life.",
-    "reviewTime": "Review time",
     "importHeaderError": "The columns could not be matched to this notebook’s languages. Download its template and keep the column headers when editing your file.",
     "importReadError": "The file could not be read. Select it again and retry.",
     "preview": "Entry preview",

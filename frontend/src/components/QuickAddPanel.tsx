@@ -15,9 +15,10 @@ import '../quick-add.css'
 
 export type QuickAddKind = 'word' | 'topic'
 
-export function QuickAddButton({ label, onClick }: { label: string; onClick: () => void }) {
-  return <button type="button" className="btn-primary spread-action notebook-add-button quick-add-primary" onClick={onClick}>
-    <NavigationIcon name="plus"/>{label}
+/** `phoneLabel` is the shorter text for a phone; the button keeps its full name. */
+export function QuickAddButton({ label, phoneLabel, onClick }: { label: string; phoneLabel?: string; onClick: () => void }) {
+  return <button type="button" className="btn-primary spread-action notebook-add-button quick-add-primary" aria-label={phoneLabel && label} onClick={onClick}>
+    <NavigationIcon name="plus"/>{phoneLabel ? <><span className="add-label">{label}</span><span className="add-label-phone">{phoneLabel}</span></> : label}
   </button>
 }
 

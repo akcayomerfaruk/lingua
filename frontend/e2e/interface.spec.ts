@@ -33,7 +33,7 @@ test('filters leave one step in history and turning a page returns to its start'
   await Promise.all(Array.from({length:14}, (_, i) => nb.addWord(`word ${i}`, `anlam ${i}`, {level:'B1'})))
   await page.goto(`${nb.base}/today`)
   await page.locator('.desk-navigation').getByRole('link', {name:'Words'}).click()
-  await page.getByRole('button', {name:en.words.filters}).click()
+  await page.locator('.notebook-filter-menu > button').click()
   const filters = page.getByRole('group', {name:en.words.filters})
   await filters.getByRole('button', {name:'B1', exact:true}).click()
   await filters.getByRole('button', {name:'B2', exact:true}).click()
@@ -70,9 +70,14 @@ test('menus stay above the phone navigation, answer arrow keys and return focus'
     await expect(trigger).toBeFocused()
   }
 
-  await page.getByRole('button', {name:`${en.words.sort}: ${en.words.sortOptions.created_asc}`, exact:true}).click()
-  await page.getByRole('button', {name:en.words.sortOptions.term_asc, exact:true}).click()
-  await expect(page.getByRole('button', {name:`${en.words.sort}: ${en.words.sortOptions.term_asc}`, exact:true})).toBeFocused()
+  const filter = page.locator('.notebook-filter-menu > button')
+  await filter.click()
+  const order = page.getByRole('button', {name:en.words.sortOptions.term_asc, exact:true})
+  await order.click()
+  await expect(order).toHaveAttribute('aria-pressed', 'true')
+  await expect(page).toHaveURL(/sort=term_asc/)
+  await page.keyboard.press('Escape')
+  await expect(filter).toBeFocused()
 })
 
 test('the header keeps its place between short and long pages and behind a dialog', async ({page, nb}) => {
@@ -106,18 +111,22 @@ test('study opens at new material when nothing is due, and keeps a chosen tab', 
   await expect(page.getByText(en.studySelection.noDueWords, {exact:true})).toBeVisible()
 })
 
-test('a filter names itself without moving the list, and a slow status change shows at once', async ({page, nb}) => {
+test('a filter names itself, leaves with one tap, and a slow status change shows at once', async ({page, nb}) => {
   await nb.addWord('journey', 'yolculuk')
   for (const width of [1440, 390]) {
     await page.setViewportSize({width, height:844})
     await page.goto(`${nb.base}/words`)
-    const list = page.locator('.notebook-list, .notebook-message')
-    const top = (await list.boundingBox())!.y
-    await page.getByRole('button', {name:en.words.filters, exact:true}).click()
+    const filter = page.locator('.notebook-filter-menu > button')
+    const top = (await filter.boundingBox())!.y
+    await filter.click()
     await page.locator('.menu-filters').getByRole('button', {name:'B1', exact:true}).click()
-    await expect(page.locator('.notebook-list-summary')).toContainText('B1')
     await expect(page.locator('.notebook-message')).toBeVisible()
-    expect(Math.abs((await list.boundingBox())!.y - top)).toBeLessThanOrEqual(1)
+    // The open menu must not slip from under the pointer.
+    expect(Math.abs((await filter.boundingBox())!.y - top)).toBeLessThanOrEqual(1)
+    await page.keyboard.press('Escape')
+    await page.locator('.notebook-active-filter').filter({hasText:'B1'}).click()
+    await expect(page.locator('.notebook-active-filters')).toHaveCount(0)
+    await expect(page.locator('.notebook-list')).toContainText('journey')
   }
 
   await page.goto(`${nb.base}/words`)
@@ -208,7 +217,7 @@ test('on a touch screen list and journal controls answer in a finger-sized area'
   try {
     const phone = await touch.newPage()
     await phone.goto(`${nb.base}/words`)
-    for (const selector of ['.entry-row-tools button', '.entry-speak-icon', '.entry-status-control', '.notebook-filter-chip', '.notebook-list-controls button, .notebook-labels-link']) {
+    for (const selector of ['.entry-row-tools button', '.entry-speak-icon', '.entry-status-control', '.notebook-filter-menu > button', '.notebook-more > button']) {
       const control = phone.locator('main').locator(selector).first()
       await expect(control).toBeVisible()
       // The area may be larger than what is drawn: it is measured by what answers 21px above and below the middle.
