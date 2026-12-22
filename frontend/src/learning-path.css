@@ -3,7 +3,7 @@
 .path-heading {display:flex;align-items:center;justify-content:space-between;gap:20px}
 .path-heading h1 {margin:6px 0 12px}
 .path-actions {display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.vocabulary-picker {display:grid;gap:18px;min-width:0}
+.vocabulary-picker {display:grid;grid-template-columns:minmax(0,1fr);gap:18px;min-width:0}
 .vocabulary-picker h2 {margin:0;font-family: var(--font-serif);font-size: var(--text-lg)}
 .vocabulary-picker-columns,.vocabulary-picker-row {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 132px;gap:20px;align-items:center}
 .vocabulary-picker-columns {padding:0 16px;color:var(--color-slate-400);font-size: var(--text-xs);letter-spacing:.08em;text-transform:uppercase}

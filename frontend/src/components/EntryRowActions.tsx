@@ -28,8 +28,9 @@ export function EntryStatusMenu({ status, name, kind, onChange }: {
   const confirm = useConfirm()
   async function pick(next: LearningStatus) {
     if (next === status) return
+    // Only a change that throws review progress away is worth a question.
     const reset = status === 'reviewing' || status === 'learned'
-    if (await confirm({ message: t(`${kind === 'word' ? 'learning' : 'topics'}.${reset ? 'resetConfirm' : 'changeConfirm'}`, { status: t(`learning.${next}`) }), danger: reset })) onChange(next)
+    if (!reset || await confirm({ message: t(`${kind === 'word' ? 'learning' : 'topics'}.resetConfirm`, { status: t(`learning.${next}`) }), danger: true })) onChange(next)
   }
   return <div onClick={event => event.stopPropagation()}>
     <NotebookMenu triggerClass="entry-status-control" status={status} panelClass="entry-action-popover opens-start"

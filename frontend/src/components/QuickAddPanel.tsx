@@ -99,19 +99,18 @@ export function QuickAddPanel({ kind, course, onClose, onCreated }: {
   return <EntryDialog quickAdd entryKey={revision} busy={busy} onClose={onClose}
     title={t(isWord ? 'words.addTitle' : 'topics.addTitle')} eyebrow={t(isWord ? 'notebook.eyebrow' : 'topics.eyebrow')}
     draftConfirmation={isWord ? {
-      title: t('library.wordUnsavedTitle'), message: t('library.wordUnsavedMessage'),
-      confirmLabel: t('library.wordDiscard'), cancelLabel: t('library.wordKeepEditing'),
+      kind: 'leave', title: t('library.wordUnsavedTitle'), message: t('library.wordUnsavedMessage'),
     } : undefined}
     footer={<div className="quick-add-actions">
+      <button type="button" className="btn-ghost" disabled={busy} onClick={() => (document.getElementById(formId) as HTMLFormElement).requestSubmit()}>{t('quickAdd.again')}</button>
       <button type="submit" form={formId} value="add" className="btn-primary quick-add-primary" disabled={busy}>
         <NavigationIcon name="plus"/>{t(busy ? 'common.adding' : 'common.add')}
       </button>
-      <button type="submit" form={formId} value="again" className="btn-ghost" disabled={busy}>{t('quickAdd.again')}</button>
     </div>}>
     {error && <p role="alert" className="mb-3 text-rose-600">{t('desk.saveError')}</p>}
     <div onSubmitCapture={event => {
-      const submitter = (event.nativeEvent as SubmitEvent).submitter
-      addAgain.current = submitter instanceof HTMLButtonElement && submitter.value === 'again'
+      // Enter counts as the submit button; only "add another" submits without one.
+      addAgain.current = !(event.nativeEvent as SubmitEvent).submitter
     }}>
       {isWord ? <WordForm key={revision} quickAdd bare hideActions showStartLearning formId={formId} courseId={course.id}
         nativeLang={course.native_language} helperLangs={course.helper_languages} targetLang={course.target_language}

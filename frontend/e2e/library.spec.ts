@@ -73,7 +73,7 @@ test('notebooks: order, duplicate, delete and undo', async ({page}) => {
 
   await page.getByRole('button', {name: 'Manage notebooks'}).click()
   await page.locator('.notebook-organizer-card').first().getByRole('button', {name: /^Delete/}).click()
-  await page.getByRole('button', {name: 'Yes'}).click()
+  await page.locator('.confirmation-accept').click()
   await expect(page.locator('.notebook-organizer-card')).toHaveCount(1)
   await page.locator('.notification-action').click()
   await expect(page.locator('.notebook-organizer-card')).toHaveCount(2)
@@ -89,7 +89,6 @@ test('words: edit, conflict, status, search, undo and CSV', async ({page}) => {
   // A status change made here must not look like somebody else's edit.
   await row(page, 'cane').locator('.entry-status-control').click()
   await row(page, 'cane').locator('.entry-action-popover').getByRole('button', {name: 'Learning'}).click()
-  await page.getByRole('button', {name: 'Yes'}).click()
   await expect(row(page, 'cane').locator('.entry-status-control')).toHaveAttribute('data-status', 'learning')
   await row(page, 'cane').getByRole('button', {name: /^Edit/}).click()
   const dialog = page.getByRole('dialog')
@@ -150,7 +149,8 @@ test('words: edit, conflict, status, search, undo and CSV', async ({page}) => {
   await expect(row(page, 'uccello')).toHaveCount(0)
   await row(page, 'topo').locator('.entry-row-tools button[aria-expanded]').click()
   await row(page, 'topo').getByRole('button', {name: 'Delete'}).click()
-  await page.getByRole('button', {name: 'Yes'}).click()
+  await expect(page.locator('.confirmation-message')).toContainText('topo')
+  await page.locator('.confirmation-actions').getByRole('button', {name: 'Delete'}).click()
   await expect(row(page, 'topo')).toHaveCount(0)
 })
 
@@ -169,7 +169,6 @@ test('topics and labels: add, conflict, status, import and label order', async (
 
   await row(page, 'Passé composé').locator('.entry-status-control').click()
   await page.locator('.entry-action-popover').getByRole('button', {name: 'Learning'}).click()
-  await page.getByRole('button', {name: 'Yes'}).click()
   await expect(row(page, 'Passé composé').locator('.entry-status-control')).toHaveAttribute('data-status', 'learning')
 
   await row(page, 'Passé composé').getByRole('button', {name: /^Edit/}).click()

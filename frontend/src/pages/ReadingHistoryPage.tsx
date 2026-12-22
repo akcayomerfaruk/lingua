@@ -72,7 +72,7 @@ function ReadingHistoryList({courseId,base}: {courseId:number; base:string}) {
 
   async function remove(item:ReadingHistoryItem) {
     if (removing) return
-    const accepted = await confirm({title:t('reading.history.deleteTitle'),message:t('reading.history.deleteHint',{title:item.title}),danger:true})
+    const accepted = await confirm({title:t('reading.history.deleteTitle'),message:t('reading.history.deleteHint',{title:item.title}),kind:'delete'})
     if (!accepted) return
     setRemoving(true)
     try {

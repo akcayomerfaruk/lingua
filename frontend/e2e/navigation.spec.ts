@@ -248,7 +248,7 @@ test('the responsive notebook menu switches sections safely and opens the existi
   await expect(page).toHaveURL(english + '/today')
   await expect(creation.locator('[data-language-field="target"] button')).toContainText('German')
   await creation.getByRole('button', {name:'Cancel', exact:true}).click()
-  await page.getByRole('dialog', {name:'Are you sure?'}).getByRole('button', {name:'Yes', exact:true}).click()
+  await page.getByRole('dialog', {name:'Are you sure?'}).getByRole('button', {name:'Leave without saving', exact:true}).click()
   await expect(creation).toBeHidden()
   expect(await page.evaluate(() => document.body.style.overflow)).toBe('')
 

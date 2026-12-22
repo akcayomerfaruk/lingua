@@ -6,9 +6,11 @@ import { PageSizeSelect } from './PageSizeSelect'
 const LIST_PAGE_SIZES = [5, 10, 25, 50, 100] as const
 export type ListPageSize = (typeof LIST_PAGE_SIZES)[number]
 
-export function ListPagination({ kind, page, pageSize, total, totalPages, onPage, onPageSize, hideSinglePageNav = false }: {
+export function ListPagination({ kind, page, shownPage = page, pageSize, total, totalPages, onPage, onPageSize, hideSinglePageNav = false }: {
   kind: 'words' | 'topics'
   page: number
+  /** The page whose entries are on screen, while the requested one is still loading. */
+  shownPage?: number
   pageSize: ListPageSize
   total: number
   totalPages: number
@@ -17,8 +19,8 @@ export function ListPagination({ kind, page, pageSize, total, totalPages, onPage
   hideSinglePageNav?: boolean
 }) {
   const { t } = useTranslation()
-  const start = (page - 1) * pageSize + 1
-  const end = Math.min(total, page * pageSize)
+  const start = (shownPage - 1) * pageSize + 1
+  const end = Math.min(total, shownPage * pageSize)
   let first = Math.max(1, page - 2)
   const last = Math.min(totalPages, first + 4)
   first = Math.max(1, last - 4)
@@ -31,7 +33,7 @@ export function ListPagination({ kind, page, pageSize, total, totalPages, onPage
         <span>{t('words.perPage')}</span>
         <PageSizeSelect value={pageSize} sizes={LIST_PAGE_SIZES} onChange={onPageSize} label={t('words.perPage')} />
       </div>}
-      {(!hideSinglePageNav || totalPages > 1) && <nav className="flex items-center gap-1" aria-label={t(`${kind}.pagination`)}>
+      {(!hideSinglePageNav || totalPages > 1) && <nav className="flex flex-wrap items-center gap-1" aria-label={t(`${kind}.pagination`)}>
         <button type="button" className="btn-icon pager-arrow" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label={t('words.previousPage')} title={t('words.previousPage')}><NavigationIcon name="previous"/></button>
         {first > 1 && <><PageButton value={1} current={page} onPage={onPage} /><span className="px-1 text-slate-300">…</span></>}
         {pages.map(value => <PageButton key={value} value={value} current={page} onPage={onPage} />)}

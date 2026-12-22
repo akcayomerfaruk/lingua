@@ -23,7 +23,7 @@ export function EntryDialog({ title, subtitle, eyebrow, children, footer, naviga
     if (busy || asking.current) return
     asking.current = true
     try {
-      if (!dirty || await confirm(draftConfirmation ?? {message: t('reliability.unsaved')})) action()
+      if (!dirty || await confirm(draftConfirmation ?? {kind: 'leave', message: t('reliability.unsaved')})) action()
     } finally { asking.current = false }
   }, [busy, dirty, confirm, t, draftConfirmation])
   const blocker = useBlocker(dirty)

@@ -7,6 +7,7 @@ import { NotebookHeading, NotebookListEmpty, FilterChip as TopicFilterChip, Filt
 import { ImportTopicsModal } from '../components/ImportTopicsModal'
 import { downloadCsv } from '../lib/csv'
 import { topicsToCsv } from '../lib/topicCsv'
+import { useStableCallback } from '../hooks/useStableCallback'
 import { LIST_START } from '../lib/scrollHistory'
 import SearchField from '../components/SearchField'
 import { LabelBadge } from '../components/LabelBadge'
@@ -14,14 +15,14 @@ import { labelColor } from '../components/labelColors'
 import { ListPagination, type ListPageSize } from '../components/ListPagination'
 import { TopicForm } from '../components/TopicForm'
 import { QuickAddPanel } from '../components/QuickAddPanel'
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useConfirm } from '../hooks/useConfirm'
 import { LoadingBar, PageSkeleton } from '../components/LoadingBar'
 import { EntryDialog, EntryFormActions, EntryNavigation } from '../components/EntryDialog'
 import { useCurrentCourse, useLanguageId } from '../hooks/useCurrentCourse'
-import { useDeleteTopic, useTopics, useUpdateTopic } from '../hooks/useTopics'
+import { useDeleteTopic, usePendingTopicStatuses, useSetTopicStatus, useTopics, useUpdateTopic } from '../hooks/useTopics'
 import type { Label, Topic, TopicStatus, WordLevel } from '../types'
 
 const ALL_STATUSES: TopicStatus[] = ['new', 'learning', 'reviewing', 'learned']
@@ -37,6 +38,8 @@ export function TopicsPage() {
   const labels = useLabels(languageId, 'topic')
   const updateTopic = useUpdateTopic(languageId)
   const deleteTopic = useDeleteTopic(languageId)
+  const saveStatus = useSetTopicStatus(languageId)
+  const pendingStatuses = usePendingTopicStatuses(languageId)
 
   const [params, setParams] = useSearchParams()
   const [addOpen, setAddOpen] = useState(params.get('add') === '1')
@@ -88,7 +91,7 @@ export function TopicsPage() {
   const [editTopicObj, setEditTopicObj] = useState<Topic | null>(null)
 
   const query = {page, pageSize, search, statuses:statusFilters, levels:levelFilters, labelIds:labelFilters, sort}
-  const {data: result, isLoading, isError, isFetching, refetch} = useQuery({
+  const {data: result, isLoading, isError, isFetching, isPlaceholderData, refetch} = useQuery({
     queryKey:['languages', languageId, 'topics', 'page', query],
     queryFn:() => topicsApi.queryPage(languageId, query), enabled:languageId > 0, placeholderData:keepPreviousData,
   })
@@ -149,17 +152,23 @@ export function TopicsPage() {
     setEditTopicObj(topic)
   }
 
-  function setStatus(topicId: number, status: TopicStatus) {
+  const onRowAction = useStableCallback((action: RowAction, topic: Topic) => {
+    if (action === 'edit') openEdit(topic)
+    else if (action === 'delete') void remove(topic)
+    else if (action === 'view') { setSelectedTopicId(topic.id); setPreviewOpen(true) }
+    else selectTopic(topic)
+  })
+  const onRowStatus = useStableCallback((topicId: number, status: TopicStatus) => {
     if (status === 'reviewing' || status === 'learned') return
-    updateTopic.mutate({ topicId, data: { status } })
-  }
+    saveStatus.mutate({ topicId, status })
+  })
 
-  async function remove(topicId: number) {
+  async function remove(topic: Topic) {
     const ok = await confirm({
-      message: t('topics.deleteConfirm'),
-      danger: true,
+      message: t('topics.deleteConfirm', { name: topic.title }),
+      kind: 'delete',
     })
-    if (ok) deleteTopic.mutate(topicId, { onSuccess: () => setPreviewOpen(false) })
+    if (ok) deleteTopic.mutate(topic.id, { onSuccess: () => setPreviewOpen(false) })
   }
 
   async function exportCsv() {
@@ -181,7 +190,7 @@ export function TopicsPage() {
   return (
     <div className="notebook-spread library-page space-y-4">
       <NotebookHeading title={t('library.myTopics')} description={t('usability.topicsHint')} labelScope="topic" onAdd={() => setAddOpen(true)} addLabel={t('topics.add')} />
-      {(updateTopic.isError || deleteTopic.isError) && <p role="alert" className="text-rose-600">{t('desk.saveError')}</p>}
+      {(updateTopic.isError || deleteTopic.isError || saveStatus.isError) && <p role="alert" className="text-rose-600">{t('desk.saveError')}</p>}
       {navigationError && <p role="alert" className="text-sm text-rose-700">{t('desk.loadError')}</p>}
       {transferError && <p role="alert" className="text-sm text-rose-700">{t('library.exportError')}</p>}
       {importTopics.isError && <p role="alert" className="text-sm text-rose-700">{t('desk.loadError')}</p>}
@@ -195,6 +204,10 @@ export function TopicsPage() {
               <TransferMenu exporting={exporting} canExport={Boolean(total)} onExport={() => void exportCsv()} onImport={() => setImportOpen(true)} />
             </div>
             <ListStatusBar count={t('topics.resultCount', { n: total })} onClear={hasFilters ? clearFilters : undefined}
+              filters={(levelFilters.length > 0 || labelFilters.length > 0) && <>
+                {TOPIC_LEVELS.filter(level => levelFilters.includes(level)).map(level => <ActiveFilterChip key={level} onClear={() => { toggleFilter('level', level) }}>{t('words.fields.level')}: {level}</ActiveFilterChip>)}
+                {(labels.data ?? []).filter(label => labelFilters.includes(label.id)).map(label => <ActiveFilterChip key={label.id} onClear={() => { toggleFilter('label', String(label.id)) }}>{t('labels.filterByLabel')}: {label.name}</ActiveFilterChip>)}
+              </>}
               statuses={<>
                 <TopicFilterChip active={statusFilters.length === 0} onClick={() => { toggleFilter('status', null) }}>{t('learning.all')}</TopicFilterChip>
                 {ALL_STATUSES.map(status => <TopicFilterChip key={status} active={statusFilters.includes(status)} onClick={() => toggleStatus(status)}>{t(`learning.${status}`)}</TopicFilterChip>)}
@@ -204,17 +217,13 @@ export function TopicsPage() {
                   onLevel={value => { toggleFilter('level', value) }} />
                 <SortMenu value={sort} options={TOPIC_SORTS} onChange={setSort} />
             </ListStatusBar>
-            {(levelFilters.length > 0 || labelFilters.length > 0) && <div className="flex flex-wrap items-center gap-2">
-              {TOPIC_LEVELS.filter(level => levelFilters.includes(level)).map(level => <ActiveFilterChip key={level} onClear={() => { toggleFilter('level', level) }}>{t('words.fields.level')}: {level}</ActiveFilterChip>)}
-              {(labels.data ?? []).filter(label => labelFilters.includes(label.id)).map(label => <ActiveFilterChip key={label.id} onClear={() => { toggleFilter('label', String(label.id)) }}>{t('labels.filterByLabel')}: {label.name}</ActiveFilterChip>)}
-            </div>}
             <p role="status" className="sr-only">{isFetching ? t('library.updating') : t('topics.resultCount', { n: total })}</p>
             <LoadingBar active={isFetching} label={t('library.updating')} />
             {total === 0 ? <NotebookListEmpty icon={hasFilters ? 'find-text' : 'topics'} message={t(hasFilters ? 'usability.noMatches' : 'topics.empty')}
-              add={hasFilters ? undefined : { label: t('quickAdd.firstTopic'), onClick: () => setAddOpen(true) }} /> : <ul className="notebook-list" data-list-start tabIndex={-1} aria-busy={isFetching}>
-              {visible.map((topic, index) => <TopicListRow key={topic.id} topic={topic} position={(currentPage - 1) * pageSize + index + 1} selected={topic.id === selectedTopic?.id} onSelect={() => selectTopic(topic)} onView={() => { setSelectedTopicId(topic.id); setPreviewOpen(true) }} onEdit={() => openEdit(topic)} onDelete={() => void remove(topic.id)} onSetStatus={status => setStatus(topic.id, status)} />)}
+              add={hasFilters ? undefined : { label: t('quickAdd.firstTopic'), onClick: () => setAddOpen(true) }} /> : <ul className={`notebook-list ${isPlaceholderData ? 'is-stale' : ''}`} data-list-start tabIndex={-1} aria-busy={isFetching}>
+              {visible.map((topic, index) => <TopicListRow key={topic.id} topic={topic} position={(currentPage - 1) * pageSize + index + 1} selected={topic.id === selectedTopic?.id} status={pendingStatuses.get(topic.id) ?? topic.status} onAction={onRowAction} onSetStatus={onRowStatus} />)}
             </ul>}
-            {total > 0 && <ListPagination kind="topics" page={currentPage} pageSize={pageSize} total={total} totalPages={totalPages} onPage={setPage} onPageSize={size => { const firstIndex = (currentPage - 1) * pageSize; setPageSize(size); localStorage.setItem('lingua.topics.pageSize', String(size)); setPage(Math.floor(firstIndex / size) + 1, true) }} />}
+            {total > 0 && <ListPagination kind="topics" page={isPlaceholderData ? page : currentPage} shownPage={currentPage} pageSize={pageSize} total={total} totalPages={totalPages} onPage={setPage} onPageSize={size => { const firstIndex = (currentPage - 1) * pageSize; setPageSize(size); localStorage.setItem('lingua.topics.pageSize', String(size)); setPage(Math.floor(firstIndex / size) + 1, true) }} />}
           </section>
           <aside className="notebook-page notebook-side notebook-detail-panel" aria-label={t('topics.entry')}>
             {selectedTopic ? <TopicNotebookDetail key={selectedTopic.id} topic={selectedTopic} onEdit={() => openEdit(selectedTopic)} onExpand={() => setPreviewOpen(true)} /> : <p className="py-8 text-sm text-slate-500">{t('topics.selectHint')}</p>}
@@ -229,7 +238,7 @@ export function TopicsPage() {
         entryKey={editTopicObj?.id ?? selectedTopic?.id}
         busy={updateTopic.isPending} onClose={() => { setEditTopicObj(null); setPreviewOpen(false) }}
         navigation={!editTopicObj ? <EntryNavigation hasPrevious={globalIndex > 0} hasNext={globalIndex < total - 1} onPrevious={() => void navigateTopic(-1)} onNext={() => void navigateTopic(1)} /> : undefined}
-        footer={editTopicObj ? <EntryFormActions formId="topic-edit-form" submitting={updateTopic.isPending} submitLabel={t('common.save')} submittingLabel={t('common.saving')} onCancel={() => setEditTopicObj(null)} /> : <><button type="button" className="entry-dialog-delete" onClick={() => void remove(selectedTopic!.id)}>{t('library.deleteTopic')}</button><button type="button" className="btn-primary" onClick={() => openEdit(selectedTopic!)}>{t('common.edit')}</button></>}>
+        footer={editTopicObj ? <EntryFormActions formId="topic-edit-form" submitting={updateTopic.isPending} submitLabel={t('common.save')} submittingLabel={t('common.saving')} onCancel={() => setEditTopicObj(null)} /> : <><button type="button" className="entry-dialog-delete" onClick={() => void remove(selectedTopic!)}>{t('library.deleteTopic')}</button><button type="button" className="btn-primary" onClick={() => openEdit(selectedTopic!)}>{t('common.edit')}</button></>}>
         {editTopicObj ? <TopicForm key={`${editTopicObj.id}-${editTopicObj.version}`} formId="topic-edit-form" courseId={languageId} initial={editTopicObj} saveError={updateTopic.error} onReload={() => void reloadEdited()} onSubmit={submitEdit} /> : <div className="entry-reader"><TopicNotebookDetail key={selectedTopic!.id} topic={selectedTopic!} showCaption={false} /></div>}
       </EntryDialog>}
 
@@ -259,16 +268,19 @@ function TopicFilterMenu({ labels, selectedLabels, levels, onLabel, onLevel }: {
   </FilterMenu>
 }
 
-function TopicListRow({ topic, position, selected, onSelect, onView, onEdit, onDelete, onSetStatus }: {
-  topic: Topic; position: number; selected: boolean; onSelect: () => void; onView: () => void; onEdit: () => void; onDelete: () => void;
-  onSetStatus: (status: TopicStatus) => void
+type RowAction = 'select' | 'view' | 'edit' | 'delete'
+
+const TopicListRow = memo(function TopicListRow({ topic, status, position, selected, onAction, onSetStatus }: {
+  topic: Topic; status: TopicStatus; position: number; selected: boolean
+  onAction: (action: RowAction, topic: Topic) => void
+  onSetStatus: (topicId: number, status: TopicStatus) => void
 }) {
   const visibleLabels = topic.labels.slice(0, 2)
-  return <li className={`notebook-entry-card cursor-pointer ${selected ? 'is-selected' : ''}`} onClick={onSelect}>
+  return <li className={`notebook-entry-card cursor-pointer ${selected ? 'is-selected' : ''}`} onClick={() => onAction('select', topic)}>
     <div className="study-fiche-copy">
       <div className="notebook-card-position">{String(position).padStart(2, '0')}</div>
       <div className="study-fiche-top">
-        <button type="button" className="notebook-row-term notebook-row-select" aria-pressed={selected} onClick={event => {event.stopPropagation(); onSelect()}}>{topic.title}</button>
+        <button type="button" className="notebook-row-term notebook-row-select" aria-pressed={selected} onClick={event => {event.stopPropagation(); onAction('select', topic)}}>{topic.title}</button>
         {topic.level && <span className="notebook-entry-chip bg-sage-50 font-medium text-sage-600">{topic.level}</span>}
       </div>
       <p>{topic.description || '—'}</p>
@@ -280,13 +292,12 @@ function TopicListRow({ topic, position, selected, onSelect, onView, onEdit, onD
         {topic.next_review_date && <ReviewDate value={topic.next_review_date}/>}
       </div>}
       <div className="notebook-row-actions">
-        <EntryStatusMenu kind="topic" status={topic.status} name={topic.title} onChange={onSetStatus}/>
-        <EntryRowActions name={topic.title} onView={onView} onEdit={onEdit} onDelete={onDelete}/>
-
+        <EntryStatusMenu kind="topic" status={status} name={topic.title} onChange={next => onSetStatus(topic.id, next)}/>
+        <EntryRowActions name={topic.title} onView={() => onAction('view', topic)} onEdit={() => onAction('edit', topic)} onDelete={() => onAction('delete', topic)}/>
       </div>
     </footer>
   </li>
-}
+})
 
 function ReviewDate({ value }: { value: string }) {
   const {t, i18n} = useTranslation()

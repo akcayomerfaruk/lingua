@@ -70,9 +70,9 @@ test('menus stay above the phone navigation, answer arrow keys and return focus'
     await expect(trigger).toBeFocused()
   }
 
-  await page.getByRole('button', {name:en.words.sort, exact:true}).click()
+  await page.getByRole('button', {name:`${en.words.sort}: ${en.words.sortOptions.created_asc}`, exact:true}).click()
   await page.getByRole('button', {name:en.words.sortOptions.term_asc, exact:true}).click()
-  await expect(page.getByRole('button', {name:en.words.sort, exact:true})).toBeFocused()
+  await expect(page.getByRole('button', {name:`${en.words.sort}: ${en.words.sortOptions.term_asc}`, exact:true})).toBeFocused()
 })
 
 test('the header keeps its place between short and long pages and behind a dialog', async ({page, nb}) => {
@@ -87,4 +87,49 @@ test('the header keeps its place between short and long pages and behind a dialo
   await page.locator('.notebook-add-button').first().click()
   await expect(page.getByRole('dialog')).toBeVisible()
   expect(await place()).toBe(start)
+})
+
+test('study opens at new material when nothing is due, and keeps a chosen tab', async ({page, nb}) => {
+  await nb.addWord('journey', 'yolculuk')
+  await page.goto(`${nb.base}/study/vocabulary`)
+  await expect(page.locator('.study-picker-fiche')).toContainText('journey')
+  await page.goto(`${nb.base}/study/vocabulary?mode=review`)
+  await expect(page.getByText(en.studySelection.noDueWords, {exact:true})).toBeVisible()
+
+  await page.route(/\/agenda$/, async route => {
+    const response = await route.fetch()
+    const body = await response.json()
+    body.word_review = {...body.word_review, total:1}
+    await route.fulfill({response, json:body})
+  })
+  await page.goto(`${nb.base}/study/vocabulary`)
+  await expect(page.getByText(en.studySelection.noDueWords, {exact:true})).toBeVisible()
+})
+
+test('a filter names itself without moving the list, and a slow status change shows at once', async ({page, nb}) => {
+  await nb.addWord('journey', 'yolculuk')
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({width, height:844})
+    await page.goto(`${nb.base}/words`)
+    const list = page.locator('.notebook-list, .notebook-list-empty')
+    const top = (await list.boundingBox())!.y
+    await page.getByRole('button', {name:en.words.filters, exact:true}).click()
+    await page.locator('.menu-filters').getByRole('button', {name:'B1', exact:true}).click()
+    await expect(page.locator('.notebook-list-summary')).toContainText('B1')
+    await expect(page.locator('.notebook-list-empty')).toBeVisible()
+    expect(Math.abs((await list.boundingBox())!.y - top)).toBeLessThanOrEqual(1)
+  }
+
+  await page.goto(`${nb.base}/words`)
+  let release = () => {}
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route(/\/words\/\d+\/status$/, async route => { await held; await route.fulfill({status:500, json:{}}) })
+  const status = page.locator('.entry-status-control').first()
+  await status.click()
+  await page.locator('.entry-action-popover').getByRole('button', {name:en.learning.learning, exact:true}).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(status).toHaveAttribute('data-status', 'learning')
+  release()
+  await expect(page.getByRole('alert')).toContainText(en.desk.saveError)
+  await expect(status).toHaveAttribute('data-status', 'new')
 })

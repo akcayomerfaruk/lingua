@@ -684,24 +684,32 @@ button.ai-primary:focus-visible{outline:2px solid var(--color-sage-600);outline-
 /* Shared word/topic notebook geometry. */
 .notebook-heading-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .notebook-add-button { min-width:132px; flex-shrink:0; }
-.notebook-status-toolbar { display:flex; flex-direction:column; gap:12px; }
+.notebook-status-toolbar { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px 12px; }
 .notebook-status-chips { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-width:0; }
-.notebook-list-tools { display:flex; align-items:center; gap:8px; margin-inline-start:auto; }
-.notebook-list-count { color:var(--color-slate-500); font-size:var(--text-sm); white-space:nowrap; margin-inline-end:4px; }
+.notebook-list-tools { display:flex; align-items:center; justify-content:flex-end; gap:8px; min-width:0; }
+/* One line that keeps its height with and without filters; many of them scroll sideways. */
+.notebook-list-summary { grid-column:1 / -1; display:flex; align-items:center; gap:8px; min-height:42px; margin:-3px; padding:3px; overflow-x:auto; scrollbar-width:none; }
+.notebook-list-summary > * { flex:none; }
+.notebook-list-count { color:var(--color-slate-500); font-size:var(--text-sm); white-space:nowrap; }
 .notebook-clear-filters { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:36px; min-height:36px; padding:6px 10px; border-radius:999px; color:var(--color-sage-700); font-size:var(--text-sm); white-space:nowrap; cursor:pointer; }
 .notebook-clear-filters:hover { background:var(--color-sage-100); }
-@media(max-width:1559px) {
-  .notebook-clear-label { display:none; }
-  .notebook-clear-filters { padding:0; font-size:var(--text-lg); line-height:1; }
-}
 @media(max-width:639px) {
-  .notebook-list-tools { width:100%; flex-wrap:wrap; justify-content:flex-end; }
-  .notebook-list-count { margin-inline-end:auto; }
+  .notebook-status-toolbar { grid-template-columns:minmax(90px,1fr) minmax(0,auto); }
+  .notebook-list-summary { grid-column:1; grid-row:2; }
+  .notebook-list-tools > .library-sort { min-width:0; }
+  .library-sort .sort-value { display:none; }
+  .notebook-list-tools { gap:6px; }
+  .notebook-list-tools > .notebook-menu > button { padding-inline:10px; }
+  .notebook-clear-label { display:none; }
+  /* First in the line, so it stays in reach however many filters follow. */
+  .notebook-clear-filters { order:-1; margin-inline-end:-4px; padding:0; font-size:var(--text-lg); line-height:1; }
   /* One swipeable line; the fade says there is more. */
-  .notebook-status-chips { flex-wrap:nowrap; gap:4px; margin:-3px; padding:3px 32px 3px 3px; overflow-x:auto; scrollbar-width:none; mask-image:linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
+  .notebook-status-chips { grid-column:1 / -1; flex-wrap:nowrap; gap:4px; margin:-3px; padding:3px 32px 3px 3px; overflow-x:auto; scrollbar-width:none; mask-image:linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
   .notebook-status-chips > * { flex:none; }
 }
-@media(min-width:640px) { .notebook-status-toolbar { flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; } }
+@media(max-width:359px) { .notebook-list-summary { grid-column:1 / -1; grid-row:auto; } .notebook-list-tools { grid-column:1 / -1; } }
+.notebook-list { transition:opacity .15s; }
+.notebook-list.is-stale { opacity:.55; transition-delay:.15s; }
 
 /* Readable word and topic details: identity, progress, then content. */
 .notebook-detail-panel { padding:24px; border-radius: var(--radius-card); box-shadow: var(--shadow-rest); }
@@ -885,6 +893,11 @@ html { scrollbar-gutter:stable; }
 .confirmation-accept.is-danger:hover { background: var(--color-clay-700); }
 .confirmation-cancel { background: transparent; color: var(--color-sage-600); border: 1px solid var(--color-sage-200); }
 .confirmation-cancel:hover { background: var(--color-slate-100); border-color: var(--color-sage-300); }
+/* Leaving loses work, so staying is the main button. */
+.is-leaving .confirmation-cancel { background:var(--color-sage-600); border-color:var(--color-sage-600); color:var(--color-white); }
+.is-leaving .confirmation-cancel:hover { background:var(--color-sage-700); }
+.is-leaving .confirmation-accept { background:transparent; border-color:var(--color-sage-200); color:var(--color-sage-700); }
+.is-leaving .confirmation-accept:hover { background:var(--color-slate-100); }
 .confirmation-actions > button:focus-visible, .notification-action:focus-visible { outline: 2px solid var(--color-sage-600); outline-offset: 3px; }
 .confirmation-actions > button:disabled { opacity: .5; cursor: default; }
 .notification-action { flex-shrink: 0; font-size: var(--text-sm); font-weight: 500; color: var(--color-sage-600); padding: 8px 4px; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; pointer-events: auto; }

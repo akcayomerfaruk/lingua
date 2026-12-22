@@ -148,7 +148,7 @@ export function PracticeHistoryPage({courseId, mode}: {courseId: number; mode: '
         </div>
       </footer>}
     </>}
-    {removing && <ConfirmationDialog title={t('listening.delete')} danger busy={busy} onCancel={() => setRemoving(null)} onConfirm={() => void remove()}><p>{t(listening ? 'listening.deleteConfirm' : 'practiceArchive.deleteConfirm', {title: removing.title || titleFallback})}</p>{error && <p className="studio-error" role="alert">{error}</p>}</ConfirmationDialog>}
+    {removing && <ConfirmationDialog title={t('listening.delete')} kind="delete" busy={busy} onCancel={() => setRemoving(null)} onConfirm={() => void remove()}><p>{t(listening ? 'listening.deleteConfirm' : 'practiceArchive.deleteConfirm', {title: removing.title || titleFallback})}</p>{error && <p className="studio-error" role="alert">{error}</p>}</ConfirmationDialog>}
     </section>
   </div>
 }

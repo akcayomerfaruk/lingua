@@ -99,7 +99,7 @@ export function SoundWorkspace({initial,courseId}:{initial:PracticeSession;cours
   }
   async function takeAction(take:SoundTake,action:'remove'|'evaluate'){
     if(busyRef.current)return
-    if(action==='remove'&&!await confirm({title:t('sound.deleteTake'),message:t('sound.deleteHint')}))return
+    if(action==='remove'&&!await confirm({kind:'delete',title:t('sound.deleteTake'),message:t('sound.deleteHint')}))return
     busyRef.current=true;setBusy(`${action}:${take.id}`);setError('');stopPlayback()
     try{
       if(action==='remove'){await soundApi.remove(courseId,initial.id,take.id);if(mounted.current)await takes.refetch()}
@@ -108,8 +108,8 @@ export function SoundWorkspace({initial,courseId}:{initial:PracticeSession;cours
   }
   async function transfer(){
     if(busyRef.current)return
-    if(pending&&!await confirm({title:t('sound.leavePending'),message:t('sound.leavePendingHint')}))return
-    if(active&&mode==='pronunciation'&&takes.data?.length&&!await confirm({title:t('sound.leavePending'),message:t('sound.leaveTakesHint')}))return
+    if(pending&&!await confirm({kind:'leave',confirmLabel:t('reliability.leave'),cancelLabel:t('reading.return'),title:t('sound.leavePending'),message:t('sound.leavePendingHint')}))return
+    if(active&&mode==='pronunciation'&&takes.data?.length&&!await confirm({kind:'leave',confirmLabel:t('reliability.leave'),cancelLabel:t('reading.return'),title:t('sound.leavePending'),message:t('sound.leaveTakesHint')}))return
     busyRef.current=true;setBusy('transfer');stopPlayback();setError('')
     const nextMode=mode==='shadowing'?'pronunciation':'shadowing'
     try{
@@ -206,7 +206,7 @@ export function SoundWorkspace({initial,courseId}:{initial:PracticeSession;cours
     </section>}
     <div className="path-actions sound-bottom"><button className="btn-secondary" disabled={locked||!passage} onClick={()=>void transfer()}>{t(mode==='shadowing'?'sound.toPronunciation':'sound.toShadowing')}</button>{active&&<><button className="btn-primary" disabled={locked||!!pending} onClick={()=>{stopPlayback();setError('');setFinishOpen(true)}}>{t('studio.finish')}</button><Link className="btn-ghost" to={history}>{t('practiceArchive.title',{mode:t(`studio.modes.${mode}`)})}</Link></>}</div>
     {sound&&passage&&!hide&&<ChatLexicon courseId={courseId} sessionId={initial.id} container={textRoot} target={course?.target_language.code} disabled={locked||!!pending}/>}
-    {finishOpen&&<Modal title={t('studio.finish')} onClose={()=>setFinishOpen(false)} busy={!!busy||finishLocked}><label className="reading-archive-option"><input type="checkbox" checked={archive} disabled={finishLocked||!!busy} onChange={e=>setArchive(e.target.checked)}/><span><strong>{t('reading.history.keep')}</strong><small>{t('sound.archiveHint')}</small></span></label>{error&&<p role="alert" className="studio-error">{error}</p>}<div className="reading-exit-actions"><button className="btn-primary" disabled={!!busy} onClick={()=>void finish()}>{t('reading.history.finishAction')}</button><button className="btn-ghost" disabled={!!busy||finishLocked} onClick={()=>setFinishOpen(false)}>{t('reading.return')}</button></div></Modal>}
+    {finishOpen&&<Modal title={t('studio.finish')} onClose={()=>setFinishOpen(false)} busy={!!busy||finishLocked}><label className="reading-archive-option"><input type="checkbox" checked={archive} disabled={finishLocked||!!busy} onChange={e=>setArchive(e.target.checked)}/><span><strong>{t('reading.history.keep')}</strong><small>{t('sound.archiveHint')}</small></span></label>{error&&<p role="alert" className="studio-error">{error}</p>}<div className="reading-exit-actions"><button className="btn-ghost" disabled={!!busy||finishLocked} onClick={()=>setFinishOpen(false)}>{t('reading.return')}</button><button className="btn-primary" disabled={!!busy} onClick={()=>void finish()}>{t('reading.history.finishAction')}</button></div></Modal>}
     <details className="sound-models"><summary>{t('sound.models')}</summary><p>{t('sound.referenceModel')}: {session.state.audio_model||'—'}</p><p>{t('sound.localCapture')}</p></details>
   </div>
 }

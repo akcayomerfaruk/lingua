@@ -212,12 +212,13 @@ export function ListeningStudy({initial, courseId, backUrl}: {initial: PracticeS
       <p>{count ? t('reading.unsavedHint', {count}) : t('listening.saveError')}</p>
       {saveError && <p role="alert" className="reading-error">{saveError}</p>}
       <div className="reading-exit-actions">
-        {count > 0 && <button type="button" className="btn-primary" disabled={saving} onClick={() => void save(() => {
+        {count > 0 && <button type="button" className="btn-ghost" disabled={saving} onClick={() => blocker.reset()}>{t('reading.return')}</button>}
+        <button type="button" className="btn-secondary" disabled={saving} onClick={() => blocker.proceed()}>{t('reading.discardExit')}</button>
+        {count > 0 ? <button type="button" className="btn-primary" disabled={saving} onClick={() => void save(() => {
           if (progressError) blocker.reset()
           else blocker.proceed()
-        })}>{t('reading.saveNotebook')}</button>}
-        <button type="button" className="btn-secondary" disabled={saving} onClick={() => blocker.proceed()}>{t('reading.discardExit')}</button>
-        <button type="button" className="btn-ghost" disabled={saving} onClick={() => blocker.reset()}>{t('reading.return')}</button>
+        })}>{t('reading.saveNotebook')}</button>
+          : <button type="button" className="btn-primary" disabled={saving} onClick={() => blocker.reset()}>{t('reading.return')}</button>}
       </div>
     </Modal>}
   </div>

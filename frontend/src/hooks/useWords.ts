@@ -1,4 +1,4 @@
-import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { wordsApi, type WordImportRequest, type WordInput, type WordPageQuery, type WordQuery } from '../api/words'
 import type { LearningStatus } from '../types'
@@ -70,10 +70,20 @@ export function useDueWordCount(languageId: number) {
 export function useSetWordStatus(languageId: number) {
   const qc = useQueryClient()
   return useMutation({
+    mutationKey: [...base(languageId), 'status'],
     mutationFn: ({ wordId, status }: { wordId: number; status: LearningStatus }) =>
       wordsApi.setStatus(languageId, wordId, status),
     onSuccess: () => refreshStatusDependents(qc, languageId),
   })
+}
+
+/** Statuses chosen but not yet confirmed by the server, so a row can show them at once. */
+export function usePendingWordStatuses(languageId: number) {
+  const pending = useMutationState({
+    filters: { mutationKey: [...base(languageId), 'status'], status: 'pending' },
+    select: mutation => mutation.state.variables as { wordId: number; status: LearningStatus },
+  })
+  return new Map(pending.map(item => [item.wordId, item.status]))
 }
 
 export function useCreateWord(languageId: number) {

@@ -97,10 +97,10 @@ export function LabelsPage() {
     setColor(label.color ?? LABEL_PALETTE[0])
   }
 
-  async function remove(id: number) {
+  async function remove({ id, name }: Label) {
     const ok = await confirm({
-      message: t('labels.deleteConfirm'),
-      danger: true,
+      message: t('labels.deleteConfirm', { name }),
+      kind: 'delete',
     })
     if (ok) deleteLabel.mutate(id)
   }
@@ -155,7 +155,7 @@ export function LabelsPage() {
                   key={label.id}
                   label={label}
                   onEdit={() => openEdit(label)}
-                  onDelete={() => remove(label.id)}
+                  onDelete={() => remove(label)}
                   t={t}
                 />
               ))}

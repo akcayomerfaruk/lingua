@@ -74,7 +74,7 @@ test('listening history opens from the heading and groups clickable records by d
   await page.getByRole('link',{name:en.common.back,exact:true}).click()
   await expect(page).toHaveURL(/\/listening\/history\?sort=oldest&q=train/)
   await history.getByRole('button',{name:en.listening.deleteNamed.replace('{{title}}',topic),exact:true}).click()
-  await page.getByRole('dialog').getByRole('button',{name:en.common.yes,exact:true}).click()
+  await page.getByRole('dialog').getByRole('button',{name:en.common.delete,exact:true}).click()
   await expect(open).toHaveCount(0)
   await page.goto(`${nb.base}/study/listening?view=history`)
   await expect(page).toHaveURL(/\/listening\/history$/)

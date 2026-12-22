@@ -256,9 +256,10 @@ export function ReadingPage({courseId, archive, historyUrl}: {courseId:number; a
       <p>{count ? t('reading.unsavedHint', {count: count}) : t(material ? 'reliability.leaveHint' : 'reliability.unsaved')}</p>
       {saveError && <p role="alert" className="reading-error">{saveError}</p>}
       <div className="reading-exit-actions">
-        {count > 0 && <button className="btn-primary" disabled={saving} onClick={() => void collection.save(leaveReading)}>{t('reading.saveNotebook')}</button>}
+        {count > 0 && <button className="btn-ghost" disabled={saving} onClick={() => {setReturnPending(false); blocker.reset?.()}}>{t('reading.return')}</button>}
         <button className="btn-secondary" disabled={saving} onClick={leaveReading}>{t('reading.discardExit')}</button>
-        <button className="btn-ghost" disabled={saving} onClick={() => {setReturnPending(false); blocker.reset?.()}}>{t('reading.return')}</button>
+        {count > 0 ? <button className="btn-primary" disabled={saving} onClick={() => void collection.save(leaveReading)}>{t('reading.saveNotebook')}</button>
+          : <button className="btn-primary" disabled={saving} onClick={() => {setReturnPending(false); blocker.reset?.()}}>{t('reading.return')}</button>}
       </div>
     </Modal>}
   </div>

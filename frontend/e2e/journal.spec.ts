@@ -282,7 +282,7 @@ test('today opens matching study lists and shares a safe quick-add panel on desk
   const close = dialog.getByRole('button',{name:en.common.close,exact:true})
   await close.focus()
   await page.keyboard.press('Shift+Tab')
-  await expect(dialog.getByRole('button',{name:en.quickAdd.again,exact:true})).toBeFocused()
+  await expect(dialog.getByRole('button',{name:en.common.add,exact:true})).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(close).toBeFocused()
   await first.fill('quick topic one')

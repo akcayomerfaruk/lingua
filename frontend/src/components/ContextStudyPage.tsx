@@ -48,7 +48,9 @@ function StudyWorkspace({kind}: {kind:Kind}) {
   const [params, setParams] = useSearchParams()
   const lessonId = Number(params.get('lesson'))
   const entryId = Number(params.get(kind))
-  const mode = studyMode(params.get('mode')) ?? 'review'
+  const chosenMode = studyMode(params.get('mode'))
+  const [openedMode, setOpenedMode] = useState<StudyMode | null>(null)
+  const mode = chosenMode ?? openedMode ?? 'review'
   const todayFilter = params.get('filter') === 'today'
   const pendingOnly = mode === 'learn' && params.get('filter') === 'due'
   const fromToday = (location.state as {from?: string} | null)?.from === 'today'
@@ -82,6 +84,15 @@ function StudyWorkspace({kind}: {kind:Kind}) {
     queryFn:() => learningPathApi.agenda(id, pendingGroup),
     enabled:!isLesson && mode === 'learn',
   })
+  // Opened without a choice: reviews come first, but with none due the page starts at new material.
+  const resolvingMode = !isLesson && !chosenMode && !openedMode && !todayFilter
+  const reviewGroup = isWord ? 'word_review' : 'topic_review'
+  const due = useQuery({
+    queryKey:['languages', id, 'agenda', reviewGroup, day, 1, 1],
+    queryFn:() => learningPathApi.agenda(id, reviewGroup),
+    enabled:resolvingMode && id > 0, retry:false,
+  })
+  if (resolvingMode && !due.isPending && !due.isFetching) setOpenedMode(due.data?.total === 0 ? 'learn' : 'review')
   const wordCounts = useWordCounts(isWord && !isLesson ? id : 0)
   const topicCounts = useTopicCounts(!isWord && !isLesson ? id : 0)
   const notebookTotal = (isWord ? wordCounts : topicCounts).data?.total
@@ -95,7 +106,7 @@ function StudyWorkspace({kind}: {kind:Kind}) {
       }
       const result = await topicsApi.page(id,page,pageSize,debounced,mode,{level,status:pendingOnly ? 'learning' : undefined})
       return {...result, items:result.items.map(topic => ({id:topic.id,title:topic.title,detail:topic.description,level:topic.level}) as Entry)}
-    }, enabled:!isLesson && !todayFilter, placeholderData:keepPreviousData})
+    }, enabled:!isLesson && !todayFilter && !resolvingMode, placeholderData:keepPreviousData})
   const activity = useDailyActivity(id, todayFilter && !isLesson ? day : '')
   const history = activity.data
   const activityKind = mode === 'review' ? 'reviewed' : 'learned'
@@ -166,9 +177,9 @@ function StudyWorkspace({kind}: {kind:Kind}) {
   const pickerParams = new URLSearchParams(params)
   for (const key of ['lesson','word','topic']) pickerParams.delete(key)
   pickerParams.set('mode',studyMode(params.get('mode')) ?? (lesson && lesson.review_stage > 0 ? 'review' : 'learn'))
-  const origin = (location.state as {studyOrigin?: {key:string;url:string}} | null)?.studyOrigin
+  const origin = (location.state as {studyOrigin?: {key:string;url:string;mode?:StudyMode}} | null)?.studyOrigin
   const originParams = new URLSearchParams(origin?.url.split('?')[1])
-  originParams.set('mode',studyMode(originParams.get('mode')) ?? 'review')
+  originParams.set('mode',studyMode(originParams.get('mode')) ?? origin?.mode ?? 'review')
   const pickerUrl = origin?.url.split('?')[0] === location.pathname && originParams.toString() === pickerParams.toString()
     ? origin.url : `${location.pathname}?${pickerParams}`
   const returnState = {...(origin?.url === pickerUrl ? {studyScrollKey:origin.key} : {}), ...(fromToday ? {from:'today'} : {})}
@@ -181,7 +192,7 @@ function StudyWorkspace({kind}: {kind:Kind}) {
   function start(entry:Entry) {
     const next = new URLSearchParams(params)
     next.delete('lesson'); next.set(kind,String(entry.id)); next.set('mode',mode)
-    setParams(next,{state:{...(fromToday ? {from:'today'} : {}),studyTitle:entry.title,studyOrigin:{key:location.key,url:location.pathname+location.search}}})
+    setParams(next,{state:{...(fromToday ? {from:'today'} : {}),studyTitle:entry.title,studyOrigin:{key:location.key,url:location.pathname+location.search,mode}}})
   }
   return <div className={`learning-path study-directory${isLesson ? '' : ' study-preparation'}`} data-study-mode={isWord ? 'vocabulary' : 'topics'}>
     <StudyBackControl to={fromToday ? `${base}/today` : isLesson ? pickerUrl : `${base}/study`}
@@ -193,7 +204,7 @@ function StudyWorkspace({kind}: {kind:Kind}) {
         onClose={() => setRepairOpen(false)} onSaved={() => retryOpening(openingRequest.model)}/>}
     </div> : <>
       <StudyPageHeading title={t(isWord ? 'studio.modes.words' : 'studio.modes.topics')} description={t(isWord ? 'lessonNotebook.wordIntro' : 'lessonNotebook.topicIntro')} icon={isWord ? 'words' : 'topics'}/>
-      <div className="study-picker-sheet">
+      {resolvingMode ? <LoadingState label={t('common.loading')}/> : <div className="study-picker-sheet">
         <StudyModeChoice mode={mode} onChange={changeMode}/>
         <section className="studio-paper vocabulary-picker">
           <div className="path-heading"><div><h2>{t(isWord ? 'path.chooseWord' : 'path.chooseTopic')}</h2><p className="lesson-picker-description">{t(mode === 'review' ? 'lessonNotebook.reviewIntro' : isWord ? 'lessonNotebook.learnWordIntro' : 'lessonNotebook.learnTopicIntro')}</p></div>
@@ -231,9 +242,9 @@ function StudyWorkspace({kind}: {kind:Kind}) {
                 <QuickAddButton label={t(isWord ? 'quickAdd.firstWord' : 'quickAdd.firstTopic')} onClick={() => setAddOpen(true)}/>}
             </div>}
           </div>
-          {!!data?.total && <ListPagination kind={isWord ? 'words' : 'topics'} page={page} pageSize={pageSize} total={data.total} totalPages={data.total_pages} onPage={changePage} onPageSize={value => update({size:String(value),page:null})} hideSinglePageNav/>}
+          {!!data?.total && <ListPagination kind={isWord ? 'words' : 'topics'} page={page} shownPage={currentQuery.isPlaceholderData ? entries.data?.page : page} pageSize={pageSize} total={data.total} totalPages={data.total_pages} onPage={changePage} onPageSize={value => update({size:String(value),page:null})} hideSinglePageNav/>}
         </section>
-      </div>
+      </div>}
     </>}
     {addOpen && course && <QuickAddPanel course={course} kind={kind} onClose={() => setAddOpen(false)} onCreated={onEntryCreated}/>}
   </div>
@@ -291,7 +302,7 @@ function LessonSourceRepair({kind, course, entryId, onClose, onSaved}: {
           : <textarea className="input" value={text} onChange={event => setText(event.target.value)} rows={4} maxLength={4000} required/>}
       </label>
       {failed && <p role="alert">{t('desk.saveError')}</p>}
-      <div className="path-actions">
+      <div className="path-actions justify-end">
         <button type="submit" className="btn-primary" disabled={!text.trim() || saving}>{t(saving ? 'common.saving' : 'common.save')}</button>
       </div>
     </form>

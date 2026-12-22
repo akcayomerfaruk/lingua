@@ -25,7 +25,7 @@ export function CreateNotebookDialog({ onClose, onCreated, blockNavigation = tru
   const leave = useCallback(async (action: () => void) => {
     if (create.isPending || asking.current) return
     asking.current = true
-    try { if (!dirty || await confirm({message:t('reliability.unsaved')})) {allowExit.current = true; action()} }
+    try { if (!dirty || await confirm({kind:'leave', message:t('reliability.unsaved')})) {allowExit.current = true; action()} }
     finally { asking.current = false }
   }, [create.isPending, dirty, confirm, t])
   const shouldBlock = () => !allowExit.current && (dirty || create.isPending)

@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { topicsApi, type TopicInput } from '../api/topics'
+import type { TopicStatus } from '../types'
 
 function key(languageId: number) {
   return ['languages', languageId, 'topics'] as const
@@ -29,6 +30,24 @@ export function useUpdateTopic(languageId: number) {
       topicsApi.update(languageId, topicId, data),
     onSuccess: () => qc.invalidateQueries({ queryKey: key(languageId) }),
   })
+}
+
+export function useSetTopicStatus(languageId: number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationKey: [...key(languageId), 'status'],
+    mutationFn: ({ topicId, status }: { topicId: number; status: TopicStatus }) => topicsApi.update(languageId, topicId, { status }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: key(languageId) }),
+  })
+}
+
+/** Statuses chosen but not yet confirmed by the server, so a row can show them at once. */
+export function usePendingTopicStatuses(languageId: number) {
+  const pending = useMutationState({
+    filters: { mutationKey: [...key(languageId), 'status'], status: 'pending' },
+    select: mutation => mutation.state.variables as { topicId: number; status: TopicStatus },
+  })
+  return new Map(pending.map(item => [item.topicId, item.status]))
 }
 
 export function useDeleteTopic(languageId: number) {

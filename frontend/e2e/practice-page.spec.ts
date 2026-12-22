@@ -97,7 +97,7 @@ test('preparation drafts warn on exit and keep text when leaving is cancelled', 
     await page.locator('.desk-navigation').getByRole('link', {name:en.nav.stats, exact:true}).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
-    await dialog.getByRole('button', {name:mode === 'reading' ? en.reading.return : en.common.no, exact:true}).click()
+    await dialog.getByRole('button', {name:mode === 'reading' ? en.reading.return : en.library.wordKeepEditing, exact:true}).click()
     await expect(text).toHaveValue('Draft that must not disappear silently.')
     const unloadPrevented = await page.evaluate(() => {
       const event = new Event('beforeunload', {cancelable:true})
@@ -106,7 +106,7 @@ test('preparation drafts warn on exit and keep text when leaving is cancelled', 
     })
     expect(unloadPrevented).toBeTruthy()
     await page.locator('.desk-navigation').getByRole('link', {name:en.nav.stats, exact:true}).click()
-    await dialog.getByRole('button', {name:mode === 'reading' ? en.reading.discardExit : en.common.yes, exact:true}).click()
+    await dialog.getByRole('button', {name:mode === 'reading' ? en.reading.discardExit : en.library.wordDiscard, exact:true}).click()
     await expect(page.locator('.insights')).toBeVisible()
   }
 })

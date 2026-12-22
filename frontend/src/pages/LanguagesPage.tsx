@@ -101,7 +101,7 @@ export function LanguagesPage({inlineCreateOpen}: {inlineCreateOpen: boolean}) {
   }
   async function remove(lang: Language) {
     if (busy) return
-    const ok = await confirm({message:t('languages.deleteConfirm',{name:identity(lang)}),danger:true})
+    const ok = await confirm({message:t('languages.deleteConfirm',{name:identity(lang)}),kind:'delete'})
     if (ok) deleteLang.mutate(lang.id,{onSuccess:() => {if (selectedSlug === courseSlug(lang)) clearSelectedCourseSlug();if (list.length === 1) setManage(false)}})
   }
 

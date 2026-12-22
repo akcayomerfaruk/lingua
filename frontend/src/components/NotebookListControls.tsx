@@ -34,21 +34,22 @@ export function FilterChip({ active, color, onClick, children }: { active: boole
   return <button type="button" aria-pressed={active} onClick={onClick} style={active && color ? { backgroundColor: `color-mix(in srgb, ${color} 12%, #fffefa)`, borderColor: color, color: '#29332f' } : undefined} className="notebook-filter-chip">{children}</button>
 }
 
-/** Status choices, then how many entries they leave, with the filter and sort menus in the same line. */
-export function ListStatusBar({ statuses, count, onClear, children }: { statuses: ReactNode; count: ReactNode; onClear?: () => void; children: ReactNode }) {
+/** Status choices and menus, then a line that is always there for the count and the extra filters, so choosing one never moves the list. */
+export function ListStatusBar({ statuses, count, filters, onClear, children }: { statuses: ReactNode; count: ReactNode; filters?: ReactNode; onClear?: () => void; children: ReactNode }) {
   const { t } = useTranslation()
   return <div className="notebook-status-toolbar">
     <div className="notebook-status-chips">{statuses}</div>
-    <div className="notebook-list-tools">
+    <div className="notebook-list-tools">{children}</div>
+    <div className="notebook-list-summary">
       <span className="notebook-list-count">{count}</span>
       {onClear && <button type="button" className="notebook-clear-filters" onClick={onClear} aria-label={t('usability.clearFilters')} title={t('usability.clearFilters')}><span aria-hidden="true">×</span><span className="notebook-clear-label">{t('usability.clearFilters')}</span></button>}
-      {children}
+      {filters}
     </div>
   </div>
 }
 
 export function ActiveFilterChip({ onClear, children }: { onClear: () => void; children: ReactNode }) {
-  return <button type="button" onClick={onClear} className="group cursor-pointer rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500 transition-colors hover:border-sage-300 hover:bg-sage-50 hover:text-sage-700">{children} <span className="ml-1 text-slate-300 group-hover:text-sage-700 group-focus-visible:text-sage-700">×</span></button>
+  return <button type="button" onClick={onClear} className="group shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500 transition-colors hover:border-sage-300 hover:bg-sage-50 hover:text-sage-700">{children} <span className="ml-1 text-slate-300 group-hover:text-sage-700 group-focus-visible:text-sage-700">×</span></button>
 }
 
 export function TransferIcon({ importing = false }: { importing?: boolean }) {
@@ -80,7 +81,8 @@ export function FilterSection({ title, children }: { title: string; children: Re
 
 export function SortMenu<T extends string>({ value, options, onChange }: { value: T; options: readonly T[]; onChange: (value: T) => void }) {
   const { t } = useTranslation()
-  return <NotebookMenu trigger={t('words.sort')} panelLabel={t('words.sort')}>
+  const selected = t(`words.sortOptions.${value}`)
+  return <NotebookMenu className="library-sort" trigger={<><span className="menu-value sort-value">{selected}</span><span className="menu-value sort-label" aria-hidden="true">{t('words.sort')}</span></>} label={`${t('words.sort')}: ${selected}`} panelLabel={t('words.sort')}>
     {close => options.map(option => <MenuOption key={option} selected={option === value}
       onSelect={() => { close(); onChange(option) }}>{t(`words.sortOptions.${option}`)}</MenuOption>)}
   </NotebookMenu>

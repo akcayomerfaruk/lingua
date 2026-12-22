@@ -17,8 +17,8 @@ export function PracticeFinishDialog({busy, error, onClose, onFinish}: {
     </label>
     {error && <p role="alert" className="reading-error">{error}</p>}
     <div className="reading-exit-actions">
-      <button type="button" className="btn-primary" disabled={busy} onClick={()=>onFinish(archive)}>{t('reading.history.finishAction')}</button>
       <button type="button" className="btn-ghost" disabled={busy} onClick={onClose}>{t('reading.return')}</button>
+      <button type="button" className="btn-primary" disabled={busy} onClick={()=>onFinish(archive)}>{t('reading.history.finishAction')}</button>
     </div>
   </Modal>
 }

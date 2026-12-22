@@ -2,7 +2,7 @@ import { EntryRowActions, EntryStatusMenu } from '../components/EntryRowActions'
 import { NotebookHeading, NotebookListEmpty, FilterChip, FilterMenu, FilterSection, ActiveFilterChip, ListStatusBar, SortMenu, TransferMenu } from '../components/NotebookListControls'
 import SearchField from '../components/SearchField'
 import { ListPagination } from '../components/ListPagination'
-import { useEffect, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
@@ -21,9 +21,11 @@ import { WordNotebookDetail } from '../components/NotebookDetail'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
 import { useLanguageId } from '../hooks/useCurrentCourse'
 import { useLabels } from '../hooks/useLabels'
+import { useStableCallback } from '../hooks/useStableCallback'
 import { LIST_START } from '../lib/scrollHistory'
 import {
   useDeleteWord,
+  usePendingWordStatuses,
   useSetWordStatus,
   useUpdateWord,
   useWordDetail,
@@ -188,6 +190,7 @@ export function WordsPage() {
   const updateWord = useUpdateWord(languageId)
   const deleteWord = useDeleteWord(languageId)
   const setStatus = useSetWordStatus(languageId)
+  const pendingStatuses = usePendingWordStatuses(languageId)
 
   useEffect(() => {
     if (!data) return
@@ -244,10 +247,10 @@ export function WordsPage() {
     )
   }
 
-  async function remove(wordId: number) {
+  async function remove(wordId: number, name: string) {
     const ok = await confirm({
-      message: t('words.deleteConfirm'),
-      danger: true,
+      message: t('words.deleteConfirm', { name }),
+      kind: 'delete',
     })
     if (!ok) return
     deleteWord.mutate(wordId, {
@@ -272,6 +275,14 @@ export function WordsPage() {
     updateWord.reset()
     setFormRevision((value) => value + 1)
   }
+
+  const onRowAction = useStableCallback((action: RowAction, word: WordListItem) => {
+    if (action === 'edit') openEdit(word.id)
+    else if (action === 'delete') void remove(word.id, word.term)
+    else openPreview(word.id)
+    if (action === 'view') setPreviewOpen(true)
+  })
+  const onRowStatus = useStableCallback((wordId: number, status: LearningStatus) => setStatus.mutate({ wordId, status }))
 
   function openEdit(wordId: number) {
     updateWord.reset()
@@ -409,6 +420,23 @@ export function WordsPage() {
 
       <ListStatusBar count={data && t('words.resultCount', { n: data.total })}
         onClear={hasFilters ? () => { setSearchInput(''); setSearchParams(current => { const next = new URLSearchParams(current); for (const key of ['search', 'status', 'level', 'pos', 'label', 'page']) next.delete(key); return next }, { replace: true }) } : undefined}
+        filters={activeExtraFilters > 0 && <>
+          {levelFilters.map((level) => (
+            <ActiveFilterChip key={`level-${level}`} onClear={() => toggleUrlValue('level', level)}>
+              {t('words.fields.level')}: {level}
+            </ActiveFilterChip>
+          ))}
+          {posFilters.map((position) => (
+            <ActiveFilterChip key={`pos-${position}`} onClear={() => toggleUrlValue('pos', position)}>
+              {t('words.fields.part_of_speech')}: {t(`words.partsOfSpeech.${position}`, { defaultValue: position })}
+            </ActiveFilterChip>
+          ))}
+          {orderedLabelFilters.map((labelId) => (
+            <ActiveFilterChip key={`label-${labelId}`} onClear={() => toggleUrlValue('label', String(labelId))}>
+              {t('labels.filterByLabel')}: {allLabels.find((label) => label.id === labelId)?.name ?? labelId}
+            </ActiveFilterChip>
+          ))}
+        </>}
         statuses={<>
           <FilterChip active={statusFilters.length === 0} onClick={() => toggleUrlValue('status', null)}>{t('learning.all')}</FilterChip>
           {LEARNING_STATUSES.map((status) => <FilterChip key={status} active={statusFilters.includes(status)} onClick={() => toggleUrlValue('status', status)}>{t(`learning.${status}`)}</FilterChip>)}
@@ -426,26 +454,7 @@ export function WordsPage() {
           <SortMenu value={sortKey} options={SORT_OPTIONS} onChange={setSort} />
       </ListStatusBar>
 
-      {activeExtraFilters > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          {levelFilters.map((level) => (
-            <ActiveFilterChip key={`level-${level}`} onClear={() => toggleUrlValue('level', level)}>
-              {t('words.fields.level')}: {level}
-            </ActiveFilterChip>
-          ))}
-          {posFilters.map((position) => (
-            <ActiveFilterChip key={`pos-${position}`} onClear={() => toggleUrlValue('pos', position)}>
-              {t('words.fields.part_of_speech')}: {t(`words.partsOfSpeech.${position}`, { defaultValue: position })}
-            </ActiveFilterChip>
-          ))}
-          {orderedLabelFilters.map((labelId) => (
-            <ActiveFilterChip key={`label-${labelId}`} onClear={() => toggleUrlValue('label', String(labelId))}>
-              {t('labels.filterByLabel')}: {allLabels.find((label) => label.id === labelId)?.name ?? labelId}
-            </ActiveFilterChip>
-          ))}
-        </div>
-      )}
-
+      {(setStatus.isError || deleteWord.isError) && <p role="alert" className="text-sm text-rose-700">{t('desk.saveError')}</p>}
       {exportError && <p role="alert" className="text-sm text-rose-700">{t('library.exportError')}</p>}
       <p className="sr-only" role="status">{pageQuery.isFetching ? t('library.updating') : data ? t('words.resultCount', { n: data.total }) : ''}</p>
       <LoadingBar active={pageQuery.isFetching} label={t('common.loading')} />
@@ -461,7 +470,7 @@ export function WordsPage() {
         <NotebookListEmpty icon={hasFilters ? 'find-text' : 'words'} message={t(hasFilters ? 'words.noResults' : 'words.empty')}
           add={hasFilters ? undefined : { label: t('quickAdd.firstWord'), onClick: () => setAddOpen(true) }} />
       ) : (
-        <ul className="notebook-list" data-list-start tabIndex={-1} aria-busy={pageQuery.isFetching}>
+        <ul className={`notebook-list ${pageQuery.isPlaceholderData ? 'is-stale' : ''}`} data-list-start tabIndex={-1} aria-busy={pageQuery.isFetching}>
           {items.map((word, index) => (
             <WordListRow
               key={word.id}
@@ -469,11 +478,9 @@ export function WordsPage() {
               selected={word.id === notebookId}
               position={(listPage - 1) * pageSize + index + 1}
               langCode={targetLang?.code}
-              onPreview={() => openPreview(word.id)}
-              onView={() => { openPreview(word.id); setPreviewOpen(true) }}
-              onEdit={() => openEdit(word.id)}
-              onDelete={() => remove(word.id)}
-              onSetStatus={(status) => setStatus.mutate({ wordId: word.id, status })}
+              status={pendingStatuses.get(word.id) ?? word.learning_status}
+              onAction={onRowAction}
+              onSetStatus={onRowStatus}
             />
           ))}
         </ul>
@@ -483,6 +490,7 @@ export function WordsPage() {
         <ListPagination
           kind="words"
           page={page}
+          shownPage={listPage}
           pageSize={pageSize}
           total={data.total}
           totalPages={data.total_pages}
@@ -546,7 +554,7 @@ export function WordsPage() {
           onNext={() => navigatePreview(1)}
           onEdit={() => setDrawerMode('edit')}
           onCancelEdit={() => setDrawerMode('preview')}
-          onDelete={() => detailWordId != null && remove(detailWordId)}
+          onDelete={() => detailQuery.data && void remove(detailQuery.data.id, detailQuery.data.term)}
           onClose={() => { setPreviewOpen(false); setDrawerMode('preview') }}
         />
       )}
@@ -554,26 +562,16 @@ export function WordsPage() {
   )
 }
 
-function WordListRow({
-  word,
-  selected,
-  position,
-  langCode,
-  onPreview,
-  onView,
-  onEdit,
-  onDelete,
-  onSetStatus,
-}: {
+type RowAction = 'preview' | 'view' | 'edit' | 'delete'
+
+const WordListRow = memo(function WordListRow({ word, status, selected, position, langCode, onAction, onSetStatus }: {
   word: WordListItem
+  status: LearningStatus
   selected: boolean
   position: number
   langCode?: string
-  onPreview: () => void
-  onView: () => void
-  onEdit: () => void
-  onDelete: () => void
-  onSetStatus: (status: LearningStatus) => void
+  onAction: (action: RowAction, word: WordListItem) => void
+  onSetStatus: (wordId: number, status: LearningStatus) => void
 }) {
   const { t } = useTranslation()
   const visibleLabels = word.labels.slice(0, 2)
@@ -582,12 +580,12 @@ function WordListRow({
   return (
     <li
       className={`notebook-entry-card cursor-pointer ${selected ? 'is-selected' : ''}`}
-      onClick={onPreview}
+      onClick={() => onAction('preview', word)}
     >
       <div className="study-fiche-copy">
         <div className="notebook-card-position">{String(position).padStart(2, '0')}</div>
         <div className="study-fiche-top">
-          <div className="notebook-row-heading"><button type="button" className="notebook-row-term notebook-row-select" aria-pressed={selected} onClick={event => {event.stopPropagation(); onPreview()}}>{word.term}</button>
+          <div className="notebook-row-heading"><button type="button" className="notebook-row-term notebook-row-select" aria-pressed={selected} onClick={event => {event.stopPropagation(); onAction('preview', word)}}>{word.term}</button>
             {langCode && <SpeakButton text={word.term} langCode={langCode} variant="compact" className="shrink-0" />}</div>
           {word.level && <span className="notebook-entry-chip bg-sage-50 font-medium text-sage-600">{word.level}</span>}
         </div>
@@ -610,13 +608,13 @@ function WordListRow({
         </div>
 
         <div className="notebook-row-actions">
-          <EntryStatusMenu kind="word" status={word.learning_status} name={word.term} onChange={onSetStatus} />
-          <EntryRowActions name={word.term} onView={onView} onEdit={onEdit} onDelete={onDelete} />
+          <EntryStatusMenu kind="word" status={status} name={word.term} onChange={next => onSetStatus(word.id, next)} />
+          <EntryRowActions name={word.term} onView={() => onAction('view', word)} onEdit={() => onAction('edit', word)} onDelete={() => onAction('delete', word)} />
         </div>
       </footer>
     </li>
   )
-}
+})
 
 function WordFilterMenu({
   labels,

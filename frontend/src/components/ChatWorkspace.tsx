@@ -154,7 +154,7 @@ export function ChatWorkspace({initial,courseId}:{initial:PracticeSession;course
   async function carry(mode:'writing'|'speaking') {
     const material=state.messages.findLast(m=>m.role==='user')?.text
     if(!material || busyRef.current || pendingRef.current)return
-    if(active && !await confirm({title:t('reliability.leaveTitle'),message:t('reliability.leaveHint')}))return
+    if(active && !await confirm({kind:'leave',confirmLabel:t('reliability.leave'),cancelLabel:t('reading.return'),title:t('reliability.leaveTitle'),message:t('reliability.leaveHint')}))return
     busyRef.current=true;setBusy(true);setError('')
     try {
       const next=await practiceApi.create(courseId,{mode,source:'free',level:state.level || 'auto',material,writing_format:null})
@@ -203,7 +203,7 @@ export function ChatWorkspace({initial,courseId}:{initial:PracticeSession;course
       <p>{t(analysisCurrent?'chat.reviewReady':'chat.finishHint')}</p>{text.trim() && <p>{t('chat.unsentHint')}</p>}
       <label className="reading-archive-option"><input type="checkbox" checked={archive} disabled={busy} onChange={e=>setArchive(e.target.checked)}/><span><strong>{t('reading.history.keep')}</strong><small>{t('practiceArchive.keepHint')}</small></span></label>
       {error && <p role="alert" className="reading-error">{error}</p>}
-      <div className="reading-exit-actions">{hasUser && !analysisCurrent && <button className="btn-primary" disabled={busy} onClick={()=>void evaluate()}>{t(busy?'chat.analyzing':'chat.reviewBeforeFinish')}</button>}<button className={analysisCurrent?'btn-primary':'btn-secondary'} disabled={busy} onClick={()=>void finish()}>{t(analysisCurrent?'reading.history.finishAction':'chat.skipReview')}</button></div>
+      <div className="reading-exit-actions"><button className={analysisCurrent?'btn-primary':'btn-secondary'} disabled={busy} onClick={()=>void finish()}>{t(analysisCurrent?'reading.history.finishAction':'chat.skipReview')}</button>{hasUser && !analysisCurrent && <button className="btn-primary" disabled={busy} onClick={()=>void evaluate()}>{t(busy?'chat.analyzing':'chat.reviewBeforeFinish')}</button>}</div>
     </Modal>}
     <ChatLexicon courseId={courseId} sessionId={session.id} container={messagesRef} target={target}/>
   </div>
