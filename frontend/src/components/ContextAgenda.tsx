@@ -25,7 +25,7 @@ export function ContextAgenda({courseId, base}: {courseId: number; base: string}
 
 function AgendaSection({courseId, base, group, day}: {courseId: number; base: string; group: AgendaGroup; day: string}) {
   const {t} = useTranslation()
-  const query = useQuery({queryKey:['languages', courseId, 'agenda', group, day, 1, 1], queryFn:() => learningPathApi.agenda(courseId, group, day, 1, 1)})
+  const query = useQuery({queryKey:['languages', courseId, 'agenda', group, day, 1, 1], queryFn:() => learningPathApi.agenda(courseId, group)})
   const total = query.data?.total ?? 0
   const preview = query.data?.items[0]
   const headingId = `today-${group}`

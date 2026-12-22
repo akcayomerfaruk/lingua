@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Writing, chat, live speaking, shadowing and pronunciation. The paths are the Python version's under the notebook. */
+/** Writing, chat, live speaking, shadowing and pronunciation. */
 @RestController
 @RequestMapping("/api/notebooks/{notebookId}/practice")
 class PracticeController {

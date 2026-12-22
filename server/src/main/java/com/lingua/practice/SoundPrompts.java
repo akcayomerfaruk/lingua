@@ -9,8 +9,7 @@ import static com.lingua.ai.AnswerSchema.oneOf;
 import java.util.Map;
 
 /**
- * Instructions and answer schemas for shadowing and pronunciation, taken over from the Python
- * version. User data never goes in here; it is sent separately as input.
+ * Instructions and answer schemas for shadowing and pronunciation. User data never goes in here; it is sent separately as input.
  */
 final class SoundPrompts {
 

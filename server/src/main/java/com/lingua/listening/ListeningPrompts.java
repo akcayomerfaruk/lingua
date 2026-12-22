@@ -1,7 +1,7 @@
 package com.lingua.listening;
 
 /**
- * The fixed instructions for the AI, taken over from the Python version. User data never goes in
+ * The fixed instructions for the AI. User data never goes in
  * here; it is sent separately as input.
  */
 final class ListeningPrompts {

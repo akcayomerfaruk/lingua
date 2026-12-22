@@ -10,7 +10,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/** What the reading page sends; the field names are the Python version's. */
+/** What the reading page sends. */
 final class ReadingRequests {
 
 	private static final String LEVEL = "A1|A2|B1|B2|C1|C2";

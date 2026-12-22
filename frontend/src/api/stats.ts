@@ -1,36 +1,29 @@
-import { orderMeanings } from '../lib/orderMeanings'
-import type { DailyActivity, DailyStat, DayEntry, Topic, Word } from '../types'
-import { isJava } from './backend'
+import type { DailyActivity, DailyStat, DayEntry } from '../types'
 import { api } from './client'
-import { javaStatsApi } from './java/stats'
 
-interface PythonActivity {
-  day: string
-  learned_words?: Word[]
-  reviewed_words?: Word[]
-  learned_topics?: Topic[]
-  reviewed_topics?: Topic[]
-  practice_modes?: string[]
+const path = (courseId: number) => `/api/notebooks/${courseId}/stats`
+
+interface ServerDayItem {
+  kind: 'word' | 'topic'; id: number; name: string; detail: string | null; part_of_speech: string | null
+  level: DayEntry['level']
+}
+interface ServerDay {
+  day: string; learned: {entries: ServerDayItem[]}; reviewed: {entries: ServerDayItem[]}; practice_modes: string[]
 }
 
-const topicEntry = (topic: Topic): DayEntry =>
-  ({id: topic.id, title: topic.title, detail: topic.description, level: topic.level, topic})
+function entries(group: {entries: ServerDayItem[]}, kind: ServerDayItem['kind']): DayEntry[] {
+  return group.entries.filter(item => item.kind === kind)
+    .map(item => ({id: item.id, title: item.name, detail: item.detail, level: item.level, part: item.part_of_speech}))
+}
 
-const pythonStatsApi = {
-  daily: (languageId: number) =>
-    api.get<DailyStat[]>(`/languages/${languageId}/stats/daily`),
-  /** `meaningOrder` lists the notebook's languages; the first one with a meaning describes a word. */
-  activity: async (languageId: number, day: string, meaningOrder: number[]): Promise<DailyActivity> => {
-    const wordEntry = (word: Word): DayEntry =>
-      ({id: word.id, title: word.term, detail: orderMeanings(word, meaningOrder)[0] ?? null, level: word.level, part: word.part_of_speech, word})
-    const activity = await api.get<PythonActivity>(`/languages/${languageId}/stats/activity?day=${day}`)
+export const statsApi = {
+  daily: (courseId: number) => api.get<DailyStat[]>(`${path(courseId)}/daily`),
+  activity: async (courseId: number, day: string): Promise<DailyActivity> => {
+    const {learned, reviewed, practice_modes} = await api.get<ServerDay>(`${path(courseId)}/days/${day}`)
     return {
-      day: activity.day, practice_modes: activity.practice_modes ?? [],
-      learned_words: (activity.learned_words ?? []).map(wordEntry), reviewed_words: (activity.reviewed_words ?? []).map(wordEntry),
-      learned_topics: (activity.learned_topics ?? []).map(topicEntry), reviewed_topics: (activity.reviewed_topics ?? []).map(topicEntry),
+      day, practice_modes,
+      learned_words: entries(learned, 'word'), learned_topics: entries(learned, 'topic'),
+      reviewed_words: entries(reviewed, 'word'), reviewed_topics: entries(reviewed, 'topic'),
     }
   },
 }
-
-export type StatsApi = typeof pythonStatsApi
-export const statsApi: StatsApi = isJava ? javaStatsApi : pythonStatsApi

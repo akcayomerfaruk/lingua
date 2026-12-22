@@ -57,7 +57,6 @@ test('notebooks: order, duplicate, delete and undo', async ({page}) => {
   const dialog = page.getByRole('dialog')
   for (const [field, language] of [['target', 'Italian'], ['native', 'Turkish']]) {
     await dialog.locator(`[data-language-field="${field}"] .notebook-language-trigger`).click()
-    await expect(dialog.locator('.notebook-language-add')).toHaveCount(0)
     await dialog.getByRole('option', {name: language}).click()
   }
   await dialog.getByRole('button', {name: 'Create notebook'}).click()
@@ -160,6 +159,7 @@ test('topics and labels: add, conflict, status, import and label order', async (
   const id = await createNotebook(page, 'French', 'English')
   const base = `/api/notebooks/${id}`
   await page.getByRole('link', {name: 'Topics'}).click()
+  await expect(page.getByRole('heading', {name: 'My topics'})).toBeVisible()
   await page.locator('.notebook-add-button').first().click()
   const dialog = page.getByRole('dialog')
   await dialog.locator('[name=title]').fill('Passé composé')

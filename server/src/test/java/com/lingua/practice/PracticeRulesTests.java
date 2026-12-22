@@ -96,8 +96,8 @@ class PracticeRulesTests {
 	}
 
 	@Test
-	void theFingerprintOfAConversationIsThePythonVersions() {
-		// Written by chat_quality.snapshot for the same messages.
+	void theFingerprintOfAConversationStaysTheSame() {
+		// Analyses in the database are stored with this value.
 		assertThat(ChatRules
 			.snapshot(List.of(message("a1", "user", "Ciao \"Anna\"\nperché?"), message("a2", "assistant", "Bene")), false))
 			.isEqualTo("dc7cc8a81a4f7628b9d30ed62837225ac0ae2b430b3ef1d22b939bb95fcdd723");

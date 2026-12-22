@@ -3,7 +3,7 @@ import {Link,useNavigate,useParams} from 'react-router-dom'
 import {useQuery,useQueryClient} from '@tanstack/react-query'
 import {useTranslation} from 'react-i18next'
 import {ApiError} from '../api/client'
-import {practiceApi,practicePath,backendUrl,discardUnopenedPractice,type PracticeSession} from '../api/practice'
+import {practiceApi,practicePath,discardUnopenedPractice,type PracticeSession} from '../api/practice'
 import {soundApi,type SoundTake} from '../api/sound'
 import {SoundRecorder,type CaptureState} from '../lib/soundRecorder'
 import {useCurrentCourse} from '../hooks/useCurrentCourse'
@@ -41,7 +41,7 @@ export function SoundWorkspace({initial,courseId}:{initial:PracticeSession;cours
   const capturing=capture.phase!=='idle',locked=!!busy||capturing||expired||finishLocked
   const ready=session.state.sound_ready?.includes(scope)||scope==='all'&&session.has_audio
   const label=scope==='all'?t('sound.whole'):t('sound.sentence',{n:(sound?.segments.findIndex(s=>s.id===scope)??0)+1})
-  const takePath=`${backendUrl}${practicePath(courseId)}/${initial.id}/recordings`
+  const takePath=`${practicePath(courseId)}/${initial.id}/recordings`
   const referenceTitle=session.state.material?.title
   const partIndex=sound?.segments.findIndex(s=>s.id===scope)??-1
   function update(next:PracticeSession){current.current=next;if(mounted.current){setSession(next);qc.setQueryData(['practice',courseId,String(initial.id)],next)}}

@@ -1,4 +1,3 @@
-import {isJava} from './backend'
 import {api,ApiError,fetchFile} from './client'
 import {practicePath} from './practice'
 import {toWav} from '../lib/wav'
@@ -8,9 +7,8 @@ export type SoundTake={id:number;client_id?:string;created_at:string;duration?:n
   status:'reviewed'|'uncertain'|'record_again';summary:string;transcript:string;observations:{quote:string;explanation:string;practice:string}[];next_step:string;model:string;reference:string
 }}
 const soundFetch=(path:string,options:RequestInit={})=>fetchFile(path,{...options,signal:AbortSignal.timeout(120000)})
-/** The Java backend takes only WAV; Python converts the browser's own format itself. */
+/** The server takes only WAV. */
 async function upload(recording:Blob){
-  if(!isJava)return recording
   try{return await toWav(recording)}catch{throw new ApiError(400,'sound',{code:'invalid_audio'})}
 }
 export const soundApi={

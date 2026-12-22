@@ -6,7 +6,7 @@ import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 
-/** What the reading page receives; the shapes are the Python version's. */
+/** What the reading page receives. */
 public final class ReadingResponses {
 
 	private ReadingResponses() {

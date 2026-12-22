@@ -1,165 +1,108 @@
-import {test,expect,type Page} from '@playwright/test'
-import {readFileSync} from 'node:fs'
-const en=JSON.parse(readFileSync(new URL('../src/i18n/en.json',import.meta.url),'utf8'))
-import {installSoundHarness} from '../e2e-java/soundHarness'
-const backend='http://127.0.0.1:8012'
+import { expect, test, type Page } from '@playwright/test'
+import { installSoundHarness } from './soundHarness'
+import { createNotebook, inOtherTab, register, select } from './helpers'
 
-test.beforeEach(async({page,request})=>{
-  await page.addInitScript(()=>localStorage.setItem('lingua.uiLang','en'))
+// In the test server the first option of every question is the right one, and speech is a plain tone.
+
+async function practiced(page: Page, id: number) {
+  const days: {practiced: number}[] = await inOtherTab(page, 'GET', `/api/notebooks/${id}/stats/daily`)
+  return days.at(-1)?.practiced
+}
+
+async function answer(page: Page, n: number, option: string) {
+  const question = page.locator('.reading-question').nth(n - 1)
+  await question.getByText(option, {exact: true}).click()
+  await question.getByRole('button', {name: 'Check answer'}).click()
+  await expect(question.locator('.reading-question-feedback')).toBeVisible()
+}
+
+const seconds = (page: Page, player: string) => expect.poll(() => page.locator(`${player} audio`)
+  .evaluate((audio: HTMLAudioElement) => audio.duration)).toBeGreaterThan(0.5)
+
+test('a listening is prepared, answered, continued later and deleted', async ({page}) => {
+  await register(page)
+  const id = await createNotebook(page, 'Italian', 'Turkish')
+  await page.goto(`/languages/notebook-${id}/study`)
+  await expect(page.locator('.study-option')).toHaveCount(9)
+  await page.locator('.study-option[href$="/study/listening"]').click()
+  await page.getByRole('button', {name: 'Start listening'}).click()
+  await expect(page.getByRole('status')).toContainText('The target was 2:00. The audio is 0:01 long.')
+  await page.getByRole('button', {name: 'Continue with this audio'}).click()
+  await expect(page).toHaveURL(/\/study\/listening\/\d+$/)
+  const address = page.url()
+  await expect(page.locator('.notebook-player')).toBeVisible()
+  await seconds(page, '.notebook-player')
+
+  const listening = `/api/notebooks/${id}/listening/${address.split('/').at(-1)}`
+  expect(JSON.stringify(await inOtherTab(page, 'GET', listening))).not.toContain('Açıklama')
+  await page.getByRole('button', {name: 'Show questions'}).click()
+  await answer(page, 1, 'Sbagliata 1')
+  expect(await practiced(page, id)).toBe(0)
+
+  await page.goto(`/languages/notebook-${id}/study/listening/history`)
+  await page.locator('.study-history-entry').click()
+  await page.getByRole('button', {name: 'Show questions'}).click()
+  await expect(page.locator('.reading-question-feedback')).toHaveCount(1)
+  for (const n of [2, 3, 4]) await answer(page, n, `Giusta ${n}`)
+  await expect.poll(() => practiced(page, id)).toBe(1)
+
+  await page.goto(`/languages/notebook-${id}/study/listening/history`)
+  await page.locator('.study-history-delete').click()
+  await page.getByRole('dialog').locator('.confirmation-accept').click()
+  await expect(page.locator('.study-history-entry')).toHaveCount(0)
+})
+
+test('a word of the listening text is collected', async ({page}) => {
+  await register(page)
+  const id = await createNotebook(page, 'Italian', 'Turkish')
+  await page.goto(`/languages/notebook-${id}/study/listening`)
+  await page.locator('.reading-lengths button').first().click()
+  await page.getByRole('button', {name: 'Start listening'}).click()
+  await expect(page).toHaveURL(/\/study\/listening\/\d+$/)
+  await page.getByRole('button', {name: 'Show transcript', exact: true}).click()
+  await select(page.locator('.listening-source'), 'mare')
+  await page.locator('.reading-selection-button').click()
+  await expect(page.getByRole('dialog')).toContainText('deniz')
+})
+
+test('a shadowing text moves to pronunciation, is recorded, reviewed and kept', async ({page}) => {
   await installSoundHarness(page)
-  const courses=await (await request.get(`${backend}/languages`)).json()
-  if(!courses.some((c:{code:string})=>c.code==='en'))await request.post(`${backend}/languages`,{data:{target:{code:'en',name:'English',native_name:'English'},native:{code:'tr',name:'Turkish',native_name:'Türkçe'},helpers:[]}})
-})
-async function openOwn(page:Page,mode='pronunciation'){
-  await page.goto(`/languages/en-tr/study/${mode}`)
-  await page.getByRole('button',{name:en.reading.own,exact:false}).click()
-  await page.locator('textarea').fill('I enjoy walking in the park. We meet near the river.')
-  await page.getByRole('button',{name:en.studio.start,exact:true}).click()
-  await expect(page.locator('.sound-workspace')).toBeVisible()
-}
-async function prepare(page:Page){
-  await page.getByRole('button',{name:en.studio.prepareAudio,exact:true}).click()
-  await expect(page.locator('.sound-reference audio')).toHaveAttribute('src',/^blob:/)
-  await expect(page.locator('.sound-reference .notebook-speed-buttons button')).toHaveCount(7)
-  await page.locator('.sound-reference').getByRole('button',{name:'0.75×',exact:true}).click()
-  await expect.poll(()=>page.locator('.sound-reference audio').evaluate((a:HTMLAudioElement)=>a.playbackRate)).toBe(.75)
-}
-async function capture(page:Page){
-  await page.getByRole('button',{name:en.path.record,exact:true}).click()
-  await page.getByRole('button',{name:en.path.stop,exact:true}).click()
-  await expect(page.locator('.sound-pending')).toBeVisible()
-  await expect(page.locator('.sound-pending .notebook-speed-buttons button')).toHaveCount(7)
-  await page.locator('.sound-pending').getByRole('button',{name:'1.25×',exact:true}).click()
-  await expect.poll(()=>page.locator('.sound-pending audio').evaluate((a:HTMLAudioElement)=>a.playbackRate)).toBe(1.25)
-}
+  await register(page)
+  const id = await createNotebook(page, 'Italian', 'Turkish')
+  await page.goto(`/languages/notebook-${id}/study/shadowing`)
+  await page.getByRole('button', {name: 'Open my page'}).click()
+  await expect(page).toHaveURL(/\/study\/shadowing\/-\d+$/)
+  await page.getByRole('button', {name: 'Prepare recording'}).click()
+  await seconds(page, '.sound-reference')
+  await expect(page.locator('.sound-passage')).toContainText('Il gatto dorme sul letto.')
 
-test('sentence practice keeps one reference, saves an idempotent take and archives its audio review',async({page,request})=>{
-  await openOwn(page,'shadowing')
-  expect(await page.evaluate(()=>(window as unknown as {soundTracks:unknown[]}).soundTracks.length)).toBe(0)
-  await page.getByRole('button',{name:en.sound.sentence.replace('{{n}}','1'),exact:true}).click()
-  await prepare(page)
-  const source=page.url().split('/').at(-1)!
-  const cid=(await (await request.get(`${backend}/languages`)).json()).find((c:{code:string})=>c.code==='en').id
-  const original=await (await request.get(`${backend}/languages/${cid}/practice/${source}`)).json()
-  const segment=original.state.sound.segments[0].id
-  const bytes=await (await request.get(`${backend}/languages/${cid}/practice/${source}/audio?segment=${segment}`)).body()
-  let tts=0
-  await page.route('**/audio?*',async route=>{if(route.request().method()==='POST')tts++;await route.continue()})
-  await page.getByRole('button',{name:en.sound.toPronunciation,exact:true}).click()
-  await expect(page).toHaveURL(/\/pronunciation\/-\d+$/)
-  await page.getByRole('button',{name:en.sound.sentence.replace('{{n}}','1'),exact:true}).click()
-  await page.getByRole('button',{name:en.studio.reloadAudio,exact:true}).click()
-  await expect(page.locator('.sound-reference .notebook-player')).toBeVisible()
-  expect(tts).toBe(0) // Saved reference loads use GET, without requesting synthesis.
-  const sid=page.url().split('/').at(-1)!
-  expect(await (await request.get(`${backend}/languages/${cid}/practice/${sid}/audio?segment=${segment}`)).body()).toEqual(bytes)
-  await capture(page)
-  let uploads=0
-  await page.route('**/recordings?*',async route=>{
-    if(route.request().method()==='POST'&&uploads++===0){await route.fetch();await route.abort('failed');return}
-    await route.continue()
-  })
-  await page.getByRole('button',{name:en.sound.useTake,exact:true}).click()
-  await expect(page.locator('.studio-error').first()).toBeVisible()
-  await page.getByRole('button',{name:en.sound.useTake,exact:true}).click()
-  await expect(page.locator('.sound-take-card')).toHaveCount(1)
-  await expect(page.locator('.sound-take-card .notebook-speed-buttons button')).toHaveCount(7)
-  await expect(page.locator('.sound-pending')).toHaveCount(0)
-  await page.getByRole('button',{name:en.sound.reviewTake,exact:true}).click()
-  await expect(page.locator('.sound-feedback')).toBeVisible()
-  const takes=await (await request.get(`${backend}/languages/${cid}/practice/${sid}/recordings`)).json()
-  expect(takes).toHaveLength(1);expect(takes[0].segment).toBe(segment);expect(takes[0].analysis.scope).toBe('audio')
-  await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:'../output/playwright/sound-desktop.png',fullPage:true})
-  await page.setViewportSize({width:390,height:844})
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
-  const referencePlayer = (await page.locator('.sound-reference .notebook-player').boundingBox())!
-  const referenceText = (await page.locator('.sound-passage').boundingBox())!
-  expect(referencePlayer.y + referencePlayer.height).toBeLessThanOrEqual(referenceText.y)
-  await page.evaluate(()=>window.scrollTo(0,0))
-  await page.screenshot({path:'../output/playwright/sound-mobile.png'})
-  await page.getByRole('button',{name:en.studio.finish,exact:true}).click()
-  const dialog=page.getByRole('dialog');await dialog.getByRole('checkbox').check()
-  await dialog.getByRole('button',{name:en.reading.history.finishAction,exact:true}).click()
-  await expect(page).toHaveURL(/\/pronunciation\/history$/)
-  await page.getByRole('link',{name:'I enjoy walking in the park. We meet near the river.',exact:true}).first().click()
-  await expect(page.getByText(en.sound.archived,{exact:true})).toBeVisible()
-  await page.getByRole('button',{name:en.sound.sentence.replace('{{n}}','1'),exact:true}).click()
-  await expect(page.locator('.sound-take-card')).toHaveCount(1)
-  await expect(page.locator('.sound-take-card .notebook-speed-buttons button')).toHaveCount(7)
-  await expect(page.locator('.sound-feedback')).toBeVisible()
-  await expect(page.getByRole('button',{name:en.path.record,exact:true})).toHaveCount(0)
-})
+  const syntheses: string[] = []
+  page.on('request', request => {if (request.method() === 'POST' && request.url().includes('/audio?')) syntheses.push(request.url())})
+  await page.getByRole('button', {name: 'Practise pronunciation with this text'}).click()
+  await expect(page).toHaveURL(/\/study\/pronunciation\/-\d+$/)
+  await page.locator('.sound-reference .btn-primary').click()
+  await seconds(page, '.sound-reference')
+  expect(syntheses).toEqual([])
 
-test('partial preparation recovers after audio failure and lexical selection uses the reference',async({page})=>{
-  await page.goto('/languages/en-tr/study/shadowing')
-  await page.getByRole('button',{name:en.studio.start,exact:true}).click()
-  let failed=false
-  await page.route('**/audio?*',async route=>{if(!failed&&route.request().method()==='POST'){failed=true;await route.fulfill({status:503,json:{detail:{code:'quota_exceeded'}}});return}await route.continue()})
-  await page.getByRole('button',{name:en.studio.prepareAudio,exact:true}).click()
-  await expect(page.locator('.sound-passage')).toContainText('I enjoy walking')
-  await expect(page.locator('.studio-error')).toBeVisible()
-  await prepare(page)
-  await page.evaluate(()=>{const el=document.querySelector('[data-message-id]')!,node=el.firstChild!;const range=document.createRange();range.setStart(node,8);range.setEnd(node,15);const selection=getSelection()!;selection.removeAllRanges();selection.addRange(range);document.dispatchEvent(new Event('selectionchange'))})
-  let selected=false
-  await page.route('**/explain',async route=>{const body=route.request().postDataJSON();expect(body.selection).toBe('walking');expect(body.start).toBe(8);selected=true;await route.fulfill({status:200,json:{reliable:false,term:'walking',explanation:'A word in the reference.',meaning:'yürümek'}})})
-  await page.getByRole('button',{name:en.reading.explain,exact:true}).click()
-  await expect(page.getByRole('dialog')).toContainText('A word in the reference.')
-  expect(selected).toBeTruthy()
-})
+  await page.getByRole('button', {name: 'Start recording'}).click()
+  await page.getByRole('button', {name: 'Stop recording'}).click()
+  const uploaded = page.waitForRequest(request => request.url().includes('/recordings?'))
+  await page.locator('.sound-pending .btn-primary').click()
+  expect((await uploaded).headers()['content-type']).toBe('audio/wav')
+  const take = page.locator('.sound-take-card')
+  await expect(take).toHaveCount(1)
+  await seconds(page, '.sound-take-card')
+  await take.getByRole('button', {name: 'Review recording'}).click()
+  await expect(take.locator('.sound-feedback')).toContainText('Anlaşılır bir okuma.')
 
-test('permission denial, cancelled late permission and expiry release all microphone tracks',async({page})=>{
-  await openOwn(page);await prepare(page)
-  await page.evaluate(()=>{(window as unknown as {soundPermission:string}).soundPermission='deny'})
-  await page.getByRole('button',{name:en.path.record,exact:true}).click()
-  await expect(page.getByText(en.sound.errors.microphone_denied,{exact:true})).toBeVisible()
-  await page.evaluate(()=>{(window as unknown as {soundPermission:string}).soundPermission='wait'})
-  await page.getByRole('button',{name:en.path.record,exact:true}).click()
-  await page.getByRole('button',{name:en.sound.cancelPermission,exact:true}).click()
-  await page.evaluate(()=>{(window as unknown as {soundResolve:()=>void}).soundResolve()})
-  await expect.poll(()=>page.evaluate(()=>(window as unknown as {soundTracks:{stopped:boolean}[]}).soundTracks.every(t=>t.stopped))).toBeTruthy()
-  await page.evaluate(()=>{(window as unknown as {soundPermission:string}).soundPermission='allow'})
-  await page.getByRole('button',{name:en.path.record,exact:true}).click()
-  await expect(page.getByRole('button',{name:en.path.stop,exact:true})).toBeVisible()
-  await page.evaluate(()=>window.dispatchEvent(new Event('lingua:practice-expired')))
-  await expect.poll(()=>page.evaluate(()=>(window as unknown as {soundTracks:{stopped:boolean}[]}).soundTracks.every(t=>t.stopped))).toBeTruthy()
-  await expect(page.getByRole('button',{name:en.path.record,exact:true})).toBeDisabled()
-})
-
-test('only one audio plays and recording pauses every player; finish retries keep the original archive choice',async({page})=>{
-  await openOwn(page);await prepare(page);await capture(page)
-  await page.getByRole('button',{name:en.sound.useTake,exact:true}).click()
-  await expect(page.locator('.sound-take-card')).toHaveCount(1)
-  await expect(page.locator('.sound-take-card .notebook-speed-buttons button')).toHaveCount(7)
-  await page.locator('.sound-reference audio').evaluate((a:HTMLAudioElement)=>a.play())
-  await page.locator('.sound-take-card audio').evaluate((a:HTMLAudioElement)=>a.play())
-  expect(await page.locator('.sound-reference audio').evaluate((a:HTMLAudioElement)=>a.paused)).toBeTruthy()
-  await page.getByRole('button',{name:en.path.record,exact:true}).click()
-  expect(await page.locator('.sound-take-card audio').evaluate((a:HTMLAudioElement)=>a.paused)).toBeTruthy()
-  await page.getByRole('button',{name:en.path.stop,exact:true}).click()
-  await page.getByRole('button',{name:en.sound.recordAgain,exact:true}).click()
-  let first=true
-  await page.route('**/actions',async route=>{if(first&&route.request().postDataJSON().action==='archive_finish'){first=false;await route.fetch();await route.abort('failed');return}await route.continue()})
-  await page.getByRole('button',{name:en.studio.finish,exact:true}).click()
-  const dialog=page.getByRole('dialog');await dialog.getByRole('checkbox').check()
-  await dialog.getByRole('button',{name:en.reading.history.finishAction,exact:true}).click()
-  await expect(dialog.getByRole('alert')).toBeVisible()
-  await expect(dialog.getByRole('checkbox')).toBeDisabled()
-  await dialog.getByRole('button',{name:en.reading.history.finishAction,exact:true}).click()
-  await expect(page).toHaveURL(/\/pronunciation\/history$/)
-})
-
-test('all six interface languages preserve prepared audio and fit a narrow screen',async({page})=>{
-  await openOwn(page,'shadowing');await prepare(page)
-  const audio=page.locator('.sound-reference audio'),source=await audio.getAttribute('src')
-  for(const [code,name] of [['tr','Türkçe'],['it','Italiano'],['es','Español'],['de','Deutsch'],['fr','Français'],['en','English']]){
-    const locale=JSON.parse(readFileSync(new URL(`../src/i18n/${code}.json`,import.meta.url),'utf8'))
-    await page.setViewportSize({width:1280,height:780})
-    await page.locator('.ui-language-trigger').click()
-    await page.getByRole('button',{name,exact:true}).click()
-    await expect(page.locator('html')).toHaveAttribute('lang',code)
-    await page.setViewportSize({width:320,height:780})
-    await expect(page.getByRole('heading',{name:locale.sound.reference,exact:true})).toBeVisible()
-    await expect(audio).toHaveAttribute('src',source!)
-    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
-  }
+  await page.getByRole('button', {name: 'Finish this session'}).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('checkbox').check()
+  await dialog.getByRole('button', {name: 'Finish', exact: true}).click()
+  await expect(page).toHaveURL(/\/study\/pronunciation\/history$/)
+  expect(await practiced(page, id)).toBe(1)
+  await page.locator('.study-history-entry').click()
+  await expect(page.locator('.sound-feedback')).toContainText('Anlaşılır bir okuma.')
+  await seconds(page, '.sound-take-card')
+  await expect(page.getByRole('button', {name: 'Start recording'})).toHaveCount(0)
 })

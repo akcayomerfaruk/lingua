@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { features } from '../api/backend'
 import type { LangRef } from '../api/languages'
 import type { LanguageBrief } from '../types'
 import { langName } from '../lib/langName'
@@ -31,22 +30,6 @@ export function LanguagePicker({ labelText, options, value, onChange, disabled =
     if (option.offsetTop < menu.scrollTop) menu.scrollTop = option.offsetTop
     else if (option.offsetTop + option.offsetHeight > menu.scrollTop + menu.clientHeight) menu.scrollTop = option.offsetTop + option.offsetHeight - menu.clientHeight
   }, [open, active, query])
-
-  if (value && value.id == null) return <fieldset disabled={disabled} className="notebook-new-language" aria-describedby={describedBy}>
-    <div className="notebook-new-language-heading"><span>{t('languages.addNewLanguage')}</span><button type="button" onClick={() => {
-      onChange(null);requestAnimationFrame(() => trigger.current?.focus({preventScroll:true}))
-    }}>{t('notebookLibrary.backToLanguages')}</button></div>
-    <div className="notebook-new-language-fields">
-      {(['code','name','native_name'] as const).map((key,index) => <label key={key}>
-        <span className="field-label">{t(`notebookLibrary.${['languageCode','languageName','ownLanguageName'][index]}`)}{key === 'native_name' ? <span className="notebook-optional"> {t('notebookLibrary.optional')}</span> : <span aria-hidden="true"> *</span>}</span>
-        <input id={index === 0 ? id : `${id}-${key}`} name={`${id}-${key}`} className="input" autoComplete="off" spellCheck={key !== 'code'}
-          pattern={key === 'code' ? '[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*' : undefined} maxLength={key === 'code' ? 63 : undefined}
-          required={key !== 'native_name'} aria-invalid={invalid || undefined} aria-describedby={describedBy}
-          placeholder={t(`notebookLibrary.${['codeExample','nameExample','ownNameExample'][index]}`)}
-          value={value[key] ?? ''} onChange={event => onChange({...value,[key]:event.target.value})}/>
-      </label>)}
-    </div>
-  </fieldset>
 
   return <div className="notebook-language-picker" onBlur={event => {
     if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {setOpen(false);setQuery('')}
@@ -82,7 +65,6 @@ export function LanguagePicker({ labelText, options, value, onChange, disabled =
         </button>)}
         {!filtered.length && <p role="status">{t('usability.noMatches')}</p>}
       </div>
-      {features.customLanguages && <button type="button" className="notebook-language-add" onClick={() => {onChange({code:'',name:'',native_name:''});setOpen(false);setQuery('')}}>+ {t('languages.addNewLanguage')}</button>}
     </div>}
   </div>
 }

@@ -9,7 +9,7 @@ import { Modal } from './Modal'
 import { TopicNotebookDetail } from './NotebookDetail'
 import { WordCardContent } from './WordCardContent'
 
-/** Shows a studied word or topic in full; it is loaded here if the day's list did not bring it along. */
+/** Shows a studied word or topic in full. */
 export function DayEntryModal({ kind, entry, course, onClose }: {
   kind: 'word' | 'topic'; entry: DayEntry; course: Language; onClose: () => void
 }) {
@@ -17,11 +17,11 @@ export function DayEntryModal({ kind, entry, course, onClose }: {
   const options = { staleTime: Infinity, gcTime: 0 }
   const word = useQuery({
     queryKey: ['languages', course.id, 'day-entry', 'word', entry.id], enabled: kind === 'word',
-    queryFn: () => wordsApi.get(course.id, entry.id), initialData: entry.word, ...options,
+    queryFn: () => wordsApi.get(course.id, entry.id), ...options,
   })
   const topic = useQuery({
     queryKey: ['languages', course.id, 'day-entry', 'topic', entry.id], enabled: kind === 'topic',
-    queryFn: () => topicsApi.get(course.id, entry.id), initialData: entry.topic, ...options,
+    queryFn: () => topicsApi.get(course.id, entry.id), ...options,
   })
   const { isError, refetch } = kind === 'word' ? word : topic
   const meaningLangs = [course.native_language, ...course.helper_languages]

@@ -79,7 +79,7 @@ function StudyWorkspace({kind}: {kind:Kind}) {
   const pendingGroup = isWord ? 'word_learning' : 'topic_learning'
   const pending = useQuery({
     queryKey:['languages', id, 'agenda', pendingGroup, day, 1, 1],
-    queryFn:() => learningPathApi.agenda(id, pendingGroup, day, 1, 1),
+    queryFn:() => learningPathApi.agenda(id, pendingGroup),
     enabled:!isLesson && mode === 'learn',
   })
   const wordCounts = useWordCounts(isWord && !isLesson ? id : 0)
@@ -90,10 +90,10 @@ function StudyWorkspace({kind}: {kind:Kind}) {
     queryFn:async () => {
       if (isWord) {
         const result = await wordsApi.page(id,{page,page_size:pageSize,search:debounced,sort:'term_asc',
-          statuses:mode === 'review' ? ['reviewing'] : pendingOnly ? ['learning'] : ['new','learning'], due_only:mode === 'review', due_on:reviewDay, level, part_of_speech:part})
+          statuses:mode === 'review' ? ['reviewing'] : pendingOnly ? ['learning'] : ['new','learning'], due_only:mode === 'review', level, part_of_speech:part})
         return {...result, items:result.items.map(word => ({id:word.id,title:word.term,detail:word.primary_meaning,level:word.level,part:word.part_of_speech}) as Entry)}
       }
-      const result = await topicsApi.page(id,page,pageSize,debounced,mode,{level,status:pendingOnly ? 'learning' : undefined,dueOn:reviewDay})
+      const result = await topicsApi.page(id,page,pageSize,debounced,mode,{level,status:pendingOnly ? 'learning' : undefined})
       return {...result, items:result.items.map(topic => ({id:topic.id,title:topic.title,detail:topic.description,level:topic.level}) as Entry)}
     }, enabled:!isLesson && !todayFilter, placeholderData:keepPreviousData})
   const activity = useDailyActivity(id, todayFilter && !isLesson ? day : '')

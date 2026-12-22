@@ -12,7 +12,7 @@ import com.lingua.ai.Attempts;
 import com.lingua.listening.ListeningState.Material;
 import com.lingua.listening.ListeningState.Question;
 
-/** The rules of listening that need neither Spring nor the AI. Taken over from the Python version. */
+/** The rules of listening that need neither Spring nor the AI. */
 final class ListeningRules {
 
 	static final int QUESTIONS = 4;

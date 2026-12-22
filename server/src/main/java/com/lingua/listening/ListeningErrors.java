@@ -4,7 +4,7 @@ import com.lingua.common.error.ApiException;
 
 import org.springframework.http.HttpStatus;
 
-/** The codes are the Python version's, so the frontend shows the same messages. */
+/** The frontend chooses its messages by these codes. */
 final class ListeningErrors {
 
 	private ListeningErrors() {

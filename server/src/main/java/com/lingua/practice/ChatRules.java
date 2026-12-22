@@ -47,8 +47,8 @@ final class ChatRules {
 	}
 
 	/**
-	 * Identifies a conversation, to notice messages added after its analysis. The value is the one
-	 * the Python version stored, so its analyses stay valid after the data transfer.
+	 * Identifies a conversation, to notice messages added after its analysis. Analyses
+	 * are stored with it, so another way of computing it would make them all look outdated.
 	 * @param spoken a live conversation, whose messages can also change their status
 	 */
 	static String snapshot(List<Message> messages, boolean spoken) {

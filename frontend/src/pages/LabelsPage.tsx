@@ -117,7 +117,7 @@ export function LabelsPage() {
     const newIndex = localList.findIndex((l) => l.id === over.id)
     const reordered = arrayMove(localList, oldIndex, newIndex)
     setLocalList(reordered)
-    reorderLabels.mutate({ ids: reordered.map((l) => l.id), previous: (labels ?? []).map((l) => l.id) })
+    reorderLabels.mutate(reordered.map((l) => l.id))
   }
 
   return (

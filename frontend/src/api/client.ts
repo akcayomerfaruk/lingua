@@ -1,9 +1,6 @@
-import { isJava } from './backend'
-import { csrfToken, reportSessionEnded } from './java/session'
+import { csrfToken, reportSessionEnded } from './session'
 
-// Tipli, minimal fetch sarmalayicisi. Base URL env ile ayarlanabilir.
-// Java backend'i oturum cerezi kullandigi icin ayni adresten (Vite proxy) cagrilir.
-const BASE_URL = isJava ? '' : import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8010'
+// Tipli, minimal fetch sarmalayicisi. Sunucu oturum cerezi kullandigi icin ayni adresten (Vite proxy) cagrilir.
 
 export class ApiError extends Error {
   status: number
@@ -33,8 +30,8 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
   const timeoutSignal = AbortSignal.timeout(timeoutMs)
   const headers: Record<string, string> = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'
-  if (isJava && method !== 'GET') headers['X-XSRF-TOKEN'] = await csrfToken(renewToken)
-  const res = await fetch(`${BASE_URL}${path}`, {
+  if (method !== 'GET') headers['X-XSRF-TOKEN'] = await csrfToken(renewToken)
+  const res = await fetch(path, {
     method,
     signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal,
     headers,
@@ -73,8 +70,8 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
 /** For sound, which is neither sent nor received as JSON. */
 export async function fetchFile(path: string, options: RequestInit = {}, renewToken = false): Promise<Response> {
   const headers = new Headers(options.headers)
-  if (isJava && options.method === 'POST') headers.set('X-XSRF-TOKEN', await csrfToken(renewToken))
-  const response = await fetch(`${BASE_URL}${path}`, {...options, headers})
+  if (options.method === 'POST') headers.set('X-XSRF-TOKEN', await csrfToken(renewToken))
+  const response = await fetch(path, {...options, headers})
   if (response.ok) return response
   let detail: unknown
   try {detail = (await response.json()).detail} catch { /* Safe generic error. */ }

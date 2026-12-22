@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api/client'
-import { accountApi, type Account } from '../api/java/account'
+import { accountApi, type Account } from '../api/account'
 import { UiLangDropdown } from './UiLangDropdown'
 import '../account.css'
 

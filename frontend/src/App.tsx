@@ -2,7 +2,6 @@ import { lazy, Suspense, useState } from 'react'
 import './learning-path.css'
 import './notebook-spread.css'
 import { useTranslation } from 'react-i18next'
-import { features } from './api/backend'
 import { Link, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { WorkspaceLayout } from './components/WorkspaceLayout'
 import { SignOutButton } from './components/SignOutButton'
@@ -108,19 +107,7 @@ function App() {
         <Route path="study/pronunciation/:sessionId" element={<SoundPracticePage key="pronunciation-session" mode="pronunciation" />} />
         <Route path="study/:mode" element={<PracticePage />} />
         <Route path="study/:mode/:sessionId" element={<PracticePage />} />
-        {features.oldAddresses ? <>
-          <Route path="study/topics/:sessionId" element={<ContextTopicPage />} />
-          <Route path="study/vocabulary-previous" element={<LegacyVocabularyRedirect />} />
-          <Route path="study/words" element={<LegacyVocabularyRedirect />} />
-          <Route path="study/grammar" element={<RetiredGrammarRedirect />} />
-          <Route path="study/grammar-previous" element={<RetiredGrammarRedirect />} />
-          <Route path="study/archive" element={<Navigate to="../study" replace />} />
-          <Route path="study/archive/:kind/:sessionId" element={<Navigate to="../study" replace />} />
-          <Route path="practice/:mode" element={<LegacyPracticeRedirect />} />
-          <Route path="practice/:mode/:sessionId" element={<LegacyPracticeRedirect />} />
-          <Route path="learn" element={<LegacyVocabularyRedirect />} />
-          <Route path="review" element={<LegacyVocabularyRedirect />} />
-        </> : <Route path="study/*" element={<StudyRedirect />} />}
+        <Route path="study/*" element={<StudyRedirect />} />
         <Route path="topics" element={<TopicsPage />} />
         <Route path="words" element={<WordsPage />} />
         <Route path="labels" element={<LabelsPage />} />
@@ -132,24 +119,7 @@ function App() {
 
 export default App
 
-function LegacyPracticeRedirect() {
-  const { courseSlug, mode, sessionId } = useParams()
-  const { search, hash } = useLocation()
-  return <Navigate to={`/languages/${courseSlug}/study/${mode}${sessionId ? `/${sessionId}` : ''}${search}${hash}`} replace />
-}
-
-function LegacyVocabularyRedirect() {
-  const { courseSlug } = useParams()
-  const { search, hash } = useLocation()
-  return <Navigate to={`/languages/${courseSlug}/study/vocabulary${search}${hash}`} replace />
-}
-
 function StudyRedirect() {
   const { courseSlug } = useParams()
   return <Navigate to={`/languages/${courseSlug}/study`} replace />
-}
-
-function RetiredGrammarRedirect() {
-  const { courseSlug } = useParams()
-  return <Navigate to={`/languages/${courseSlug}/study/topics`} replace />
 }

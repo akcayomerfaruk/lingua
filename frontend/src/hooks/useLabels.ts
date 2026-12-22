@@ -34,8 +34,7 @@ export function useUpdateLabel(languageId: number, scope: LabelScope = 'word') {
 export function useReorderLabels(languageId: number, scope: LabelScope = 'word') {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ ids, previous }: { ids: number[]; previous: number[] }) =>
-      labelsApi.reorder(languageId, scope, ids, previous),
+    mutationFn: (ids: number[]) => labelsApi.reorder(languageId, scope, ids),
     onSettled: () => qc.invalidateQueries({ queryKey: key(languageId, scope) }),
   })
 }

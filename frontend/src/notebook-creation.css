@@ -25,12 +25,6 @@
 .notebook-course-dialog .notebook-language-results button { border-radius:6px; font-size:14px; }
 .notebook-course-dialog .notebook-language-results .is-highlighted { background:#f0f3ec; }
 .notebook-course-dialog .notebook-language-results [aria-selected=true] { background:#e8eee4; color:#476653; }
-.notebook-course-dialog .notebook-language-add { min-height:44px; padding:12px 8px; font-size:13px; }
-.notebook-course-dialog .notebook-new-language { padding:16px; border-radius:8px; background:#f5f6f0; }
-.notebook-course-dialog .notebook-new-language-heading { align-items:center; flex-wrap:wrap; margin-bottom:14px; gap:8px; font:400 18px/1.3 var(--font-serif); }
-.notebook-course-dialog .notebook-new-language-heading button { min-height:32px; color:#476653; font-size:12px; cursor:pointer; }
-.notebook-course-dialog .notebook-new-language-fields { grid-template-columns:110px minmax(0,1fr); gap:14px; }
-.notebook-course-dialog .notebook-new-language-fields input { min-height:44px; font-size:14px; }
 .notebook-course-dialog .notebook-color-picker label { min-height:44px; border-radius:7px; }
 .notebook-setup-note { color:#66716b; font-size:12px; line-height:1.7; }
 .notebook-field-error { margin-top:8px; color:#9a493e; font-size:13px; line-height:1.6; }
@@ -41,7 +35,4 @@
   .notebook-course-dialog > div.modal-body { padding:20px; }
   .notebook-course-dialog > .modal-footer { padding:14px 20px; }
   .notebook-course-dialog > .modal-footer button { flex:1; min-width:0; white-space:normal; }
-  .notebook-course-dialog .notebook-new-language-fields { grid-template-columns:1fr; }
-  .notebook-course-dialog .notebook-new-language-fields > label:last-child { grid-column:auto; }
-  .notebook-course-dialog .notebook-new-language-fields input { font-size:16px; }
 }

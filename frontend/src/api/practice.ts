@@ -1,6 +1,5 @@
 import { api, fetchFile } from './client'
-import { isJava } from './backend'
-import { csrfToken } from './java/session'
+import { csrfToken } from './session'
 import type { ReadingCandidate, ReadingSelection } from './reading'
 import type { LiveToken } from '../lib/liveConversation'
 
@@ -50,15 +49,13 @@ if (typeof window !== 'undefined') {
     if (key.startsWith('lingua.practice.draft.') || key.startsWith('lingua.practice.transcript.')) localStorage.removeItem(key)
   } } catch { /* Storage may be disabled; no new content is written here. */ }
 }
-/** The Java backend keeps listenings apart from the other areas. */
-export const practicePath = (course: number, mode?: string) => isJava ? `/api/notebooks/${course}/${mode === 'listening' ? 'listening' : 'practice'}`
-  : `/languages/${course}/practice`
+/** The server keeps listenings apart from the other areas. */
+export const practicePath = (course: number, mode?: string) => `/api/notebooks/${course}/${mode === 'listening' ? 'listening' : 'practice'}`
 /** For the same reason a listening and another session may have the same number. */
 export const practiceKey = (course: number, id: number | string | undefined, mode?: string) => [mode === 'listening' ? 'listening' : 'practice', course, String(id)]
 /** Signs of life and leaving: sent outside the api client, because a closing page cannot wait for the answer. */
 async function signal(course: number, id: number, name: 'heartbeat' | 'discard', options: RequestInit) {
-  const headers: Record<string, string> = isJava ? {'X-XSRF-TOKEN': await csrfToken()} : {}
-  return fetch(`${backendUrl}${practicePath(course)}/${id}/${name}`, {method: 'POST', headers, ...options})
+  return fetch(`${practicePath(course)}/${id}/${name}`, {method: 'POST', headers: {'X-XSRF-TOKEN': await csrfToken()}, ...options})
 }
 export const sendHeartbeat = (course: number, id: number) => signal(course, id, 'heartbeat', {cache: 'no-store'})
 export const sendDiscard = (course: number, id: number) => signal(course, id, 'discard', {keepalive: true}).then(() => {}, () => {})
@@ -69,9 +66,6 @@ export function discardUnopenedPractice(course: number, id: number) {
   void sendDiscard(course, id)
 }
 export const practiceApi = {
-  settings: () => api.get<AISettings>('/settings/ai'),
-  saveSettings: (value: AISettings) => api.patch<AISettings>('/settings/ai', value),
-  history: (course: number) => api.get<PracticeHistory[]>(practicePath(course)),
   historyPage: (course: number, query: PracticeHistoryQuery, signal?: AbortSignal) => {
     const params = new URLSearchParams({page: String(query.page), page_size: String(query.pageSize), sort: query.sort})
     if (query.search.trim()) params.set('search', query.search.trim())
@@ -87,14 +81,10 @@ export const practiceApi = {
   },
   get: (course: number, id: number, mode?: string) => api.get<PracticeSession>(`${practicePath(course, mode)}/${id}`),
   explainChat: (course:number, id:number, message_id:string, selection:ReadingSelection & {message_revision?:number}) => api.post<ReadingCandidate>(`${practicePath(course)}/${id}/explain`,{message_id,...selection}),
-  /** Lets the browser connect to the provider once. The Java backend picks the chosen model itself. */
-  liveToken: async (course: number, id: number) => {
-    const query = isJava ? '' : `?model=${encodeURIComponent((await practiceApi.settings()).live.models[0])}`
-    return api.post<LiveToken>(`${practicePath(course)}/${id}/live-token${query}`)
-  },
+  /** Lets the browser connect to the provider once. The server picks the chosen model itself. */
+  liveToken: (course: number, id: number) => api.post<LiveToken>(`${practicePath(course)}/${id}/live-token`),
   action: (course: number, session: PracticeSession, action: string, extra: object = {}) => api.post<PracticeSession>(`${practicePath(course, session.mode)}/${session.id}/actions`, {request_id: crypto.randomUUID(), revision: session.revision, action, ...extra}),
 }
-export const backendUrl = isJava ? '' : import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8010'
 
 let preparedAudio: {course: number; id: number; blob: Blob} | undefined
 export function getPreparedListeningAudio(course: number, id: number) {

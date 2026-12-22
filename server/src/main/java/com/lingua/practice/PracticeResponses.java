@@ -8,7 +8,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.lingua.ai.AiAssistant;
 
-/** What the practice pages receive; the shapes are the Python version's. */
+/** What the practice pages receive. */
 final class PracticeResponses {
 
 	private PracticeResponses() {

@@ -1,8 +1,5 @@
-import { isJava } from './backend'
 import { api, ApiError } from './client'
-import { javaLearningPathApi } from './java/lessons'
 import { LESSON_GENERATION_TIMEOUT_MS } from './lessonTimeout'
-import { backendUrl } from './practice'
 
 export interface LessonIssue {
   kind: 'meaning' | 'grammar' | 'spelling' | 'focus'; severity: 'note' | 'error'
@@ -26,30 +23,115 @@ export interface ContextLesson {
   hints_used?: number | null; answers_revealed?: number | null; content_upgrade_pending?: boolean
   practice_pending?: boolean; attempt_id?: string
 }
-const path = (id: number) => `/languages/${id}/learning-path`
 export function lessonErrorCode(cause: unknown) {
   return cause instanceof ApiError ? cause.code ?? 'provider_unavailable' : 'provider_unavailable'
 }
 export type AgendaGroup = 'word_review' | 'topic_review' | 'word_learning' | 'topic_learning'
 export interface AgendaPage {items: {id: number; title: string; detail: string | null; level: string | null; next_review: string | null}[]; total: number; page: number; page_size: number}
-const pythonLearningPathApi = {
-  agenda: (id: number, group: AgendaGroup, day: string, page: number, pageSize = 5) => api.get<AgendaPage>(`${path(id)}/agenda?${new URLSearchParams({group, day, page: String(page), page_size: String(pageSize)})}`),
-  lessons: (id: number) => api.get<ContextLesson[]>(`${path(id)}/lessons`),
-  create: (id: number, body: {word_id?: number; topic_id?: number; new_attempt?: boolean; text_model?: string}) => api.post<ContextLesson>(`${path(id)}/lessons`, body, LESSON_GENERATION_TIMEOUT_MS),
-  lesson: (id: number, lesson: number) => api.get<ContextLesson>(`${path(id)}/lessons/${lesson}`),
-  open: (id: number, lesson: number, options: {new_attempt?: boolean; refresh_content?: boolean; text_model?: string} = {}): Promise<ContextLesson> => api.post<ContextLesson>(`${path(id)}/lessons/${lesson}/open`, options, LESSON_GENERATION_TIMEOUT_MS),
-  /** The current state of a lesson that changed elsewhere; the attempt goes on. */
-  reopen: (id: number, lesson: ContextLesson) => pythonLearningPathApi.open(id, lesson.id),
-  action: (id: number, lesson: ContextLesson, action: string, answer = '', token_indexes?: number[], options: {requestId?: string; model?: string} = {}) =>
-    api.post<ContextLesson>(`${path(id)}/lessons/${lesson.id}/actions`, {
-      revision: lesson.revision, request_id: options.requestId ?? crypto.randomUUID(), action, answer, token_indexes, text_model: options.model,
-    }, ['prepare', 'next', 'replace'].includes(action) ? LESSON_GENERATION_TIMEOUT_MS : undefined),
-  speech: async (id: number, text: string) => {
-    const result = await fetch(`${backendUrl}${path(id)}/speech`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text})})
-    if (!result.ok) throw new Error('audio_unavailable')
-    return result.blob()
-  },
+
+const path = (courseId: number) => `/api/notebooks/${courseId}`
+
+type Feedback = NonNullable<ContextLesson['feedback']>
+type Judgement = Pick<Feedback, 'verdict' | 'explanation' | 'corrected' | 'checks' | 'issues'>
+
+interface ServerLesson {
+  id: number; kind: 'word' | 'topic'; entry_id: number; version: number; attempt_id: string; exercises_ready: boolean
+  term: string; meaning: string | null; part_of_speech: string | null; level: string | null
+  phonetic: string | null; phonetic_native: string | null; pronunciation_note: string | null
+  next_review_date: string | null; stage: 'learn' | 'arrange' | 'write' | 'done'; completed: boolean
+  progress: {
+    arranged: number; written: number; mistakes: number; hints_used: number; answers_revealed: number
+    recall_correct: number; recall_attempts: number
+  }
+  teaching: ContextLesson['content']['teaching'] | null
+  examples: ContextLesson['content']['examples'] | null
+  exercise: {
+    id: string; translation: string; tokens: string[]; hint: {text: string; steps: string[]; note: string} | null
+    revealed: string | null; retry: ContextLesson['retry']; unclear: boolean
+    result: {answer: string; judgement: Judgement; expected: string} | null
+  } | null
 }
 
-export type LearningPathApi = typeof pythonLearningPathApi
-export const learningPathApi: LearningPathApi = isJava ? javaLearningPathApi : pythonLearningPathApi
+const STAGES = {learn: 0, arrange: 1, write: 2, done: 3} as const
+
+function toLesson(lesson: ServerLesson): ContextLesson {
+  const {progress, exercise} = lesson
+  const result = exercise?.result
+  return {
+    id: lesson.id,
+    word_id: lesson.kind === 'word' ? lesson.entry_id : null,
+    topic_id: lesson.kind === 'topic' ? lesson.entry_id : null,
+    stage: STAGES[lesson.stage], revision: lesson.version, attempt_id: lesson.attempt_id,
+    next_review: lesson.next_review_date,
+    // The page only asks whether the entry is already being reviewed.
+    review_stage: lesson.next_review_date ? 1 : 0,
+    content: {
+      kind: lesson.kind, term: lesson.term, meaning: lesson.meaning ?? '', part_of_speech: lesson.part_of_speech ?? '',
+      level: lesson.level ?? undefined, phonetic: lesson.phonetic ?? undefined,
+      phonetic_native: lesson.phonetic_native ?? undefined, pronunciation_note: lesson.pronunciation_note ?? undefined,
+      teaching: lesson.teaching ?? undefined, examples: lesson.examples ?? undefined,
+    },
+    feedback: result ? {...result.judgement, expected: result.expected}
+      : exercise?.unclear ? {verdict: 'uncertain', explanation: ''} : null,
+    exercise: exercise && {
+      question_id: exercise.id, translation: exercise.translation, tokens: exercise.tokens, revealed: exercise.revealed,
+      hint: exercise.hint?.text ?? null, hint_steps: exercise.hint?.steps, hint_note: exercise.hint?.note,
+      result: result ? {verdict: result.judgement.verdict, answer: result.answer, token_indexes: []} : null,
+    },
+    retry: exercise?.retry ?? null,
+    progress: [progress.arranged, progress.written], completed: lesson.completed, practice_pending: !lesson.exercises_ready,
+    mistakes: progress.mistakes, recall_correct: progress.recall_correct, recall_attempts: progress.recall_attempts,
+    hints_used: progress.hints_used, answers_revealed: progress.answers_revealed,
+  }
+}
+
+async function open(courseId: number, body: {word_id?: number | null; topic_id?: number | null; new_attempt?: boolean; model?: string}) {
+  return toLesson(await api.post<ServerLesson>(`${path(courseId)}/lessons`, body, LESSON_GENERATION_TIMEOUT_MS))
+}
+
+interface ServerAgendaItem { id: number; name: string; detail: string | null; level: string | null; next_review_date: string | null }
+type ServerAgenda = Record<AgendaGroup, {total: number; first: ServerAgendaItem | null}>
+
+// One answer holds all four groups of the "today" page, so requests made together share it.
+const agendas = new Map<number, Promise<ServerAgenda>>()
+
+function readAgenda(courseId: number): Promise<ServerAgenda> {
+  const running = agendas.get(courseId)
+  if (running) return running
+  const agenda = api.get<ServerAgenda>(`${path(courseId)}/agenda`).finally(() => agendas.delete(courseId))
+  agendas.set(courseId, agenda)
+  return agenda
+}
+
+// "replace" and "next" are one action here: the server knows whether the question has to change.
+const ACTIONS: Record<string, string> = {help: 'hint', replace: 'next'}
+
+export const learningPathApi = {
+  agenda: async (courseId: number, group: AgendaGroup): Promise<AgendaPage> => {
+    const {total, first} = (await readAgenda(courseId))[group]
+    return {
+      total, page: 1, page_size: 1,
+      items: first ? [{id: first.id, title: first.name, detail: first.detail, level: first.level, next_review: first.next_review_date}] : [],
+    }
+  },
+  create: (courseId: number, {text_model, ...body}: {word_id?: number; topic_id?: number; new_attempt?: boolean; text_model?: string}) => open(courseId, {...body, model: text_model}),
+  open: async (courseId: number, lessonId: number, {new_attempt, text_model}: {new_attempt?: boolean; text_model?: string} = {}) => {
+    const {kind, entry_id} = await api.get<ServerLesson>(`${path(courseId)}/lessons/${lessonId}`)
+    return open(courseId, {[`${kind}_id`]: entry_id, new_attempt, model: text_model})
+  },
+  /** The current state of a lesson that changed elsewhere; the attempt goes on. */
+  reopen: (courseId: number, {word_id, topic_id}: ContextLesson) => open(courseId, {word_id, topic_id}),
+  action: async (courseId: number, lesson: ContextLesson, action: string, answer = '', tokenIndexes?: number[],
+    {requestId, model}: {requestId?: string; model?: string} = {}) => {
+    const url = `${path(courseId)}/lessons/${lesson.id}`
+    if (action === 'prepare') {
+      return toLesson(await api.post<ServerLesson>(`${url}/exercises`, {attempt_id: lesson.attempt_id, model}, LESSON_GENERATION_TIMEOUT_MS))
+    }
+    const answering = action === 'answer'
+    return toLesson(await api.post<ServerLesson>(`${url}/actions`, {
+      request_id: requestId ?? crypto.randomUUID(), version: lesson.revision, action: ACTIONS[action] ?? action, model,
+      answer: answering && lesson.stage === STAGES.write ? answer : undefined,
+      token_order: answering && lesson.stage === STAGES.arrange ? tokenIndexes : undefined,
+    }, LESSON_GENERATION_TIMEOUT_MS))
+  },
+}

@@ -1,4 +1,4 @@
-/** CSRF token and session end for the Java backend; the session itself is an HttpOnly cookie. */
+/** CSRF token and session end; the session itself is an HttpOnly cookie. */
 
 function cookieToken(): string | undefined {
   const entry = document.cookie.split('; ').find(cookie => cookie.startsWith('XSRF-TOKEN='))

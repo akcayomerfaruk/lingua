@@ -1,7 +1,5 @@
-import type { Label } from '../types'
-import { isJava } from './backend'
 import { api } from './client'
-import { javaLabelsApi } from './java/labels'
+import { toLabel, type ServerLabel } from './mapping'
 
 export interface LabelInput {
   name: string
@@ -10,20 +8,15 @@ export interface LabelInput {
 
 export type LabelScope = 'word' | 'topic'
 
-const pythonLabelsApi = {
-  list: (languageId: number, scope: LabelScope = 'word') => api.get<Label[]>(`/languages/${languageId}/labels?scope=${scope}`),
-  create: (languageId: number, data: LabelInput, scope: LabelScope = 'word') =>
-    api.post<Label>(`/languages/${languageId}/labels?scope=${scope}`, data),
-  update: (languageId: number, labelId: number, data: LabelInput) =>
-    api.patch<Label>(`/languages/${languageId}/labels/${labelId}`, data),
-  /** `previous` is the order the server has now; only labels that moved are sent. */
-  reorder: async (languageId: number, _scope: LabelScope, ids: number[], previous: number[]): Promise<void> => {
-    await Promise.all(ids.map((id, order_index) => previous[order_index] === id ? undefined
-      : api.patch<Label>(`/languages/${languageId}/labels/${id}`, {order_index})))
-  },
-  remove: (languageId: number, labelId: number) =>
-    api.delete<void>(`/languages/${languageId}/labels/${labelId}`),
-}
+const path = (courseId: number) => `/api/notebooks/${courseId}/labels`
 
-export type LabelsApi = typeof pythonLabelsApi
-export const labelsApi: LabelsApi = isJava ? javaLabelsApi : pythonLabelsApi
+export const labelsApi = {
+  list: async (courseId: number, scope: LabelScope = 'word') =>
+    (await api.get<ServerLabel[]>(`${path(courseId)}?scope=${scope}`)).map(label => toLabel(courseId, label)),
+  create: async (courseId: number, data: LabelInput, scope: LabelScope = 'word') =>
+    toLabel(courseId, await api.post<ServerLabel>(`${path(courseId)}?scope=${scope}`, data)),
+  update: async (courseId: number, labelId: number, data: LabelInput) =>
+    toLabel(courseId, await api.put<ServerLabel>(`${path(courseId)}/${labelId}`, data)),
+  reorder: async (courseId: number, scope: LabelScope, ids: number[]) => {await api.put(`${path(courseId)}/order?scope=${scope}`, {label_ids: ids})},
+  remove: (courseId: number, labelId: number) => api.delete<void>(`${path(courseId)}/${labelId}`),
+}

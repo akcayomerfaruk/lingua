@@ -7,8 +7,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
- * The content of a session, stored as one JSON value. The field names are the Python version's, so
- * its archived sessions can be copied as they are; fields unknown here are ignored.
+ * The content of a session, stored as one JSON value; fields unknown here are
+ * ignored.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 class PracticeState {

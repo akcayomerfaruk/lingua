@@ -45,7 +45,7 @@ export function QuickAddPanel({ kind, course, onClose, onCreated }: {
     void cache.invalidateQueries({queryKey:['learning-path', course.id, 'picker', kind]})
   }
 
-  async function save(create: () => Promise<{id: number; uid: string}>, title: string) {
+  async function save(create: () => Promise<{id: number}>, title: string) {
     if (submitting.current) return
     const repeat = addAgain.current
     submitting.current = true
@@ -59,8 +59,7 @@ export function QuickAddPanel({ kind, course, onClose, onCreated }: {
         label: t('languages.undo'),
         onClick: async () => {
           try {
-            if (!created.uid) throw new Error('Missing created entry identity')
-            await api.remove(course.id, created.id, created.uid)
+            await api.remove(course.id, created.id)
             refresh()
             notify(t('quickAdd.undone'))
           } catch {

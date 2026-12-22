@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { readAiModels } from '../api/aiModels'
-import { isJava } from '../api/backend'
 import { Modal } from './Modal'
 
 const changeableModelErrors = ['quota_exceeded', 'model_not_found']
@@ -24,8 +23,8 @@ export function LessonRecovery({code, model, onRetry, onRepair, allowOtherErrors
   const missing = code === 'missing_meaning' || code === 'missing_description'
   const message = code === 'missing_meaning' ? t('path.missingMeaning')
     : code === 'missing_description' ? t('lessonNotebook.missingDescription')
-    // The lesson offers its own model choice; the Java backend also has a daily limit.
-    : isJava && lessonErrors.includes(code) ? t(`lessonNotebook.errors.${code}`)
+    // The lesson offers its own model choice; the server also has a daily limit.
+    : lessonErrors.includes(code) ? t(`lessonNotebook.errors.${code}`)
     : t(`studio.errors.${code}`, {defaultValue:t('path.error')})
   return <div className="lesson-practice-preparation">
     <p role="alert">{message}</p>

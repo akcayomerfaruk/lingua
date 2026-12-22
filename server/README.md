@@ -17,8 +17,7 @@ docker compose up -d --wait
 
 Sağlık kontrolü: `http://127.0.0.1:8020/actuator/health`
 
-Arayüzü bu sunucuyla açmak için `frontend/` içinde `npm run dev:java` çalıştırılır
-(`http://127.0.0.1:5174`).
+Arayüz için `frontend/` içinde `npm.cmd run dev` çalıştırılır (`http://127.0.0.1:5173`).
 
 Veritabanı bağlantısı `LINGUA_DB_URL`, `LINGUA_DB_USER` ve `LINGUA_DB_PASSWORD`
 ile değiştirilebilir. Şema değişiklikleri `src/main/resources/db/migration`
@@ -44,16 +43,3 @@ powershell -ExecutionPolicy Bypass -File scripts\restore-lingua.ps1 -File backup
 
 Geri yükleme bütün veritabanını değiştirir. Önce şimdiki durumun yedeğini alır ve yedeği ayrı bir
 veritabanına yükler; hata olursa şimdiki veriler yerinde kalır.
-
-## Python sürümünden veri aktarma
-
-`backend/lingua.db` içindeki defterler, kelimeler, konular, etiketler, çalışma geçmişi ve
-kullanılabilir dersler, uygulamada önceden kaydolmuş bir hesaba kopyalanır:
-
-```powershell
-.\mvnw.cmd spring-boot:run "-Dspring-boot.run.main-class=com.lingua.transfer.TransferCommand" "-Dspring-boot.run.arguments=--source=../backend/lingua.db --email=ADRES"
-```
-
-- SQLite dosyası salt okunur açılır. Sonuç kaynakla karşılaştırılır; fark ya da hata varsa hiçbir şey yazılmaz.
-- Hesapta defter varsa komut durur. Argümanlara `--replace=true` eklenirse o hesabın **bütün
-  defterleri silinir** ve veriler yeniden aktarılır.

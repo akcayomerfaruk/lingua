@@ -5,7 +5,7 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-/** What the listening page receives; the shapes are the Python version's. */
+/** What the listening page receives. */
 final class ListeningResponses {
 
 	static final String MODE = "listening";

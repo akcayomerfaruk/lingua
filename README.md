@@ -1,8 +1,8 @@
 # Lingua
 
-Güncelleme: 23 Ekim 2026.
+Güncelleme: 22 Aralık 2026.
 
-Lingua, tek kişinin kendi bilgisayarında kullandığı çok dilli bir dil öğrenme
+Lingua, kendi bilgisayarında çalışan çok dilli bir dil öğrenme
 defteri ve çalışma yardımcısıdır. Kelime ve konu defterlerini, bağlamla öğrenmeyi,
 aralıklı tekrarı ve çalışma istatistiklerini bir arada tutar. Hazır bir müfredat
 veya zorunlu öğrenme sırası dayatmaz.
@@ -28,19 +28,15 @@ defter onayla silinebilir. Kelimeler ve konular düzenlenebilir.
 | Etiketler | `/languages/:courseSlug/labels` | Kursa ve kullanım kapsamına bağlı etiketler |
 | Ayarlar | `/settings` | Metin, canlı konuşma ve dinleme sesi için model seçimi |
 
-`:courseSlug`, örneğin `en-tr` veya `it-tr-en-de` biçimindedir. Arayüz dili
+`:courseSlug`, `notebook-3` biçimindedir. Arayüz dili
 kurs dillerinden bağımsızdır: Türkçe, İngilizce, İtalyanca, İspanyolca, Almanca,
-Fransızca. Eski `/learn` ve `/review` adresleri kelime çalışmasına yönlendirilir.
+Fransızca.
 
 ## Kurulum — Windows / PowerShell
 
-Önkoşullar: Git, Node.js/npm ve Python. Kilitli backend ortamı Windows Python
-3.13 ile doğrulanmıştır; Vite için uygun Node.js sürümünü Vite paketinin `engines`
-alanından kontrol edin. Aşağıdaki komutları proje kökünde çalıştırın:
+Gerekenler: Git, Java 21, Docker Desktop ve Node.js. Proje kökünde:
 
 ```powershell
-py -3.13 -m venv backend/.venv
-./backend/.venv/Scripts/python.exe -m pip install -r backend/requirements-lock.txt
 npm.cmd --prefix frontend ci
 
 if (!(Test-Path -LiteralPath .env)) {
@@ -48,10 +44,9 @@ if (!(Test-Path -LiteralPath .env)) {
 }
 ```
 
-Yeni kurulumda `.env` içindeki `GEMINI_API_KEY` alanını kendi anahtarınızla
-doldurun. AI işlemleri bu anahtarı kullanır; defter CRUD işlemleri için AI
-gerekmez. Mevcut `.env` ve `.venv` varsa onları yeniden oluşturmayın.
-Backend başlangıcı veritabanını ve idempotent şema geçişlerini hazırlar.
+`.env` içindeki `GEMINI_API_KEY` alanını kendi anahtarınızla doldurun. AI özellikleri
+bu anahtarı kullanır; defter, kelime ve konu kayıtları için gerekmez.
+Veritabanı tablolarını sunucu ilk açılışta oluşturur.
 
 ## Çalıştırma
 
@@ -61,7 +56,7 @@ Backend başlangıcı veritabanını ve idempotent şema geçişlerini hazırlar
 
 Başlatıcı Docker'ı, PostgreSQL'i, Java sunucusunu (**8020**) ve arayüzü (**5173**)
 açar. Çalışan servisleri ikinci kez başlatmaz; port doluysa başka bir porta kaymaz.
-Gerekenler: Docker Desktop, Java 21 ve Node.js. İlk açılışta bir hesap oluşturulur.
+İlk açılışta bir hesap oluşturulur.
 
 ## Öğrenme, AI ve veri
 
@@ -78,31 +73,31 @@ Gerekenler: Docker Desktop, Java 21 ve Node.js. İlk açılışta bir hesap olu�
 - Başlatıcı son otomatik yedek 24 saatten eskiyse `backups/` altına yenisini alır ve
   son beşini saklar. Elle alınan yedekler silinmez. Yedekler aynı disktedir; komutlar
   [server/README.md](server/README.md) içindedir.
-- Ayarlarda Veri ve gizlilik kartı, yedek indirme veya geri yükleme alanı yoktur.
-  Teknik bakım API'leri backend'de korunur. `.env` ve geçici içerikler yedeğe
-  dahil değildir; yedek veritabanı özel kullanıcı verisi içerir.
+- `.env` yedeğe dahil değildir; yedek dosyası kişisel verilerinizi içerir.
 
-Uygulama kimlik doğrulamasız yerel kullanım içindir. AI ile işlenen seçili
-içerik Gemini'ye gönderilir; içeriklerin yerelde geçici olması sağlayıcının
-veri politikasını tanımlamaz. Anahtar tarayıcıya veya GitHub'a konulmaz.
+Her kullanıcı kendi hesabıyla girer ve yalnız kendi defterlerini görür. Uygulama yerel
+kullanım içindir; internete açık dağıtım için hazırlanmamıştır. AI ile işlenen seçili
+içerik Gemini'ye gönderilir. Anahtar tarayıcıya veya GitHub'a konulmaz.
 
 ## Kontroller ve belgeler
 
 ```powershell
-Push-Location backend
-.\.venv\Scripts\python.exe -m pytest
+# Sunucu testleri (Docker gerekir)
+Push-Location server
+.\mvnw.cmd verify
 Pop-Location
 
+# Arayüz
 npm.cmd --prefix frontend run build
+npm.cmd --prefix frontend run lint
 npm.cmd --prefix frontend run test:e2e
 ```
 
-E2E testleri Edge, geçici veritabanı ve sentetik sağlayıcıyla 8012/5178
-portlarında çalışır. Gerçek Gemini kalitesi ve mikrofon kabulü ayrı doğrulanır.
-Test sayıları için güncel komut çıktısı esas alınır.
+Tarayıcı testleri Edge, geçici veritabanı ve sahte AI ile 8022/5179 portlarında çalışır.
+Gerçek Gemini kalitesi ve mikrofon ayrıca denenir.
 
-- [Backend rehberi](backend/README.md): API, veri modeli, göçler ve testler.
-- [Frontend rehberi](frontend/README.md): geliştirme, bileşenler ve tarayıcı testleri.
+- [Sunucu rehberi](server/README.md): çalıştırma, yedekleme ve geri yükleme.
+- [Arayüz rehberi](frontend/README.md): geliştirme, bileşenler ve tarayıcı testleri.
 - `method/`: 3 Ekim 2026 tarihli araştırma/tasarım analizleri; güncel özellik
   listesi veya bilimsel öğrenme-etkililiği kanıtı değildir.
 

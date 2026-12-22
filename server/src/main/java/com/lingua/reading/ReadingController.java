@@ -23,8 +23,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Reading, and collecting words and topics from a text or a lesson sentence. The paths are the
- * Python version's under the notebook. Answers are not cached: they hold receipts and AI drafts.
+ * Reading, and collecting words and topics from a text or a lesson sentence. Answers are
+ * not cached: they hold receipts and AI drafts.
  */
 @RestController
 @RequestMapping("/api/notebooks/{notebookId}/reading")

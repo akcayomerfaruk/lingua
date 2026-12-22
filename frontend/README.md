@@ -1,7 +1,7 @@
 # Lingua — Frontend
 
 React 19, TypeScript, Vite, Tailwind CSS v4, TanStack Query, React Router,
-dnd-kit ve i18next. Güncel durum: 23 Ekim 2026.
+dnd-kit ve i18next. Güncel durum: 22 Aralık 2026.
 
 ## Geliştirme
 
@@ -9,21 +9,13 @@ Frontend klasöründe:
 
 ```powershell
 npm.cmd ci
-npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
+npm.cmd run dev
 ```
 
-Varsayılan backend `http://127.0.0.1:8010` adresindedir. `frontend/.env`
-dosyasında `VITE_API_URL` ile değiştirilebilir. Bu değişken API adresidir;
-API anahtarı VITE değişkenlerine konulmaz. Ortam dosyası değişince Vite
-yeniden başlatılmalıdır. Hazır 5173 servisine ikinci sunucu açmayın.
-
-### Java sunucusuyla çalıştırma
-
-`npm.cmd run dev:java`, aynı arayüzü `server/` altındaki Java sunucusuna bağlı olarak
-`http://127.0.0.1:5174` adresinde açar; önce o sunucu başlatılmalıdır
-([server/README.md](../server/README.md)). Bu sürümde giriş yapılır ve şimdilik
-defterler, kelimeler, konular ve etiketler vardır. Testleri `npm.cmd run test:e2e:java`
-çalıştırır; Docker gerekir.
+Arayüz `http://127.0.0.1:5173` adresinde açılır; önce sunucu başlatılmalıdır
+([server/README.md](../server/README.md)). Vite `/api` isteklerini `http://127.0.0.1:8020`
+adresine iletir; başka bir adres `LINGUA_SERVER_URL` ile verilir. 5173 doluysa başka porta
+kaymaz. API anahtarı VITE değişkenlerine konulmaz.
 
 Windows'ta `npm.ps1` engellenirse `npm.cmd` kullanın. Bağımlılıkların kilit
 dosyası `package-lock.json` olduğundan temiz kurulumda `npm ci` tercih edilir.
@@ -57,9 +49,8 @@ ve `src/reading.css` içinde tanımlıdır. Sistem sans-serif ve Georgia kullan�
 Arayüz metni değişince `src/i18n/{en,tr,it,es,de,fr}.json` birlikte güncellenir;
 anahtar kümeleri eşit olmalıdır. Sayfalar ve başlangıçta seçilmemiş diller lazy yüklenir.
 
-Kalıcı defter ve dinleme verisi backend'dedir. Okuma içeriği yalnız tarayıcı
-belleğinde kalır; bağımsız pratiklerde yeniden açılabilen içerik geçmişi
-vaat edilmez. Mevcut dinleme geçmişi ayrı kalıcı akıştır.
+Bütün kayıtlar sunucudadır. `src/api/mapping.ts`, sunucunun gönderdiği biçimleri
+sayfaların kullandığı biçimlere çevirir.
 
 ## Kontroller
 
@@ -70,12 +61,11 @@ npm.cmd run test:e2e
 ```
 
 Build TypeScript ve üretim paketini kontrol eder; lint ayrı kontroldür.
-Playwright yapılandırması `playwright.config.ts`, senaryolar `e2e/reliability.spec.ts`
-dosyasındadır. Testler Edge ile 8012/5178 portlarını, geçici SQLite DB'yi ve
-sentetik sağlayıcıyı kullanır. 8010/5173 servislerini yeniden kullanmaz.
-Test çıktıları ve tarayıcı görüntüleri Git dışındadır.
+Playwright yapılandırması `playwright.config.ts`, senaryolar konularına göre `e2e/`
+içindedir. Testler Edge, geçici PostgreSQL ve sahte AI ile 8022/5179 portlarında çalışır;
+Java 21 ve Docker gerekir. 8020/5173 servislerini kullanmaz.
 
 Geçen test sayısını güncel çıktıdan alın. Gerçek Gemini dilsel kalitesi,
 mikrofon/hoparlör ve gerçek mobil dokunma ayrı kabul kontrolleridir.
 
-[Ana rehber](../README.md) · [Backend](../backend/README.md)
+[Ana rehber](../README.md) · [Sunucu](../server/README.md)

@@ -60,9 +60,6 @@ export interface DayEntry {
   detail: string | null
   level: WordLevel | null
   part?: string | null
-  /** The whole record, if the backend sends it with the list. */
-  word?: Word
-  topic?: Topic
 }
 export interface DailyActivity {
   day: string
@@ -102,7 +99,6 @@ export interface Word {
   learning_status: LearningStatus
   review_stage: number
   next_review_date: string | null
-  review_retry_anchor_date: string | null
   learned_at: string | null
   created_at: string
   updated_at: string

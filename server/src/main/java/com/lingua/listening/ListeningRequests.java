@@ -11,7 +11,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/** What the listening page sends; the field names are the Python version's. */
+/** What the listening page sends. */
 final class ListeningRequests {
 
 	private static final String SELECTION = "auto|manual|none";

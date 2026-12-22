@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { isJava } from '../api/backend'
-import { backendUrl, forgetLivePractice, practicePath, sendDiscard, sendHeartbeat } from '../api/practice'
+import { forgetLivePractice, sendDiscard, sendHeartbeat } from '../api/practice'
 
 /** Releases content on exit, including tab close. Deferred cleanup tolerates StrictMode. */
 export function useTransientPractice(course: number, id: number | undefined) {
@@ -25,9 +24,8 @@ export function useTransientPractice(course: number, id: number | undefined) {
     const pageExit = () => {
       clearCache()
       forgetLivePractice(course, id)
-      // A beacon cannot carry the CSRF header the Java backend asks for.
-      if (isJava) void sendDiscard(course, id)
-      else navigator.sendBeacon(`${backendUrl}${practicePath(course)}/${id}/discard`)
+      // Not a beacon: it cannot carry the CSRF header the server asks for.
+      void sendDiscard(course, id)
     }
     const pageReturn = (event: PageTransitionEvent) => {if (event.persisted) window.location.reload()}
     const beat = () => {

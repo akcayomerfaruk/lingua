@@ -1,19 +1,7 @@
-# Python
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-*.egg-info/
-
-# Veritabani (yerel, yedek disinda repoya girmez)
+# SQLite dosyalari (eski surumun verileri)
 *.db
 *.db.bak-*
 *.sqlite3
-
-# Test / arac onbellekleri
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
 
 # Ortam degiskenleri (.env.example repoya girer, gercek .env girmez)
 .env
@@ -25,7 +13,7 @@ venv/
 .DS_Store
 Thumbs.db
 
-# Frontend (ileride)
+# Frontend
 node_modules/
 dist/
 
@@ -36,15 +24,13 @@ dist/
 /output/
 /.playwright-cli/
 /frontend/.playwright-cli/
-backend/backups/
-backend/.pytest-*/
 frontend/test-results/
 frontend/playwright-report/
 
 # Yerel kapsam ve revizyon analizi
 /revision/
 
-# Java backend
+# Sunucu
 server/target/
 
 # Veritabani yedekleri

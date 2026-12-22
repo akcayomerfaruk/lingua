@@ -1,4 +1,4 @@
-import { api, ApiError } from '../client'
+import { api, ApiError } from './client'
 
 export interface Account {
   id: number

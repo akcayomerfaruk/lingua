@@ -7,7 +7,7 @@ echo ==============================================
 echo   LINGUA FRONTEND - Port 5173
 echo ==============================================
 rem Calling node directly prevents npm/cmd from replacing the window title.
-node node_modules\vite\bin\vite.js --mode java --host 127.0.0.1 --port 5173 --strictPort
+node node_modules\vite\bin\vite.js
 echo.
 echo Frontend durdu.
 pause

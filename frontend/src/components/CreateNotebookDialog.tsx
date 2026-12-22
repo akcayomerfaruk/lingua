@@ -70,7 +70,6 @@ function CreationNavigationGuard({shouldBlock, busy, leave}: {
 }
 
 const MAX_HELPERS = 3
-const LANGUAGE_TAG = /^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$/
 
 function CourseForm({ catalog, formId, submitting, error, onSubmit }: {
   catalog: LanguageBrief[]; formId: string; submitting: boolean; error: unknown; onSubmit: (data: CourseInput) => void
@@ -87,16 +86,9 @@ function CourseForm({ catalog, formId, submitting, error, onSubmit }: {
   useEffect(() => { if (error) serverError.current?.focus() }, [error])
 
   function code(ref: LangRef | null): string {
-    return (ref?.id != null ? catalog.find(option => option.id === ref.id)?.code ?? '' : ref?.code ?? '').trim().toLowerCase()
+    return catalog.find(option => option.id === ref?.id)?.code.toLowerCase() ?? ''
   }
-  function validate(ref: LangRef | null): string {
-    if (!ref) return t('notebookLibrary.chooseLanguage')
-    if (ref.id != null) return ''
-    if (!ref.code?.trim()) return t('errors.languageCodeRequired')
-    if (!LANGUAGE_TAG.test(ref.code.trim()) || ref.code.trim().length > 63) return t('errors.languageCodeInvalid')
-    if (!ref.name?.trim()) return t('errors.languageNameRequired')
-    return ''
-  }
+  const validate = (ref: LangRef | null) => ref ? '' : t('notebookLibrary.chooseLanguage')
   const problems: Record<string, string> = {target:validate(target), native:validate(native)}
   if (target && native && code(target) && code(target) === code(native)) problems.native = t('errors.targetEqualsNative')
   helpers.forEach((helper, index) => {
@@ -114,11 +106,10 @@ function CourseForm({ catalog, formId, submitting, error, onSubmit }: {
     const invalid = Object.entries(problems).find(([,message]) => message)
     if (invalid) {
       const field = form.current?.querySelector<HTMLElement>(`[data-language-field="${invalid[0]}"]`)
-      ;(field?.querySelector<HTMLElement>('input:invalid') ?? field?.querySelector<HTMLElement>('input') ?? field?.querySelector<HTMLElement>('button:not(:disabled)'))?.focus()
+      field?.querySelector<HTMLElement>('button:not(:disabled)')?.focus()
       return
     }
-    const clean = (ref: LangRef): LangRef => ref.id != null ? {id:ref.id} : {code:ref.code!.trim(),name:ref.name!.trim(),native_name:ref.native_name?.trim() || undefined}
-    onSubmit({target:clean(target!),native:clean(native!),helpers:helpers.filter((ref): ref is LangRef => ref != null).map(clean),color})
+    onSubmit({target:target!,native:native!,helpers:helpers.filter(ref => ref != null),color})
   }
 
   function field(key: string, label: string, value: LangRef | null, options: LanguageBrief[], disabled: boolean, change: (value: LangRef | null) => void) {

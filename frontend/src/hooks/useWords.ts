@@ -76,15 +76,6 @@ export function useSetWordStatus(languageId: number) {
   })
 }
 
-export function useReviewWord(languageId: number) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ wordId, result }: { wordId: number; result: 'known' | 'forgot' }) =>
-      wordsApi.review(languageId, wordId, result),
-    onSuccess: () => qc.invalidateQueries({ queryKey: base(languageId) }),
-  })
-}
-
 export function useCreateWord(languageId: number) {
   const qc = useQueryClient()
   return useMutation({

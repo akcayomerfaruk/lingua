@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 
 import com.lingua.common.WordCount;
 
-/** The rules of reading that need neither Spring nor the AI. Taken over from the Python version. */
+/** The rules of reading that need neither Spring nor the AI. */
 final class ReadingRules {
 
 	/** Texts in these languages do not separate words with spaces. */
