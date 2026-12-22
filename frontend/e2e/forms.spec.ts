@@ -255,7 +255,7 @@ test('word fields filter typed searches, support keyboard selection and clearing
     await page.getByText(en.quickAdd.more, {exact:true}).click()
     const type = page.getByRole('combobox',{name:en.words.fields.part_of_speech,exact:true})
     await expect(type).toHaveValue('')
-    await expect(type).not.toHaveAttribute('placeholder')
+    await expect(type).toHaveAttribute('placeholder',en.common.notSelected)
     await type.click()
     await expect(page.getByRole('option',{name:en.common.notSelected,exact:true})).toHaveAttribute('aria-selected','true')
     await type.fill('ver')
@@ -381,7 +381,7 @@ test('settings starts with the study assistant without data or backup controls',
   await expect(page.getByRole('navigation',{name:en.studio.aiTitle,exact:true})).toBeVisible()
 })
 
-test('settings models open below the trigger and remain a draft until saved', async ({page}) => {
+test('settings models open beside the trigger, stay in view and remain a draft until saved', async ({page}) => {
   const modelOrder = ['gemini-3.5-flash-lite','gemini-3.6-flash','gemini-3.8-flash','gemini-4-hydrogen']
   for (const width of [1440, 390]) {
     await page.setViewportSize({width,height:850})
@@ -399,7 +399,11 @@ test('settings models open below the trigger and remain a draft until saved', as
     const [first, second] = await Promise.all([menu.getByRole('button').nth(0).boundingBox(),menu.getByRole('button').nth(1).boundingBox()])
     expect(menuBox.x).toBeCloseTo(triggerBox.x,0)
     expect(menuBox.width).toBeCloseTo(triggerBox.width,0)
-    expect(menuBox.y).toBeGreaterThan(triggerBox.y + triggerBox.height)
+    // Below when there is room; a narrow screen leaves too little of it.
+    if (width === 1440) expect(menuBox.y).toBeGreaterThan(triggerBox.y + triggerBox.height)
+    else expect(menuBox.y + menuBox.height).toBeLessThan(triggerBox.y)
+    expect(menuBox.y).toBeGreaterThanOrEqual(0)
+    expect(menuBox.y + menuBox.height).toBeLessThanOrEqual(850)
     expect(second!.y).toBeGreaterThan(first!.y + first!.height)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
     await page.keyboard.press('Tab')
@@ -408,7 +412,7 @@ test('settings models open below the trigger and remain a draft until saved', as
     await expect(menu).toBeHidden()
     await expect(trigger).toBeFocused()
     await trigger.click()
-    await page.locator('.ai-chain-card > h2').click()
+    await page.mouse.click(4, 400)
     await expect(menu).toBeHidden()
     await trigger.click()
     await menu.getByRole('button',{pressed:true}).click()

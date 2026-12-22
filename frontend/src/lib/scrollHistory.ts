@@ -26,3 +26,6 @@ export function savedScrollPosition(key: string, url: string): Position | undefi
 export function persistScrollPositions() {
   try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify([...positions])) } catch { /* Memory fallback. */ }
 }
+
+/** Navigation state that brings the start of a paged list into view. */
+export const LIST_START = { listStart: true }

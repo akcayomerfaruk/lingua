@@ -12,6 +12,7 @@ import { StudyPageHeading } from './StudyPageHeading'
 import { StudyHistoryDays, StudyHistorySort } from './StudyHistoryDays'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
 import { formatPlaybackTime } from '../lib/playback'
+import { LIST_START } from '../lib/scrollHistory'
 
 function historyTimestamp(row: PracticeHistory) {
   const date = row.created_at || row.updated_at
@@ -61,7 +62,8 @@ export function PracticeHistoryPage({courseId, mode}: {courseId: number; mode: '
       if (value === '' || (key === 'page' && value === 1) || (key === 'sort' && value === 'newest')) next.delete(key)
       else next.set(key,String(value))
     }
-    setParams(next,{replace:true})
+    const turning = Object.keys(values).join() === 'page'
+    setParams(next,{replace:true, state:turning ? LIST_START : undefined})
   }
   const [removing, setRemoving] = useState<PracticeHistory | null>(null)
   const [busy, setBusy] = useState(false)
@@ -85,14 +87,14 @@ export function PracticeHistoryPage({courseId, mode}: {courseId: number; mode: '
   }
   const currentPage = history.data?.page ?? page
   const pagination = (pages > 1 || (!listening && page > 1)) && <nav aria-label={heading} className={listening ? 'reading-history-pagination' : undefined}>
-    <button type="button" className="btn-icon" disabled={currentPage <= 1} onClick={() => change({page:currentPage - 1})} aria-label={t('words.previousPage')}>‹</button>
+    <button type="button" className="btn-icon pager-arrow" disabled={currentPage <= 1} onClick={() => change({page:currentPage - 1})} aria-label={t('words.previousPage')}><NavigationIcon name="previous"/></button>
     <span>{currentPage} / {pages}</span>
-    <button type="button" className="btn-icon" disabled={currentPage >= pages} onClick={() => change({page:currentPage + 1})} aria-label={t('words.nextPage')}>›</button>
+    <button type="button" className="btn-icon pager-arrow" disabled={currentPage >= pages} onClick={() => change({page:currentPage + 1})} aria-label={t('words.nextPage')}><NavigationIcon name="next"/></button>
   </nav>
   return <div className="reading-page reading-history-page" data-study-mode={mode}>
     <StudyBackControl to={base}/>
     <StudyPageHeading title={heading} icon="journal"/>
-    <section className="reading-history-paper" aria-label={heading} aria-busy={history.isFetching}>
+    <section className="reading-history-paper" data-list-start tabIndex={-1} aria-label={heading} aria-busy={history.isFetching}>
     {showTools && <div className="study-search-row study-history-search-row">
       <SearchField value={search} maxLength={100} onChange={e => change({q:e.target.value,page:1})} placeholder={searchLabel} aria-label={searchLabel}/>
       <StudyHistorySort value={sort} onChange={value => change({sort:value,page:1})}/>

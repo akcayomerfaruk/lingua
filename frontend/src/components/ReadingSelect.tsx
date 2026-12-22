@@ -1,4 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { visibleBottom } from '../lib/menuPlacement'
+import { NavigationIcon } from './NavigationIcon'
+import { NotebookChevron } from './NotebookChevron'
 import './reading-select.css'
 
 
@@ -35,7 +38,7 @@ export function ReadingSelect({label, value, options, onChange}: {
   function expand() {
     const rect = trigger.current!.getBoundingClientRect()
     const pane = root.current?.closest<HTMLElement>('.modal-body')?.getBoundingClientRect()
-    const below = Math.min(window.innerHeight - 16, pane ? pane.bottom - 8 : Infinity) - rect.bottom
+    const below = Math.min(visibleBottom() - 16, pane ? pane.bottom - 8 : Infinity) - rect.bottom
     const above = rect.top - Math.max(16, pane ? pane.top + 8 : 0)
     const upward = below < Math.min(280, options.length * 44 + 16) && above > below
     setUp(upward); setHeight(Math.max(100, Math.min(280, upward ? above : below)))
@@ -69,13 +72,13 @@ export function ReadingSelect({label, value, options, onChange}: {
         }
       }}>
       <span id={`${id}-value`}>{options.find(x => x.value === value)?.label}</span>
-      <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="m4 6 4 4 4-4"/></svg>
+      <NotebookChevron/>
     </button>
-    {open && <div id={`${id}-list`} role="listbox" aria-labelledby={`${id}-label`} className={`reading-select-menu ${up ? 'opens-up' : ''}`} style={{maxHeight: height}}>
+    {open && <div id={`${id}-list`} role="listbox" aria-labelledby={`${id}-label`} className={`menu-panel reading-select-menu ${up ? 'opens-up' : ''}`} style={{maxHeight: height}}>
       {options.map((option, index) => <button ref={element => {optionRefs.current[index] = element}} key={option.value} id={`${id}-option-${index}`} type="button" role="option" tabIndex={-1}
-        aria-selected={option.value === value} className={`${option.value === value ? 'is-selected' : ''} ${index === active ? 'is-highlighted' : ''}`}
+        aria-selected={option.value === value} className={`menu-option ${option.value === value ? 'is-selected' : ''} ${index === active ? 'is-highlighted' : ''}`}
         onPointerDown={event => event.preventDefault()} onPointerMove={() => setActive(index)} onClick={() => choose(index)}>
-        <span>{option.label}</span>{option.value === value && <svg aria-hidden="true" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="m3 8 3 3 7-7"/></svg>}
+        <span>{option.label}</span>{option.value === value && <NavigationIcon name="check"/>}
       </button>)}
     </div>}
   </div>

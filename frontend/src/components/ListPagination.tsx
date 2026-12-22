@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { NavigationIcon } from './NavigationIcon'
 import { PageSizeSelect } from './PageSizeSelect'
 
 
@@ -31,11 +32,11 @@ export function ListPagination({ kind, page, pageSize, total, totalPages, onPage
         <PageSizeSelect value={pageSize} sizes={LIST_PAGE_SIZES} onChange={onPageSize} label={t('words.perPage')} />
       </div>}
       {(!hideSinglePageNav || totalPages > 1) && <nav className="flex items-center gap-1" aria-label={t(`${kind}.pagination`)}>
-        <button type="button" className="btn-icon" disabled={page <= 1} onClick={() => onPage(page - 1)} title={t('words.previousPage')}>‹</button>
+        <button type="button" className="btn-icon pager-arrow" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label={t('words.previousPage')} title={t('words.previousPage')}><NavigationIcon name="previous"/></button>
         {first > 1 && <><PageButton value={1} current={page} onPage={onPage} /><span className="px-1 text-slate-300">…</span></>}
         {pages.map(value => <PageButton key={value} value={value} current={page} onPage={onPage} />)}
         {last < totalPages && <><span className="px-1 text-slate-300">…</span><PageButton value={totalPages} current={page} onPage={onPage} /></>}
-        <button type="button" className="btn-icon" disabled={page >= totalPages} onClick={() => onPage(page + 1)} title={t('words.nextPage')}>›</button>
+        <button type="button" className="btn-icon pager-arrow" disabled={page >= totalPages} onClick={() => onPage(page + 1)} aria-label={t('words.nextPage')} title={t('words.nextPage')}><NavigationIcon name="next"/></button>
       </nav>}
     </div>
   </div>

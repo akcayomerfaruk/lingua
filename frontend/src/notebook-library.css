@@ -17,7 +17,7 @@
 .desk-cover .desk-cover-open { display:flex; min-height:300px; height:100%; padding:21px 24px 24px; gap:0; color:#29332f; text-decoration:none; border-radius:inherit; }
 .desk-cover .desk-cover-open:focus-visible { outline:2px solid #476653; outline-offset:4px; }
 .notebook-cover-topline { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:22px; padding-right:26px; margin-bottom:37px; }
-.notebook-cover-code { display:inline-flex; align-items:center; justify-content:center; min-width:38px; min-height:32px; max-width:100%; padding:5px 8px; border:1px solid #d5dbd1; border-radius:9px; background:var(--color-white); color:var(--color-slate-600); font-size:11px; line-height:1.5; letter-spacing:.08em; text-transform:uppercase; overflow-wrap:anywhere; }
+.notebook-cover-code { display:inline-flex; align-items:center; justify-content:center; min-width:38px; min-height:32px; max-width:100%; padding:5px 8px; border:1px solid #d5dbd1; border-radius:9px; background:var(--color-white); color:var(--color-slate-600); font-size:11px; line-height:1.5; letter-spacing:.08em; overflow-wrap:anywhere; }
 .notebook-cover-current { color:#476653; font-size:11px; line-height:1.5; }
 .notebook-cover-content { display:flex; flex-direction:column; flex:1; min-width:0; width:100%; }
 .notebook-cover-content h2 { margin:0; color:#29332f; font:400 25px/1.25 var(--font-serif); overflow-wrap:anywhere; text-wrap:pretty; }

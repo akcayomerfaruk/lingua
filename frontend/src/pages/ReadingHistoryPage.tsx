@@ -12,6 +12,7 @@ import { StudyHistoryDays, StudyHistorySort } from '../components/StudyHistoryDa
 import { useConfirm } from '../hooks/useConfirm'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
 import { useOperationNotification } from '../hooks/useOperationNotification'
+import { LIST_START } from '../lib/scrollHistory'
 import { ReadingPage } from './ReadingPage'
 
 export function ReadingHistoryPage({courseId}: {courseId:number}) {
@@ -89,7 +90,7 @@ function ReadingHistoryList({courseId,base}: {courseId:number; base:string}) {
     const next = new URLSearchParams(params)
     if (value === 1) next.delete('page')
     else next.set('page',String(value))
-    setParams(next)
+    setParams(next, {state:LIST_START})
   }
 
   function changeList(key: 'q' | 'sort', value: string) {
@@ -108,7 +109,7 @@ function ReadingHistoryList({courseId,base}: {courseId:number; base:string}) {
   return <div className="reading-page reading-history-page" data-study-mode="reading">
     <StudyBackControl to={base}/>
     <StudyPageHeading title={t('reading.history.title')} icon="journal"/>
-    <section className="reading-history-paper" aria-busy={history.isFetching || search !== deferred}>
+    <section className="reading-history-paper" data-list-start tabIndex={-1} aria-busy={history.isFetching || search !== deferred}>
       {showSearch && <div className="study-search-row study-history-search-row">
         <SearchField maxLength={200} value={search} aria-label={t('reading.history.search')} placeholder={t('reading.history.search')}
           onChange={event=>changeList('q',event.target.value)}/>
@@ -146,9 +147,9 @@ function ReadingHistoryList({courseId,base}: {courseId:number; base:string}) {
                 </li>
               }}/>}
       {!history.isPlaceholderData && pages > 1 && <nav className="reading-history-pagination" aria-label={t('reading.history.title')}>
-        <button type="button" className="btn-icon" disabled={visiblePage<=1} onClick={()=>goToPage(visiblePage-1)} aria-label={t('words.previousPage')}>‹</button>
+        <button type="button" className="btn-icon pager-arrow" disabled={visiblePage<=1} onClick={()=>goToPage(visiblePage-1)} aria-label={t('words.previousPage')}><NavigationIcon name="previous"/></button>
         <span>{visiblePage} / {pages}</span>
-        <button type="button" className="btn-icon" disabled={visiblePage>=pages} onClick={()=>goToPage(visiblePage+1)} aria-label={t('words.nextPage')}>›</button>
+        <button type="button" className="btn-icon pager-arrow" disabled={visiblePage>=pages} onClick={()=>goToPage(visiblePage+1)} aria-label={t('words.nextPage')}><NavigationIcon name="next"/></button>
       </nav>}
     </section>
   </div>

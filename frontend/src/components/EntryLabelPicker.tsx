@@ -14,7 +14,7 @@ export function EntryLabelPicker({ courseId, scope, value, onChange }: {
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [color, setColor] = useState(LABEL_PALETTE[0])
-  const {open: paletteOpen, setOpen: setPaletteOpen, ref: paletteRef, id: paletteId, onKeyDown: onPaletteKeyDown} = useNotebookPopover()
+  const {open: paletteOpen, setOpen: setPaletteOpen, ref: paletteRef, id: paletteId, onKeyDown: onPaletteKeyDown} = useNotebookPopover({ place: false, arrows: false })
   const [paletteVisible, setPaletteVisible] = useState(false)
   const nameId = useId()
   const addTrigger = useRef<HTMLButtonElement>(null)

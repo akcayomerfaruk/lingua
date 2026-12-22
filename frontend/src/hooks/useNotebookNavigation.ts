@@ -14,6 +14,12 @@ function lessonTarget(path: string, search: string) {
   return ['word','topic','lesson'].map(key => Number(params.get(key)) > 0 ? `${key}:${params.get(key)}` : '').join('')
 }
 
+/** Where turning a page of a list leads: its first entry, unless that is already in view. */
+function listStart(state: unknown, pathname: string) {
+  if (!(state as { listStart?: boolean } | null)?.listStart) return null
+  return currentPageMain(pathname)?.querySelector<HTMLElement>('[data-list-start]') ?? null
+}
+
 function currentPageMain(pathname: string) {
   const main = document.getElementById('main-content')
   return main?.dataset.pagePath === pathname && main.getClientRects().length ? main : null
@@ -60,12 +66,15 @@ export function useNotebookNavigation(pathname: string) {
     const enteringLesson = !!lessonTarget(to, search) && (initial || navigationType === 'POP' || from !== to || lessonTarget(from, previous.current.search) !== lessonTarget(to, search))
     const restoreKey = (state as {studyScrollKey?:unknown} | null)?.studyScrollKey
     const pickerPosition = typeof restoreKey === 'string' ? savedScrollPosition(restoreKey, pathname + search) : undefined
+    const list = queryOnly && navigationType !== 'POP' ? listStart(state, pathname) : null
     previous.current = { pathname, key, search }
     activeKey.current = key
     activeUrl.current = pathname + search
     const target = enteringLesson ? {x:0,y:0} : pickerPosition ?? (navigationType === 'POP'
       ? savedScrollPosition(key, pathname + search) ?? { x: 0, y: 0 }
+      : list ? { x: window.scrollX, y: Math.max(0, Math.min(window.scrollY, window.scrollY + list.getBoundingClientRect().top - 24)) }
       : queryOnly ? { x: window.scrollX, y: window.scrollY } : { x: 0, y: 0 })
+    list?.focus({ preventScroll: true })
     const opening = !initial && from === '/languages' && !!notebookSlug(to)
     const creating = to === '/languages' && new URLSearchParams(search).get('create') === '1'
     const closing = !initial && !!notebookSlug(from) && to === '/languages' && !creating

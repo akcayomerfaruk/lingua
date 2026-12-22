@@ -4,6 +4,8 @@ import type { LangRef } from '../api/languages'
 import type { LanguageBrief } from '../types'
 import { langName } from '../lib/langName'
 import { normalizeLanguageSearch } from '../lib/languageSearch'
+import { NavigationIcon } from './NavigationIcon'
+import { NotebookChevron } from './NotebookChevron'
 import SearchField from './SearchField'
 
 export function LanguagePicker({ labelText, options, value, onChange, disabled = false, id: suppliedId, invalid, describedBy }: {
@@ -42,10 +44,10 @@ export function LanguagePicker({ labelText, options, value, onChange, disabled =
       onClick={() => {setOpen(!open);setQuery('');setActive(0)}} onKeyDown={event => {
         if (event.key === 'ArrowDown' && !open) {event.preventDefault();setOpen(true);setActive(0)}
       }}>
-      {selected ? <><span className="notebook-language-code">{selected.code}</span><span className="notebook-language-name"><strong>{langName(t,selected.code,selected.name)}</strong>{normalizeLanguageSearch(selected.native_name) !== normalizeLanguageSearch(langName(t,selected.code,selected.name)) && <small>{selected.native_name}</small>}</span></> : <span className="notebook-language-placeholder">{t('languages.selectPlaceholder')}</span>}
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d={open ? 'm4 10 4-4 4 4' : 'm4 6 4 4 4-4'}/></svg>
+      {selected ? <><span className="notebook-language-code">{selected.code.toUpperCase()}</span><span className="notebook-language-name"><strong>{langName(t,selected.code,selected.name)}</strong>{normalizeLanguageSearch(selected.native_name) !== normalizeLanguageSearch(langName(t,selected.code,selected.name)) && <small>{selected.native_name}</small>}</span></> : <span className="notebook-language-placeholder">{t('languages.selectPlaceholder')}</span>}
+      <NotebookChevron/>
     </button>
-    {open && !disabled && <div id={`${id}-options`} className="notebook-language-options">
+    {open && !disabled && <div id={`${id}-options`} className="menu-panel notebook-language-options">
       <SearchField autoFocus={matchMedia('(pointer: fine)').matches} role="combobox" aria-autocomplete="list" aria-expanded="true"
         aria-controls={`${id}-list`} aria-activedescendant={filtered[active] ? `${id}-option-${active}` : undefined}
         aria-label={t('notebookLibrary.searchLanguage')} placeholder={t('notebookLibrary.searchLanguage')} autoComplete="off" name={`${id}-search`}
@@ -59,9 +61,9 @@ export function LanguagePicker({ labelText, options, value, onChange, disabled =
         }}/>
       <div ref={results} id={`${id}-list`} role="listbox" aria-label={labelText ?? t('languages.helperLangs')} className="notebook-language-results">
         {filtered.map((option,index) => <button type="button" role="option" tabIndex={-1} key={option.id} id={`${id}-option-${index}`} data-index={index}
-          className={index === active ? 'is-highlighted' : ''} aria-selected={option.id === value?.id}
+          className={`menu-option ${index === active ? 'is-highlighted' : ''} ${option.id === value?.id ? 'is-selected' : ''}`} aria-selected={option.id === value?.id}
           onPointerDown={event => event.preventDefault()} onPointerMove={() => setActive(index)} onClick={() => choose(index)}>
-          <span className="notebook-language-code">{option.code}</span><span>{langName(t,option.code,option.name)}</span>{option.id === value?.id && <span aria-hidden="true">✓</span>}
+          <span className="notebook-language-code">{option.code.toUpperCase()}</span><span>{langName(t,option.code,option.name)}</span>{option.id === value?.id && <NavigationIcon name="check"/>}
         </button>)}
         {!filtered.length && <p role="status">{t('usability.noMatches')}</p>}
       </div>

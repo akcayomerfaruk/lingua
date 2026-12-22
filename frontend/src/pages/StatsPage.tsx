@@ -127,7 +127,7 @@ function JournalInventory({ counts, title, to, link }: { counts: WordCounts; tit
       {statuses.map(status => <span key={status} className={`journal-status-${status}`} style={{ width: `${counts.total ? counts[status] / counts.total * 100 : 0}%` }}/>) }
     </div>
     <dl>{statuses.map(status => <div key={status}><dt><i className={`journal-status-${status}`} aria-hidden="true"/>{t(`learning.${status}`)}</dt><dd>{counts[status].toLocaleString(i18n.language)}</dd></div>)}</dl>
-    <Link className="insights-text-link journal-inventory-link" to={to}>{link}<NavigationIcon name="back"/></Link>
+    <Link className="insights-text-link journal-inventory-link" to={to}>{link}<NavigationIcon name="forward"/></Link>
   </div>
 }
 
@@ -207,7 +207,7 @@ export function StatsPage() {
       <div className="insights-lower">
         <section className="insights-paper insights-calendar">
           <div className="insights-section-heading"><h2 className="notebook-section-title">{t('insights.calendar')}</h2><p>{t('insights.calendarHint')}</p></div>
-          <div className="insights-month-nav"><button className="journal-arrow" aria-label={t('insights.prevMonth')} onClick={() => setMonth(new Date(year, monthIndex - 1, 1))}><NavigationIcon name="back"/></button><h3>{month.toLocaleDateString(i18n.language, { month: 'long', year: 'numeric' })}</h3><button className="journal-arrow journal-next" disabled={dayKey(first) >= today.slice(0, 7) + '-01'} aria-label={t('insights.nextMonth')} onClick={() => setMonth(new Date(year, monthIndex + 1, 1))}><NavigationIcon name="back"/></button></div>
+          <div className="insights-month-nav"><button className="journal-arrow" aria-label={t('insights.prevMonth')} onClick={() => setMonth(new Date(year, monthIndex - 1, 1))}><NavigationIcon name="previous"/></button><h3>{month.toLocaleDateString(i18n.language, { month: 'long', year: 'numeric' })}</h3><button className="journal-arrow" disabled={dayKey(first) >= today.slice(0, 7) + '-01'} aria-label={t('insights.nextMonth')} onClick={() => setMonth(new Date(year, monthIndex + 1, 1))}><NavigationIcon name="next"/></button></div>
           <div className="insights-calendar-grid">{Array.from({ length: 7 }, (_, i) => <span className="insights-weekday" key={i}>{addDays(new Date(2024, 0, 1), i).toLocaleDateString(i18n.language, { weekday: 'short' })}</span>)}
             {cells.map((day, i) => {
               if (day === null) return <span key={`blank-${i}`}/>
@@ -222,7 +222,7 @@ export function StatsPage() {
         </section>
         <section className="insights-paper insights-day" aria-label={t('insights.dayDetail')} aria-busy={activity.isLoading}>
           <h2 className="notebook-section-title">{t('insights.dayDetail')}</h2>
-          <div className="insights-day-heading"><h3><time dateTime={selectedDay}>{dateLabel(selectedDay, { day: 'numeric', month: 'long', year: 'numeric' })}</time><small>{dateLabel(selectedDay, { weekday: 'long' })}</small></h3><div><button className="journal-arrow" aria-label={t('insights.prevDay')} onClick={() => selectDay(dayKey(addDays(fromKey(selectedDay), -1)))}><NavigationIcon name="back"/></button><button className="journal-arrow journal-next" disabled={selectedDay >= today} aria-label={t('insights.nextDay')} onClick={() => selectDay(dayKey(addDays(fromKey(selectedDay), 1)))}><NavigationIcon name="back"/></button></div></div>
+          <div className="insights-day-heading"><h3><time dateTime={selectedDay}>{dateLabel(selectedDay, { day: 'numeric', month: 'long', year: 'numeric' })}</time><small>{dateLabel(selectedDay, { weekday: 'long' })}</small></h3><div><button className="journal-arrow" aria-label={t('insights.prevDay')} onClick={() => selectDay(dayKey(addDays(fromKey(selectedDay), -1)))}><NavigationIcon name="previous"/></button><button className="journal-arrow" disabled={selectedDay >= today} aria-label={t('insights.nextDay')} onClick={() => selectDay(dayKey(addDays(fromKey(selectedDay), 1)))}><NavigationIcon name="next"/></button></div></div>
           <div className="insights-day-totals"><span><strong>{selectedStat?.learned ?? 0}</strong> {t('stats.learned')}</span><span><strong>{selectedStat?.reviewed ?? 0}</strong> {t('insights.reviewed')}</span><span><strong>{selectedStat?.practiced ?? 0}</strong> {t('reliability.practiced')}</span></div>
           <div className="journal-day-content" aria-live="polite">
             {activity.isLoading ? <LoadingState label={t('common.loading')} /> : activity.isError ? <div role="alert" className="insights-empty"><p>{t('desk.loadError')}</p><button className="btn-secondary" onClick={() => void activity.refetch()}>{t('insights.retry')}</button></div> : emptyDay ? <div className="insights-empty"><NavigationIcon name="notebooks"/><h3>{t('insights.restDay')}</h3><p>{t('insights.emptyDay')}</p></div> : <div className="insights-word-groups">

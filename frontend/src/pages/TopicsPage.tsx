@@ -1,13 +1,13 @@
 import { EntryRowActions, EntryStatusMenu } from '../components/EntryRowActions'
-import { useNotebookPopover } from '../hooks/useNotebookPopover'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { TopicNotebookDetail } from '../components/NotebookDetail'
 import { useLabels } from '../hooks/useLabels'
 import { topicsApi, type TopicInput } from '../api/topics'
-import { NotebookHeading, NotebookListEmpty, FilterChip as TopicFilterChip, ActiveFilterChip, TransferMenu } from '../components/NotebookListControls'
+import { NotebookHeading, NotebookListEmpty, FilterChip as TopicFilterChip, FilterMenu, FilterSection, ActiveFilterChip, SortMenu, TransferMenu } from '../components/NotebookListControls'
 import { ImportTopicsModal } from '../components/ImportTopicsModal'
 import { downloadCsv } from '../lib/csv'
 import { topicsToCsv } from '../lib/topicCsv'
+import { LIST_START } from '../lib/scrollHistory'
 import SearchField from '../components/SearchField'
 import { LabelBadge } from '../components/LabelBadge'
 import { labelColor } from '../components/labelColors'
@@ -55,9 +55,12 @@ export function TopicsPage() {
     return [5, 10, 25, 50, 100].includes(stored) ? stored as ListPageSize : 10
   })
   const page = Math.max(1, Math.floor(Number(params.get('page')) || 1))
-  function setPage(value: number) { setValue('page', String(value)) }
-  function setValue(key: string, value: string) {
-    setParams(current => { const next = new URLSearchParams(current); if (value) next.set(key, value); else next.delete(key); if (key !== 'page') next.set('page', '1'); return next })
+  function setPage(value: number, replace = false) {
+    setParams(current => { const next = new URLSearchParams(current); next.set('page', String(value)); return next }, { replace, state: LIST_START })
+  }
+  // Filters and sorting replace the address, so Back leaves the list instead of undoing them one by one.
+  function setSort(value: TopicSort) {
+    setParams(current => { const next = new URLSearchParams(current); next.set('sort', value); next.set('page', '1'); return next }, { replace: true })
   }
   function toggleFilter(key: string, value: string | null) {
     setParams(current => {
@@ -67,11 +70,11 @@ export function TopicsPage() {
       if (value !== null) (values.includes(value) ? values.filter(item => item !== value) : [...values, value]).forEach(item => next.append(key, item))
       next.set('page', '1')
       return next
-    })
+    }, { replace: true })
   }
   function clearFilters() {
     setSearchInput('')
-    setParams(current => { const next = new URLSearchParams(current); ['search','status','label','level','page'].forEach(key => next.delete(key)); return next })
+    setParams(current => { const next = new URLSearchParams(current); ['search','status','label','level','page'].forEach(key => next.delete(key)); return next }, { replace: true })
   }
   useEffect(() => {
     if (searchInput.trim() === search) return
@@ -109,7 +112,8 @@ export function TopicsPage() {
     try {
       const next = targetPage === currentPage ? result : await topicsApi.queryPage(languageId, {...query, page:targetPage})
       setSelectedTopicId(next?.items[target % pageSize]?.id ?? null)
-      setPage(targetPage)
+      // The dialog stays open, so the list behind it must not take the focus.
+      setParams(current => { const params = new URLSearchParams(current); params.set('page', String(targetPage)); return params }, { replace: true })
     } catch { setNavigationError(true) }
   }
 
@@ -199,7 +203,7 @@ export function TopicsPage() {
                 <TopicFilterMenu labels={labels.data ?? []} selectedLabels={labelFilters} levels={levelFilters}
                   onLabel={value => { toggleFilter('label', value === null ? null : String(value)) }}
                   onLevel={value => { toggleFilter('level', value) }} />
-                <TopicSortMenu value={sort} onChange={value => { setValue('sort', value) }} />
+                <SortMenu value={sort} options={TOPIC_SORTS} onChange={setSort} />
               </div>
             </div>
             {(levelFilters.length > 0 || labelFilters.length > 0) && <div className="flex flex-wrap items-center gap-2">
@@ -213,10 +217,10 @@ export function TopicsPage() {
             <p role="status" className="sr-only">{isFetching ? t('library.updating') : t('topics.resultCount', { n: total })}</p>
             <LoadingBar active={isFetching} label={t('library.updating')} />
             {total === 0 ? <NotebookListEmpty icon={hasFilters ? 'find-text' : 'topics'} message={t(hasFilters ? 'usability.noMatches' : 'topics.empty')}
-              add={hasFilters ? undefined : { label: t('quickAdd.firstTopic'), onClick: () => setAddOpen(true) }} /> : <ul className="notebook-list" aria-busy={isFetching}>
+              add={hasFilters ? undefined : { label: t('quickAdd.firstTopic'), onClick: () => setAddOpen(true) }} /> : <ul className="notebook-list" data-list-start tabIndex={-1} aria-busy={isFetching}>
               {visible.map((topic, index) => <TopicListRow key={topic.id} topic={topic} position={(currentPage - 1) * pageSize + index + 1} selected={topic.id === selectedTopic?.id} onSelect={() => selectTopic(topic)} onView={() => { setSelectedTopicId(topic.id); setPreviewOpen(true) }} onEdit={() => openEdit(topic)} onDelete={() => void remove(topic.id)} onSetStatus={status => setStatus(topic.id, status)} />)}
             </ul>}
-            {total > 0 && <ListPagination kind="topics" page={currentPage} pageSize={pageSize} total={total} totalPages={totalPages} onPage={setPage} onPageSize={size => { const firstIndex = (currentPage - 1) * pageSize; setPageSize(size); localStorage.setItem('lingua.topics.pageSize', String(size)); setPage(Math.floor(firstIndex / size) + 1) }} />}
+            {total > 0 && <ListPagination kind="topics" page={currentPage} pageSize={pageSize} total={total} totalPages={totalPages} onPage={setPage} onPageSize={size => { const firstIndex = (currentPage - 1) * pageSize; setPageSize(size); localStorage.setItem('lingua.topics.pageSize', String(size)); setPage(Math.floor(firstIndex / size) + 1, true) }} />}
           </section>
           <aside className="notebook-page notebook-side notebook-detail-panel" aria-label={t('topics.entry')}>
             {selectedTopic ? <TopicNotebookDetail key={selectedTopic.id} topic={selectedTopic} onEdit={() => openEdit(selectedTopic)} onExpand={() => setPreviewOpen(true)} /> : <p className="py-8 text-sm text-slate-500">{t('topics.selectHint')}</p>}
@@ -249,33 +253,16 @@ function TopicFilterMenu({ labels, selectedLabels, levels, onLabel, onLevel }: {
   onLevel: (value: WordLevel | null) => void
 }) {
   const { t } = useTranslation()
-  const {open, setOpen, ref, id, onKeyDown} = useNotebookPopover()
-  return <div ref={ref} onKeyDown={onKeyDown} className="relative">
-    <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(current => !current)} className="btn-ghost px-3">{t('words.filters')}{(selectedLabels.length > 0 || levels.length > 0) && <span className="ml-1 rounded-full bg-sage-100 px-1.5 py-0.5 text-[10px] font-semibold text-sage-700">{selectedLabels.length + levels.length}</span>}</button>
-    {open && <div id={id} className="absolute right-0 z-40 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
-      <section className="mb-3"><h3 className="mb-1.5 text-xs font-semibold text-slate-500">{t('words.fields.level')}</h3>
-        <div className="flex flex-wrap gap-1.5"><TopicFilterChip active={levels.length === 0} onClick={() => onLevel(null)}>{t('learning.all')}</TopicFilterChip>
-          {TOPIC_LEVELS.map(level => <TopicFilterChip key={level} active={levels.includes(level)} onClick={() => onLevel(level)}>{level}</TopicFilterChip>)}
-        </div>
-      </section>
-      <h3 className="mb-1.5 text-xs font-semibold text-slate-500">{t('labels.filterByLabel')}</h3>
-      <div className="flex flex-wrap gap-1.5">
-        <TopicFilterChip active={selectedLabels.length === 0} onClick={() => onLabel(null)}>{t('labels.all')}</TopicFilterChip>
-        {labels.map(item => <TopicFilterChip key={item.id} active={selectedLabels.includes(item.id)} color={labelColor(item.color)} onClick={() => onLabel(item.id)}>{item.name}</TopicFilterChip>)}
-      </div>
-    </div>}
-  </div>
-}
-
-function TopicSortMenu({ value, onChange }: { value: TopicSort; onChange: (value: TopicSort) => void }) {
-  const { t } = useTranslation()
-  const {open, setOpen, ref, id, onKeyDown} = useNotebookPopover()
-  return <div ref={ref} onKeyDown={onKeyDown} className="relative">
-    <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(current => !current)} className="btn-ghost cursor-pointer px-3">{t('words.sort')}</button>
-    {open && <div id={id} className="absolute right-0 z-40 mt-2 min-w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
-      {TOPIC_SORTS.map(option => <button key={option} type="button" onClick={() => { onChange(option); setOpen(false) }} className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-slate-50 ${value === option ? 'text-sage-700' : 'text-slate-600'}`}><span className="w-3 text-[10px]">{value === option ? '✓' : ''}</span>{t(`words.sortOptions.${option}`)}</button>)}
-    </div>}
-  </div>
+  return <FilterMenu activeCount={selectedLabels.length + levels.length}>
+    <FilterSection title={t('words.fields.level')}>
+      <TopicFilterChip active={levels.length === 0} onClick={() => onLevel(null)}>{t('learning.all')}</TopicFilterChip>
+      {TOPIC_LEVELS.map(level => <TopicFilterChip key={level} active={levels.includes(level)} onClick={() => onLevel(level)}>{level}</TopicFilterChip>)}
+    </FilterSection>
+    <FilterSection title={t('labels.filterByLabel')}>
+      <TopicFilterChip active={selectedLabels.length === 0} onClick={() => onLabel(null)}>{t('labels.all')}</TopicFilterChip>
+      {labels.map(item => <TopicFilterChip key={item.id} active={selectedLabels.includes(item.id)} color={labelColor(item.color)} onClick={() => onLabel(item.id)}>{item.name}</TopicFilterChip>)}
+    </FilterSection>
+  </FilterMenu>
 }
 
 function TopicListRow({ topic, position, selected, onSelect, onView, onEdit, onDelete, onSetStatus }: {

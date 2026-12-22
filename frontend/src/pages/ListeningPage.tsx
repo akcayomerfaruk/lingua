@@ -147,7 +147,7 @@ export function ListeningSetup({courseId, base}: {courseId: number; base: string
             </>}
           </fieldset>
           {error && <p role="alert" className="reading-error">{error}</p>}
-          <footer className="reading-setup-footer"><button type="button" className="btn-primary spread-action" disabled={own ? !text.trim() : invalidSource} onClick={() => void start()}>{t('listening.start')} <span aria-hidden="true">→</span></button></footer>
+          <footer className="reading-setup-footer"><button type="button" className="btn-primary spread-action" disabled={own ? !text.trim() : invalidSource} onClick={() => void start()}>{t('listening.start')}<NavigationIcon name="forward"/></button></footer>
         </section>
       </div>}
   </div>

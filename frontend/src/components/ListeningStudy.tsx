@@ -204,7 +204,7 @@ export function ListeningStudy({initial, courseId, backUrl}: {initial: PracticeS
         showEvidence={(index, quote) => {setTranscriptOpen(true); setEvidence({index, quote})}}/>
     </StudyDisclosure>}
     {evidence && <button type="button" className="btn-secondary reading-evidence-return" onClick={returnToQuestion}>
-      <span aria-hidden="true">↓</span>{t('reading.backToQuestion')}
+      <NavigationIcon name="down"/>{t('reading.backToQuestion')}
     </button>}
     {collection.controls}
     {blocker.state === 'blocked' && <Modal title={t(count ? 'reading.unsavedTitle' : 'reliability.discardDraft')}

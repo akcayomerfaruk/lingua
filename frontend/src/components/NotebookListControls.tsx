@@ -1,9 +1,8 @@
-import { NotebookChevron } from './NotebookChevron'
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useNotebookPopover } from '../hooks/useNotebookPopover'
 import { NavigationIcon } from './NavigationIcon'
+import { MenuOption, NotebookMenu } from './NotebookMenu'
 import { NotebookPageHeading } from './NotebookPageHeading'
 import { QuickAddButton } from './QuickAddPanel'
 
@@ -47,12 +46,29 @@ export function TransferMenu({ exporting, canExport, onExport, onImport }: {
   exporting: boolean; canExport: boolean; onExport: () => void; onImport: () => void
 }) {
   const { t } = useTranslation()
-  const {open, setOpen, ref, id, onKeyDown} = useNotebookPopover()
-  return <div ref={ref} onKeyDown={onKeyDown} className="relative library-transfer">
-    <button type="button" className="btn-ghost spread-action" aria-expanded={open} aria-controls={id} aria-busy={exporting} onClick={() => setOpen(!open)}><TransferIcon/>{exporting ? t('words.exporting') : t('library.transfer')}<NotebookChevron /></button>
-    {open && <div id={id} className="notebook-popover">
-      <button type="button" disabled={!canExport || exporting} onClick={() => { setOpen(false); onExport() }}><TransferIcon/>{t('words.export')}</button>
-      <button type="button" disabled={exporting} onClick={() => { setOpen(false); onImport() }}><TransferIcon importing/>{t('words.import')}</button>
-    </div>}
-  </div>
+  return <NotebookMenu className="library-transfer" triggerClass="btn-ghost spread-action" busy={exporting}
+    trigger={<><TransferIcon/>{exporting ? t('words.exporting') : t('library.transfer')}</>}>
+    {close => <>
+      <MenuOption icon={<TransferIcon/>} disabled={!canExport || exporting} onSelect={() => { close(); onExport() }}>{t('words.export')}</MenuOption>
+      <MenuOption icon={<TransferIcon importing/>} disabled={exporting} onSelect={() => { close(); onImport() }}>{t('words.import')}</MenuOption>
+    </>}
+  </NotebookMenu>
+}
+
+export function FilterMenu({ activeCount, children }: { activeCount: number; children: ReactNode }) {
+  const { t } = useTranslation()
+  return <NotebookMenu panelClass="menu-filters" panelLabel={t('words.filters')}
+    trigger={<>{t('words.filters')}{activeCount > 0 && <span className="menu-count">{activeCount}</span>}</>}>{children}</NotebookMenu>
+}
+
+export function FilterSection({ title, children }: { title: string; children: ReactNode }) {
+  return <section><h3>{title}</h3><div>{children}</div></section>
+}
+
+export function SortMenu<T extends string>({ value, options, onChange }: { value: T; options: readonly T[]; onChange: (value: T) => void }) {
+  const { t } = useTranslation()
+  return <NotebookMenu trigger={t('words.sort')} panelLabel={t('words.sort')}>
+    {close => options.map(option => <MenuOption key={option} selected={option === value}
+      onSelect={() => { close(); onChange(option) }}>{t(`words.sortOptions.${option}`)}</MenuOption>)}
+  </NotebookMenu>
 }

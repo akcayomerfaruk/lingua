@@ -89,7 +89,7 @@ export function PracticeHubPage() {
                   <h3 id={`study-${area}-title`}>{t(`studio.modes.${area}`)}</h3>
                   <p id={`study-${area}-description`}>{t(`studio.directory.descriptions.${area}`)}</p>
                 </div>
-                <span className="study-option-arrow" aria-hidden="true"><span>{t('studio.directory.start')}</span><NavigationIcon name="back"/></span>
+                <span className="study-option-arrow" aria-hidden="true"><span>{t('studio.directory.start')}</span><NavigationIcon name="forward"/></span>
               </div>
             </Link>)}
           </div>

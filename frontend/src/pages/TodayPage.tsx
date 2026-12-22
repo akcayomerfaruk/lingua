@@ -27,7 +27,7 @@ export function TodayPage() {
       <h1 className="desk-title">{t('desk.title')}</h1>
       <p className="notebook-description">{t('desk.intro')}</p>
     </header>
-    {query.isLoading ? <LoadingState label={t('common.loading')}/> : query.isError ? <p role="alert">{t('desk.loadError')}</p> : course ? <DeskCourse key={course.id} course={course}/> : <section className="notebook-page desk-welcome"><span className="notebook-bookmark" aria-hidden="true"/><h2>{t('desk.first')}</h2><p>{t('desk.firstHint')}</p><Link className="btn-primary" to="/languages">{t('desk.notebooks')} →</Link></section>}
+    {query.isLoading ? <LoadingState label={t('common.loading')}/> : query.isError ? <p role="alert">{t('desk.loadError')}</p> : course ? <DeskCourse key={course.id} course={course}/> : <section className="notebook-page desk-welcome"><span className="notebook-bookmark" aria-hidden="true"/><h2>{t('desk.first')}</h2><p>{t('desk.firstHint')}</p><Link className="btn-primary" to="/languages">{t('desk.notebooks')}<NavigationIcon name="forward"/></Link></section>}
   </div>
 }
 

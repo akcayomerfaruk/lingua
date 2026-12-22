@@ -20,11 +20,7 @@
 .notebook-course-dialog .notebook-language-name small { font-size:12px; line-height:1.4; }
 .notebook-course-dialog .notebook-language-code { min-width:28px; height:30px; font-size:10px; background:#edf0e8; }
 .notebook-course-dialog .notebook-language-placeholder { font:400 14px/1.5 var(--font-sans); }
-.notebook-course-dialog .notebook-language-options { padding:8px; background:#fffefa; border-radius:8px; border-color:#c7d3c0; }
 .notebook-course-dialog .notebook-language-results { position:relative; max-height:184px; }
-.notebook-course-dialog .notebook-language-results button { border-radius:6px; font-size:14px; }
-.notebook-course-dialog .notebook-language-results .is-highlighted { background:#f0f3ec; }
-.notebook-course-dialog .notebook-language-results [aria-selected=true] { background:#e8eee4; color:#476653; }
 .notebook-course-dialog .notebook-color-picker label { min-height:44px; border-radius:7px; }
 .notebook-setup-note { color:#66716b; font-size:12px; line-height:1.7; }
 .notebook-field-error { margin-top:8px; color:#9a493e; font-size:13px; line-height:1.6; }

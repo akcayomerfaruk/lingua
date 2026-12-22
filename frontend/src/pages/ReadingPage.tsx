@@ -225,7 +225,7 @@ export function ReadingPage({courseId, archive, historyUrl}: {courseId:number; a
             </>}
           </fieldset>
           {error && <p role="alert" className="reading-error">{error}</p>}
-          <footer className="reading-setup-footer"><button className="btn-primary spread-action" disabled={invalidNotebook || (entry === 'own' && !own.trim())} onClick={() => void start()}>{t('reading.start')} <span aria-hidden="true">→</span></button></footer>
+          <footer className="reading-setup-footer"><button className="btn-primary spread-action" disabled={invalidNotebook || (entry === 'own' && !own.trim())} onClick={() => void start()}>{t('reading.start')}<NavigationIcon name="forward"/></button></footer>
         </section>
       </div>
     </> : <>
@@ -240,7 +240,7 @@ export function ReadingPage({courseId, archive, historyUrl}: {courseId:number; a
           {material.level && <span className="reading-paper-level session-status notebook-entry-chip" aria-label={`${t('reading.level')} ${material.level}`}>{material.level}</span>}
         </header>
         <div className="reading-passage" lang={targetCode} dir="auto" ref={passageRef} tabIndex={0}>{renderStudyPassage(material.passage, evidence?.quote)}</div>
-        {evidence && <button type="button" className="btn-secondary reading-evidence-return" onClick={() => returnToQuestion(evidence.index)}><span aria-hidden="true">↓</span>{t('reading.backToQuestion')}</button>}
+        {evidence && <button type="button" className="btn-secondary reading-evidence-return" onClick={() => returnToQuestion(evidence.index)}><NavigationIcon name="down"/>{t('reading.backToQuestion')}</button>}
         <footer>{t('reading.wordCount', {count: wordCount})}</footer>
       </article>
       {questions.length > 0 && <StudyDisclosure id="reading-question-panel" open={showQuestions}

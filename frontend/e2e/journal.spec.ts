@@ -375,6 +375,9 @@ test('notebook overview pages and agenda links share the responsive layout', asy
       const unfocused = await search.evaluate(searchDesign)
       await search.click()
       await expect(search).toBeFocused()
+      await expect(search).toHaveCSS('border-bottom-width','2px')
+      expect(await search.evaluate(el => getComputedStyle(el).borderBottomColor)).not.toBe('rgb(228, 226, 220)')
+      await search.blur()
       expect(await search.evaluate(searchDesign)).toBe(unfocused)
       studyDesign.set(route, {
         search: unfocused,
@@ -399,9 +402,11 @@ test('notebook overview pages and agenda links share the responsive layout', asy
         await expect(search).toHaveCSS('border-top-width','0px')
         await expect(search).toHaveCSS('border-bottom-width','1px')
         await expect(search).toHaveCSS('background-color','rgba(0, 0, 0, 0)')
+        await search.blur()
         expect(await search.evaluate(searchDesign)).toBe(studyDesign.get(route)!.search)
         await search.click()
         await expect(search).toBeFocused()
+        await search.blur()
         expect(await search.evaluate(searchDesign)).toBe(studyDesign.get(route)!.search)
         const cards = page.locator('.notebook-list > li')
         const row = cards.first()
@@ -425,7 +430,7 @@ test('notebook overview pages and agenda links share the responsive layout', asy
         await page.keyboard.press('Escape')
         await expect(row.locator('.notebook-entry-chip').first()).toHaveCSS('border-radius','8px')
         if (route === 'topics') {
-          const sizes = await row.locator('.notebook-entry-chip').evaluateAll(chips => chips.map(chip => [chip.getBoundingClientRect().height, getComputedStyle(chip).fontSize]))
+          const sizes = await row.locator('.notebook-entry-chip').evaluateAll(chips => chips.map(chip => [Math.round(chip.getBoundingClientRect().height * 10) / 10, getComputedStyle(chip).fontSize]))
           expect(sizes).toEqual([[24,'12px'],[24,'12px']])
           await expect(row.getByText('Örnek açıklama.', {exact:true})).toBeVisible()
         } else {

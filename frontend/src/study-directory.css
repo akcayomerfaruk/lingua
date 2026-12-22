@@ -109,7 +109,7 @@
   font-weight: 500;
   transition: background .2s, color .2s, border-color .2s;
 }
-.study-option-arrow svg { width: 15px; height: 15px; transform: rotate(180deg); }
+.study-option-arrow svg { width: 15px; height: 15px; }
 .study-option:focus-visible {
   --study-arrow-fill: var(--study-action);
   --study-arrow-label: #fff;

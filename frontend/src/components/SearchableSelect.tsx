@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { visibleBottom } from '../lib/menuPlacement'
+import { NavigationIcon } from './NavigationIcon'
 import { NotebookChevron } from './NotebookChevron'
 
 type Option = { value: string; label: string }
@@ -36,7 +38,7 @@ export function SearchableSelect({ label, value, options, onChange }: {
     const rect = input.current!.getBoundingClientRect()
     const boundary = root.current?.closest('.entry-dialog-body')?.getBoundingClientRect()
     const above = rect.top - Math.max(8, boundary?.top ?? 8)
-    const below = Math.min(window.innerHeight - 8, boundary?.bottom ?? window.innerHeight - 8) - rect.bottom
+    const below = Math.min(visibleBottom() - 8, boundary?.bottom ?? Infinity) - rect.bottom
     const up = below < Math.min(240, options.length * 42 + 12) && above > below
     setPlacement({ up, height: Math.max(44, Math.min(240, (up ? above : below) - 8)) })
     setActive(Math.max(0, options.findIndex(option => option.value === value)))
@@ -55,6 +57,7 @@ export function SearchableSelect({ label, value, options, onChange }: {
     if (!event.currentTarget.contains(event.relatedTarget as Node | null)) close()
   }}>
     <input ref={input} className="input searchable-select-input" role="combobox" aria-label={label}
+      placeholder={options.find(option => option.value === '')?.label}
       aria-autocomplete="list" aria-expanded={open} aria-haspopup="listbox" autoComplete="off" spellCheck={false}
       aria-controls={open ? `${id}-list` : undefined}
       aria-activedescendant={open && filtered[active] ? `${id}-option-${active}` : undefined}
@@ -81,12 +84,12 @@ export function SearchableSelect({ label, value, options, onChange }: {
       }}/>
     <NotebookChevron />
     {open && <div ref={list} id={`${id}-list`} role="listbox" aria-label={label}
-      className={`searchable-select-menu ${placement.up ? 'opens-up' : ''}`} style={{ maxHeight: placement.height }}>
+      className={`menu-panel searchable-select-menu ${placement.up ? 'opens-up' : ''}`} style={{ maxHeight: placement.height }}>
       {filtered.map((option, index) => <button key={option.value} id={`${id}-option-${index}`} type="button"
         role="option" tabIndex={-1} aria-selected={option.value === value} data-index={index}
-        className={`${index === active ? 'is-highlighted' : ''} ${option.value === value ? 'is-selected' : ''}`}
+        className={`menu-option ${index === active ? 'is-highlighted' : ''} ${option.value === value ? 'is-selected' : ''}`}
         onPointerDown={event => event.preventDefault()} onPointerMove={() => setActive(index)} onClick={() => choose(index)}>
-        <span>{option.label}</span>{option.value === value && <span aria-hidden="true">✓</span>}
+        <span>{option.label}</span>{option.value === value && <NavigationIcon name="check"/>}
       </button>)}
       {!filtered.length && <p role="status">{t('usability.noMatches')}</p>}
     </div>}

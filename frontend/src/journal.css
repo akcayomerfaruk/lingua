@@ -14,7 +14,7 @@
   border-radius: 6px;
   transition: color 150ms, background-color 150ms;
 }
-.journal .insights-text-link svg { transform: rotate(180deg); width: 16px; height: 16px; flex-shrink: 0; }
+.journal .insights-text-link svg { width: 16px; height: 16px; flex-shrink: 0; }
 .journal .insights-text-link:hover { color: #29332f; text-decoration: underline; text-underline-offset: 4px; }
 .journal a:focus-visible { outline: 2px solid #476653; outline-offset: 3px; }
 
@@ -58,7 +58,6 @@
   cursor: pointer;
   transition: background-color 150ms, color 150ms;
 }
-.journal-next svg { transform: rotate(180deg); }
 .journal-arrow:hover:not(:disabled) { background: var(--journal-sage); color: #29332f; }
 .journal-arrow:disabled { opacity: .35; cursor: default; }
 .journal .insights-calendar-grid { gap: 6px; grid-template-rows: 22px repeat(6, 36px); }

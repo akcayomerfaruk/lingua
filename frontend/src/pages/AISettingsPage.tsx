@@ -5,8 +5,8 @@ import type { AISettings, Chain } from '../api/practice'
 import { aiSections, aiSettingsApi } from '../api/aiModels'
 import { ApiError } from '../api/client'
 import { useOperationNotification } from '../hooks/useOperationNotification'
-import { useNotebookPopover } from '../hooks/useNotebookPopover'
 import { NotebookChevron } from '../components/NotebookChevron'
+import { MenuOption, NotebookMenu } from '../components/NotebookMenu'
 import { SettingsBackButton } from '../components/SettingsBackButton'
 import { UiLangDropdown } from '../components/UiLangDropdown'
 
@@ -60,26 +60,19 @@ export function AISettingsPage() {
 
 function ChainEditor({chain, catalog, onChange}: {chain: Chain; catalog: string[]; onChange: (models: string[]) => void}) {
   const { t } = useTranslation()
-  const { open, setOpen, ref, id, onKeyDown } = useNotebookPopover()
   const selected = chain.models[0]
   const models = [...new Set([...catalog, selected])]
   const title = (model: string) => model.replace('gemini-', 'Gemini ').replaceAll('-', ' ')
   const summary = <span><small>{t('studio.selectedModel')}</small><strong>{title(selected)}</strong><code>{selected}</code></span>
-  return <div ref={ref} onKeyDown={onKeyDown} className="studio-model-list ai-model-editor">
+  return <div className="studio-model-list ai-model-editor">
     {models.length === 1
       ? <div className="ai-primary">{summary}</div>
-      : <button type="button" className="ai-primary" aria-expanded={open} aria-controls={open ? id : undefined}
-        aria-label={`${t('studio.chooseModel')} · ${title(selected)}`} onClick={() => setOpen(!open)}>
-        {summary}<span className="ai-model-chevron"><NotebookChevron/></span>
-      </button>}
-    {open && models.length > 1 && <div id={id} role="group" aria-label={t('studio.chooseModel')} className="ai-model-options">
-      {models.map(model => <button key={model} type="button" aria-pressed={selected === model} onClick={() => {
-        if (model !== selected) onChange([model])
-        setOpen(false)
-        ref.current?.querySelector('button')?.focus({preventScroll:true})
-      }}>
-        <span><strong>{title(model)}</strong><small>{model}</small></span><span className="ai-model-indicator" aria-hidden="true"/>
-      </button>)}
-    </div>}
+      : <NotebookMenu triggerClass="ai-primary" label={`${t('studio.chooseModel')} · ${title(selected)}`} panelLabel={t('studio.chooseModel')} panelClass="ai-model-options"
+        trigger={summary} chevron={<span className="ai-model-chevron"><NotebookChevron/></span>}>
+        {close => models.map(model => <MenuOption key={model} selected={selected === model} onSelect={() => {
+          close()
+          if (model !== selected) onChange([model])
+        }}><strong>{title(model)}</strong><small>{model}</small></MenuOption>)}
+      </NotebookMenu>}
   </div>
 }

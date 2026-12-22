@@ -139,7 +139,7 @@ export function LanguagesPage({inlineCreateOpen}: {inlineCreateOpen: boolean}) {
           rememberCover(courseSlug(lang),event.currentTarget.parentElement!);setSelectedCourseSlug(courseSlug(lang))
         }}>
           <span className="notebook-bookmark" aria-hidden="true">{selectedSlug === courseSlug(lang) && <svg className="notebook-current-check" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m3 8 3 3 7-7"/></svg>}</span>
-          <div className="notebook-cover-topline"><span className="notebook-cover-code">{lang.code}</span>{selectedSlug === courseSlug(lang) && <span className="notebook-cover-current">{t('notebookLibrary.lastOpened')}</span>}</div>
+          <div className="notebook-cover-topline"><span className="notebook-cover-code">{lang.code.toUpperCase()}</span>{selectedSlug === courseSlug(lang) && <span className="notebook-cover-current">{t('notebookLibrary.lastOpened')}</span>}</div>
           <div className="notebook-cover-content"><h2>{langName(t,lang.code,lang.name)}</h2>
             <p className="notebook-cover-local-name" aria-hidden={normalizeLanguageSearch(lang.native_name) === normalizeLanguageSearch(langName(t,lang.code,lang.name)) || undefined}>{normalizeLanguageSearch(lang.native_name) !== normalizeLanguageSearch(langName(t,lang.code,lang.name)) && lang.native_name}</p>
             <CourseMeta lang={lang}/><CoverCounts id={lang.id}/>
@@ -169,7 +169,7 @@ function SortableLangCard({lang,description,busy,first,last,onDelete,onMove}: {
     <button type="button" ref={setActivatorNodeRef} {...attributes} {...listeners} disabled={busy} className="notebook-organizer-grip" aria-label={`${t('languages.reorder')}: ${description}`}>
       <svg viewBox="0 0 16 24" width="12" height="18" fill="currentColor" aria-hidden="true">{[6,12,18].map(y => <g key={y}><circle cx="5" cy={y} r="1.3"/><circle cx="11" cy={y} r="1.3"/></g>)}</svg>
     </button>
-    <div className="notebook-organizer-content"><span className="notebook-cover-code">{lang.code}</span><h2>{langName(t,lang.code,lang.name)}</h2><CourseMeta lang={lang}/></div>
+    <div className="notebook-organizer-content"><span className="notebook-cover-code">{lang.code.toUpperCase()}</span><h2>{langName(t,lang.code,lang.name)}</h2><CourseMeta lang={lang}/></div>
     <div className="notebook-organizer-actions"><div className="notebook-order-buttons">{([-1,1] as const).map(direction => <button type="button" key={direction}
       disabled={busy || (direction === -1 ? first : last)} title={t(direction === -1 ? 'notebookLibrary.moveEarlier' : 'notebookLibrary.moveLater')} aria-label={`${t(direction === -1 ? 'notebookLibrary.moveEarlier' : 'notebookLibrary.moveLater')}: ${description}`} onClick={() => onMove(direction)}>
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d={direction === -1 ? 'm14 6-6 6 6 6' : 'm10 6 6 6-6 6'}/></svg>

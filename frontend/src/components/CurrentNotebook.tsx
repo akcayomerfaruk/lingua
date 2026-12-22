@@ -15,13 +15,8 @@ export function CurrentNotebook({ selected, courses, section, onCreate }: {
 }) {
   const { t } = useTranslation()
   const { pathname, search, hash } = useLocation()
-  const { open, setOpen, ref, id, onKeyDown } = useNotebookPopover()
+  const { open, setOpen, close, ref, id, onKeyDown } = useNotebookPopover({ place: false })
   const name = langName(t, selected.code, selected.name)
-
-  function close() {
-    ref.current?.querySelector('button')?.focus({ preventScroll: true })
-    setOpen(false)
-  }
 
   return <div className="notebook-switcher" ref={ref} onKeyDown={onKeyDown}>
     <button type="button" className="nav-control notebook-switcher-trigger" aria-expanded={open}

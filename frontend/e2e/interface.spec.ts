@@ -1,0 +1,90 @@
+import type { Page } from '@playwright/test'
+import { en, expect, test } from './notebook'
+
+const back = async (page: Page, url: RegExp) => { await page.goBack(); await expect(page).toHaveURL(url) }
+
+test('signing out asks before unsaved text is lost', async ({page, nb}) => {
+  await page.goto(`${nb.base}/words`)
+  await page.locator('.notebook-add-button').first().click()
+  const form = page.getByRole('dialog')
+  await form.locator('input').first().fill('unsaved')
+  // The dialog covers the header; the button is still reachable from the keyboard of an assistive tool.
+  const signOut = page.locator('.masthead-actions').getByRole('button', {name:en.account.signOut, includeHidden:true})
+  await signOut.evaluate((button: HTMLElement) => button.click())
+  await page.getByRole('button', {name:en.library.wordKeepEditing, exact:true}).click()
+  await expect(form.locator('input').first()).toHaveValue('unsaved')
+  await signOut.evaluate((button: HTMLElement) => button.click())
+  await page.getByRole('button', {name:en.library.wordDiscard, exact:true}).click()
+  await expect(page.getByRole('heading', {name:'Sign in'})).toBeVisible()
+})
+
+test('a word list that cannot load says so and can be retried', async ({page, nb}) => {
+  await nb.addWord('journey', 'yolculuk')
+  await page.route('**/words?*', route => route.fulfill({status:500, json:{}}))
+  await page.goto(`${nb.base}/words`)
+  await expect(page.getByRole('alert')).toContainText(en.desk.loadError, {timeout:20000})
+  await expect(page.getByText(en.words.resultCount.replace('{{n}}', '0'))).toHaveCount(0)
+  await page.unroute('**/words?*')
+  await page.getByRole('button', {name:en.insights.retry, exact:true}).click()
+  await expect(page.locator('.notebook-list')).toContainText('journey')
+})
+
+test('filters leave one step in history and turning a page returns to its start', async ({page, nb}) => {
+  await Promise.all(Array.from({length:14}, (_, i) => nb.addWord(`word ${i}`, `anlam ${i}`, {level:'B1'})))
+  await page.goto(`${nb.base}/today`)
+  await page.locator('.desk-navigation').getByRole('link', {name:'Words'}).click()
+  await page.getByRole('button', {name:en.words.filters}).click()
+  const filters = page.getByRole('group', {name:en.words.filters})
+  await filters.getByRole('button', {name:'B1', exact:true}).click()
+  await filters.getByRole('button', {name:'B2', exact:true}).click()
+  await expect(page).toHaveURL(/B2/)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.notebook-list > li')).toHaveCount(10)
+
+  await page.getByRole('button', {name:en.words.nextPage}).click()
+  await expect(page.locator('.notebook-list > li')).toHaveCount(4)
+  await expect(page.locator('.notebook-list')).toBeFocused()
+  await expect.poll(() => page.locator('.notebook-list').evaluate(list => list.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0)
+  await back(page, /B2/)
+  await expect(page.locator('.notebook-list > li')).toHaveCount(10)
+  await back(page, /\/today$/)
+})
+
+test('menus stay above the phone navigation, answer arrow keys and return focus', async ({page, nb}) => {
+  await Promise.all(Array.from({length:6}, (_, i) => nb.addWord(`word ${i}`, `anlam ${i}`)))
+  await page.setViewportSize({width:390, height:844})
+  await page.goto(`${nb.base}/words`)
+  const triggers = page.locator('.entry-row-tools button[aria-expanded], .entry-status-control')
+  await expect(triggers).toHaveCount(12)
+  for (let i = 0; i < 12; i++) {
+    const trigger = triggers.nth(i)
+    await trigger.click()
+    const last = page.locator('.menu-panel .menu-option').last()
+    expect(await last.evaluate(option => {
+      const box = option.getBoundingClientRect()
+      return option.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+    })).toBe(true)
+    await page.keyboard.press('ArrowUp')
+    await expect(last).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(trigger).toBeFocused()
+  }
+
+  await page.getByRole('button', {name:en.words.sort, exact:true}).click()
+  await page.getByRole('button', {name:en.words.sortOptions.term_asc, exact:true}).click()
+  await expect(page.getByRole('button', {name:en.words.sort, exact:true})).toBeFocused()
+})
+
+test('the header keeps its place between short and long pages and behind a dialog', async ({page, nb}) => {
+  await Promise.all(Array.from({length:10}, (_, i) => nb.addWord(`word ${i}`, `anlam ${i}`)))
+  const place = () => page.locator('.notebook-brand').first().evaluate(brand => Math.round(brand.getBoundingClientRect().x))
+  await page.goto('/languages')
+  await expect(page.locator('.notebook-brand').first()).toBeVisible()
+  const start = await place()
+  await page.goto(`${nb.base}/words`)
+  await expect(page.locator('.notebook-list > li')).toHaveCount(10)
+  expect(await place()).toBe(start)
+  await page.locator('.notebook-add-button').first().click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  expect(await place()).toBe(start)
+})

@@ -1,3 +1,4 @@
+import { NavigationIcon } from './NavigationIcon'
 import { NotebookChevron } from './NotebookChevron'
 import { EntryLabelPicker } from './EntryLabelPicker'
 import { useDraftGuard } from '../hooks/useDraftGuard'
@@ -615,9 +616,7 @@ function SensePickerOverlay({
                   <span className="min-w-0 flex-1 truncate text-sm text-slate-700">
                     {gloss || term}
                   </span>
-                  <span className="shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-sage-400">
-                    →
-                  </span>
+                  <span className="shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-sage-500"><NavigationIcon name="forward"/></span>
                 </button>
               </li>
             )
