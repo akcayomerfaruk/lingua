@@ -36,6 +36,8 @@ if (!(Test-Docker)) {
 Invoke-Docker compose -f (Join-Path $projectDir 'backend\compose.yaml') up -d --wait
 # Before the server starts, so the copy also precedes any change of the tables.
 if (Test-BackupDue) {
+    try { $null = New-NotesBackup 'automatic' }
+    catch { Write-Warning "Notlar kopyalanamadi, Lingua yine de aciliyor: $_" }
     try { Write-Output "Gunluk yedek alindi: $(New-LinguaBackup 'automatic')" }
     catch { Write-Warning "Gunluk yedek alinamadi, Lingua yine de aciliyor: $_" }
 }

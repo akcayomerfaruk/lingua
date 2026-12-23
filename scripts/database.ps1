@@ -29,6 +29,32 @@ function New-LinguaBackup([string]$Reason = 'manual', [string]$Container = $Data
     return $target
 }
 
+# Copies the local notes that Git ignores (docs and *.md in the project folder) to backups\<Reason>-notes-<time>.zip.
+# Returns nothing if there are none. Only automatic copies are rotated.
+function New-NotesBackup([string]$Reason = 'manual') {
+    $projectDir = Split-Path $PSScriptRoot -Parent
+    $files = @(& git -C $projectDir -c core.quotepath=off ls-files --others --ignored --exclude-standard -- docs ':(glob)*.md')
+    if ($LASTEXITCODE -ne 0) { throw "git ls-files basarisiz oldu (kod $LASTEXITCODE)." }
+    if (!$files) { return }
+    Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+    $null = New-Item -ItemType Directory -Force -Path $BackupDir
+    $target = Join-Path $BackupDir ('{0}-notes-{1}.zip' -f $Reason, (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssfff'))
+    $partial = "$target.partial"
+    $zip = [IO.Compression.ZipFile]::Open($partial, 'Create')
+    try {
+        foreach ($file in $files) {
+            $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Join-Path $projectDir $file), $file)
+        }
+    }
+    finally { $zip.Dispose() }
+    Move-Item -LiteralPath $partial -Destination $target
+    if ($Reason -eq 'automatic') {
+        Get-ChildItem -LiteralPath $BackupDir -Filter 'automatic-notes-*.zip' | Sort-Object Name -Descending |
+            Select-Object -Skip 5 | Remove-Item
+    }
+    return $target
+}
+
 function Test-BackupDue {
     $last = Get-ChildItem -Path $BackupDir -Filter 'automatic-*.dump' -ErrorAction SilentlyContinue |
         Sort-Object Name -Descending | Select-Object -First 1
