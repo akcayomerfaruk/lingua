@@ -1,0 +1,108 @@
+@theme {
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+
+  /* The whole type scale. Page and lesson titles shrink with the window. */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 1.75rem;
+  --text-title: clamp(1.75rem, 3vw, 2.25rem);
+  --text-page: clamp(2rem, 3.6vw, 2.75rem);
+
+  /* Fields and small controls, inner boxes, cards and dialogs. Text buttons are pills. */
+  --radius-control: 8px;
+  --radius-box: 14px;
+  --radius-card: 22px;
+  --radius-md: 8px;
+  --radius-lg: 8px;
+  --radius-xl: 14px;
+  --radius-2xl: 22px;
+
+  --shadow-rest: 0 1px 2px #26332d0a, 0 3px 10px #26332d0a;
+  --shadow-raised: 0 2px 4px #26332d0a, 0 14px 36px #26332d1f;
+  --shadow-dialog: 0 24px 80px #26332d2b;
+
+  --color-paper: #f5f4f0;
+  --color-white: #fefefd;
+  --color-sage-50: #f0f3ed;
+  --color-sage-100: #e8ede5;
+  --color-sage-200: #d1ddce;
+  --color-sage-300: #aec2ac;
+  --color-sage-400: #829d80;
+  --color-sage-500: #607f65;
+  --color-sage-600: #476653;
+  --color-sage-700: #37533f;
+  --color-sage-800: #2c4233;
+  --color-sage-900: #223329;
+  --color-slate-50: #f5f4f0;
+  --color-slate-100: #eeeee7;
+  --color-slate-200: #e4e2dc;
+  --color-slate-300: #c1c7bc;
+  --color-slate-400: #6a756c;
+  --color-slate-500: #66716b;
+  --color-slate-600: #5a675f;
+  --color-slate-700: #404e45;
+  --color-slate-800: #26332d;
+  --color-slate-900: #202a24;
+  --color-sand-50: #f7f2ea;
+  --color-sand-100: #eee5d8;
+  --color-sand-300: #d6c5a8;
+  --color-sand-500: #a8835c;
+  --color-sand-700: #725a3a;
+  --color-clay-50: #f8efe9;
+  --color-clay-100: #f0dfd7;
+  --color-clay-300: #dbbcb0;
+  --color-clay-500: #b9715c;
+  --color-clay-700: #944d3f;
+  --color-mist-50: #eef2f3;
+  --color-mist-100: #dfe8e9;
+  --color-mist-300: #a9bfca;
+  --color-mist-500: #56788c;
+  --color-mist-700: #3a5b6e;
+  /* Right answers and finished work stay green inside every study colour. */
+  --color-success-50: #f0f3ed;
+  --color-success-100: #e8ede5;
+  --color-success-200: #d1ddce;
+  --color-success-300: #aec2ac;
+  --color-success-400: #829d80;
+  --color-success-500: #607f65;
+  --color-success-600: #476653;
+  --color-success-700: #37533f;
+  --color-success-800: #2c4233;
+  /* Errors and deletion use the notebook's brick, not pink or bright red. */
+  --color-red-50: var(--color-clay-50);
+  --color-red-500: var(--color-clay-700);
+  --color-red-600: var(--color-clay-700);
+  --color-red-700: #7d3f33;
+  --color-rose-600: var(--color-clay-700);
+  --color-rose-700: var(--color-clay-700);
+  --color-amber-50: var(--color-sand-50);
+  --color-amber-200: var(--color-sand-300);
+  --color-amber-700: var(--color-sand-700);
+}
+
+html {
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  min-height: 100vh;
+}
+
+body {
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: var(--color-slate-800);
+  background: var(--color-paper);
+}
+
+textarea {
+  resize: none;
+  overflow: auto;
+}

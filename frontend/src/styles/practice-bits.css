@@ -1,0 +1,47 @@
+.reading-pick-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.writing-requirement {
+  margin: 20px 0;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--color-slate-200);
+  overflow-wrap: anywhere;
+}
+.writing-requirement blockquote {
+  margin-top: 8px;
+  padding-left: 16px;
+  border-left: 2px solid var(--color-sage-600);
+  color: var(--color-slate-500);
+}
+
+.writing-requirements {
+  margin-top: 1.25rem;
+}
+.writing-requirements ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.writing-requirements li {
+  margin-top: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+/* A dialog takes the focus when it opens; its own controls show theirs. */
+[role='dialog']:focus-visible {
+  outline: none;
+}
+
+/* On a phone the large sizes step down so long words keep to one line. */
+@media (max-width: 47.5rem) {
+  :root {
+    --text-2xl: 1.5rem;
+    --text-title: 1.625rem;
+    --text-page: 1.75rem;
+  }
+}

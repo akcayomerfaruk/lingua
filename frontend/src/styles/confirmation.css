@@ -1,0 +1,61 @@
+.confirmation-dialog {
+  max-width: 480px;
+  border: 1px solid var(--color-slate-200);
+  border-radius: var(--radius-box);
+  background: var(--color-white);
+  box-shadow: var(--shadow-dialog);
+}
+.confirmation-dialog > div:first-child {
+  padding: 25px 28px 20px;
+  border-color: var(--color-sage-100);
+}
+.confirmation-dialog > div:first-child h2 {
+  font: var(--text-xl)/1.25 var(--font-serif);
+  color: var(--color-slate-800);
+}
+.confirmation-dialog > div:last-child {
+  padding: 24px 28px 28px;
+}
+.confirmation-message {
+  color: var(--color-slate-500);
+  font-size: var(--text-sm);
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.confirmation-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 26px;
+}
+.notification-action:focus-visible {
+  outline: 2px solid var(--color-sage-600);
+  outline-offset: 3px;
+}
+.notification-action {
+  flex-shrink: 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-sage-600);
+  padding: 8px 4px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  pointer-events: auto;
+}
+.notification-action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 33.75rem) {
+  .confirmation-dialog > div:first-child {
+    padding: 22px 22px 18px;
+  }
+  .confirmation-dialog > div:last-child {
+    padding: 20px 22px 24px;
+  }
+  .confirmation-actions > button {
+    flex: 1;
+    min-width: 0;
+  }
+}

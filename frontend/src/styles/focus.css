@@ -1,0 +1,35 @@
+:where(button, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-sage-600);
+  outline-offset: 3px;
+}
+/* The skip-link target is page-sized; a focus ring around it looks like a stray border. */
+#main-content:focus-visible,
+[data-list-start]:focus-visible {
+  outline: none;
+}
+@media (min-width: 68.75rem) {
+  .notebook-columns {
+    grid-template-columns: minmax(0, 1fr) 350px;
+  }
+  .notebook-side {
+    display: block;
+  }
+}
+@media (max-width: 37.5rem) {
+  .notebook-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .notebook-page {
+    padding: 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

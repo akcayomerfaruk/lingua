@@ -126,13 +126,6 @@
     align-items: flex-start;
   }
 }
-.spread-action:is(.btn-primary, .btn-secondary, .btn-ghost) {
-  min-height: 44px;
-  max-width: 100%;
-  padding-inline: 16px;
-  border-radius: 999px;
-  white-space: normal;
-}
 .session-title {
   margin: 0;
   min-width: 0;

@@ -113,7 +113,4 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 9px;
   }
-  .study-setup-actions > .btn-primary {
-    justify-content: center;
-  }
 }

@@ -1,0 +1,96 @@
+/* The notebook desk: navigation, covers and daily rhythm. */
+
+.desk-content {
+  min-width: 0;
+  padding-bottom: 24px;
+}
+.desk-title {
+  font-size: var(--text-page);
+  line-height: 1.2;
+  margin: 10px 0 14px;
+}
+
+.desk-week {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 24px 0;
+  border-bottom: 1px solid var(--color-slate-200);
+  gap: 20px;
+}
+.desk-week > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.desk-week strong {
+  font: var(--text-title) var(--font-serif);
+  color: var(--color-sage-600);
+}
+.desk-week span {
+  font-size: var(--text-xs);
+  color: var(--color-slate-500);
+}
+.desk-cover {
+  border: 1px solid var(--color-sage-200);
+  border-left: 7px solid var(--color-sage-400);
+  border-radius: 3px var(--radius-box) var(--radius-box) 3px;
+  background: var(--color-slate-100);
+  transition: transform 0.2s;
+}
+.desk-cover[data-color='sand'] {
+  background: var(--color-sand-100);
+  border-left-color: var(--color-sand-500);
+}
+.desk-cover[data-color='blue'] {
+  background: var(--color-mist-50);
+  border-left-color: var(--color-mist-500);
+}
+.desk-cover:hover {
+  transform: translateY(-3px);
+}
+.desk-cover-open {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 250px;
+  flex-direction: column;
+  align-items: start;
+  text-align: left;
+  gap: 24px;
+  padding: 28px;
+  cursor: pointer;
+}
+.desk-cover-counts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--text-xs);
+  color: var(--color-slate-500);
+  margin-top: 18px;
+}
+.desk-welcome {
+  padding: 44px;
+}
+.desk-welcome h2 {
+  font-size: var(--text-2xl);
+}
+.desk-welcome p {
+  margin: 18px 0;
+  color: var(--color-slate-500);
+}
+@media (min-width: 68.75rem) {
+  .desk-content .notebook-columns {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 24px;
+  }
+}
+@media (max-width: 47.5rem) {
+  .desk-week {
+    gap: 10px;
+  }
+}
+@media (max-width: 30rem) {
+  .notebook-library-header {
+    flex-wrap: wrap;
+  }
+}

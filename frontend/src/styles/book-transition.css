@@ -1,0 +1,145 @@
+.book-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  pointer-events: auto;
+  isolation: isolate;
+}
+.book-transition-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--color-slate-50);
+}
+.book-motion {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.book-paper {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 3px var(--radius-box) var(--radius-box) 3px;
+  background: linear-gradient(
+    90deg,
+    var(--color-slate-100),
+    var(--color-white) 9%,
+    var(--color-white) 96%,
+    var(--color-slate-100)
+  );
+}
+.desk-cover,
+.book-paper {
+  box-shadow:
+    calc(3px * var(--notebook-depth-scale, 1)) calc(3px * var(--notebook-depth-scale, 1)) 0
+      var(--color-white),
+    calc(4px * var(--notebook-depth-scale, 1)) calc(4px * var(--notebook-depth-scale, 1)) 0
+      var(--color-slate-200),
+    0 calc(10px * var(--notebook-depth-scale, 1)) calc(24px * var(--notebook-depth-scale, 1))
+      color-mix(in srgb, var(--color-slate-800) 5%, transparent);
+}
+.book-aura {
+  position: absolute;
+  inset: -35% -30% -35% -130%;
+  background: radial-gradient(
+    ellipse,
+    var(--color-white) 0%,
+    color-mix(in srgb, var(--color-sand-50) 70%, transparent) 30%,
+    color-mix(in srgb, var(--color-white) 0%, transparent) 68%
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+.book-front {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+}
+.book-front > .desk-cover {
+  overflow: hidden;
+  backface-visibility: hidden;
+  box-shadow: none;
+}
+.book-front::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-box) 3px 3px var(--radius-box);
+  background: var(--color-sage-100);
+  box-shadow:
+    inset -8px 0 18px color-mix(in srgb, var(--color-slate-800) 7%, transparent),
+    0 12px 30px color-mix(in srgb, var(--color-slate-800) 9%, transparent);
+  transform: rotateY(180deg);
+  backface-visibility: hidden;
+}
+.book-front[data-color='sand']::before {
+  background: var(--color-sand-100);
+}
+.book-front[data-color='blue']::before {
+  background: var(--color-mist-100);
+}
+.book-front[data-color='clay']::before {
+  background: var(--spread-clay);
+}
+.desk-cover[data-color='clay'] {
+  border-left-color: var(--spread-clay-ink);
+}
+.desk-cover[data-color='clay']:where(:not(:has(.notebook-cover-topline))) {
+  background: var(--spread-clay);
+}
+.book-front::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 3px var(--radius-box) var(--radius-box) 3px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-slate-800) 8%, transparent),
+    transparent 7%,
+    transparent 95%,
+    color-mix(in srgb, var(--color-white) 21%, transparent)
+  );
+  pointer-events: none;
+  backface-visibility: hidden;
+}
+.book-generated-cover {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 30px;
+}
+.book-generated-cover strong {
+  font: var(--text-xl) var(--font-serif);
+  margin-top: 28px;
+}
+.book-generated-cover small,
+.book-generated-cover span {
+  color: var(--color-slate-500);
+  font-size: var(--text-sm);
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk-cover {
+    transition: none;
+  }
+  .desk-cover:hover {
+    transform: none;
+  }
+}
+.desk-cover-open > .min-w-0 {
+  display: flex;
+  flex-direction: column;
+}
+.desk-cover-open .desk-cover-counts {
+  margin-top: auto;
+  padding-top: 18px;
+}
+.notebook-language-trigger:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.notebook-language-trigger:disabled:hover {
+  border-color: var(--color-slate-200);
+}

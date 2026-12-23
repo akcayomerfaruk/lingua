@@ -1,0 +1,26 @@
+/* Stable notebook metadata, shared confirmations and reversible actions. */
+.notebook-shelf {
+  grid-auto-rows: 1fr;
+}
+.notebook-library .notebook-shelf {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 24px;
+}
+.ai-sections button:enabled,
+button.ai-primary:enabled {
+  cursor: pointer;
+}
+.studio-settings > header {
+  margin: 0 0 24px;
+}
+.settings-back {
+  margin-bottom: 14px;
+}
+
+/* Every page keeps room for the scrollbar, so the header never moves between short and long pages. */
+html {
+  scrollbar-gutter: stable;
+}
+.studio-topline {
+  align-items: center;
+}

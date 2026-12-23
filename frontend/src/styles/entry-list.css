@@ -1,0 +1,62 @@
+/* Shared word/topic notebook geometry. */
+.notebook-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.notebook-add-button {
+  min-width: 132px;
+  flex-shrink: 0;
+}
+/* The chosen filters: one line, swiped sideways when there are many. */
+.notebook-active-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -3px;
+  padding: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.notebook-active-filters > * {
+  flex: none;
+}
+.notebook-active-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--color-sage-100);
+  color: var(--color-sage-800);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  cursor: pointer;
+}
+.notebook-active-filter:hover {
+  background: var(--color-sage-200);
+}
+.notebook-active-filter > span {
+  font-size: var(--text-sm);
+  line-height: 1;
+}
+.notebook-clear-filters {
+  min-height: 34px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  color: var(--color-sage-700);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.notebook-clear-filters:hover {
+  background: var(--color-sage-100);
+}
+.notebook-list {
+  transition: opacity 0.15s;
+}
+.notebook-list.is-stale {
+  opacity: 0.55;
+  transition-delay: 0.15s;
+}
