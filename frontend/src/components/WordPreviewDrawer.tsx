@@ -52,7 +52,7 @@ export function WordPreviewDrawer({
     <EntryDialog
       title={mode === 'edit' ? t('words.editTitle') : (word?.term ?? t('editor.viewWord'))}
       subtitle={mode === 'preview' && position && total ? `${position} / ${total}` : undefined}
-      eyebrow={t('notebook.eyebrow')}
+      eyebrow={mode === 'edit' ? undefined : t('notebook.eyebrow')}
       busy={editSubmitting}
       onClose={onClose}
       entryKey={word?.id}

@@ -50,6 +50,97 @@
   background: var(--color-sage-50);
   color: var(--study-page-ink);
 }
+/* Heading, tabs and the sheet below them are one card. */
+.study-tabbed {
+  min-width: 0;
+  margin-top: clamp(18px, 2.5vw, 30px);
+}
+.study-tabbed > .study-page-heading.reading-history-header {
+  margin: 0;
+  padding-bottom: 0;
+  border: 1px solid var(--color-slate-200);
+  border-bottom: 0;
+  border-radius: var(--spread-radius) var(--spread-radius) 0 0;
+}
+.study-tabbed > section.studio-paper,
+.study-tabbed > section.reading-setup {
+  border-top: 0;
+  border-radius: 0 0 var(--spread-radius) var(--spread-radius);
+}
+.study-tabs {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1 0 100%;
+  gap: 4px;
+  min-width: 0;
+  margin-top: 6px;
+}
+.study-tabs-indicator {
+  position: absolute;
+  z-index: -1;
+  left: var(--tab-left, 0);
+  bottom: 0;
+  width: var(--tab-width, 0);
+  height: 100%;
+  border-radius: var(--radius-box) var(--radius-box) 0 0;
+  background: var(--color-white);
+  visibility: hidden;
+}
+.study-tabs[data-indicator-ready] > .study-tabs-indicator {
+  visibility: visible;
+}
+.study-tabs[data-indicator-animate] > .study-tabs-indicator {
+  transition:
+    left 0.25s cubic-bezier(0.2, 0.7, 0.2, 1),
+    width 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.study-tabs > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 22px;
+  border-radius: var(--radius-box) var(--radius-box) 0 0;
+  color: var(--color-slate-700);
+  font-size: var(--text-base);
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: start;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+.study-tabs > button > svg {
+  flex-shrink: 0;
+}
+.study-tabs > button > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.study-tabs > button:is(:hover:enabled, [aria-pressed='true']) {
+  color: var(--study-page-ink, var(--color-sage-700));
+}
+.study-tabs > button:disabled {
+  cursor: default;
+}
+.study-tabs > button:focus-visible {
+  outline: 2px solid var(--color-sage-600);
+  outline-offset: -4px;
+}
+@media (max-width: 40rem) {
+  .study-tabs > button {
+    padding-inline: 12px;
+    gap: 8px;
+    font-size: var(--text-sm);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .study-tabs[data-indicator-animate] > .study-tabs-indicator,
+  .study-tabs > button {
+    transition: none;
+  }
+}
 .study-preparation .studio-paper {
   border-radius: var(--spread-radius);
 }

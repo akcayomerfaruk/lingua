@@ -1,5 +1,11 @@
 const EDGE = 8
 
+/** The highest visible line: except on phones the top bar stays over the page. */
+export function visibleTop() {
+  const bar = document.querySelector('.notebook-masthead')
+  return Math.max(0, bar?.getBoundingClientRect().bottom ?? 0)
+}
+
 /** The lowest visible line: on phones the section bar covers the bottom of the window. */
 export function visibleBottom() {
   const bar = document.querySelector('.desk-navigation')
@@ -17,7 +23,7 @@ export function placeMenu(trigger: HTMLElement, panel: HTMLElement) {
   const gap = Math.max(0, panel.getBoundingClientRect().top - button.bottom)
   const needed = panel.scrollHeight + panel.offsetHeight - panel.clientHeight
   const below = visibleBottom() - EDGE - gap - button.bottom
-  const above = button.top - EDGE - gap
+  const above = button.top - visibleTop() - EDGE - gap
   // A long list scrolls below its button; it opens upwards only when little would show.
   const up = below < Math.min(needed, 200) && above > below
   panel.dataset.side = up ? 'top' : 'bottom'

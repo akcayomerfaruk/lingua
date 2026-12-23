@@ -18,11 +18,14 @@ export function StudyPageHeading({
   title,
   description,
   icon,
+  tabs,
   children,
 }: {
   title: string
   description?: string
   icon: ComponentProps<typeof NavigationIcon>['name'] | keyof typeof areaIcons
+  /** The heading then joins the sheet that follows it within .study-tabbed. */
+  tabs?: ReactNode
   children?: ReactNode
 }) {
   return (
@@ -45,6 +48,7 @@ export function StudyPageHeading({
         </div>
       </div>
       {children}
+      {tabs}
     </header>
   )
 }

@@ -2,7 +2,7 @@
   --study-pair-gap: 40px;
   --study-card-gap: 16px;
   display: grid;
-  grid-template-rows: repeat(2, auto 1fr);
+  grid-template-rows: repeat(2, auto 1fr) auto;
   row-gap: var(--study-card-gap);
 }
 .study-directory-pair {
@@ -12,11 +12,9 @@
   grid-template-rows: subgrid;
   column-gap: var(--study-pair-gap);
 }
-/* Three cards beside two: all five stay equally wide. */
+/* The third card of a group starts a second row. */
 .study-directory-pair + .study-directory-pair {
-  grid-template-columns: minmax(0, 1fr) calc(
-      (100% - var(--study-pair-gap) - 3 * var(--study-card-gap)) * 0.4 + var(--study-card-gap)
-    );
+  grid-row: span 3;
   margin-top: calc(var(--study-pair-gap) - var(--study-card-gap));
 }
 .study-directory-group {
@@ -49,7 +47,6 @@
 .study-directory-options {
   display: grid;
   grid-row: span var(--study-card-rows);
-  grid-template-columns: repeat(var(--study-card-count), minmax(0, 1fr));
   grid-template-rows: subgrid;
   gap: var(--study-card-gap);
 }
@@ -153,12 +150,12 @@
   }
 }
 
-@media (75rem < width <= 85rem) {
-  .study-directory-pair + .study-directory-pair .study-option-copy {
-    padding-inline: 16px;
+@media (width > 75rem) {
+  .study-directory-group[data-group='express'] {
+    --study-card-rows: 2;
   }
-  .study-directory-pair + .study-directory-pair h3 {
-    font-size: var(--text-lg);
+  .study-directory-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -193,7 +190,7 @@
 }
 
 /* The third card of a group fills the row it starts. */
-@media (40rem < width <= 56.25rem) {
+@media (40rem < width <= 56.25rem), (width > 75rem) {
   .study-option:nth-child(3) {
     grid-column: 1 / -1;
     flex-direction: row;

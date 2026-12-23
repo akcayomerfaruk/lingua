@@ -14,7 +14,7 @@ import { NotebookLesson } from './NotebookLesson'
 import { NotebookMessage } from './NotebookMessage'
 import { LessonRecovery } from './LessonRecovery'
 import { Modal } from './Modal'
-import { StudyModeChoice } from './StudyModeChoice'
+import { StudyModeTabs } from './StudyTabs'
 import { ListPagination, type ListPageSize } from './ListPagination'
 import { LoadingBar, LoadingState } from './LoadingBar'
 import { QuickAddButton, QuickAddPanel } from './QuickAddPanel'
@@ -417,181 +417,184 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
           )}
         </div>
       ) : (
-        <>
+        <div className="study-tabbed">
           <StudyPageHeading
             title={t(isWord ? 'studio.modes.words' : 'studio.modes.topics')}
             description={t(isWord ? 'lessonNotebook.wordIntro' : 'lessonNotebook.topicIntro')}
             icon={isWord ? 'words' : 'topics'}
+            tabs={
+              <StudyModeTabs
+                mode={resolvingMode ? null : mode}
+                onChange={changeMode}
+                disabled={resolvingMode}
+              />
+            }
           />
           {resolvingMode ? (
-            <LoadingState label={t('common.loading')} />
+            <section className="studio-paper vocabulary-picker">
+              <LoadingState label={t('common.loading')} />
+            </section>
           ) : (
-            <div className="study-picker-sheet">
-              <StudyModeChoice mode={mode} onChange={changeMode} />
-              <section className="studio-paper vocabulary-picker">
-                <div className="path-heading">
-                  <div>
-                    <h2>{t(isWord ? 'path.chooseWord' : 'path.chooseTopic')}</h2>
-                    <p className="lesson-picker-description">
-                      {t(
-                        mode === 'review'
-                          ? 'lessonNotebook.reviewIntro'
-                          : isWord
-                            ? 'lessonNotebook.learnWordIntro'
-                            : 'lessonNotebook.learnTopicIntro',
-                      )}
-                    </p>
-                  </div>
-                  <div className="study-word-actions">
-                    <QuickAddButton
-                      label={t(isWord ? 'words.add' : 'topics.add')}
-                      onClick={() => setAddOpen(true)}
-                    />
-                  </div>
+            <section className="studio-paper vocabulary-picker">
+              <div className="path-heading">
+                <div>
+                  <h2>{t(isWord ? 'path.chooseWord' : 'path.chooseTopic')}</h2>
+                  <p className="lesson-picker-description">
+                    {t(
+                      mode === 'review'
+                        ? 'lessonNotebook.reviewIntro'
+                        : isWord
+                          ? 'lessonNotebook.learnWordIntro'
+                          : 'lessonNotebook.learnTopicIntro',
+                    )}
+                  </p>
                 </div>
-                <div className="study-search-row">
-                  <SearchField
-                    value={search}
-                    onChange={(event) =>
-                      update({ q: event.target.value || null, page: null }, true)
-                    }
-                    placeholder={t(isWord ? 'words.searchPlaceholder' : 'usability.searchTopics')}
-                    aria-label={t(isWord ? 'words.searchPlaceholder' : 'usability.searchTopics')}
+                <div className="study-word-actions">
+                  <QuickAddButton
+                    label={t(isWord ? 'words.add' : 'topics.add')}
+                    onClick={() => setAddOpen(true)}
                   />
-                  <div className="study-search-options">
-                    <ReadingSelect
-                      label={t('words.fields.level')}
-                      value={level ?? ''}
-                      options={[
-                        { value: '', label: t('studySelection.allLevels') },
-                        ...WORD_LEVELS.map((value) => ({ value, label: value })),
-                      ]}
-                      onChange={(value) => update({ level: value || null, page: null })}
-                    />
-                    {isWord && (
-                      <ReadingSelect
-                        label={t('words.fields.part_of_speech')}
-                        value={part ?? ''}
-                        options={[
-                          { value: '', label: t('studySelection.allParts') },
-                          ...PARTS_OF_SPEECH.map((value) => ({
-                            value,
-                            label: t(`words.partsOfSpeech.${value}`),
-                          })),
-                        ]}
-                        onChange={(value) => update({ pos: value || null, page: null })}
-                      />
-                    )}
-                  </div>
-                  <div className="study-activity-filters">
-                    {mode === 'learn' && (
-                      <FilterChip
-                        active={pendingOnly}
-                        onClick={() => update({ filter: pendingOnly ? null : 'due', page: null })}
-                      >
-                        {t('quickAdd.pending', {
-                          count:
-                            pending.data?.total ?? (pendingOnly ? (entries.data?.total ?? 0) : 0),
-                        })}
-                        {pendingOnly && <span aria-hidden="true"> ×</span>}
-                      </FilterChip>
-                    )}
-                    <FilterChip
-                      active={todayFilter}
-                      onClick={() => update({ filter: todayFilter ? null : 'today', page: null })}
-                    >
-                      {t(
-                        mode === 'review'
-                          ? 'studySelection.reviewedToday'
-                          : 'studySelection.learnedToday',
-                      )}
-                    </FilterChip>
-                  </div>
                 </div>
-                <LoadingBar
-                  active={fetching && !currentQuery.isPending}
-                  label={t('common.loading')}
+              </div>
+              <div className="study-search-row">
+                <SearchField
+                  value={search}
+                  onChange={(event) => update({ q: event.target.value || null, page: null }, true)}
+                  placeholder={t(isWord ? 'words.searchPlaceholder' : 'usability.searchTopics')}
+                  aria-label={t(isWord ? 'words.searchPlaceholder' : 'usability.searchTopics')}
                 />
-                <div ref={grid} tabIndex={-1} className="study-picker-grid" aria-busy={fetching}>
-                  {currentQuery.isPending ? (
-                    <LoadingState label={t('common.loading')} />
-                  ) : currentQuery.isError ? (
-                    <NotebookMessage art="error" role="alert" inset text={t('path.error')}>
-                      <button className="btn-secondary" onClick={() => void currentQuery.refetch()}>
-                        {t('insights.retry')}
-                      </button>
-                    </NotebookMessage>
-                  ) : data?.items.length ? (
-                    data.items.map((entry) => (
-                      <article
-                        className={`notebook-entry-card study-picker-fiche ${mode === 'learn' ? 'is-learning' : ''}`}
-                        key={entry.id}
-                      >
-                        <div className="study-fiche-copy">
-                          <div className="study-fiche-top">
-                            <strong lang={course?.target_language.code}>{entry.title}</strong>
-                            {entry.level && <span className="lesson-level">{entry.level}</span>}
-                          </div>
-                          {entry.part && (
-                            <small>
-                              {t(`words.partsOfSpeech.${entry.part}`, { defaultValue: entry.part })}
-                            </small>
-                          )}
-                          <p>{entry.detail || '—'}</p>
-                        </div>
-                        <footer>
-                          <button
-                            type="button"
-                            className="study-fiche-action"
-                            disabled={fetching}
-                            aria-label={`${t(mode === 'review' ? 'todayAgenda.repeat' : 'todayAgenda.learn')}: ${entry.title}`}
-                            onClick={() => start(entry)}
-                          >
-                            {t(mode === 'review' ? 'todayAgenda.repeat' : 'todayAgenda.learn')}
-                            <NavigationIcon name="forward" />
-                          </button>
-                        </footer>
-                      </article>
-                    ))
-                  ) : (
-                    <NotebookMessage
-                      art={
-                        search || level || part || todayFilter
-                          ? 'search'
-                          : isWord
-                            ? 'words'
-                            : 'topics'
-                      }
-                      role="status"
-                      inset
-                      title={t(emptyMessage)}
-                    >
-                      {notebookTotal === 0 && !todayFilter && !search && !level && !part && (
-                        <QuickAddButton
-                          label={t(isWord ? 'quickAdd.firstWord' : 'quickAdd.firstTopic')}
-                          onClick={() => setAddOpen(true)}
-                        />
-                      )}
-                    </NotebookMessage>
+                <div className="study-search-options">
+                  <ReadingSelect
+                    label={t('words.fields.level')}
+                    value={level ?? ''}
+                    options={[
+                      { value: '', label: t('studySelection.allLevels') },
+                      ...WORD_LEVELS.map((value) => ({ value, label: value })),
+                    ]}
+                    onChange={(value) => update({ level: value || null, page: null })}
+                  />
+                  {isWord && (
+                    <ReadingSelect
+                      label={t('words.fields.part_of_speech')}
+                      value={part ?? ''}
+                      options={[
+                        { value: '', label: t('studySelection.allParts') },
+                        ...PARTS_OF_SPEECH.map((value) => ({
+                          value,
+                          label: t(`words.partsOfSpeech.${value}`),
+                        })),
+                      ]}
+                      onChange={(value) => update({ pos: value || null, page: null })}
+                    />
                   )}
                 </div>
-                {!!data?.total && (
-                  <ListPagination
-                    kind={isWord ? 'words' : 'topics'}
-                    page={page}
-                    shownPage={currentQuery.isPlaceholderData ? entries.data?.page : page}
-                    pageSize={pageSize}
-                    total={data.total}
-                    totalPages={data.total_pages}
-                    onPage={changePage}
-                    onPageSize={(value) => update({ size: String(value), page: null })}
-                    hideSinglePageNav
-                  />
+                <div className="study-activity-filters">
+                  {mode === 'learn' && (
+                    <FilterChip
+                      active={pendingOnly}
+                      onClick={() => update({ filter: pendingOnly ? null : 'due', page: null })}
+                    >
+                      {t('quickAdd.pending', {
+                        count:
+                          pending.data?.total ?? (pendingOnly ? (entries.data?.total ?? 0) : 0),
+                      })}
+                    </FilterChip>
+                  )}
+                  <FilterChip
+                    active={todayFilter}
+                    onClick={() => update({ filter: todayFilter ? null : 'today', page: null })}
+                  >
+                    {t(
+                      mode === 'review'
+                        ? 'studySelection.reviewedToday'
+                        : 'studySelection.learnedToday',
+                    )}
+                  </FilterChip>
+                </div>
+              </div>
+              <LoadingBar
+                active={fetching && !currentQuery.isPending}
+                label={t('common.loading')}
+              />
+              <div ref={grid} tabIndex={-1} className="study-picker-grid" aria-busy={fetching}>
+                {currentQuery.isPending ? (
+                  <LoadingState label={t('common.loading')} />
+                ) : currentQuery.isError ? (
+                  <NotebookMessage art="error" role="alert" inset text={t('path.error')}>
+                    <button className="btn-secondary" onClick={() => void currentQuery.refetch()}>
+                      {t('insights.retry')}
+                    </button>
+                  </NotebookMessage>
+                ) : data?.items.length ? (
+                  data.items.map((entry) => (
+                    <article
+                      className={`notebook-entry-card study-picker-fiche ${mode === 'learn' ? 'is-learning' : ''}`}
+                      key={entry.id}
+                    >
+                      <div className="study-fiche-copy">
+                        <div className="study-fiche-top">
+                          <strong lang={course?.target_language.code}>{entry.title}</strong>
+                          {entry.level && <span className="lesson-level">{entry.level}</span>}
+                        </div>
+                        {entry.part && (
+                          <small>
+                            {t(`words.partsOfSpeech.${entry.part}`, { defaultValue: entry.part })}
+                          </small>
+                        )}
+                        <p>{entry.detail || '—'}</p>
+                      </div>
+                      <footer>
+                        <button
+                          type="button"
+                          className="study-fiche-action"
+                          disabled={fetching}
+                          aria-label={`${t(mode === 'review' ? 'todayAgenda.repeat' : 'todayAgenda.learn')}: ${entry.title}`}
+                          onClick={() => start(entry)}
+                        >
+                          {t(mode === 'review' ? 'todayAgenda.repeat' : 'todayAgenda.learn')}
+                          <NavigationIcon name="forward" />
+                        </button>
+                      </footer>
+                    </article>
+                  ))
+                ) : (
+                  <NotebookMessage
+                    art={
+                      search || level || part || todayFilter
+                        ? 'search'
+                        : isWord
+                          ? 'words'
+                          : 'topics'
+                    }
+                    role="status"
+                    inset
+                    title={t(emptyMessage)}
+                  >
+                    {notebookTotal === 0 && !todayFilter && !search && !level && !part && (
+                      <QuickAddButton
+                        label={t(isWord ? 'quickAdd.firstWord' : 'quickAdd.firstTopic')}
+                        onClick={() => setAddOpen(true)}
+                      />
+                    )}
+                  </NotebookMessage>
                 )}
-              </section>
-            </div>
+              </div>
+              {!!data?.total && (
+                <ListPagination
+                  kind={isWord ? 'words' : 'topics'}
+                  page={page}
+                  shownPage={currentQuery.isPlaceholderData ? entries.data?.page : page}
+                  pageSize={pageSize}
+                  total={data.total}
+                  totalPages={data.total_pages}
+                  onPage={changePage}
+                  onPageSize={(value) => update({ size: String(value), page: null })}
+                  hideSinglePageNav
+                />
+              )}
+            </section>
           )}
-        </>
+        </div>
       )}
       {addOpen && course && (
         <QuickAddPanel

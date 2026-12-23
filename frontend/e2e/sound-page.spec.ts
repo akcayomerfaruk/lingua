@@ -12,7 +12,7 @@ async function openOwn(
   mode: 'pronunciation' | 'shadowing' = 'pronunciation',
 ) {
   await page.goto(`${nb.base}/study/${mode}`)
-  await page.getByRole('button', { name: en.reading.own, exact: false }).click()
+  await page.getByRole('button', { name: en.studio.input.own, exact: false }).click()
   await page.locator('textarea').fill('I enjoy walking in the park. We meet near the river.')
   await page.getByRole('button', { name: en.studio.start[mode], exact: true }).click()
   await expect(page.locator('.sound-workspace')).toBeVisible()

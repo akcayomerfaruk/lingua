@@ -7,7 +7,7 @@ test('chat keeps pending messages and the next draft, separates notes, reviews a
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto(`${nb.base}/study/chat`)
   await expect(page.locator('.studio-setup .reading-topic-choice')).toBeVisible()
-  await expect(page.locator('.studio-setup .reading-entry')).toHaveCount(0)
+  await expect(page.locator('.studio-setup .study-tabs')).toHaveCount(0)
   await page.getByRole('button', { name: en.studio.start.chat, exact: true }).click()
   await expect(page.locator('.chat-panel')).toBeVisible()
   let release!: () => void

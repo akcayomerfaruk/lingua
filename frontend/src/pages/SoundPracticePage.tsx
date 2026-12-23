@@ -6,7 +6,7 @@ import { StudyBackControl } from '../components/StudyBackControl'
 import { StudyPageHeading } from '../components/StudyPageHeading'
 import { TransientNotice } from '../components/TransientNotice'
 import { useTransientPractice } from '../hooks/useTransientPractice'
-import { StudioInputChoice } from '../components/StudioInputChoice'
+import { TextSourceTabs } from '../components/StudyTabs'
 import { ReadingSelect } from '../components/ReadingSelect'
 import { PracticeHistoryPage } from '../components/PracticeHistoryPage'
 import { NavigationIcon } from '../components/NavigationIcon'
@@ -113,81 +113,92 @@ function SoundSession({ mode }: { mode: 'shadowing' | 'pronunciation' }) {
     >
       <StudyBackControl to={base} />
       <TransientNotice draft active={!!text.trim()} allowLeave={() => leaving.current} />
-      <StudyPageHeading
-        title={t(`studio.modes.${mode}`)}
-        description={t(mode === 'shadowing' ? 'sound.shadowingIntro' : 'sound.pronunciationIntro')}
-        icon={mode}
-      >
-        <Link className="btn-secondary spread-action" to={history}>
-          <NavigationIcon name="journal" />
-          {historyTitle}
-        </Link>
-      </StudyPageHeading>
-      <StudioInputChoice value={entry} onChange={setEntry} disabled={busy} sound />
-      <section className="studio-paper">
-        <fieldset className="studio-setup-fields" disabled={busy}>
-          {entry === 'own' ? (
-            <label className="reading-own-paper">
-              <span className="reading-own-heading">{t('path.soundText')}</span>
-              <textarea
-                className="reading-own-text"
-                rows={5}
-                maxLength={3000}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder={t('sound.ownPlaceholder')}
-              />
-              <small>{text.length}/3000</small>
-            </label>
-          ) : (
-            <div className="studio-menu-grid">
-              <ReadingSelect
-                label={t('studio.level')}
-                value={level}
-                onChange={setLevel}
-                options={['auto', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((value) => ({
-                  value,
-                  label: value === 'auto' ? t('sound.defaultLevel') : value,
-                }))}
-              />
-              <label className="sound-target">
-                <span>{t('sound.target')}</span>
-                <input
-                  value={target}
-                  maxLength={120}
-                  onChange={(e) => setTarget(e.target.value)}
-                  placeholder={t('sound.targetPlaceholder')}
-                  autoComplete="off"
+      <div className="study-tabbed">
+        <StudyPageHeading
+          title={t(`studio.modes.${mode}`)}
+          description={t(
+            mode === 'shadowing' ? 'sound.shadowingIntro' : 'sound.pronunciationIntro',
+          )}
+          icon={mode}
+          tabs={
+            <TextSourceTabs
+              value={entry}
+              onChange={setEntry}
+              disabled={busy}
+              controls="sound-setup"
+            />
+          }
+        >
+          <Link className="btn-secondary spread-action" to={history}>
+            <NavigationIcon name="journal" />
+            {historyTitle}
+          </Link>
+        </StudyPageHeading>
+        <section className="studio-paper" id="sound-setup">
+          <fieldset className="studio-setup-fields" disabled={busy}>
+            {entry === 'own' ? (
+              <label className="reading-own-paper">
+                <span className="reading-own-heading">{t('path.soundText')}</span>
+                <textarea
+                  className="reading-own-text"
+                  rows={5}
+                  maxLength={3000}
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder={t('sound.ownPlaceholder')}
                 />
+                <small>{text.length}/3000</small>
               </label>
-            </div>
-          )}
-          <ReadingSelect
-            label={t('sound.focusLabel')}
-            value={focus}
-            onChange={setFocus}
-            options={['sounds', 'stress', 'rhythm'].map((value) => ({
-              value,
-              label: t(`sound.focus.${value}`),
-            }))}
-          />
-          {error && (
-            <p role="alert" className="studio-error">
-              {error}
-            </p>
-          )}
-          <footer className="study-setup-actions">
-            <p className="studio-note">{t(`sound.focusHint.${focus}`)}</p>
-            <button
-              className="btn-primary spread-action"
-              disabled={busy || (entry === 'own' && !text.trim())}
-              onClick={() => void start()}
-            >
-              {t(busy ? 'common.loading' : `studio.start.${mode}`)}
-            </button>
-          </footer>
-        </fieldset>
-      </section>
+            ) : (
+              <div className="studio-menu-grid">
+                <ReadingSelect
+                  label={t('studio.level')}
+                  value={level}
+                  onChange={setLevel}
+                  options={['auto', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((value) => ({
+                    value,
+                    label: value === 'auto' ? t('sound.defaultLevel') : value,
+                  }))}
+                />
+                <label className="sound-target">
+                  <span>{t('sound.target')}</span>
+                  <input
+                    value={target}
+                    maxLength={120}
+                    onChange={(e) => setTarget(e.target.value)}
+                    placeholder={t('sound.targetPlaceholder')}
+                    autoComplete="off"
+                  />
+                </label>
+              </div>
+            )}
+            <ReadingSelect
+              label={t('sound.focusLabel')}
+              value={focus}
+              onChange={setFocus}
+              options={['sounds', 'stress', 'rhythm'].map((value) => ({
+                value,
+                label: t(`sound.focus.${value}`),
+              }))}
+            />
+            {error && (
+              <p role="alert" className="studio-error">
+                {error}
+              </p>
+            )}
+            <footer className="study-setup-actions">
+              <p className="studio-note">{t(`sound.focusHint.${focus}`)}</p>
+              <button
+                className="btn-primary spread-action"
+                disabled={busy || (entry === 'own' && !text.trim())}
+                onClick={() => void start()}
+              >
+                {t(busy ? 'common.loading' : `studio.start.${mode}`)}
+              </button>
+            </footer>
+          </fieldset>
+        </section>
+      </div>
     </div>
   )
 }

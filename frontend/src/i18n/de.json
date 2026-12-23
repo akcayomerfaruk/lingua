@@ -94,7 +94,6 @@
     "definitionIn": "Definition ({{lang}})",
     "speak": "Aussprechen",
     "speakSlow": "Langsam aussprechen",
-    "suggest": "Mit KI ausfüllen",
     "suggestPickSense": "Welche Bedeutung meintest du?",
     "suggestSenseUnknownPos": "Wort",
     "import": "Importieren",
@@ -185,7 +184,8 @@
     "empty": "Noch keine Labels — füge das erste hinzu.",
     "deleteConfirm": "Das Label „{{name}}“ löschen? Es wird überall entfernt, wo es verwendet wird.",
     "all": "Alle",
-    "filterByLabel": "Nach Label filtern"
+    "filterByLabel": "Nach Label filtern",
+    "new": "Neues Label"
   },
   "backend": {
     "offline": "Offline"
@@ -269,7 +269,6 @@
     "restDay": "Eine ruhige Seite",
     "emptyDay": "Für diesen Tag ist keine Lernaktivität erfasst.",
     "collection": "In deinem Notizbuch",
-    "noEntries": "Keine Einträge in dieser Gruppe.",
     "wordEntry": "Wort",
     "topicEntry": "Thema",
     "unavailableEntries": "Frühere Einträge ohne verfügbare Details: {{n}}. Deine Aktivitätszahl bleibt erhalten."
@@ -375,10 +374,8 @@
     },
     "inputChoice": "Arbeitsgrundlage",
     "input": {
-      "generate": "KI soll die Übung vorbereiten",
-      "generateHint": "Wähle Thema, Niveau und Lernquelle.",
-      "own": "Ich bringe meinen eigenen Text mit",
-      "ownHint": "Beginne die Übung mit deinem eigenen Text."
+      "generate": "Für mich vorbereiten",
+      "own": "Eigener Text"
     },
     "directory": {
       "start": "Starten",
@@ -479,14 +476,13 @@
   },
   "quickAdd": {
     "more": "Weitere Felder",
-    "again": "Hinzufügen und weiteres eingeben",
     "added": "„{{title}}“ hinzugefügt",
-    "undone": "Hinzufügen rückgängig gemacht.",
-    "undoFailed": "Das Hinzufügen konnte nicht rückgängig gemacht werden.",
     "firstWord": "Erstes Wort hinzufügen",
     "firstTopic": "Erstes Thema hinzufügen",
     "backToday": "Zurück zu Heute",
-    "pending": "Ausstehend ({{count}})"
+    "pending": "Ausstehend ({{count}})",
+    "moreWord": "Wortart, Niveau, Labels, Beispiel",
+    "moreTopic": "Niveau, Labels"
   },
   "todayAgenda": {
     "review": "Zur Wiederholung fällig",
@@ -538,9 +534,6 @@
       "keepHint": "Text, fertige Fragen und deine Antworten werden in diesem Notizbuch gespeichert.",
       "finishAction": "Beenden"
     },
-    "chooseEntry": "Wie möchtest du beginnen?",
-    "generate": "Erstelle einen Text für mich",
-    "own": "Meinen eigenen Text verwenden",
     "ownHint": "Lies deinen Text unverändert mit passenden Fragen.",
     "paste": "Der Text, den du lesen möchtest",
     "pasteHint": "Füge hier deinen Text in der Zielsprache ein…",
@@ -814,7 +807,6 @@
     "exportError": "Der Export konnte nicht abgeschlossen werden. Versuche es erneut.",
     "deleteWord": "Wort löschen",
     "deleteTopic": "Thema löschen",
-    "aiComplete": "Mit KI ergänzen",
     "labelsHint": "Gruppiere Einträge mit Etiketten, etwa Reisen, Arbeit oder Alltag.",
     "importHeaderError": "Die Spalten passen nicht zu den Sprachen dieses Hefts. Lade die Vorlage herunter und behalte die Spaltenüberschriften bei.",
     "importReadError": "Die Datei konnte nicht gelesen werden. Wähle sie erneut und versuche es noch einmal.",
@@ -823,7 +815,8 @@
     "wordCsvHint": "Diese CSV enthält Wortinhalte. Lernfortschritt und Etiketten sind nicht enthalten. Bedeutungsspalten werden den Sprachen dieses Hefts zugeordnet.",
     "changeFile": "Andere Datei wählen",
     "ambiguousTerm": "Für dieses Wort gibt es mehrere Einträge. Es wird übersprungen, damit kein falscher Eintrag ersetzt wird.",
-    "importPartialError": "Der Import konnte nicht abgeschlossen werden. Hinzugefügte Einträge bleiben erhalten; vorhandene Titel werden beim nächsten Versuch übersprungen."
+    "importPartialError": "Der Import konnte nicht abgeschlossen werden. Hinzugefügte Einträge bleiben erhalten; vorhandene Titel werden beim nächsten Versuch übersprungen.",
+    "restoreSuggestion": "Meinen Text wiederherstellen"
   },
   "lessonNotebook": {
     "steps": "Lernschritte",
@@ -973,8 +966,6 @@
   "sound": {
     "shadowingIntro": "Höre zu, folge dem Rhythmus und wiederhole in deinem Tempo.",
     "pronunciationIntro": "Höre das Beispiel, nimm einen Satz auf und vergleiche.",
-    "generateHint": "Wähle Niveau und Schwerpunkt: Laute, Betonung oder Rhythmus.",
-    "ownHint": "Behalte deinen Text und übe seinen Klang.",
     "ownPlaceholder": "Füge einen kurzen Text in deiner Lernsprache ein…",
     "defaultLevel": "Standard (A2)",
     "target": "Thema oder Ausdruck (optional)",
@@ -1094,7 +1085,8 @@
     "registerIntro": "Deine Hefte werden in deinem Konto gespeichert.",
     "email": "E-Mail",
     "password": "Passwort",
-    "passwordHint": "Verwende mindestens {{count}} Zeichen.",
+    "showPassword": "Passwort anzeigen",
+    "hidePassword": "Passwort ausblenden",
     "signIn": "Anmelden",
     "register": "Konto erstellen",
     "noAccount": "Noch kein Konto?",
@@ -1106,5 +1098,10 @@
     "emailTaken": "Diese E-Mail ist bereits registriert.",
     "invalidInput": "Prüfe deine E-Mail und dein Passwort.",
     "failed": "Das hat nicht geklappt. Prüfe die Verbindung und versuche es erneut."
+  },
+  "fieldMessage": {
+    "required": "Fülle dieses Feld aus.",
+    "tooShort": "Gib mindestens {{count}} Zeichen ein.",
+    "email": "Gib eine gültige E-Mail-Adresse ein."
   }
 }

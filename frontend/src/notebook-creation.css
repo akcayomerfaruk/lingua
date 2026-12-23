@@ -7,7 +7,6 @@
 .notebook-course-dialog > div.modal-body {
   padding: 22px 28px;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
   scroll-padding-block: 16px;
 }
 .notebook-course-dialog > .modal-footer {

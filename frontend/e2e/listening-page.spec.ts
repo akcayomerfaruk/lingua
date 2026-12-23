@@ -46,11 +46,9 @@ test('listening history opens from the heading and groups clickable records by d
   }
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto(`${nb.base}/study/listening`)
-  await expect(page.locator('.listening-setup .study-mode-choice').getByRole('button')).toHaveCount(
-    2,
-  )
+  await expect(page.locator('.listening-setup .study-tabs').getByRole('button')).toHaveCount(2)
   await page
-    .locator('.listening-setup > header')
+    .locator('.listening-setup .study-page-heading')
     .getByRole('link', { name: en.listening.history, exact: true })
     .click()
   await expect(page).toHaveURL(/\/listening\/history$/)
@@ -240,7 +238,7 @@ test('listening preserves own text, saves native playback rates and explains cho
   const title = 'Our train ride'
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto(`${nb.base}/study/listening`)
-  await expect(page.locator('.listening-setup .study-mode-choice')).toBeVisible()
+  await expect(page.locator('.listening-setup .study-tabs')).toBeVisible()
   await page.getByRole('button', { name: en.studio.input.own, exact: true }).click()
   await expect(page.getByRole('group', { name: en.listening.duration, exact: true })).toHaveCount(0)
   await page.getByRole('textbox', { name: en.reading.ownTitleLabel, exact: true }).fill(title)

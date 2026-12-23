@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api/client'
@@ -27,14 +27,25 @@ export function SignInPage({
   const [registering, setRegistering] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const hintId = useId()
+  const [visible, setVisible] = useState(false)
+  const passwordId = useId()
+  const form = useRef<HTMLFormElement>(null)
   useDocumentTitle(t(registering ? 'account.registerTitle' : 'account.signInTitle'))
   const submit = useMutation({
     mutationFn: () =>
       (registering ? accountApi.register : accountApi.login)(email.trim(), password),
     onSuccess: onSignedIn,
+    onError: (error) => {
+      const code = (error instanceof ApiError && error.code) || ''
+      const field = form.current?.elements.namedItem(
+        code === 'email_taken' ? 'email' : 'password',
+      ) as HTMLInputElement | null
+      // FieldMessage shows it; cleared at once, so that the form can be sent again.
+      field?.setCustomValidity(t(ERROR_KEYS[code] ?? 'account.failed'))
+      field?.reportValidity()
+      field?.setCustomValidity('')
+    },
   })
-  const code = submit.error instanceof ApiError ? submit.error.code : undefined
 
   function send(event: FormEvent) {
     event.preventDefault()
@@ -44,6 +55,7 @@ export function SignInPage({
   function switchForm() {
     setRegistering((value) => !value)
     setPassword('')
+    setVisible(false)
     submit.reset()
   }
 
@@ -71,7 +83,7 @@ export function SignInPage({
                 {t('account.expired')}
               </p>
             )}
-            <form onSubmit={send}>
+            <form ref={form} onSubmit={send}>
               <label className="block">
                 <span className="field-label">{t('account.email')}</span>
                 <input
@@ -85,30 +97,46 @@ export function SignInPage({
                   onChange={(event) => setEmail(event.target.value)}
                 />
               </label>
-              <label className="block">
-                <span className="field-label">{t('account.password')}</span>
-                <input
-                  className="input"
-                  type="password"
-                  name="password"
-                  required
-                  autoComplete={registering ? 'new-password' : 'current-password'}
-                  minLength={registering ? MIN_PASSWORD_LENGTH : undefined}
-                  aria-describedby={registering ? hintId : undefined}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                />
-              </label>
-              {registering && (
-                <p id={hintId} className="account-hint">
-                  {t('account.passwordHint', { count: MIN_PASSWORD_LENGTH })}
-                </p>
-              )}
-              {submit.isError && (
-                <p role="alert" className="account-error">
-                  {t(ERROR_KEYS[code ?? ''] ?? 'account.failed')}
-                </p>
-              )}
+              <div>
+                <label className="field-label" htmlFor={passwordId}>
+                  {t('account.password')}
+                </label>
+                <div className="account-password">
+                  <input
+                    id={passwordId}
+                    className="input"
+                    type={visible ? 'text' : 'password'}
+                    name="password"
+                    required
+                    autoComplete={registering ? 'new-password' : 'current-password'}
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    minLength={registering ? MIN_PASSWORD_LENGTH : undefined}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                  />
+                  <button
+                    type="button"
+                    aria-label={t(visible ? 'account.hidePassword' : 'account.showPassword')}
+                    title={t(visible ? 'account.hidePassword' : 'account.showPassword')}
+                    onClick={() => setVisible((value) => !value)}
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+                      <circle cx="12" cy="12" r="2.8" />
+                      {visible && <path d="M4.5 19.5l15-15" />}
+                    </svg>
+                  </button>
+                </div>
+              </div>
               <button type="submit" className="btn-primary" disabled={submit.isPending}>
                 {t(
                   submit.isPending

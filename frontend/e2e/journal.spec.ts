@@ -429,7 +429,7 @@ test('today opens matching study lists and shares a safe quick-add panel on desk
   await expect(dialog.locator('.quick-add-more')).not.toHaveAttribute('open', '')
   await first.fill('quick capture word')
   await meaning.fill('Hızlı ekleme')
-  await dialog.locator('.quick-add-more > summary').click()
+  // Always in sight, without opening the other fields.
   await dialog.getByRole('checkbox', { name: en.words.fields.startLearning }).check()
   await meaning.press('Enter')
   await expect(dialog).toBeHidden()
@@ -439,8 +439,8 @@ test('today opens matching study lists and shares a safe quick-add panel on desk
   const toast = page
     .locator('.operation-notification-card')
     .filter({ hasText: 'quick capture word' })
-  await toast.getByRole('button', { name: en.languages.undo }).click()
-  await expect(count('word_learning')).toHaveText('2')
+  await expect(toast).toBeVisible()
+  await expect(toast.getByRole('button', { name: en.languages.undo })).toHaveCount(0)
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.locator('.desk-quick button').nth(1).click()
@@ -461,7 +461,9 @@ test('today opens matching study lists and shares a safe quick-add panel on desk
   await expect(close).toBeFocused()
   await first.fill('quick topic one')
   await dialog.locator('textarea[required]').fill('İlk açıklama')
-  await dialog.getByRole('button', { name: en.quickAdd.again, exact: true }).click()
+  await dialog.getByRole('button', { name: en.common.add, exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await page.locator('.desk-quick button').nth(1).click()
   await expect(first).toBeFocused()
   await expect(first).toHaveValue('')
   await expect(dialog.locator('textarea[required]')).toHaveValue('')
@@ -644,10 +646,8 @@ test('notebook overview pages and agenda links share the responsive layout', asy
       const unfocused = await search.evaluate(searchDesign)
       await search.click()
       await expect(search).toBeFocused()
-      await expect(search).toHaveCSS('border-bottom-width', '2px')
-      expect(await search.evaluate((el) => getComputedStyle(el).borderBottomColor)).not.toBe(
-        'rgb(228, 226, 220)',
-      )
+      // The line under a search box keeps its look when the box is chosen.
+      expect(await search.evaluate(searchDesign)).toBe(unfocused)
       await search.blur()
       expect(await search.evaluate(searchDesign)).toBe(unfocused)
       studyDesign.set(route, {
@@ -714,7 +714,7 @@ test('notebook overview pages and agenda links share the responsive layout', asy
           const full = page.viewportSize()!
           await page.setViewportSize({ width, height: 420 })
           await page.evaluate(() => window.scrollTo(0, 200))
-          await expect.poll(async () => (await panel.boundingBox())?.y).toBe(24)
+          await expect.poll(async () => (await panel.boundingBox())?.y).toBe(80)
           await page.evaluate(() => window.scrollTo(0, 0))
           await page.setViewportSize(full)
         } else await expect(panel).toBeHidden()
@@ -878,7 +878,7 @@ test('study pages share the same Back position and history search layout', async
             studyAccents[mode],
           )
         if (mode === 'reading')
-          await expect(page.locator('.reading-lengths .is-active')).toHaveCSS(
+          await expect(page.locator('.reading-lengths .segmented-indicator')).toHaveCSS(
             'border-top-color',
             'rgb(86, 120, 140)',
           )

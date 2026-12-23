@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { SegmentedControl } from '../components/SegmentedControl'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import type { AISettings, Chain } from '../api/practice'
@@ -74,14 +75,21 @@ export function AISettingsPage() {
         <p>{t('common.loading')}</p>
       ) : (
         <>
-          <nav className="ai-sections" aria-label={t('studio.aiTitle')}>
-            {aiSections.map((kind) => (
-              <button key={kind} aria-pressed={section === kind} onClick={() => setSection(kind)}>
-                <span>{t(`studio.chain.${kind}`)}</span>
-                <small>{value[kind].models[0].replace('gemini-', 'Gemini ')}</small>
-              </button>
-            ))}
-          </nav>
+          <SegmentedControl
+            className="is-boxed ai-sections"
+            label={t('studio.aiTitle')}
+            value={section}
+            onChange={setSection}
+            options={aiSections.map((kind) => ({
+              value: kind,
+              label: (
+                <>
+                  <span>{t(`studio.chain.${kind}`)}</span>
+                  <small>{value[kind].models[0].replace('gemini-', 'Gemini ')}</small>
+                </>
+              ),
+            }))}
+          />
           <section className="studio-chain ai-chain-card" key={section}>
             <h2>{t(`studio.chain.${section}`)}</h2>
             <p>{t(`studio.chain.${section}Hint`)}</p>

@@ -94,7 +94,6 @@
     "definitionIn": "{{lang}} Definition",
     "speak": "Pronounce",
     "speakSlow": "Pronounce slowly",
-    "suggest": "Fill with AI",
     "suggestPickSense": "Which meaning did you want?",
     "suggestSenseUnknownPos": "word",
     "import": "Import",
@@ -185,7 +184,8 @@
     "empty": "No labels yet — add your first one.",
     "deleteConfirm": "Delete the label “{{name}}”? It will be removed from everything that uses it.",
     "all": "All",
-    "filterByLabel": "Filter by label"
+    "filterByLabel": "Filter by label",
+    "new": "New label"
   },
   "backend": {
     "offline": "Offline"
@@ -269,7 +269,6 @@
     "restDay": "A quiet page",
     "emptyDay": "No study activity recorded for this day.",
     "collection": "In your notebook",
-    "noEntries": "No entries in this group.",
     "wordEntry": "Word",
     "topicEntry": "Topic",
     "unavailableEntries": "Earlier entries with unavailable details: {{n}}. Your activity count is preserved."
@@ -375,10 +374,8 @@
     },
     "inputChoice": "Study input",
     "input": {
-      "generate": "Let AI prepare the activity",
-      "generateHint": "Choose the topic, level and study source.",
-      "own": "I will bring my own text",
-      "ownHint": "Start the activity with your own text."
+      "generate": "Prepare it for me",
+      "own": "My own text"
     },
     "directory": {
       "start": "Start",
@@ -479,14 +476,13 @@
   },
   "quickAdd": {
     "more": "More fields",
-    "again": "Add and add another",
     "added": "“{{title}}” added",
-    "undone": "Addition undone.",
-    "undoFailed": "Could not undo the addition.",
     "firstWord": "Add your first word",
     "firstTopic": "Add your first topic",
     "backToday": "Back to Today",
-    "pending": "Pending ({{count}})"
+    "pending": "Pending ({{count}})",
+    "moreWord": "Type, level, labels, example",
+    "moreTopic": "Level, labels"
   },
   "todayAgenda": {
     "review": "Due for review",
@@ -538,9 +534,6 @@
       "keepHint": "The text, any questions that are ready and your answers are saved in this notebook.",
       "finishAction": "Finish"
     },
-    "chooseEntry": "How would you like to start?",
-    "generate": "Create a text for me",
-    "own": "Bring my own text",
     "ownHint": "Read your text unchanged, with questions based on it.",
     "paste": "The text you want to read",
     "pasteHint": "Paste your target-language text here…",
@@ -814,7 +807,6 @@
     "exportError": "Export could not be completed. Please try again.",
     "deleteWord": "Delete word",
     "deleteTopic": "Delete topic",
-    "aiComplete": "Complete with AI",
     "labelsHint": "Group entries with labels, such as Travel, Work or Everyday life.",
     "importHeaderError": "The columns could not be matched to this notebook’s languages. Download its template and keep the column headers when editing your file.",
     "importReadError": "The file could not be read. Select it again and retry.",
@@ -823,7 +815,8 @@
     "wordCsvHint": "This CSV carries word content. Learning progress and labels are excluded. Meaning columns are matched to this notebook’s languages.",
     "changeFile": "Choose another file",
     "ambiguousTerm": "Several entries have this word. It is skipped to avoid replacing the wrong entry.",
-    "importPartialError": "Import could not be completed. Added entries were kept; existing titles will be skipped when you retry."
+    "importPartialError": "Import could not be completed. Added entries were kept; existing titles will be skipped when you retry.",
+    "restoreSuggestion": "Restore my text"
   },
   "lessonNotebook": {
     "steps": "Study steps",
@@ -973,8 +966,6 @@
   "sound": {
     "shadowingIntro": "Listen, follow the rhythm and repeat in your own time.",
     "pronunciationIntro": "Listen to the example, record a phrase and compare.",
-    "generateHint": "Choose a level and a sound, stress or rhythm focus.",
-    "ownHint": "Keep your text and work on its sound.",
     "ownPlaceholder": "Paste a short text in the language you are learning…",
     "defaultLevel": "Default (A2)",
     "target": "Topic or expression (optional)",
@@ -1094,7 +1085,8 @@
     "registerIntro": "Your notebooks are saved to your account.",
     "email": "Email",
     "password": "Password",
-    "passwordHint": "Use at least {{count}} characters.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "signIn": "Sign in",
     "register": "Create account",
     "noAccount": "No account yet?",
@@ -1106,5 +1098,10 @@
     "emailTaken": "This email is already registered.",
     "invalidInput": "Check your email and password.",
     "failed": "This did not work. Check your connection and try again."
+  },
+  "fieldMessage": {
+    "required": "Fill in this field.",
+    "tooShort": "Enter at least {{count}} characters.",
+    "email": "Enter a valid email address."
   }
 }

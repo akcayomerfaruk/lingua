@@ -268,7 +268,7 @@ test('a short page keeps its footer at the bottom of the screen', async ({ page,
 test('an empty journal day shows one calm message instead of zeros', async ({ page, nb }) => {
   await page.goto(`${nb.base}/stats`)
   await expect(page.locator('.insights-day .notebook-message')).toContainText(en.insights.restDay)
-  await expect(page.locator('.insights-day-totals')).toHaveCount(0)
+  await expect(page.locator('.insights-day .journal-count')).toHaveCount(0)
 })
 
 test('on a touch screen list and journal controls answer in a finger-sized area', async ({
@@ -356,5 +356,79 @@ test('a larger browser text size enlarges the pages without breaking them', asyn
         `${path} at ${width}px`,
       ).toBeLessThanOrEqual(0)
     }
+  }
+})
+
+test('the password can be shown and a short one is explained', async ({ page }) => {
+  await page.context().clearCookies()
+  await page.goto('/')
+  await page.getByRole('button', { name: en.account.register, exact: true }).click()
+  const password = page.locator('input[name="password"]')
+  await page.locator('input[name="email"]').fill('someone@example.com')
+  await password.fill('abc')
+  await expect(password).toHaveAttribute('type', 'password')
+  await page.getByRole('button', { name: en.account.showPassword, exact: true }).click()
+  await expect(password).toHaveAttribute('type', 'text')
+  await page.getByRole('button', { name: en.account.hidePassword, exact: true }).click()
+  await expect(password).toHaveAttribute('type', 'password')
+  await password.press('End')
+  await password.pressSequentially('d')
+  const submit = page.locator('.account-form .btn-primary')
+  const place = await submit.boundingBox()
+  await submit.click()
+  await expect(page.locator('.field-message')).toHaveText(
+    en.fieldMessage.tooShort.replace('{{count}}', '12'),
+  )
+  // The message lies over the form and moves nothing in it.
+  expect(await submit.boundingBox()).toEqual(place)
+})
+
+test('the top bar stays in sight and the selected tab joins its sheet', async ({ page, nb }) => {
+  await page.setViewportSize({ width: 1366, height: 500 })
+  await page.goto(`${nb.base}/study/reading`)
+  const fade = () =>
+    page
+      .locator('.notebook-masthead')
+      .evaluate((element) => getComputedStyle(element, '::after').content)
+  // At the top of a page nothing is drawn below the bar.
+  expect(await fade()).toBe('none')
+  const tabs = page.locator('.study-tabs')
+  await tabs.getByRole('button', { name: en.studio.input.own, exact: true }).click()
+  const place = (selector: string) =>
+    tabs.locator(selector).evaluate((element) => {
+      const { x, width, bottom } = element.getBoundingClientRect()
+      return [x, width, bottom].map(Math.round)
+    })
+  await expect
+    .poll(() => place('.study-tabs-indicator'))
+    .toEqual(await place('button[aria-pressed="true"]'))
+  await page.evaluate(() => scrollTo(0, 300))
+  await expect
+    .poll(async () => (await page.locator('.desk-navigation').boundingBox())!.y)
+    .toBeGreaterThanOrEqual(0)
+  expect(await fade()).not.toBe('none')
+  await expect(page.locator('.notebook-masthead')).toHaveCSS('border-bottom-width', '0px')
+})
+
+test('a refused sign-in is explained in the same message without moving the form', async ({
+  page,
+}) => {
+  await page.context().clearCookies()
+  await page.goto('/')
+  await page.locator('input[name="email"]').fill('nobody@example.com')
+  const password = page.locator('input[name="password"]')
+  await password.fill('wrong password here')
+  const submit = page.locator('.account-form .btn-primary')
+  const place = await submit.boundingBox()
+  const message = page.locator('.field-message')
+  // The second try shows that the message does not block the form.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await submit.click()
+    await expect(message).toHaveText(en.account.invalidCredentials)
+    await expect(password).toBeFocused()
+    expect(await submit.boundingBox()).toEqual(place)
+    await password.press('End')
+    await password.pressSequentially('x')
+    await expect(message).toHaveCount(0)
   }
 })

@@ -16,32 +16,9 @@
   flex-wrap: wrap;
   gap: 14px 24px;
 }
-.journal .insights-toolbar .insights-segments {
-  margin-left: auto;
-}
 .journal .insights-segments {
-  background: var(--color-paper);
-  border-color: var(--color-slate-200);
-  border-radius: 999px;
-}
-.journal .insights-segments button {
-  min-height: 36px;
-  padding: 7px 16px;
-  border-radius: 999px;
-  transition:
-    background-color 150ms,
-    color 150ms;
-}
-.journal .insights-segments button:hover {
-  background: var(--color-sage-100);
-  color: var(--color-slate-800);
-}
-.journal .insights-segments button[aria-pressed='true'] {
-  background: var(--journal-sage);
-  color: var(--color-sage-700);
-  box-shadow:
-    inset 0 0 0 1px var(--color-sage-200),
-    0 1px 2px color-mix(in srgb, var(--color-slate-800) 4%, transparent);
+  --segmented-highlight: var(--journal-sage);
+  margin-left: auto;
 }
 .journal .insights-metrics {
   margin-top: 22px;
@@ -76,7 +53,7 @@
   --section-ink: var(--spread-blue-dark);
 }
 .journal .insights-day {
-  --section-accent: var(--spread-sand-ink);
+  --day-inset: 24px;
   --section-ink: var(--spread-sand-dark);
 }
 
@@ -151,96 +128,142 @@
 .journal .insights-day {
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  padding: 0;
 }
 .journal .insights-day-heading {
-  gap: 12px;
-  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px var(--day-inset);
+  background: var(--spread-sand);
+}
+.journal .insights-day-heading h2 {
+  color: var(--section-ink);
+  font: 400 var(--text-sm)/1.4 var(--font-sans);
+  letter-spacing: 0;
 }
 .journal .insights-day-heading h3 {
-  font: var(--text-xl)/1.3 var(--font-serif);
+  margin-top: 2px;
+  color: var(--color-slate-800);
+  font: 400 var(--text-2xl)/1.2 var(--font-serif);
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
-.journal .insights-day-heading small {
-  font: var(--text-xs)/1.5 var(--font-sans);
-  margin-top: 5px;
-}
-.journal .insights-day-totals {
-  padding: 14px 0;
-  margin-bottom: 0;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-}
-.journal .insights-day-totals > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--text-xs);
-}
-.journal .insights-day-totals strong {
-  font-size: var(--text-xl);
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-}
-.journal-day-content:has(> .notebook-message) {
-  display: grid;
-  align-content: center;
-  flex: 1;
-}
-.journal .insights-word-groups {
-  max-height: 300px;
-  padding: 18px 3px 3px;
-  scrollbar-gutter: stable;
-}
-.journal .insights-word-groups h4 {
+.journal .insights-day-heading > div:last-child {
   display: flex;
+  flex-shrink: 0;
   gap: 8px;
-  align-items: center;
+}
+.insights-day-heading .journal-arrow {
+  border-radius: 50%;
+  background: var(--color-white);
+}
+.insights-day-heading .journal-arrow:hover:not(:disabled) {
+  background: var(--color-sand-50);
+  color: var(--section-ink);
+}
+.insights-day-heading .journal-arrow:disabled {
+  opacity: 1;
+  color: var(--color-slate-300);
+}
+/* Beside the calendar the list takes the calendar's height and scrolls within it. */
+.journal-day-content {
+  display: grid;
+  flex: 1 0 auto;
+  height: 0;
+  min-height: 260px;
+}
+.journal-day-content > * {
+  min-height: 0;
+}
+.journal-day-content > .notebook-message {
+  align-self: center;
+}
+.insights-word-groups {
+  overflow: auto;
+  scrollbar-gutter: stable;
+  padding: 20px calc(var(--day-inset) - 11px) 24px var(--day-inset);
+}
+.insights-word-groups section + section {
+  margin-top: 26px;
+}
+.insights-word-groups h4 {
+  padding-bottom: 8px;
+  color: var(--section-ink);
   font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--color-slate-600);
+  font-weight: 600;
 }
 .journal-count {
-  display: inline-grid;
-  place-items: center;
-  min-width: 26px;
-  height: 26px;
-  padding: 0 6px;
-  border-radius: var(--radius-control);
-  background: var(--journal-sage);
-  font-size: var(--text-xs);
+  margin-inline-start: 4px;
+  color: var(--color-slate-600);
   font-weight: 400;
 }
-.journal .insights-word {
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  padding: 12px 8px;
-  border-radius: 4px;
-  transition: background-color 150ms;
-}
-.journal .insights-word strong {
-  font-size: var(--text-lg);
-  min-width: 80px;
-}
-.journal .insights-word .journal-entry-kind {
-  font-size: var(--text-xs);
-  min-width: 38px;
-  max-width: none;
-  color: var(--color-slate-500);
-}
-.journal-practices ul {
+.insights-word {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 0;
+  border-top: 1px solid var(--color-slate-200);
+  color: var(--color-slate-600);
+  text-align: start;
+  cursor: pointer;
 }
-.journal-practices li {
-  border: 1px solid var(--color-mist-100);
-  background: var(--color-mist-50);
-  border-radius: var(--radius-control);
-  padding: 6px 10px;
-  font-size: var(--text-xs);
-  color: var(--color-mist-700);
+.insights-word-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.insights-word strong {
+  color: var(--color-slate-800);
+  font: 400 var(--text-lg)/1.3 var(--font-serif);
+}
+.insights-word-text > span {
+  font-size: var(--text-sm);
+}
+.journal-entry-kind {
+  flex-shrink: 0;
+  font-size: 0.8125rem;
+}
+.insights-word > svg {
+  flex-shrink: 0;
+  color: var(--section-ink);
+  transition: transform 0.15s ease;
+}
+.insights-word:hover strong {
+  color: var(--section-ink);
+}
+.insights-word:hover > svg {
+  transform: translateX(3px);
+}
+.insights-word:focus-visible {
+  outline: 2px solid var(--color-sage-600);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.journal-practices > p {
+  color: var(--color-slate-700);
+  font-size: var(--text-sm);
+}
+.journal-appear {
+  animation: journal-appear 240ms ease-out;
+}
+@keyframes journal-appear {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journal-appear {
+    animation: none;
+  }
+  .insights-word > svg {
+    transition: none;
+  }
 }
 .journal-history-note {
   margin-top: 12px;
@@ -476,7 +499,7 @@
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
     gap: 20px;
   }
-  .journal .insights-paper {
+  .journal .insights-paper:not(.insights-day) {
     padding: 20px;
   }
 }
@@ -504,11 +527,16 @@
   .journal .insights-overview {
     margin-bottom: 22px;
   }
+  .journal-day-content {
+    height: auto;
+    min-height: 0;
+    max-height: 420px;
+  }
   /* An empty day is one line where the card has no calendar beside it. */
   .journal-day-content > .notebook-message:not([role='alert']) {
     display: block;
     min-height: 0;
-    padding: 14px 0 0;
+    padding: 16px var(--day-inset);
     text-align: start;
   }
   .journal-day-content > .notebook-message:not([role='alert']) :is(.notebook-message-art, h4) {
@@ -523,6 +551,7 @@
     width: 100%;
   }
   .journal .insights-segments button {
+    flex: 1;
     padding-inline: 10px;
   }
   .journal .insights-metrics {
@@ -539,16 +568,26 @@
   .journal .insights-metrics strong {
     font-size: var(--text-title);
   }
-  .journal .insights-paper {
+  .journal .insights-paper:not(.insights-day) {
     padding: 20px 16px;
   }
   .journal .insights-calendar-grid {
     gap: 5px;
   }
+  /* The date has its own line, so that a long one does not move the page. */
   .journal .insights-day-heading {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+  }
+  .journal .insights-day-heading > div:first-child {
+    display: contents;
+  }
+  .journal .insights-day-heading > div:last-child {
+    grid-area: 1 / 2;
   }
   .journal .insights-day-heading h3 {
+    grid-column: 1 / -1;
     font-size: var(--text-xl);
   }
   .journal .insights-progress {

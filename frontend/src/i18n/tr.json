@@ -94,7 +94,6 @@
     "definitionIn": "{{lang}} Tanımı",
     "speak": "Seslendir",
     "speakSlow": "Yavaş seslendir",
-    "suggest": "Yapay zeka ile doldur",
     "suggestPickSense": "Hangi anlamı istiyordun?",
     "suggestSenseUnknownPos": "kelime",
     "import": "İçe aktar",
@@ -185,7 +184,8 @@
     "empty": "Henüz etiket yok — ilkini ekle.",
     "deleteConfirm": "“{{name}}” etiketi silinsin mi? Kullanıldığı bütün kayıtlardan kaldırılır.",
     "all": "Tümü",
-    "filterByLabel": "Etikete göre filtrele"
+    "filterByLabel": "Etikete göre filtrele",
+    "new": "Yeni etiket"
   },
   "backend": {
     "offline": "Bağlantı yok"
@@ -269,7 +269,6 @@
     "restDay": "Sakin bir sayfa",
     "emptyDay": "Bu gün için kayıtlı bir çalışma bulunmuyor.",
     "collection": "Defterinde",
-    "noEntries": "Bu grupta kayıt yok.",
     "wordEntry": "Kelime",
     "topicEntry": "Konu",
     "unavailableEntries": "{{n}} geçmiş kaydın ayrıntıları artık erişilebilir değil. Çalışma sayısı korunuyor."
@@ -375,10 +374,8 @@
     },
     "inputChoice": "Çalışma kaynağı",
     "input": {
-      "generate": "Çalışmayı YZ hazırlasın",
-      "generateHint": "Konu, seviye ve çalışma kaynağını sen belirle.",
-      "own": "Kendi metnimi getireceğim",
-      "ownHint": "Çalışmaya kendi metninle başla."
+      "generate": "Benim için hazırla",
+      "own": "Kendi metnim"
     },
     "directory": {
       "start": "Başla",
@@ -479,14 +476,13 @@
   },
   "quickAdd": {
     "more": "Daha fazla alan",
-    "again": "Ekle ve yenisini ekle",
     "added": "“{{title}}” eklendi",
-    "undone": "Ekleme geri alındı.",
-    "undoFailed": "Ekleme geri alınamadı.",
     "firstWord": "İlk kelimeni ekle",
     "firstTopic": "İlk konunu ekle",
     "backToday": "Bugün’e dön",
-    "pending": "Bekleyenler ({{count}})"
+    "pending": "Bekleyenler ({{count}})",
+    "moreWord": "Tür, seviye, etiket, örnek",
+    "moreTopic": "Seviye, etiket"
   },
   "todayAgenda": {
     "review": "Tekrar zamanı gelenler",
@@ -538,9 +534,6 @@
       "keepHint": "Metin, hazır olan sorular ve cevapların bu defterde saklanır.",
       "finishAction": "Bitir"
     },
-    "chooseEntry": "Nasıl başlamak istersin?",
-    "generate": "Benim için bir metin hazırla",
-    "own": "Kendi metnimi getireceğim",
     "ownHint": "Metnini aynen oku; sorular ona göre hazırlansın.",
     "paste": "Okumak istediğin metin",
     "pasteHint": "Hedef dildeki metnini buraya yapıştır…",
@@ -814,7 +807,6 @@
     "exportError": "Dışa aktarma tamamlanamadı. Yeniden deneyebilirsin.",
     "deleteWord": "Kelimeyi sil",
     "deleteTopic": "Konuyu sil",
-    "aiComplete": "YZ ile tamamla",
     "labelsHint": "Etiketlerle kayıtlarını bir araya getir. Örneğin: Seyahat, İş veya Günlük yaşam.",
     "importHeaderError": "Sütunlar bu defterin dilleriyle eşleştirilemedi. Bu defterin şablonunu indir; sütun başlıklarını koruyarak dosyanı düzenle.",
     "importReadError": "Dosya okunamadı. Dosyayı yeniden seçip deneyebilirsin.",
@@ -823,7 +815,8 @@
     "wordCsvHint": "Bu CSV kelime içeriğini taşır. Öğrenme ilerlemesi ve etiketler dahil değildir. Anlam sütunları bu defterin dillerine göre eşleştirilir.",
     "changeFile": "Başka dosya seç",
     "ambiguousTerm": "Bu kelimeden birden fazla kayıt var. Yanlış kaydı değiştirmemek için atlanır.",
-    "importPartialError": "Aktarım tamamlanamadı. Eklenen kayıtlar korundu; yeniden denediğinde mevcut başlıklar atlanır."
+    "importPartialError": "Aktarım tamamlanamadı. Eklenen kayıtlar korundu; yeniden denediğinde mevcut başlıklar atlanır.",
+    "restoreSuggestion": "Önceki hâline dön"
   },
   "lessonNotebook": {
     "steps": "Çalışma adımları",
@@ -973,8 +966,6 @@
   "sound": {
     "shadowingIntro": "Dinle, ritmi takip et ve kendi hızında tekrarla.",
     "pronunciationIntro": "Örneği dinle, bir ifadeyi kaydet ve karşılaştır.",
-    "generateHint": "Seviye ile ses, vurgu veya ritim odağını seç.",
-    "ownHint": "Metnini koruyarak ses üzerinde çalış.",
     "ownPlaceholder": "Öğrendiğin dilde kısa bir metin yapıştır…",
     "defaultLevel": "Varsayılan (A2)",
     "target": "Konu veya ifade (isteğe bağlı)",
@@ -1094,7 +1085,8 @@
     "registerIntro": "Defterlerin hesabında saklanır.",
     "email": "E-posta",
     "password": "Parola",
-    "passwordHint": "En az {{count}} karakter kullan.",
+    "showPassword": "Parolayı göster",
+    "hidePassword": "Parolayı gizle",
     "signIn": "Giriş yap",
     "register": "Hesap oluştur",
     "noAccount": "Hesabın yok mu?",
@@ -1106,5 +1098,10 @@
     "emailTaken": "Bu e-posta zaten kayıtlı.",
     "invalidInput": "E-postanı ve parolanı kontrol et.",
     "failed": "İşlem tamamlanamadı. Bağlantını kontrol edip tekrar dene."
+  },
+  "fieldMessage": {
+    "required": "Bu alanı doldur.",
+    "tooShort": "En az {{count}} karakter yaz.",
+    "email": "Geçerli bir e-posta adresi yaz."
   }
 }

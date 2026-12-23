@@ -2,8 +2,8 @@ import { NavigationIcon } from './NavigationIcon'
 import { NotebookChevron } from './NotebookChevron'
 import { EntryLabelPicker } from './EntryLabelPicker'
 import { useDraftGuard } from '../hooks/useDraftGuard'
-import { Link } from 'react-router'
-import { ApiError } from '../api/client'
+import { SuggestionField } from './SuggestionField'
+import { applySuggestion, restoreValues, type AppliedSuggestion } from '../lib/suggestedValues'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { StudyModeContext } from '../hooks/useStudyMode'
 import { createPortal } from 'react-dom'
@@ -61,6 +61,17 @@ function PosCombobox({ value, onChange }: { value: string; onChange: (v: string)
         ...PARTS_OF_SPEECH.map((pos) => ({ value: pos, label: t(`words.partsOfSpeech.${pos}`) })),
       ]}
     />
+  )
+}
+
+/** The closed row names what is inside; the hint goes away once the fields are open. */
+export function QuickAddMoreLabel({ hint }: { hint: string }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <span>{t('quickAdd.more')}</span>
+      <small>{hint}</small>
+    </>
   )
 }
 
@@ -179,23 +190,10 @@ export function WordForm({
   const [startLearning, setStartLearning] = useState(false)
   useDraftGuard({ scalars, meanings, labelIds: [...labelIds].sort((a, b) => a - b), startLearning })
   const [suggesting, setSuggesting] = useState(false)
-  const [aiError, setAiError] = useState('')
-  function showAIError(e: unknown) {
-    const code =
-      e instanceof ApiError
-        ? (e.code ?? (typeof e.detail === 'string' ? e.detail : 'provider_unavailable'))
-        : 'provider_unavailable'
-    setAiError(
-      t('studio.errors.' + code, { defaultValue: t('studio.errors.provider_unavailable') }),
-    )
-  }
+  const [aiError, setAiError] = useState<unknown>(null)
   // Kelimenin >1 yaygin anlami varsa secim paneli icin bekleyen liste.
   const [senseChoices, setSenseChoices] = useState<NormalizedSuggestion[] | null>(null)
-  // Son onerinin doldurdugu degerler: alan hala bu degeri tasiyorsa "kullanici
-  // yazmadi" demektir ve yeni kelimenin onerisi uzerine yazabilir (bayat oneri bug'i).
-  const lastSuggestedRef = useRef<Partial<Record<string, string>>>({})
-  // Son onerinin hangi kelime icin oldugunu tutar — kelime degisince tum alanlar ezilir.
-  const lastSuggestedTermRef = useRef<string>('')
+  const [applied, setApplied] = useState<AppliedSuggestion>()
 
   function setScalar(name: ScalarField, value: string) {
     editRevision.current += 1
@@ -214,61 +212,44 @@ export function WordForm({
     return t
   }
 
-  // Onceki oneriden kalmis (elle degistirilmemis) alani ortak sekle donusturur.
-  function applySuggestion(s: NormalizedSuggestion) {
-    const prev = lastSuggestedRef.current
-    const applied: Record<string, string> = {}
-    // Kelime degistiyse tum alanlar uzerine yazilmali
-    const termChanged =
-      scalars.term.trim().toLowerCase() !== lastSuggestedTermRef.current.toLowerCase()
-    const canFill = (current: string, key: string) =>
-      termChanged || !current.trim() || current === prev[key]
+  // A meaning shares the list of values with the other fields, under its language.
+  const meaningKey = (id: number) => `meaning:${id}`
+  const formValues = () => ({
+    ...scalars,
+    ...Object.fromEntries(meaningLangs.map(({ id }) => [meaningKey(id), meanings[id] ?? ''])),
+  })
+  function showValues(values: Record<string, string>) {
+    setScalars(
+      (current) =>
+        Object.fromEntries(Object.keys(current).map((key) => [key, values[key]])) as ScalarValues,
+    )
+    setMeanings(Object.fromEntries(meaningLangs.map(({ id }) => [id, values[meaningKey(id)]])))
+  }
 
-    setScalars((v) => {
-      const next = { ...v }
-
-      // Kullanicinin girdigi kelimeyi her zaman kucuk harfe cevir (kullanici istegi)
-      if (next.term && next.term.length > 0) {
-        next.term = next.term.toLowerCase()
-      }
-
-      const fields = [
-        ['phonetic', s.phonetic],
-        ['phonetic_native', s.phonetic_native],
-        ['pronunciation_note_native', formatText(s.pronunciation_note_native, true)],
-        ['part_of_speech', s.part_of_speech],
-        ['level', s.level],
-        ['definition_target', formatText(s.definition_target, true)],
-        ['example_sentence', formatText(s.example_sentence, true)],
-        ['example_translation', formatText(s.example_translation, true)],
-        ['synonyms', s.synonyms],
-        ['antonyms', s.antonyms],
-        ['word_family', s.word_family],
-      ] as const
-      for (const [key, val] of fields) {
-        if (canFill(v[key], key as string)) {
-          next[key] = val ?? (v[key] === prev[key] ? '' : v[key])
-          if (val) applied[key] = val
-        }
-      }
-      return next
-    })
-
-    setMeanings((m) => {
-      const next = { ...m }
-      for (const lang of meaningLangs) {
-        const key = `meaning:${lang.id}`
-        const cur = next[lang.id] ?? ''
-        if (!canFill(cur, key)) continue
-        const val = formatText(s.meaningsById[lang.id], false)
-        next[lang.id] = val ?? (cur === prev[key] ? '' : cur)
-        if (val) applied[key] = val
-      }
-      return next
-    })
-
-    lastSuggestedRef.current = applied
-    lastSuggestedTermRef.current = scalars.term.trim()
+  function fill(s: NormalizedSuggestion) {
+    const next = applySuggestion(
+      // Words are kept in lower case.
+      { ...formValues(), term: scalars.term.toLowerCase() },
+      {
+        phonetic: s.phonetic,
+        phonetic_native: s.phonetic_native,
+        pronunciation_note_native: formatText(s.pronunciation_note_native, true),
+        part_of_speech: s.part_of_speech,
+        level: s.level,
+        definition_target: formatText(s.definition_target, true),
+        example_sentence: formatText(s.example_sentence, true),
+        example_translation: formatText(s.example_translation, true),
+        synonyms: s.synonyms,
+        antonyms: s.antonyms,
+        word_family: s.word_family,
+        ...Object.fromEntries(
+          meaningLangs.map(({ id }) => [meaningKey(id), formatText(s.meaningsById[id], false)]),
+        ),
+      },
+      applied,
+    )
+    showValues(next.values)
+    setApplied(next.applied)
   }
 
   // Fetch the details for the chosen sense before applying the suggestion.
@@ -276,7 +257,7 @@ export function WordForm({
     const revision = editRevision.current
     setSenseChoices(null)
     setSuggesting(true)
-    setAiError('')
+    setAiError(null)
     try {
       const details = await wordsApi.suggestDetails(courseId, {
         term: scalars.term.trim(),
@@ -284,7 +265,7 @@ export function WordForm({
         meaning: s.meaningsById[nativeLang.id] || Object.values(s.meaningsById)[0] || '',
       })
       if (revision !== editRevision.current) return
-      applySuggestion({
+      fill({
         ...s,
         part_of_speech: details.part_of_speech ?? s.part_of_speech,
         phonetic: details.phonetic ?? undefined,
@@ -299,7 +280,7 @@ export function WordForm({
         word_family: details.word_family ?? undefined,
       })
     } catch (e) {
-      showAIError(e)
+      setAiError(e)
     } finally {
       setSuggesting(false)
     }
@@ -313,7 +294,7 @@ export function WordForm({
     if (!term || suggesting) return
     const revision = editRevision.current
     setSuggesting(true)
-    setAiError('')
+    setAiError(null)
     setSenseChoices(null)
 
     try {
@@ -336,7 +317,7 @@ export function WordForm({
       }
       return
     } catch (e) {
-      showAIError(e)
+      setAiError(e)
     }
     setSuggesting(false)
   }
@@ -388,7 +369,7 @@ export function WordForm({
   }
 
   const meaningFields = meaningLangs.map((lang, i) => (
-    <label key={lang.id} className="block sm:col-span-3">
+    <label key={lang.id} className={`block ${i === 0 ? 'sm:col-span-6' : 'sm:col-span-3'}`}>
       <span className="field-label">
         {meaningLabel(lang, i === 0)}
         {i === 0 && <span className="text-sage-500"> *</span>}
@@ -417,67 +398,41 @@ export function WordForm({
     <>
       {title && <h2 className="mb-4 font-semibold text-slate-800">{title}</h2>}
       <section className="entry-form-section">
-        <h3>{t('editor.basics')}</h3>
+        {!quickAdd && <h3>{t('editor.basics')}</h3>}
         <div className="grid gap-4 sm:grid-cols-6">
-          {/* Kelime + tur */}
-          <label className="block sm:col-span-6">
-            <span className="field-label">
-              {t('words.fields.term')}
-              <span className="text-sage-500"> *</span>
-            </span>
-            <div className="flex gap-2">
-              <input
-                value={scalars.term}
-                data-quick-add-first={quickAdd || undefined}
-                required
-                onChange={(e) => {
-                  setScalar('term', e.target.value)
-                  setSenseChoices(null)
-                }}
-                className="input"
-              />
-              <button
-                type="button"
-                onClick={suggest}
-                disabled={!scalars.term.trim() || suggesting}
-                className="btn-ghost entry-ai-button word-suggestion-button"
-                title={t('library.wordSuggestion')}
-                aria-label={t('library.wordSuggestion')}
-                aria-busy={suggesting}
-              >
-                <span className={suggesting ? 'invisible' : undefined}>
-                  {t('library.wordSuggestion')}
-                </span>
-                {suggesting && (
-                  <span className="ai-suggest-loader" aria-hidden="true">
-                    <span className="ai-suggest-trail">
-                      <span />
-                      <span />
-                      <span />
-                    </span>
-                  </span>
-                )}
-              </button>
-            </div>
-            {aiError && (
-              <div className="studio-error" role="alert">
-                {aiError}
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  disabled={suggesting}
-                  onClick={() => void suggest()}
-                >
-                  {t('insights.retry')}
-                </button>{' '}
-                <Link to="/settings">{t('studio.settings')}</Link>
-              </div>
-            )}
-          </label>
+          <SuggestionField
+            label={t('words.fields.term')}
+            input={{
+              value: scalars.term,
+              onChange: (e) => setScalar('term', e.target.value),
+              ...(quickAdd && { 'data-quick-add-first': true }),
+            }}
+            busy={suggesting}
+            error={aiError}
+            onSuggest={() => void suggest()}
+            onRestore={
+              applied && Object.keys(applied.replaced).length
+                ? () => {
+                    showValues(restoreValues(formValues(), applied))
+                    setApplied(undefined)
+                  }
+                : undefined
+            }
+          />
           {/* Anlamlar: ana dil + yardimci diller */}
           {quickAdd ? meaningFields[0] : meaningFields}
           {!quickAdd && definitionField}
         </div>
+        {showStartLearning && (
+          <label className="entry-form-check">
+            <input
+              type="checkbox"
+              checked={startLearning}
+              onChange={(e) => setStartLearning(e.target.checked)}
+            />
+            {t('words.fields.startLearning')}
+          </label>
+        )}
       </section>
     </>
   )
@@ -494,7 +449,6 @@ export function WordForm({
       <section className="entry-form-section">
         <h3>{t('editor.classification')}</h3>
         <div className="grid gap-4 sm:grid-cols-6">
-          {' '}
           <div className="block sm:col-span-3">
             <span className="field-label cursor-default">{t('words.fields.part_of_speech')}</span>
             <PosCombobox
@@ -607,18 +561,6 @@ export function WordForm({
           </label>
         </div>
       </details>
-
-      {showStartLearning && (
-        <label className="entry-form-check mt-4 flex cursor-pointer select-none items-center gap-2 text-sm text-slate-600">
-          <input
-            type="checkbox"
-            checked={startLearning}
-            onChange={(e) => setStartLearning(e.target.checked)}
-            className="h-4 w-4 rounded border-slate-300 text-sage-600 focus:ring-sage-500"
-          />
-          {t('words.fields.startLearning')}
-        </label>
-      )}
     </>
   )
   const inner = (
@@ -627,7 +569,7 @@ export function WordForm({
       {quickAdd ? (
         <details className="entry-form-disclosure quick-add-more">
           <summary>
-            {t('quickAdd.more')}
+            <QuickAddMoreLabel hint={t('quickAdd.moreWord')} />
             <NotebookChevron />
           </summary>
           <div>{advancedFields}</div>

@@ -6,6 +6,7 @@ import App from './App.tsx'
 import { AccountGate } from './components/AccountGate'
 import { StudyProgressPrompt } from './components/StudyProgressPrompt'
 import { ConfirmProvider } from './components/ConfirmProvider'
+import { FieldMessage } from './components/FieldMessage'
 import { DeletionNotifications } from './components/DeletionNotifications'
 import { OperationNotifications } from './components/OperationNotifications'
 import { NotebookNavigationBoundary } from './components/NotebookNavigationBoundary'
@@ -46,6 +47,7 @@ void i18nReady.then(() =>
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
+        <FieldMessage />
       </QueryClientProvider>
     </StrictMode>,
   ),

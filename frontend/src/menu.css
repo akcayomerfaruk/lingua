@@ -5,7 +5,6 @@
 .menu-panel {
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
   padding: 6px;
   border: 1px solid var(--color-slate-200);
   border-radius: var(--radius-box);

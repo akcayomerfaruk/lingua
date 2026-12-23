@@ -483,7 +483,7 @@ export function TopicsPage() {
             editTopicObj ? t('topics.editTitle') : (selectedTopic?.title ?? t('editor.viewTopic'))
           }
           subtitle={!editTopicObj ? `${globalIndex + 1} / ${total}` : undefined}
-          eyebrow={t('topics.eyebrow')}
+          eyebrow={editTopicObj ? undefined : t('topics.eyebrow')}
           entryKey={editTopicObj?.id ?? selectedTopic?.id}
           busy={updateTopic.isPending}
           onClose={() => {

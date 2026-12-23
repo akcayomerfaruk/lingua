@@ -94,7 +94,6 @@
     "definitionIn": "Définition ({{lang}})",
     "speak": "Prononcer",
     "speakSlow": "Prononcer lentement",
-    "suggest": "Remplir avec l'IA",
     "suggestPickSense": "Quel sens vouliez-vous ?",
     "suggestSenseUnknownPos": "mot",
     "import": "Importer",
@@ -185,7 +184,8 @@
     "empty": "Aucune étiquette pour l'instant — ajoute la première.",
     "deleteConfirm": "Supprimer l'étiquette « {{name}} » ? Elle sera retirée de tous les éléments qui l'utilisent.",
     "all": "Toutes",
-    "filterByLabel": "Filtrer par étiquette"
+    "filterByLabel": "Filtrer par étiquette",
+    "new": "Nouvelle étiquette"
   },
   "backend": {
     "offline": "Hors ligne"
@@ -269,7 +269,6 @@
     "restDay": "Une page tranquille",
     "emptyDay": "Aucune activité d’étude enregistrée pour ce jour.",
     "collection": "Dans ton carnet",
-    "noEntries": "Aucune entrée dans ce groupe.",
     "wordEntry": "Mot",
     "topicEntry": "Sujet",
     "unavailableEntries": "Anciennes entrées dont les détails sont indisponibles : {{n}}. Le nombre d’activités est conservé."
@@ -375,10 +374,8 @@
     },
     "inputChoice": "Support de travail",
     "input": {
-      "generate": "Laisser l’IA préparer l’activité",
-      "generateHint": "Choisis le sujet, le niveau et la source.",
-      "own": "J’apporterai mon propre texte",
-      "ownHint": "Commence l’activité avec ton propre texte."
+      "generate": "Préparer pour moi",
+      "own": "Mon texte"
     },
     "directory": {
       "start": "Commencer",
@@ -479,14 +476,13 @@
   },
   "quickAdd": {
     "more": "Plus de champs",
-    "again": "Ajouter et en ajouter un autre",
     "added": "« {{title}} » ajouté",
-    "undone": "Ajout annulé.",
-    "undoFailed": "Impossible d’annuler l’ajout.",
     "firstWord": "Ajouter ton premier mot",
     "firstTopic": "Ajouter ton premier sujet",
     "backToday": "Retour à Aujourd’hui",
-    "pending": "En attente ({{count}})"
+    "pending": "En attente ({{count}})",
+    "moreWord": "Nature, niveau, étiquettes, exemple",
+    "moreTopic": "Niveau, étiquettes"
   },
   "todayAgenda": {
     "review": "À réviser",
@@ -538,9 +534,6 @@
       "keepHint": "Le texte, les questions déjà prêtes et tes réponses sont enregistrés dans ce carnet.",
       "finishAction": "Terminer"
     },
-    "chooseEntry": "Comment veux-tu commencer ?",
-    "generate": "Crée un texte pour moi",
-    "own": "Apporter mon propre texte",
     "ownHint": "Lis ton texte tel quel, avec des questions adaptées.",
     "paste": "Le texte que tu veux lire",
     "pasteHint": "Colle ici ton texte dans la langue étudiée…",
@@ -814,7 +807,6 @@
     "exportError": "L’exportation n’a pas abouti. Réessaie.",
     "deleteWord": "Supprimer le mot",
     "deleteTopic": "Supprimer le sujet",
-    "aiComplete": "Compléter avec l’IA",
     "labelsHint": "Regroupe tes entrées avec des étiquettes, comme Voyages, Travail ou Vie quotidienne.",
     "importHeaderError": "Les colonnes ne correspondent pas aux langues de ce carnet. Télécharge son modèle et conserve les en-têtes de colonnes.",
     "importReadError": "Le fichier n’a pas pu être lu. Sélectionne-le à nouveau et réessaie.",
@@ -823,7 +815,8 @@
     "wordCsvHint": "Ce CSV contient les mots. La progression et les étiquettes sont exclues. Les colonnes de sens correspondent aux langues du carnet.",
     "changeFile": "Choisir un autre fichier",
     "ambiguousTerm": "Plusieurs entrées portent ce mot. Il est ignoré pour éviter de remplacer la mauvaise entrée.",
-    "importPartialError": "L’importation n’a pas abouti. Les entrées ajoutées sont conservées ; les titres existants seront ignorés lors du prochain essai."
+    "importPartialError": "L’importation n’a pas abouti. Les entrées ajoutées sont conservées ; les titres existants seront ignorés lors du prochain essai.",
+    "restoreSuggestion": "Rétablir mon texte"
   },
   "lessonNotebook": {
     "steps": "Étapes de travail",
@@ -973,8 +966,6 @@
   "sound": {
     "shadowingIntro": "Écoute, suis le rythme et répète à ton rythme.",
     "pronunciationIntro": "Écoute le modèle, enregistre une phrase et compare.",
-    "generateHint": "Choisis le niveau et travaille les sons, l’accentuation ou le rythme.",
-    "ownHint": "Garde ton texte et travaille sa prononciation.",
     "ownPlaceholder": "Colle un court texte dans la langue que tu apprends…",
     "defaultLevel": "Par défaut (A2)",
     "target": "Sujet ou expression (facultatif)",
@@ -1094,7 +1085,8 @@
     "registerIntro": "Tes cahiers sont enregistrés dans ton compte.",
     "email": "E-mail",
     "password": "Mot de passe",
-    "passwordHint": "Utilise au moins {{count}} caractères.",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
     "signIn": "Se connecter",
     "register": "Créer un compte",
     "noAccount": "Pas encore de compte ?",
@@ -1106,5 +1098,10 @@
     "emailTaken": "Cet e-mail est déjà enregistré.",
     "invalidInput": "Vérifie ton e-mail et ton mot de passe.",
     "failed": "L'opération a échoué. Vérifie la connexion et réessaie."
+  },
+  "fieldMessage": {
+    "required": "Remplis ce champ.",
+    "tooShort": "Saisis au moins {{count}} caractères.",
+    "email": "Saisis une adresse e-mail valide."
   }
 }

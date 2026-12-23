@@ -71,16 +71,33 @@
 .account-card .btn-primary {
   min-height: 46px;
 }
-.account-hint {
-  margin-top: -8px;
-  color: var(--color-slate-500);
-  font-size: var(--text-xs);
-  line-height: 1.5;
+.account-password {
+  position: relative;
 }
-.account-error {
-  color: var(--color-clay-700);
-  font-size: var(--text-sm);
-  line-height: 1.6;
+.account-password > input {
+  padding-inline-end: 52px;
+}
+/* Edge draws its own button in the same place. */
+.account-password > input::-ms-reveal {
+  display: none;
+}
+.account-password > button {
+  position: absolute;
+  inset-block: 0;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  border-radius: var(--radius-control);
+  color: var(--color-slate-500);
+  cursor: pointer;
+}
+.account-password > button:hover {
+  color: var(--color-sage-700);
+}
+.account-password > button svg {
+  width: 20px;
+  height: 20px;
 }
 .account-switch {
   margin-top: 22px;

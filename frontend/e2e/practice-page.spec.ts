@@ -53,10 +53,10 @@ test('each independent practice has an opt-in history and reopens its original c
     await page.getByRole('link', { name: en.common.back, exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`${base}$`))
     if (mode === 'shadowing' || mode === 'pronunciation') {
-      await page.getByRole('button', { name: en.reading.own, exact: false }).click()
+      await page.getByRole('button', { name: en.studio.input.own, exact: false }).click()
       await page.locator('textarea').first().fill(source)
     } else {
-      await expect(page.locator('.reading-entry, .reading-own-text')).toHaveCount(0)
+      await expect(page.locator('.study-tabs, .reading-own-text')).toHaveCount(0)
       if (mode !== 'writing') {
         await page.getByRole('button', { name: en.reading.topicCustom, exact: true }).click()
         await page.getByRole('textbox', { name: en.reading.topic, exact: true }).fill(source)
@@ -137,7 +137,7 @@ test('preparation drafts warn on exit and keep text when leaving is cancelled', 
   ]) {
     await page.goto(`${nb.base}/study/${mode}`)
     const topicOnly = ['writing', 'chat', 'speaking'].includes(mode)
-    const option = topicOnly ? en.reading.topicCustom : en.reading.own
+    const option = topicOnly ? en.reading.topicCustom : en.studio.input.own
     await page.getByRole('button', { name: option, exact: topicOnly }).click()
     const text = topicOnly
       ? page.getByRole('textbox', { name: en.reading.topic, exact: true })
@@ -366,7 +366,7 @@ test('writing renders evidence and derived task status instead of contradictory 
 
 test('writing requirements are visible before the first evaluation', async ({ page, nb }) => {
   await page.goto(`${nb.base}/study/writing`)
-  await expect(page.locator('.reading-entry, .reading-own-text')).toHaveCount(0)
+  await expect(page.locator('.study-tabs, .reading-own-text')).toHaveCount(0)
   await page.getByRole('button', { name: en.studio.start.writing, exact: true }).click()
   const draft = page.locator('textarea.studio-editor')
   await expect(draft).toHaveValue('')

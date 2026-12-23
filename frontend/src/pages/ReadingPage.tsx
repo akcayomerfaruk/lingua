@@ -1,4 +1,6 @@
 import { StudyBackControl } from '../components/StudyBackControl'
+import { SegmentedControl } from '../components/SegmentedControl'
+import { TextSourceTabs } from '../components/StudyTabs'
 import { StudyPageHeading } from '../components/StudyPageHeading'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useBlocker, useParams } from 'react-router-dom'
@@ -8,7 +10,7 @@ import { Modal } from '../components/Modal'
 import { ReadingNotebookSources } from '../components/ReadingNotebookSources'
 import { StudyQuestions, type QuestionChecks } from '../components/StudyQuestions'
 import { StudyDisclosure } from '../components/StudyDisclosure'
-import { OwnPassageFields, PassageSettings, PassageSourceTabs } from '../components/PassageEntry'
+import { OwnPassageFields, PassageSettings } from '../components/PassageEntry'
 import { NavigationIcon } from '../components/NavigationIcon'
 import { BackControl } from '../components/BackControl'
 import { renderStudyPassage, usePassageCollection } from '../hooks/usePassageCollection'
@@ -307,134 +309,115 @@ export function ReadingPage({
           </section>
         </>
       ) : !material ? (
-        <>
+        <div className="study-tabbed">
           <StudyPageHeading
             title={t('studio.modes.reading')}
             description={t('studio.directory.descriptions.reading')}
             icon="reading"
+            tabs={<TextSourceTabs value={entry} onChange={setEntry} controls="reading-setup" />}
           >
             <Link className="btn-secondary spread-action" to={archiveUrl}>
               <NavigationIcon name="journal" />
               {t('reading.history.title')}
             </Link>
           </StudyPageHeading>
-          <div className="study-picker-sheet reading-picker-sheet">
-            <PassageSourceTabs
-              mode="reading"
-              value={entry}
-              onChange={setEntry}
-              controls="reading-setup"
-            />
-            <section className="reading-setup" id="reading-setup">
-              <fieldset>
-                {entry === 'own' ? (
-                  <OwnPassageFields
-                    title={ownTitle}
-                    text={own}
-                    label={t('reading.paste')}
-                    onTitle={setOwnTitle}
-                    onText={setOwn}
-                  />
-                ) : (
-                  <>
-                    <section className="reading-topic-choice" aria-label={t('reading.topic')}>
-                      <div className="reading-topic-heading">
-                        <span>{t('reading.topic')}</span>
-                        <div
-                          className="reading-topic-modes"
-                          role="group"
-                          aria-label={t('reading.topic')}
-                        >
-                          <button
-                            type="button"
-                            aria-pressed={!customTopic}
-                            className={!customTopic ? 'is-active' : ''}
-                            onClick={() => setCustomTopic(false)}
-                          >
-                            {t('reading.topicAutomatic')}
-                          </button>
-                          <button
-                            type="button"
-                            aria-pressed={customTopic}
-                            aria-controls="reading-custom-topic"
-                            className={customTopic ? 'is-active' : ''}
-                            onClick={() => setCustomTopic(true)}
-                          >
-                            {t('reading.topicCustom')}
-                          </button>
-                        </div>
-                      </div>
-                      {customTopic && (
-                        <input
-                          id="reading-custom-topic"
-                          className="reading-topic-input"
-                          aria-label={t('reading.topic')}
-                          value={scenario}
-                          maxLength={500}
-                          onChange={(e) => setScenario(e.target.value)}
-                          placeholder={t('reading.topicPlaceholder')}
-                        />
-                      )}
-                    </section>
-                    <PassageSettings
-                      level={{ value: level, onChange: setLevel }}
-                      theme={{ value: theme, onChange: setTheme }}
-                      format={{ value: format, onChange: setFormat }}
-                    />
-                    <div className="reading-field">
-                      <span>{t('reading.length')}</span>
-                      <div
-                        className="reading-lengths"
-                        role="group"
-                        aria-label={t('reading.length')}
-                      >
-                        {lengths.map((x) => (
-                          <button
-                            key={x}
-                            className={length === x ? 'is-active' : ''}
-                            aria-pressed={length === x}
-                            onClick={() => setLength(x)}
-                          >
-                            {t(`reading.options.${x}`)}
-                            <small>{t(`reading.ranges.${x}`)}</small>
-                          </button>
-                        ))}
-                      </div>
+          <section className="reading-setup" id="reading-setup">
+            <fieldset>
+              {entry === 'own' ? (
+                <OwnPassageFields
+                  title={ownTitle}
+                  text={own}
+                  label={t('reading.paste')}
+                  onTitle={setOwnTitle}
+                  onText={setOwn}
+                />
+              ) : (
+                <>
+                  <section className="reading-topic-choice" aria-label={t('reading.topic')}>
+                    <div className="reading-topic-heading">
+                      <span>{t('reading.topic')}</span>
+                      <SegmentedControl
+                        label={t('reading.topic')}
+                        value={customTopic}
+                        onChange={setCustomTopic}
+                        options={[
+                          { value: false, label: t('reading.topicAutomatic') },
+                          {
+                            value: true,
+                            label: t('reading.topicCustom'),
+                            controls: 'reading-custom-topic',
+                          },
+                        ]}
+                      />
                     </div>
-                    <ReadingNotebookSources
-                      courseId={courseId}
-                      source={source}
-                      setSource={setSource}
-                      wordMode={wordMode}
-                      setWordMode={setWordMode}
-                      topicMode={topicMode}
-                      setTopicMode={setTopicMode}
-                      wordIds={wordIds}
-                      setWordIds={setWordIds}
-                      topicIds={topicIds}
-                      setTopicIds={setTopicIds}
+                    {customTopic && (
+                      <input
+                        id="reading-custom-topic"
+                        className="reading-topic-input"
+                        aria-label={t('reading.topic')}
+                        value={scenario}
+                        maxLength={500}
+                        onChange={(e) => setScenario(e.target.value)}
+                        placeholder={t('reading.topicPlaceholder')}
+                      />
+                    )}
+                  </section>
+                  <PassageSettings
+                    level={{ value: level, onChange: setLevel }}
+                    theme={{ value: theme, onChange: setTheme }}
+                    format={{ value: format, onChange: setFormat }}
+                  />
+                  <div className="reading-field">
+                    <span>{t('reading.length')}</span>
+                    <SegmentedControl
+                      className="is-boxed reading-lengths"
+                      label={t('reading.length')}
+                      value={length}
+                      onChange={setLength}
+                      options={lengths.map((value) => ({
+                        value,
+                        label: (
+                          <>
+                            {t(`reading.options.${value}`)}
+                            <small>{t(`reading.ranges.${value}`)}</small>
+                          </>
+                        ),
+                      }))}
                     />
-                  </>
-                )}
-              </fieldset>
-              {error && (
-                <p role="alert" className="reading-error">
-                  {error}
-                </p>
+                  </div>
+                  <ReadingNotebookSources
+                    courseId={courseId}
+                    source={source}
+                    setSource={setSource}
+                    wordMode={wordMode}
+                    setWordMode={setWordMode}
+                    topicMode={topicMode}
+                    setTopicMode={setTopicMode}
+                    wordIds={wordIds}
+                    setWordIds={setWordIds}
+                    topicIds={topicIds}
+                    setTopicIds={setTopicIds}
+                  />
+                </>
               )}
-              <footer className="reading-setup-footer">
-                <button
-                  className="btn-primary spread-action"
-                  disabled={invalidNotebook || (entry === 'own' && !own.trim())}
-                  onClick={() => void start()}
-                >
-                  {t('reading.start')}
-                  <NavigationIcon name="forward" />
-                </button>
-              </footer>
-            </section>
-          </div>
-        </>
+            </fieldset>
+            {error && (
+              <p role="alert" className="reading-error">
+                {error}
+              </p>
+            )}
+            <footer className="reading-setup-footer">
+              <button
+                className="btn-primary spread-action"
+                disabled={invalidNotebook || (entry === 'own' && !own.trim())}
+                onClick={() => void start()}
+              >
+                {t('reading.start')}
+                <NavigationIcon name="forward" />
+              </button>
+            </footer>
+          </section>
+        </div>
       ) : (
         <>
           <div className="reading-toolbar">

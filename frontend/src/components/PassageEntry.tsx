@@ -28,45 +28,6 @@ export function PassageSettings(fields: Record<keyof typeof passageSettings, Pas
   )
 }
 
-export function PassageSourceTabs({
-  mode,
-  value,
-  onChange,
-  controls,
-}: {
-  mode: 'reading' | 'listening'
-  value: 'generate' | 'own'
-  onChange: (value: 'generate' | 'own') => void
-  controls: string
-}) {
-  const { t } = useTranslation()
-  return (
-    <div
-      className="study-mode-choice"
-      role="group"
-      aria-label={t(mode === 'reading' ? 'reading.chooseEntry' : 'studio.inputChoice')}
-    >
-      {(['generate', 'own'] as const).map((option) => (
-        <button
-          key={option}
-          type="button"
-          className={`study-mode-option ${value === option ? 'is-selected' : ''}`}
-          aria-pressed={value === option}
-          aria-controls={controls}
-          onClick={() => onChange(option)}
-        >
-          <span className="reading-mode-icon" aria-hidden="true">
-            {option === 'generate' ? '✦' : '¶'}
-          </span>
-          <span className="reading-mode-label">
-            {t(mode === 'reading' ? `reading.${option}` : `studio.input.${option}`)}
-          </span>
-        </button>
-      ))}
-    </div>
-  )
-}
-
 export function OwnPassageFields({
   title,
   text,

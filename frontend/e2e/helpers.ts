@@ -28,7 +28,7 @@ export async function register(page: Page): Promise<string> {
   await expect(page.getByText('Your session has ended.', { exact: false })).toHaveCount(0)
   await page.getByRole('button', { name: 'Create account' }).click()
   await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password').fill(PASSWORD)
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
   return email
@@ -36,7 +36,7 @@ export async function register(page: Page): Promise<string> {
 
 export async function signIn(page: Page, email: string) {
   await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password').fill(PASSWORD)
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()
 }
 
@@ -63,7 +63,7 @@ export async function addWord(page: Page, term: string, meaning: string) {
   const dialog = page.getByRole('dialog')
   await dialog.locator('[data-quick-add-first]').fill(term)
   await dialog.locator('.entry-form-section input.input').nth(1).fill(meaning)
-  await dialog.locator('button[type=submit][value=add]').click()
+  await dialog.locator('button[type=submit]').click()
   await expect(dialog).toBeHidden()
   await expect(row(page, term)).toBeVisible()
 }

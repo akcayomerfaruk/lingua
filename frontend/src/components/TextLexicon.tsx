@@ -1,3 +1,4 @@
+import { visibleTop } from '../lib/menuPlacement'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
@@ -108,6 +109,7 @@ export function TextLexicon({
         return
       }
       const rect = range.getBoundingClientRect()
+      const highest = visibleTop() + 12
       setSelection({
         source,
         selection: text,
@@ -115,8 +117,11 @@ export function TextLexicon({
         end,
         x: Math.max(95, Math.min(window.innerWidth - 95, rect.left + rect.width / 2)),
         y: Math.max(
-          12,
-          Math.min(window.innerHeight - 60, rect.top > 65 ? rect.top - 50 : rect.bottom + 10),
+          highest,
+          Math.min(
+            window.innerHeight - 60,
+            rect.top > highest + 53 ? rect.top - 50 : rect.bottom + 10,
+          ),
         ),
       })
     }

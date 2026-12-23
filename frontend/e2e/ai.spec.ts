@@ -66,7 +66,7 @@ test('a word suggestion lets the learner pick the meaning and fills the form', a
   await expect(dialog.getByLabel('Word family')).toHaveValue(
     'aranciata: portakal gazozu\narancione: turuncu',
   )
-  await dialog.locator('button[type=submit][value=add]').click()
+  await dialog.locator('button[type=submit]').click()
   await expect(dialog).toBeHidden()
   await expect(row(page, 'arancia')).toContainText('Turuncu')
 })
@@ -79,11 +79,11 @@ test('a topic suggestion fills the empty description and level', async ({ page }
   await page.locator('.notebook-add-button').first().click()
   const dialog = page.getByRole('dialog')
   await dialog.locator('[name=title]').fill('Passato prossimo')
-  await dialog.getByRole('button', { name: 'Fill with AI' }).click()
+  await dialog.getByRole('button', { name: 'Get suggestions' }).click()
   await expect(dialog.locator('[name=description]')).toHaveValue(
     'Geçmişte biten olaylar için kullanılır.',
   )
-  await dialog.locator('button[type=submit][value=add]').click()
+  await dialog.locator('button[type=submit]').click()
   await expect(row(page, 'Passato prossimo')).toBeVisible()
   await expect(page.locator('.notebook-detail-panel')).toContainText('A2')
 })

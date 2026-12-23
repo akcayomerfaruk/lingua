@@ -198,6 +198,7 @@ test('word speech plays directly at normal and half speed across list, details, 
     .filter({ has: page.getByText(text, { exact: true }) })
     .click()
   const journal = page.getByRole('dialog', { name: text, exact: true })
+  await journal.getByText(en.detail.pronunciation, { exact: true }).click()
   await journal.getByRole('button', { name: `${en.words.speakSlow}: ${text}`, exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(1)
   expect(

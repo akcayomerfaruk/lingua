@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useCreateLabel, useLabels } from '../hooks/useLabels'
 import { useNotebookPopover } from '../hooks/useNotebookPopover'
 import { LabelColorPalette } from './LabelColorPalette'
+import { NavigationIcon } from './NavigationIcon'
 import { labelColor, LABEL_COLOR_OPTIONS, LABEL_PALETTE } from './labelColors'
 
 export function EntryLabelPicker({
@@ -152,7 +153,8 @@ export function EntryLabelPicker({
             setPaletteVisible(false)
           }}
         >
-          + {t('labels.add')}
+          <NavigationIcon name="plus" />
+          {t('labels.new')}
         </button>
       </div>
       {adding && (

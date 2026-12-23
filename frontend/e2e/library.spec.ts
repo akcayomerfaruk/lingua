@@ -29,7 +29,7 @@ test('accounts: wrong password, sign out, session end and return to the same pag
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
   await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password').fill('not the password')
+  await page.getByLabel('Password', { exact: true }).fill('not the password')
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('alert')).toHaveText('The email or password is incorrect.')
   await signIn(page, email)
@@ -182,11 +182,11 @@ test('words: edit, conflict, status, search, undo and CSV', async ({ page }) => 
     ['topo', 'fare'],
   ])
 
-  // Undo of a new word, then delete.
+  // Adding offers no undo; deleting asks first.
   await page.goto(`/languages/notebook-${id}/words`)
   await addWord(page, 'uccello', 'kuş')
-  await page.locator('.notification-action').click()
-  await expect(row(page, 'uccello')).toHaveCount(0)
+  await expect(row(page, 'uccello')).toBeVisible()
+  await expect(page.locator('.notification-action')).toHaveCount(0)
   await row(page, 'topo').locator('.entry-row-tools button[aria-expanded]').click()
   await row(page, 'topo').getByRole('button', { name: 'Delete' }).click()
   await expect(page.locator('.confirmation-message')).toContainText('topo')
@@ -204,7 +204,7 @@ test('topics and labels: add, conflict, status, import and label order', async (
   const dialog = page.getByRole('dialog')
   await dialog.locator('[name=title]').fill('Passé composé')
   await dialog.locator('[name=description]').fill('Finished actions')
-  await dialog.locator('button[type=submit][value=add]').click()
+  await dialog.locator('button[type=submit]').click()
   await expect(row(page, 'Passé composé')).toBeVisible()
 
   await row(page, 'Passé composé').locator('.entry-status-control').click()

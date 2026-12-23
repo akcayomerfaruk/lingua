@@ -1,3 +1,4 @@
+import { visibleTop } from '../lib/menuPlacement'
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -101,14 +102,15 @@ export function usePassageCollection(
       const rect = range.getBoundingClientRect()
       const buttonHeight = 36
       const gap = 20
+      const highest = visibleTop() + 12
       const buttonTop =
-        rect.top >= buttonHeight + gap + 12 ? rect.top - buttonHeight - gap : rect.bottom + gap
+        rect.top >= highest + buttonHeight + gap ? rect.top - buttonHeight - gap : rect.bottom + gap
       setSelection({
         selection: text,
         start,
         end: start + Array.from(text).length,
         x: Math.max(90, Math.min(window.innerWidth - 90, rect.left + rect.width / 2)),
-        y: Math.max(12, Math.min(window.innerHeight - buttonHeight - 12, buttonTop)),
+        y: Math.max(highest, Math.min(window.innerHeight - buttonHeight - 12, buttonTop)),
       })
     }
     const changed = () => {

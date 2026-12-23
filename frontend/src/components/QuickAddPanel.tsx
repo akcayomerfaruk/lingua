@@ -2,7 +2,7 @@ import { useId, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { wordsApi, type WordInput } from '../api/words'
-import { topicsApi, type TopicInput } from '../api/topics'
+import type { TopicInput } from '../api/topics'
 import { useCreateWord } from '../hooks/useWords'
 import { useCreateTopic } from '../hooks/useTopics'
 import { useOperationNotification } from '../hooks/useOperationNotification'
@@ -62,11 +62,9 @@ export function QuickAddPanel({
   const notify = useOperationNotification()
   const createWord = useCreateWord(course.id)
   const createTopic = useCreateTopic(course.id)
-  const [revision, setRevision] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const submitting = useRef(false)
-  const addAgain = useRef(false)
   const isWord = kind === 'word'
 
   function refresh() {
@@ -74,31 +72,17 @@ export function QuickAddPanel({
     void cache.invalidateQueries({ queryKey: ['learning-path', course.id, 'picker', kind] })
   }
 
-  async function save(create: () => Promise<{ id: number }>, title: string) {
+  async function save(create: () => Promise<unknown>, title: string) {
     if (submitting.current) return
-    const repeat = addAgain.current
     submitting.current = true
     setBusy(true)
     setError(false)
     try {
-      const created = await create()
-      const api = isWord ? wordsApi : topicsApi
+      await create()
       refresh()
-      notify(t('quickAdd.added', { title }), 'success', {
-        label: t('languages.undo'),
-        onClick: async () => {
-          try {
-            await api.remove(course.id, created.id)
-            refresh()
-            notify(t('quickAdd.undone'))
-          } catch {
-            notify(t('quickAdd.undoFailed'), 'error')
-          }
-        },
-      })
+      notify(t('quickAdd.added', { title }))
       onCreated?.(title)
-      if (repeat) setRevision((value) => value + 1)
-      else onClose()
+      onClose()
     } catch {
       setError(true)
     } finally {
@@ -117,7 +101,6 @@ export function QuickAddPanel({
           notify(t('desk.saveError'), 'warning')
         }
       }
-      return word
     }, input.term)
   }
 
@@ -128,11 +111,9 @@ export function QuickAddPanel({
   return (
     <EntryDialog
       quickAdd
-      entryKey={revision}
       busy={busy}
       onClose={onClose}
       title={t(isWord ? 'words.addTitle' : 'topics.addTitle')}
-      eyebrow={t(isWord ? 'notebook.eyebrow' : 'topics.eyebrow')}
       draftConfirmation={
         isWord
           ? {
@@ -143,26 +124,15 @@ export function QuickAddPanel({
           : undefined
       }
       footer={
-        <div className="quick-add-actions">
-          <button
-            type="button"
-            className="btn-ghost"
-            disabled={busy}
-            onClick={() => (document.getElementById(formId) as HTMLFormElement).requestSubmit()}
-          >
-            {t('quickAdd.again')}
-          </button>
-          <button
-            type="submit"
-            form={formId}
-            value="add"
-            className="btn-primary quick-add-primary"
-            disabled={busy}
-          >
-            <NavigationIcon name="plus" />
-            {t(busy ? 'common.adding' : 'common.add')}
-          </button>
-        </div>
+        <button
+          type="submit"
+          form={formId}
+          className="btn-primary quick-add-primary"
+          disabled={busy}
+        >
+          <NavigationIcon name="plus" />
+          {t(busy ? 'common.adding' : 'common.add')}
+        </button>
       }
     >
       {error && (
@@ -170,38 +140,24 @@ export function QuickAddPanel({
           {t('desk.saveError')}
         </p>
       )}
-      <div
-        onSubmitCapture={(event) => {
-          // Enter counts as the submit button; only "add another" submits without one.
-          addAgain.current = !(event.nativeEvent as SubmitEvent).submitter
-        }}
-      >
-        {isWord ? (
-          <WordForm
-            key={revision}
-            quickAdd
-            bare
-            hideActions
-            showStartLearning
-            formId={formId}
-            courseId={course.id}
-            nativeLang={course.native_language}
-            helperLangs={course.helper_languages}
-            targetLang={course.target_language}
-            submitLabel={t('common.add')}
-            submitting={busy}
-            onSubmit={saveWord}
-          />
-        ) : (
-          <TopicForm
-            key={revision}
-            quickAdd
-            formId={formId}
-            courseId={course.id}
-            onSubmit={saveTopic}
-          />
-        )}
-      </div>
+      {isWord ? (
+        <WordForm
+          quickAdd
+          bare
+          hideActions
+          showStartLearning
+          formId={formId}
+          courseId={course.id}
+          nativeLang={course.native_language}
+          helperLangs={course.helper_languages}
+          targetLang={course.target_language}
+          submitLabel={t('common.add')}
+          submitting={busy}
+          onSubmit={saveWord}
+        />
+      ) : (
+        <TopicForm quickAdd formId={formId} courseId={course.id} onSubmit={saveTopic} />
+      )}
     </EntryDialog>
   )
 }

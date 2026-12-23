@@ -1,4 +1,5 @@
 import { StudyBackControl } from '../components/StudyBackControl'
+import { SegmentedControl } from '../components/SegmentedControl'
 import { StudyPageHeading } from '../components/StudyPageHeading'
 import { TransientNotice } from '../components/TransientNotice'
 import { useTransientPractice } from '../hooks/useTransientPractice'
@@ -245,25 +246,15 @@ function PracticeSetup({ mode, courseId }: { mode: PracticeMode; courseId: numbe
           <section className="reading-topic-choice" aria-label={t('reading.topic')}>
             <div className="reading-topic-heading">
               <span>{t('reading.topic')}</span>
-              <div className="reading-topic-modes" role="group" aria-label={t('reading.topic')}>
-                <button
-                  type="button"
-                  aria-pressed={!customTopic}
-                  className={!customTopic ? 'is-active' : ''}
-                  onClick={() => setCustomTopic(false)}
-                >
-                  {t('reading.topicAutomatic')}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={customTopic}
-                  aria-controls="studio-custom-topic"
-                  className={customTopic ? 'is-active' : ''}
-                  onClick={() => setCustomTopic(true)}
-                >
-                  {t('reading.topicCustom')}
-                </button>
-              </div>
+              <SegmentedControl
+                label={t('reading.topic')}
+                value={customTopic}
+                onChange={setCustomTopic}
+                options={[
+                  { value: false, label: t('reading.topicAutomatic') },
+                  { value: true, label: t('reading.topicCustom'), controls: 'studio-custom-topic' },
+                ]}
+              />
             </div>
             {customTopic && (
               <input

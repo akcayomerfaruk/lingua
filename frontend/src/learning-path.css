@@ -41,7 +41,7 @@
     font-size: var(--text-lg);
   }
 }
-.learning-path [aria-pressed='true'] {
+.learning-path [aria-pressed='true']:not(:where(.study-tabs > *)) {
   background: var(--color-sage-100);
   border-color: var(--color-sage-300);
   color: var(--color-sage-700);
@@ -591,52 +591,18 @@
   }
 }
 
-/* Notebook tabs and individual paper slips share the existing notebook palette. */
 .learning-path.study-directory {
   gap: 20px;
 }
-.study-picker-sheet {
-  min-width: 0;
+/* The grid already leaves its gap above the card. */
+.learning-path > .study-tabbed {
+  margin-top: 10px;
 }
-.study-picker-sheet .study-mode-choice {
-  display: flex;
-  width: max-content;
-  padding: 0 0 0 12px;
-  gap: 6px;
-  background: transparent;
-  border-radius: 0;
-  margin-bottom: -1px;
-  position: relative;
-  z-index: 1;
-}
-.study-picker-sheet .study-mode-choice .study-mode-option {
-  position: relative;
-  border: 1px solid transparent;
-  border-bottom: 0;
-  border-radius: var(--radius-control) var(--radius-control) 0 0;
-  padding: 13px 20px;
-  box-shadow: none;
-  transition: color 150ms;
-}
-.study-picker-sheet .study-mode-choice .study-mode-option[aria-pressed='true'] {
-  background: var(--color-white);
-  border-color: var(--color-slate-200);
-  box-shadow: none;
-}
-.study-picker-sheet .study-mode-option[aria-pressed='true']::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  inset-inline: 0;
-  height: 2px;
-  background: var(--color-white);
-}
-.study-picker-sheet .vocabulary-picker {
-  border-radius: var(--radius-control);
+.study-tabbed .vocabulary-picker {
   padding: clamp(20px, 3vw, 32px);
   gap: 22px;
 }
-.study-picker-sheet .path-heading {
+.study-tabbed .path-heading {
   align-items: center;
   gap: 16px;
 }
@@ -1564,18 +1530,10 @@ html:has(.lesson-intro-bar) {
   }
 }
 @media (max-width: 26.25rem) {
-  .study-picker-sheet .study-mode-choice {
-    padding-left: 6px;
-    gap: 2px;
-  }
-  .study-picker-sheet .study-mode-choice .study-mode-option {
-    padding: 12px 14px;
-    font-size: var(--text-sm);
-  }
-  .study-picker-sheet .vocabulary-picker {
+  .study-tabbed .vocabulary-picker {
     padding: 20px 15px;
   }
-  .study-picker-sheet .path-heading {
+  .study-tabbed .path-heading {
     align-items: flex-start;
     flex-wrap: wrap;
   }
@@ -1633,11 +1591,6 @@ html:has(.lesson-intro-bar) {
   }
   .notebook-entry-card:hover {
     transform: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .study-picker-sheet .study-mode-choice .study-mode-option {
-    transition: none;
   }
 }
 /* Long words stay whole beside the level badge. */

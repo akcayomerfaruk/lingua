@@ -1,0 +1,96 @@
+/* Small choices within a page share one highlight that slides to the chosen option. */
+.segmented {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
+  border: 1px solid var(--color-slate-200);
+  border-radius: 999px;
+  background: var(--color-white);
+}
+.segmented-indicator {
+  position: absolute;
+  z-index: 0;
+  left: var(--tab-left, 0);
+  top: var(--tab-top, 0);
+  width: var(--tab-width, 0);
+  height: var(--tab-height, 0);
+  border-radius: 999px;
+  background: var(--segmented-highlight, var(--color-sage-100));
+  pointer-events: none;
+  visibility: hidden;
+}
+.segmented[data-indicator-ready] > .segmented-indicator {
+  visibility: visible;
+}
+.segmented[data-indicator-animate] > .segmented-indicator {
+  transition:
+    left 0.25s cubic-bezier(0.2, 0.7, 0.2, 1),
+    top 0.25s cubic-bezier(0.2, 0.7, 0.2, 1),
+    width 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.segmented > button {
+  position: relative;
+  min-width: 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  color: var(--color-slate-600);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+.segmented > button:hover {
+  color: var(--color-sage-800);
+}
+.segmented > button[aria-pressed='true'] {
+  color: var(--segmented-ink, var(--color-sage-800));
+}
+.segmented > button:focus-visible {
+  outline: 2px solid var(--color-sage-600);
+  outline-offset: 2px;
+}
+/* Options with a second line stay separate boxes; only the highlight moves between them. */
+.segmented.is-boxed {
+  display: grid;
+  gap: 8px;
+  width: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.is-boxed > .segmented-indicator,
+.is-boxed > button {
+  border-radius: var(--radius-box);
+}
+.is-boxed > .segmented-indicator {
+  border: 1px solid var(--color-sage-400);
+}
+.is-boxed > button {
+  border: 1px solid var(--color-slate-200);
+}
+/* Below the highlight, so that it stays visible while it passes over a box. */
+.is-boxed > button::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--color-white);
+}
+.is-boxed > button:hover {
+  border-color: var(--color-sage-400);
+}
+.is-boxed > button[aria-pressed='true'] {
+  border-color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .segmented[data-indicator-animate] > .segmented-indicator,
+  .segmented > button {
+    transition: none;
+  }
+}

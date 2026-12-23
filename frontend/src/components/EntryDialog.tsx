@@ -224,7 +224,7 @@ export function EntryDialog({
               </button>
             </div>
           </header>
-          <div ref={body} className="entry-dialog-body drawer-scroll">
+          <div ref={body} className="entry-dialog-body">
             {children}
           </div>
           {footer && <footer className="entry-dialog-footer">{footer}</footer>}

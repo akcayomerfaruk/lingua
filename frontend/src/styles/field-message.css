@@ -1,0 +1,38 @@
+/* One message for a field that still needs something, in place of the browser's bubble. */
+.field-message {
+  position: fixed;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  padding: 9px 14px 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--spread-clay-ink) 35%, transparent);
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+  box-shadow: var(--shadow-raised);
+  color: var(--spread-clay-dark);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  pointer-events: none;
+  animation: field-message-in 0.18s ease-out;
+}
+.field-message > svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+:is(input, textarea, select).input[aria-invalid='true'] {
+  border-color: var(--spread-clay-ink);
+}
+@keyframes field-message-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .field-message {
+    animation: none;
+  }
+}

@@ -10,27 +10,12 @@
   min-height: 58px;
   padding: 16px 20px;
   text-align: left;
-  border: 1px solid var(--color-slate-200);
-  border-radius: var(--radius-box);
-  background: var(--color-white);
-  color: var(--color-slate-600);
-  transition:
-    background 0.18s,
-    border-color 0.18s;
 }
-.ai-sections button:hover {
-  border-color: var(--color-sage-400);
-}
-.ai-sections button[aria-pressed='true'] {
-  background: var(--spread-sage);
-  border-color: var(--color-sage-300);
-  color: var(--color-sage-900);
-}
-.ai-sections span,
+.ai-sections button > span,
 .ai-sections small {
   display: block;
 }
-.ai-sections span {
+.ai-sections button > span {
   font-weight: 600;
 }
 .ai-sections small {
@@ -138,7 +123,7 @@ button.ai-primary:focus-visible {
   position: fixed;
   z-index: 70;
   inset-inline: 16px;
-  top: max(20px, calc(env(safe-area-inset-top) + 8px));
+  top: calc(env(safe-area-inset-top) + var(--masthead-height, 68px) + 8px);
   display: grid;
   justify-items: center;
   gap: 10px;
@@ -258,7 +243,7 @@ button.ai-primary:focus-visible {
   .ai-sections button {
     padding: 12px 9px;
   }
-  .ai-sections span {
+  .ai-sections button > span {
     font-size: var(--text-xs);
   }
   .ai-sections small {

@@ -3,9 +3,10 @@ import { useTopicCounts } from '../hooks/useTopics'
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LoadingState, PageSkeleton } from '../components/LoadingBar'
-import { DayEntryModal } from '../components/DayEntryModal'
+import { DayEntryPanel } from '../components/DayEntryPanel'
 import { NavigationIcon } from '../components/NavigationIcon'
 import { NotebookPageHeading } from '../components/NotebookPageHeading'
+import { SegmentedControl } from '../components/SegmentedControl'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
 import { useLanguageId } from '../hooks/useCurrentCourse'
 import { useDailyActivity, useDailyStats } from '../hooks/useStats'
@@ -116,7 +117,8 @@ function JournalRhythm({
         </div>
         <div className="insights-chart-scroll">
           <div
-            className="insights-bars"
+            key={period}
+            className="insights-bars journal-appear"
             role="group"
             aria-label={t('insights.rhythm')}
             data-days={period}
@@ -288,12 +290,14 @@ export function StatsPage() {
       words: activity.data?.reviewed_words ?? [],
       topics: activity.data?.reviewed_topics ?? [],
     },
-  ]
+  ].map((group) => {
+    const count = Math.max(group.total, group.words.length + group.topics.length)
+    return { ...group, count, missing: count - group.words.length - group.topics.length }
+  })
   const practiceModes = [...new Set(activity.data?.practice_modes ?? [])]
+  const practiced = Math.max(selectedStat?.practiced ?? 0, practiceModes.length)
   const emptyDay =
-    groups.every((group) => group.total === 0 && group.words.length + group.topics.length === 0) &&
-    (selectedStat?.practiced ?? 0) === 0 &&
-    practiceModes.length === 0
+    groups.every((group) => group.count === 0) && practiced === 0 && practiceModes.length === 0
 
   if (daily.isLoading || counts.isLoading)
     return <PageSkeleton label={t('common.loading')} heading />
@@ -320,15 +324,15 @@ export function StatsPage() {
           <span>
             {dateLabel(rows[0].day)} — {dateLabel(today)}
           </span>
-          <div className="insights-segments" role="group" aria-label={t('insights.period')}>
-            {[7, 30, 90].map((n) => (
-              <button key={n} aria-pressed={period === n} onClick={() => selectPeriod(n)}>
-                {t('insights.days', { n })}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            className="insights-segments"
+            label={t('insights.period')}
+            value={period}
+            onChange={selectPeriod}
+            options={[7, 30, 90].map((n) => ({ value: n, label: t('insights.days', { n }) }))}
+          />
         </div>
-        <div className="insights-metrics">
+        <div className="insights-metrics journal-appear" key={period}>
           <div>
             <span>{t('stats.learned')}</span>
             <strong>{learned.toLocaleString(i18n.language)}</strong>
@@ -414,14 +418,20 @@ export function StatsPage() {
             aria-label={t('insights.dayDetail')}
             aria-busy={activity.isLoading}
           >
-            <h2 className="notebook-section-title">{t('insights.dayDetail')}</h2>
-            <div className="insights-day-heading">
-              <h3>
-                <time dateTime={selectedDay}>
-                  {dateLabel(selectedDay, { day: 'numeric', month: 'long', year: 'numeric' })}
-                </time>
-                <small>{dateLabel(selectedDay, { weekday: 'long' })}</small>
-              </h3>
+            <header className="insights-day-heading">
+              <div>
+                <h2>{t('insights.dayDetail')}</h2>
+                <h3>
+                  <time dateTime={selectedDay}>
+                    {dateLabel(selectedDay, {
+                      day: 'numeric',
+                      month: 'long',
+                      weekday: 'long',
+                      year: selectedDay.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric',
+                    })}
+                  </time>
+                </h3>
+              </div>
               <div>
                 <button
                   className="journal-arrow"
@@ -439,20 +449,7 @@ export function StatsPage() {
                   <NavigationIcon name="next" />
                 </button>
               </div>
-            </div>
-            {!emptyDay && (
-              <div className="insights-day-totals">
-                <span>
-                  <strong>{selectedStat?.learned ?? 0}</strong> {t('stats.learned')}
-                </span>
-                <span>
-                  <strong>{selectedStat?.reviewed ?? 0}</strong> {t('insights.reviewed')}
-                </span>
-                <span>
-                  <strong>{selectedStat?.practiced ?? 0}</strong> {t('reliability.practiced')}
-                </span>
-              </div>
-            )}
+            </header>
             <div className="journal-day-content" aria-live="polite">
               {activity.isLoading ? (
                 <LoadingState label={t('common.loading')} />
@@ -472,70 +469,54 @@ export function StatsPage() {
                 />
               ) : (
                 <div className="insights-word-groups">
-                  {groups.map((group) => (
-                    <section key={group.mode}>
+                  {groups
+                    .filter((group) => group.count > 0)
+                    .map((group) => (
+                      <section key={group.mode}>
+                        <h4>
+                          {group.title} <span className="journal-count">{group.count}</span>
+                        </h4>
+                        {(['word', 'topic'] as const).flatMap((kind) =>
+                          (kind === 'word' ? group.words : group.topics).map((entry) => (
+                            <button
+                              key={`${kind}-${entry.id}`}
+                              className="insights-word"
+                              onClick={() => setDetail({ kind, entry })}
+                            >
+                              <span className="insights-word-text">
+                                <strong>{entry.title}</strong>
+                                <span>{kind === 'word' ? entry.detail : entry.level}</span>
+                              </span>
+                              <span className="journal-entry-kind">
+                                {t(kind === 'word' ? 'insights.wordEntry' : 'insights.topicEntry')}
+                              </span>
+                              <NavigationIcon name="forward" />
+                            </button>
+                          )),
+                        )}
+                        {group.missing > 0 && (
+                          <p className="journal-history-note">
+                            {t('insights.unavailableEntries', { n: group.missing })}
+                          </p>
+                        )}
+                      </section>
+                    ))}
+                  {practiced > 0 && (
+                    <section className="journal-practices">
                       <h4>
-                        {group.title}
-                        <span className="journal-count">
-                          {Math.max(group.total, group.words.length + group.topics.length)}
-                        </span>
+                        {t('reliability.practiced')}{' '}
+                        <span className="journal-count">{practiced}</span>
                       </h4>
-                      {group.words.map((word) => (
-                        <button
-                          key={word.id}
-                          className="insights-word"
-                          onClick={() => setDetail({ kind: 'word', entry: word })}
-                        >
-                          <span className="journal-entry-kind">{t('insights.wordEntry')}</span>
-                          <strong>{word.title}</strong>
-                          <span>{word.detail ?? ''}</span>
-                        </button>
-                      ))}
-                      {group.topics.map((topic) => (
-                        <button
-                          key={topic.id}
-                          className="insights-word journal-topic"
-                          onClick={() => setDetail({ kind: 'topic', entry: topic })}
-                        >
-                          <span className="journal-entry-kind">{t('insights.topicEntry')}</span>
-                          <strong>{topic.title}</strong>
-                          {topic.level && (
-                            <span className="notebook-entry-chip bg-sage-50">{topic.level}</span>
-                          )}
-                        </button>
-                      ))}
-                      {group.total > group.words.length + group.topics.length ? (
-                        <p className="journal-history-note">
-                          {t('insights.unavailableEntries', {
-                            n: group.total - group.words.length - group.topics.length,
-                          })}
-                        </p>
-                      ) : (
-                        group.words.length + group.topics.length === 0 && (
-                          <p className="insights-footnote">{t('insights.noEntries')}</p>
-                        )
-                      )}
-                    </section>
-                  ))}
-                  {practiceModes.length > 0 && (
-                    <section className="journal-practices">
-                      <h4>{t('reliability.practiced')}</h4>
-                      <ul>
-                        {practiceModes.map((mode) => (
-                          <li key={mode}>
-                            {t(`studio.modes.${mode}`, {
-                              defaultValue: t('reliability.practiced'),
-                            })}
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  )}
-                  {practiceModes.length === 0 && (selectedStat?.practiced ?? 0) > 0 && (
-                    <section className="journal-practices">
-                      <h4>{t('reliability.practiced')}</h4>
-                      <p className="journal-history-note">
-                        {t('insights.unavailableEntries', { n: selectedStat?.practiced })}
+                      <p>
+                        {practiceModes.length > 0
+                          ? practiceModes
+                              .map((mode) =>
+                                t(`studio.modes.${mode}`, {
+                                  defaultValue: t('reliability.practiced'),
+                                }),
+                              )
+                              .join(' · ')
+                          : t('insights.unavailableEntries', { n: practiced })}
                       </p>
                     </section>
                   )}
@@ -574,7 +555,7 @@ export function StatsPage() {
         </section>
       </div>
       {detail && course && (
-        <DayEntryModal
+        <DayEntryPanel
           kind={detail.kind}
           entry={detail.entry}
           course={course}

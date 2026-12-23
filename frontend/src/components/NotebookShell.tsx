@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useLanguages } from '../hooks/useLanguages'
+import { useSlidingIndicator } from '../hooks/useSlidingIndicator'
 import { courseSlug, findCourseBySlug } from '../lib/courseSlug'
 import { BackendStatus } from './BackendStatus'
 import { CurrentNotebook } from './CurrentNotebook'
@@ -16,46 +17,16 @@ const sections = [
   { route: 'stats', label: 'nav.stats', icon: 'journal' },
 ] as const
 
+/** On a phone the highlight sits behind the icon instead of the whole link. */
+function activeTab(navigation: HTMLElement) {
+  const link = navigation.querySelector<HTMLElement>('[aria-current="page"]')
+  const icon = link?.querySelector<HTMLElement>('.desk-nav-icon')
+  return (icon?.offsetHeight ? icon : link) ?? null
+}
+
 function NotebookTabs({ base, section }: { base: string; section: string }) {
   const { t } = useTranslation()
-  const navigation = useRef<HTMLElement>(null)
-
-  useLayoutEffect(() => {
-    const nav = navigation.current
-    if (!nav) return
-    const measure = () => {
-      const active = nav.querySelector<HTMLElement>('[aria-current="page"]')
-      if (!active) {
-        delete nav.dataset.indicatorReady
-        return
-      }
-      const icon = active.querySelector<HTMLElement>('.desk-nav-icon')
-      const rect = (icon?.offsetHeight ? icon : active).getBoundingClientRect()
-      const origin = nav.getBoundingClientRect()
-      nav.style.setProperty('--tab-left', `${rect.left - origin.left - nav.clientLeft}px`)
-      nav.style.setProperty('--tab-top', `${rect.top - origin.top - nav.clientTop}px`)
-      nav.style.setProperty('--tab-width', `${rect.width}px`)
-      nav.style.setProperty('--tab-height', `${rect.height}px`)
-      nav.dataset.indicatorReady = 'true'
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(nav)
-    nav.querySelectorAll('.desk-nav-item').forEach((link) => observer.observe(link))
-    // Paint the measured position once before enabling sliding.
-    let frame = 0
-    if (!nav.dataset.indicatorAnimate) {
-      frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(() => {
-          nav.dataset.indicatorAnimate = 'true'
-        })
-      })
-    }
-    return () => {
-      observer.disconnect()
-      cancelAnimationFrame(frame)
-    }
-  }, [section])
+  const navigation = useSlidingIndicator<HTMLElement>(section, activeTab)
 
   return (
     <nav ref={navigation} aria-label={t('desk.navigation')} className="desk-navigation">
@@ -102,9 +73,17 @@ export function NotebookShell({
         ? 'study'
         : route
   const base = selected ? `/languages/${courseSlug(selected)}` : undefined
+  const header = useRef<HTMLElement>(null)
+  useEffect(() => {
+    // The fade below the header would wash out the page title before the page moves.
+    const mark = () => header.current?.toggleAttribute('data-scrolled', window.scrollY > 8)
+    mark()
+    window.addEventListener('scroll', mark, { passive: true })
+    return () => window.removeEventListener('scroll', mark)
+  }, [])
 
   return (
-    <header className="notebook-masthead">
+    <header ref={header} className="notebook-masthead">
       <div className="notebook-container notebook-header">
         <div className="notebook-header-identity">
           <Link to="/languages" className="notebook-brand" aria-label="Lingua">

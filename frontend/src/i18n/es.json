@@ -94,7 +94,6 @@
     "definitionIn": "Definición ({{lang}})",
     "speak": "Pronunciar",
     "speakSlow": "Pronunciar despacio",
-    "suggest": "Rellenar con IA",
     "suggestPickSense": "¿Qué significado querías?",
     "suggestSenseUnknownPos": "palabra",
     "import": "Importar",
@@ -185,7 +184,8 @@
     "empty": "Aún no hay etiquetas — añade la primera.",
     "deleteConfirm": "¿Eliminar la etiqueta “{{name}}”? Se quitará de todos los elementos que la usan.",
     "all": "Todas",
-    "filterByLabel": "Filtrar por etiqueta"
+    "filterByLabel": "Filtrar por etiqueta",
+    "new": "Nueva etiqueta"
   },
   "backend": {
     "offline": "Sin conexión"
@@ -269,7 +269,6 @@
     "restDay": "Una página tranquila",
     "emptyDay": "No hay actividad de estudio registrada para este día.",
     "collection": "En tu cuaderno",
-    "noEntries": "No hay entradas en este grupo.",
     "wordEntry": "Palabra",
     "topicEntry": "Tema",
     "unavailableEntries": "Entradas anteriores sin detalles disponibles: {{n}}. Se conserva el recuento de actividad."
@@ -375,10 +374,8 @@
     },
     "inputChoice": "Material de estudio",
     "input": {
-      "generate": "Que la IA prepare la actividad",
-      "generateHint": "Elige el tema, nivel y fuente de estudio.",
-      "own": "Traeré mi propio texto",
-      "ownHint": "Empieza la actividad con tu propio texto."
+      "generate": "Prepáralo para mí",
+      "own": "Mi propio texto"
     },
     "directory": {
       "start": "Empezar",
@@ -479,14 +476,13 @@
   },
   "quickAdd": {
     "more": "Más campos",
-    "again": "Añadir y añadir otro",
     "added": "«{{title}}» añadido",
-    "undone": "Se deshizo la adición.",
-    "undoFailed": "No se pudo deshacer la adición.",
     "firstWord": "Añade tu primera palabra",
     "firstTopic": "Añade tu primer tema",
     "backToday": "Volver a Hoy",
-    "pending": "Pendientes ({{count}})"
+    "pending": "Pendientes ({{count}})",
+    "moreWord": "Tipo, nivel, etiquetas, ejemplo",
+    "moreTopic": "Nivel, etiquetas"
   },
   "todayAgenda": {
     "review": "Pendientes de repaso",
@@ -538,9 +534,6 @@
       "keepHint": "El texto, las preguntas preparadas y tus respuestas se guardan en este cuaderno.",
       "finishAction": "Terminar"
     },
-    "chooseEntry": "¿Cómo quieres empezar?",
-    "generate": "Crea un texto para mí",
-    "own": "Usar mi propio texto",
     "ownHint": "Lee tu texto sin cambios, con preguntas sobre él.",
     "paste": "El texto que quieres leer",
     "pasteHint": "Pega aquí tu texto en el idioma que estudias…",
@@ -814,7 +807,6 @@
     "exportError": "No se pudo completar la exportación. Inténtalo de nuevo.",
     "deleteWord": "Eliminar palabra",
     "deleteTopic": "Eliminar tema",
-    "aiComplete": "Completar con IA",
     "labelsHint": "Agrupa entradas con etiquetas, como Viajes, Trabajo o Vida cotidiana.",
     "importHeaderError": "Las columnas no coinciden con los idiomas de este cuaderno. Descarga su plantilla y conserva los encabezados de columna.",
     "importReadError": "No se pudo leer el archivo. Selecciónalo otra vez e inténtalo de nuevo.",
@@ -823,7 +815,8 @@
     "wordCsvHint": "Este CSV incluye las palabras. No incluye progreso ni etiquetas. Las columnas de significados corresponden a los idiomas del cuaderno.",
     "changeFile": "Elegir otro archivo",
     "ambiguousTerm": "Hay varias entradas con esta palabra. Se omite para evitar sustituir la equivocada.",
-    "importPartialError": "No se pudo completar la importación. Se conservaron las entradas añadidas; al reintentar se omitirán los títulos existentes."
+    "importPartialError": "No se pudo completar la importación. Se conservaron las entradas añadidas; al reintentar se omitirán los títulos existentes.",
+    "restoreSuggestion": "Recuperar mi texto"
   },
   "lessonNotebook": {
     "steps": "Pasos del estudio",
@@ -973,8 +966,6 @@
   "sound": {
     "shadowingIntro": "Escucha, sigue el ritmo y repite a tu ritmo.",
     "pronunciationIntro": "Escucha el ejemplo, graba una frase y compara.",
-    "generateHint": "Elige nivel y trabaja sonidos, acento o ritmo.",
-    "ownHint": "Conserva tu texto y trabaja su sonido.",
     "ownPlaceholder": "Pega un texto breve en el idioma que aprendes…",
     "defaultLevel": "Predeterminado (A2)",
     "target": "Tema o expresión (opcional)",
@@ -1094,7 +1085,8 @@
     "registerIntro": "Tus cuadernos se guardan en tu cuenta.",
     "email": "Correo electrónico",
     "password": "Contraseña",
-    "passwordHint": "Usa al menos {{count}} caracteres.",
+    "showPassword": "Mostrar la contraseña",
+    "hidePassword": "Ocultar la contraseña",
     "signIn": "Iniciar sesión",
     "register": "Crear cuenta",
     "noAccount": "¿Aún no tienes cuenta?",
@@ -1106,5 +1098,10 @@
     "emailTaken": "Este correo ya está registrado.",
     "invalidInput": "Revisa tu correo y tu contraseña.",
     "failed": "No se pudo completar. Comprueba la conexión e inténtalo de nuevo."
+  },
+  "fieldMessage": {
+    "required": "Completa este campo.",
+    "tooShort": "Escribe al menos {{count}} caracteres.",
+    "email": "Escribe un correo electrónico válido."
   }
 }

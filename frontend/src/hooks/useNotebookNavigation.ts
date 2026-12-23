@@ -1,3 +1,4 @@
+import { visibleTop } from '../lib/menuPlacement'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useLocation, useNavigationType } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -103,7 +104,10 @@ export function useNotebookNavigation(pathname: string) {
                 x: window.scrollX,
                 y: Math.max(
                   0,
-                  Math.min(window.scrollY, window.scrollY + list.getBoundingClientRect().top - 24),
+                  Math.min(
+                    window.scrollY,
+                    window.scrollY + list.getBoundingClientRect().top - visibleTop() - 24,
+                  ),
                 ),
               }
             : queryOnly

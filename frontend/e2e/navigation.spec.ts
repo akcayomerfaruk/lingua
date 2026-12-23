@@ -284,7 +284,7 @@ test('the responsive notebook menu switches sections safely and opens the existi
   }
 
   await page.goto(english + '/study/reading')
-  await page.getByRole('button', { name: 'Bring my own text', exact: true }).click()
+  await page.getByRole('button', { name: 'My own text', exact: true }).click()
   const draft = page.locator('.reading-own-text')
   await draft.fill('A reading draft I want to keep.')
   await trigger.click()
@@ -462,7 +462,7 @@ test('the responsive notebook menu switches sections safely and opens the existi
         }
       }),
     )
-    // Four cards in the first row, five in the second; each row fills the page with equal cards.
+    // Four equal cards in each row; speaking starts another row and is as wide as two cards.
     for (const {
       bounds,
       sections: [left, right],
@@ -476,9 +476,10 @@ test('the responsive notebook menu switches sections safely and opens the existi
       expect(right.top).toBeCloseTo(left.top)
       expect(right.left - left.right).toBeCloseTo(40)
       for (const card of cards) {
-        expect(
-          Math.abs(card.width - (bounds.width - 40 - 16 * (cards.length - 2)) / cards.length),
-        ).toBeLessThan(1)
+        const single = (bounds.width - 40 - 16 * 2) / 4
+        const wide = cards.length === 5 && card === cards[2]
+        expect(Math.abs(card.width - (wide ? single * 2 + 16 : single))).toBeLessThan(1)
+        if (wide) continue
         expect(Math.abs(card.height - layout[0].cards[0].height)).toBeLessThan(1)
         expect(
           Math.abs(card.actionBottom - card.top - (cards[0].actionBottom - cards[0].top)),
@@ -487,12 +488,12 @@ test('the responsive notebook menu switches sections safely and opens the existi
     }
     expect(layout[1].bounds.top - layout[0].bounds.bottom).toBeCloseTo(40)
     const [, chat, speaking, shadowing] = layout[1].cards
-    expect(speaking.top, `${width}px speaking card stays in the row`).toBeCloseTo(chat.top)
+    expect(speaking.top).toBeCloseTo(chat.top + chat.height + 16)
     expect(shadowing.top).toBeCloseTo(chat.top)
   }
   await wordsPage.close()
   for (const [width, columns, stacked] of [
-    [1201, 3, false],
+    [1201, 2, false],
     [1200, 3, true],
     [901, 3, true],
     [900, 2, true],
@@ -512,7 +513,7 @@ test('the responsive notebook menu switches sections safely and opens the existi
       .nth(2)
       .locator('.study-option')
       .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().width))
-    if (width === 900) expect(speaking).toBeGreaterThan(writing * 2)
+    if (width === 900 || width === 1201) expect(speaking).toBeGreaterThan(writing * 2)
     else expect(speaking).toBeCloseTo(writing, 0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,

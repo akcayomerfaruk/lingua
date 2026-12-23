@@ -56,8 +56,8 @@ test('inline label colors open on a semicircle and persist in both forms', async
   const labelName = 'Inline color tag'
   await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const item of [
-    { path: 'words', width: 1440, name: 'Word color sample', color: 'blue', hex: '#3b82f6' },
-    { path: 'topics', width: 320, name: 'Topic color sample', color: 'purple', hex: '#8b5cf6' },
+    { path: 'words', width: 1440, name: 'Word color sample', color: 'blue', hex: '#6488a6' },
+    { path: 'topics', width: 320, name: 'Topic color sample', color: 'purple', hex: '#8779a5' },
   ] as const) {
     await page.setViewportSize({ width: item.width, height: 820 })
     await page.goto(`${nb.base}/${item.path}`)
@@ -257,13 +257,15 @@ test('late topic suggestion does not overwrite edits made while waiting', async 
   const form = page.getByRole('dialog').locator('form.entry-form')
   await form.locator('input').first().fill('Original topic')
   const pending = page.waitForRequest('**/topics/suggest')
-  await form.getByRole('button', { name: en.words.suggest, exact: true }).click()
+  await form.getByRole('button', { name: en.library.wordSuggestion, exact: true }).click()
   await pending
   await form.locator('textarea').fill('My own explanation typed while waiting')
   const response = page.waitForResponse('**/topics/suggest')
   release()
   await response
-  await expect(form.getByRole('button', { name: en.words.suggest, exact: true })).toBeEnabled()
+  await expect(
+    form.getByRole('button', { name: en.library.wordSuggestion, exact: true }),
+  ).toBeEnabled()
   await expect(form.locator('textarea')).toHaveValue('My own explanation typed while waiting')
 })
 
@@ -484,7 +486,7 @@ test('settings starts with the study assistant without data or backup controls',
       '.studio-settings input[type=checkbox],.studio-settings input[type=file],.studio-settings a[download]',
     ),
   ).toHaveCount(0)
-  await expect(page.getByRole('navigation', { name: en.studio.aiTitle, exact: true })).toBeVisible()
+  await expect(page.getByRole('group', { name: en.studio.aiTitle, exact: true })).toBeVisible()
 })
 
 test('settings models open beside the trigger, stay in view and remain a draft until saved', async ({
@@ -588,4 +590,46 @@ test('a simple cross-origin browser POST cannot delete a notebook', async ({ pag
     }).catch(() => {})
   }, nb.api)
   expect((await nb.get(nb.api)).id).toBe(nb.id)
+})
+
+test('a suggestion replaces typed text, which one link brings back', async ({ page, nb }) => {
+  await page.route('**/topics/suggest', (route) =>
+    route.fulfill({
+      json: { description: 'Generated description', level: 'A1', model: 'test' },
+    }),
+  )
+  await page.goto(`${nb.base}/topics`)
+  await page.locator('.notebook-heading .notebook-add-button').click()
+  const form = page.getByRole('dialog').locator('form.entry-form')
+  await form.locator('input').first().fill('Original topic')
+  await form.locator('textarea').fill('My own words')
+  await form.getByRole('button', { name: en.library.wordSuggestion, exact: true }).click()
+  await expect(form.locator('textarea')).toHaveValue('Generated description')
+  const restore = form.getByRole('button', { name: en.library.restoreSuggestion, exact: true })
+  await restore.click()
+  await expect(form.locator('textarea')).toHaveValue('My own words')
+  await expect(restore).toHaveCount(0)
+})
+
+test('a missing field is explained in the app language beside the field', async ({ page, nb }) => {
+  await page.goto(`${nb.base}/words`)
+  await page.locator('.notebook-heading .notebook-add-button').click()
+  const dialog = page.getByRole('dialog')
+  const [word, meaning] = [0, 1].map((n) => dialog.locator('form input[required]').nth(n))
+  const add = dialog.getByRole('button', { name: en.common.add, exact: true })
+  const message = page.locator('.field-message')
+  await add.click()
+  await expect(message).toHaveCount(1)
+  await expect(message).toHaveText(en.fieldMessage.required)
+  await expect(word).toBeFocused()
+  await expect(word).toHaveAttribute('aria-invalid', 'true')
+  await word.fill('car')
+  await expect(message).toHaveCount(0)
+  await add.click()
+  await expect(meaning).toBeFocused()
+  await expect(message).toBeVisible()
+  const field = (await meaning.boundingBox())!
+  const box = (await message.boundingBox())!
+  expect(box.x).toBeCloseTo(field.x, 0)
+  expect(box.y).toBeGreaterThan(field.y + field.height)
 })

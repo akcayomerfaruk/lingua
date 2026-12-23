@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { SegmentedControl } from './SegmentedControl'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import SearchField from './SearchField'
@@ -55,19 +56,15 @@ export function ReadingNotebookSources({
 
   return (
     <section className="reading-sources" aria-label={t('studio.source')}>
-      <div className="reading-source" role="group" aria-label={t('studio.source')}>
-        {['free', 'notebook'].map((x) => (
-          <button
-            type="button"
-            key={x}
-            aria-pressed={source === x}
-            className={source === x ? 'is-active' : ''}
-            onClick={() => setSource(x)}
-          >
-            {t(`studio.sources.${x}`)}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        label={t('studio.source')}
+        value={source}
+        onChange={setSource}
+        options={['free', 'notebook'].map((value) => ({
+          value,
+          label: t(`studio.sources.${value}`),
+        }))}
+      />
       {mode !== 'reading' && (
         <p className="reading-muted">
           {t(

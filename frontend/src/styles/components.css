@@ -13,30 +13,6 @@
     @apply mb-1.5 block text-sm font-medium text-slate-600;
   }
 
-  .drawer-scroll {
-    scrollbar-width: thin;
-    scrollbar-color: theme(colors.slate.300) transparent;
-  }
-
-  .drawer-scroll::-webkit-scrollbar {
-    width: 8px;
-  }
-
-  .drawer-scroll::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  .drawer-scroll::-webkit-scrollbar-thumb {
-    border: 2px solid transparent;
-    border-radius: 999px;
-    background-clip: padding-box;
-    background-color: theme(colors.slate.300);
-  }
-
-  .drawer-scroll::-webkit-scrollbar-thumb:hover {
-    background-color: theme(colors.slate.400);
-  }
-
   .loading-bar-track {
     height: 3px;
     overflow: hidden;

@@ -54,13 +54,8 @@
 }
 .notebook-search-field input.notebook-search:focus {
   outline: none;
-  padding-bottom: 9px;
-  border-bottom: 2px solid var(--color-sage-600);
   box-shadow: none;
   background: transparent;
-}
-:where([data-study-mode]) .notebook-search-field input.notebook-search:focus {
-  border-bottom-color: var(--study-page-accent);
 }
 @media (forced-colors: active) {
   .notebook-search-field input.notebook-search:focus {

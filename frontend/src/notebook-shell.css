@@ -276,6 +276,59 @@
   width: 64%;
 }
 
+/* From a tablet up the header stays. A part of it slides out of view, so it gets lower without moving the page. */
+@media (min-width: 47.5625rem) {
+  :root {
+    --masthead-height: 76px;
+    --masthead-stuck: 60px;
+  }
+  :root:has(.desk-navigation) {
+    --masthead-height: 128px;
+  }
+  html {
+    scroll-padding-top: calc(var(--masthead-stuck) + 16px);
+  }
+  .notebook-masthead {
+    position: sticky;
+    z-index: 30;
+    top: -8px;
+  }
+  .notebook-masthead[data-scrolled] {
+    background: linear-gradient(var(--color-paper) calc(100% - 8px), transparent 0);
+  }
+  /* Drawn with the header itself: with its own opacity the strip became a separate layer,
+     in which the browser could leave a piece of the previous picture. */
+  .notebook-masthead[data-scrolled]::after {
+    content: '';
+    position: absolute;
+    inset: calc(100% - 8px) 0 auto;
+    height: 34px;
+    background: linear-gradient(var(--color-paper), transparent);
+    pointer-events: none;
+  }
+  /* Menus in the page never rise above the header. */
+  .notebook-app > main {
+    isolation: isolate;
+  }
+}
+@media (min-width: 77.5rem) {
+  :root:has(.desk-navigation) {
+    --masthead-height: 76px;
+  }
+}
+/* The menu is on its own row here: only that row stays. */
+@media (47.5625rem <= width < 77.5rem) {
+  .notebook-masthead:has(.desk-navigation) {
+    top: -64px;
+  }
+  .notebook-masthead:has(
+    :is(.notebook-header-identity, .masthead-actions) :focus-visible,
+    .notebook-switcher-panel
+  ) {
+    top: 0;
+  }
+}
+
 /* Long labels (German, French) need the free space beside the notebook name. */
 @media (min-width: 77.5rem) {
   .notebook-header:has(.desk-navigation) {

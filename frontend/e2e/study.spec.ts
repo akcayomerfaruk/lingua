@@ -89,11 +89,12 @@ test('a word goes from today through a lesson into statistics and back as a revi
   await openArea(page, 'today')
   await expect(page.locator('.today-start')).toContainText('Nothing is waiting today')
   await openArea(page, 'stats')
-  await expect(page.locator('.insights-day-totals span')).toHaveCount(3)
-  await expect(page.locator('.insights-day-totals strong').first()).toHaveText('1')
+  // Only the group with entries is shown, with one count.
+  await expect(page.locator('.insights-day h4')).toHaveCount(1)
+  await expect(page.locator('.journal-count')).toHaveText('1')
   await expect(page.locator('.insights-legend > span')).toHaveCount(3)
   await page.locator('.insights-word').filter({ hasText: 'kedi' }).click()
-  await expect(page.getByRole('dialog').locator('.word-entry-title')).toHaveText('gatto')
+  await expect(page.getByRole('dialog', { name: 'gatto', exact: true })).toContainText('kedi')
   await page.keyboard.press('Escape')
 
   await inOtherTab(page, 'POST', `/api/test/notebooks/${id}/next-day`)

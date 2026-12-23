@@ -37,7 +37,7 @@ test('a reading is kept, checked question by question and counted as practice', 
   )
   expect(days.at(-1)?.practiced).toBe(1)
   await page.locator('.desk-nav-item[href$="/stats"]').click()
-  await expect(page.locator('.insights-day-totals')).toContainText('1 Other practice')
+  await expect(page.locator('.journal-practices')).toContainText('Reading')
 
   await page.goto(`/languages/notebook-${id}/study/reading/history`)
   await page.getByRole('link', { name: /Una giornata al mare/ }).click()

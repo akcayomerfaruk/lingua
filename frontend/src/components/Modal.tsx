@@ -94,9 +94,9 @@ export function Modal({
   }, [inertBackground])
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
+    <div className="modal-layer fixed inset-0 z-50 flex items-center justify-center p-6">
       <div
-        className="animate-overlay absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
+        className="modal-backdrop animate-overlay absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
         onClick={busy ? undefined : onClose}
       />
       <div
@@ -124,7 +124,17 @@ export function Modal({
               className="btn-icon -mr-1.5"
               aria-label={t('common.close')}
             >
-              ✕
+              <svg
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                aria-hidden="true"
+              >
+                <path d="m6 6 12 12M18 6 6 18" />
+              </svg>
             </button>
           </div>
         )}

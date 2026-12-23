@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { SegmentedControl } from '../components/SegmentedControl'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -13,9 +14,10 @@ import {
 import { BackControl } from '../components/BackControl'
 import { ListeningStudy } from '../components/ListeningStudy'
 import { NavigationIcon } from '../components/NavigationIcon'
-import { OwnPassageFields, PassageSettings, PassageSourceTabs } from '../components/PassageEntry'
+import { OwnPassageFields, PassageSettings } from '../components/PassageEntry'
 import { ReadingNotebookSources } from '../components/ReadingNotebookSources'
 import { StudyBackControl } from '../components/StudyBackControl'
+import { TextSourceTabs } from '../components/StudyTabs'
 import { StudyPageHeading } from '../components/StudyPageHeading'
 import { TransientNotice } from '../components/TransientNotice'
 import { formatPlaybackTime } from '../lib/playback'
@@ -208,37 +210,36 @@ export function ListeningSetup({ courseId, base }: { courseId: number; base: str
         active={!!(title.trim() || text.trim() || topic.trim())}
         allowLeave={() => entering.current}
       />
-      <StudyPageHeading
-        title={t('studio.modes.listening')}
-        description={preparing ? undefined : t('studio.directory.descriptions.listening')}
-        icon="headphones"
-      >
-        {!preparing && (
-          <Link className="btn-secondary spread-action" to={`${base}/history`}>
-            <NavigationIcon name="journal" />
-            {t('listening.history')}
-          </Link>
-        )}
-      </StudyPageHeading>
-      {preparing ? (
-        <ListeningPreparation
-          stage={stage}
-          error={error}
-          durationCheck={durationCheck}
-          onRetry={() => void start()}
-          onAccept={() => {
-            acceptedDuration.current = true
-            void start()
-          }}
-        />
-      ) : (
-        <div className="study-picker-sheet reading-picker-sheet">
-          <PassageSourceTabs
-            mode="listening"
-            value={entry}
-            onChange={setEntry}
-            controls="listening-setup"
+      <div className={preparing ? undefined : 'study-tabbed'}>
+        <StudyPageHeading
+          title={t('studio.modes.listening')}
+          description={preparing ? undefined : t('studio.directory.descriptions.listening')}
+          icon="headphones"
+          tabs={
+            preparing ? undefined : (
+              <TextSourceTabs value={entry} onChange={setEntry} controls="listening-setup" />
+            )
+          }
+        >
+          {!preparing && (
+            <Link className="btn-secondary spread-action" to={`${base}/history`}>
+              <NavigationIcon name="journal" />
+              {t('listening.history')}
+            </Link>
+          )}
+        </StudyPageHeading>
+        {preparing ? (
+          <ListeningPreparation
+            stage={stage}
+            error={error}
+            durationCheck={durationCheck}
+            onRetry={() => void start()}
+            onAccept={() => {
+              acceptedDuration.current = true
+              void start()
+            }}
           />
+        ) : (
           <section className="reading-setup" id="listening-setup">
             <fieldset>
               {own ? (
@@ -254,28 +255,15 @@ export function ListeningSetup({ courseId, base }: { courseId: number; base: str
                   <section className="reading-topic-choice" aria-label={t('reading.topic')}>
                     <div className="reading-topic-heading">
                       <span>{t('reading.topic')}</span>
-                      <div
-                        className="reading-topic-modes"
-                        role="group"
-                        aria-label={t('reading.topic')}
-                      >
-                        <button
-                          type="button"
-                          aria-pressed={!customTopic}
-                          className={!customTopic ? 'is-active' : ''}
-                          onClick={() => setCustomTopic(false)}
-                        >
-                          {t('reading.topicAutomatic')}
-                        </button>
-                        <button
-                          type="button"
-                          aria-pressed={customTopic}
-                          className={customTopic ? 'is-active' : ''}
-                          onClick={() => setCustomTopic(true)}
-                        >
-                          {t('reading.topicCustom')}
-                        </button>
-                      </div>
+                      <SegmentedControl
+                        label={t('reading.topic')}
+                        value={customTopic}
+                        onChange={setCustomTopic}
+                        options={[
+                          { value: false, label: t('reading.topicAutomatic') },
+                          { value: true, label: t('reading.topicCustom') },
+                        ]}
+                      />
                     </div>
                     {customTopic && (
                       <input
@@ -295,28 +283,25 @@ export function ListeningSetup({ courseId, base }: { courseId: number; base: str
                   />
                   <div className="reading-field">
                     <span>{t('listening.duration')}</span>
-                    <div
-                      className="reading-lengths"
-                      role="group"
-                      aria-label={t('listening.duration')}
-                    >
-                      {durations.map(({ seconds, label }) => (
-                        <button
-                          type="button"
-                          key={seconds}
-                          className={duration === seconds ? 'is-active' : ''}
-                          aria-pressed={duration === seconds}
-                          onClick={() => setDuration(seconds)}
-                        >
-                          {t(`reading.options.${label}`)}
-                          <small>
-                            {seconds < 60
-                              ? secondsFormat.format(seconds)
-                              : minutesFormat.format(seconds / 60)}
-                          </small>
-                        </button>
-                      ))}
-                    </div>
+                    <SegmentedControl
+                      className="is-boxed reading-lengths"
+                      label={t('listening.duration')}
+                      value={duration}
+                      onChange={setDuration}
+                      options={durations.map(({ seconds, label }) => ({
+                        value: seconds,
+                        label: (
+                          <>
+                            {t(`reading.options.${label}`)}
+                            <small>
+                              {seconds < 60
+                                ? secondsFormat.format(seconds)
+                                : minutesFormat.format(seconds / 60)}
+                            </small>
+                          </>
+                        ),
+                      }))}
+                    />
                   </div>
                   <ReadingNotebookSources
                     courseId={courseId}
@@ -351,8 +336,8 @@ export function ListeningSetup({ courseId, base }: { courseId: number; base: str
               </button>
             </footer>
           </section>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   )
 }

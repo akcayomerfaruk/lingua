@@ -27,8 +27,9 @@
 }
 .entry-dialog-footer .btn-primary,
 .entry-dialog-footer .btn-ghost {
-  min-width: 116px;
-  min-height: 42px;
+  min-width: 84px;
+  min-height: 38px;
+  padding-block: 7px;
   font-size: var(--text-sm);
 }
 
@@ -175,9 +176,9 @@
 
 /* Confirmation dialogs. */
 .confirmation-actions > button {
-  min-width: 104px;
-  min-height: 42px;
-  padding: 10px 22px;
+  min-height: 38px;
+  padding: 8px 18px;
+  white-space: nowrap;
   border-radius: 999px;
   font-size: var(--text-sm);
   font-weight: 500;

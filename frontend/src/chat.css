@@ -49,7 +49,6 @@
   height: clamp(240px, 48dvh, 600px);
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
   padding: 24px;
   display: flex;
   flex-direction: column;

@@ -2,15 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { topicsApi } from '../api/topics'
 import { wordsApi } from '../api/words'
-import { orderMeanings } from '../lib/orderMeanings'
 import type { DayEntry, Language } from '../types'
+import { EntryDialog } from './EntryDialog'
 import { LoadingState } from './LoadingBar'
-import { Modal } from './Modal'
-import { TopicNotebookDetail } from './NotebookDetail'
-import { WordCardContent } from './WordCardContent'
+import { TopicNotebookDetail, WordNotebookDetail } from './NotebookDetail'
 
-/** Shows a studied word or topic in full. */
-export function DayEntryModal({
+/** Shows a studied word or topic in the same side panel as the Words and Topics pages. */
+export function DayEntryPanel({
   kind,
   entry,
   course,
@@ -36,23 +34,21 @@ export function DayEntryModal({
     ...options,
   })
   const { isError, refetch } = kind === 'word' ? word : topic
-  const meaningLangs = [course.native_language, ...course.helper_languages]
   return (
-    <Modal title={entry.title} onClose={onClose}>
+    <EntryDialog title={entry.title} onClose={onClose}>
       {word.data ? (
-        <WordCardContent
-          word={word.data}
-          orderedMeanings={orderMeanings(
-            word.data,
-            meaningLangs.map((language) => language.id),
-          )}
-          revealed
-          langCode={course.target_language.code}
-          meaningLangs={meaningLangs}
-          targetLang={course.target_language}
-        />
+        <div className="entry-reader">
+          <WordNotebookDetail
+            word={word.data}
+            meaningLangs={[course.native_language, ...course.helper_languages]}
+            targetLang={course.target_language}
+            showCaption={false}
+          />
+        </div>
       ) : topic.data ? (
-        <TopicNotebookDetail topic={topic.data} showCaption={false} />
+        <div className="entry-reader">
+          <TopicNotebookDetail topic={topic.data} showCaption={false} />
+        </div>
       ) : isError ? (
         <div role="alert">
           <p>{t('desk.loadError')}</p>
@@ -63,6 +59,6 @@ export function DayEntryModal({
       ) : (
         <LoadingState label={t('common.loading')} />
       )}
-    </Modal>
+    </EntryDialog>
   )
 }

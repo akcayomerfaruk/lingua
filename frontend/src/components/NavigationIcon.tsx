@@ -32,6 +32,8 @@ export function NavigationIcon({
     | 'edit'
     | 'delete'
     | 'grip'
+    | 'prepare'
+    | 'own-text'
 }) {
   return (
     <svg
@@ -103,6 +105,15 @@ export function NavigationIcon({
       )}
       {name === 'grip' && (
         <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" strokeWidth="2.6" />
+      )}
+      {name === 'prepare' && (
+        <path d="M12 4c.8 4.6 3.4 7.2 8 8-4.6.8-7.2 3.4-8 8-.8-4.6-3.4-7.2-8-8 4.6-.8 7.2-3.4 8-8Z" />
+      )}
+      {name === 'own-text' && (
+        <>
+          <rect x="4.5" y="3.5" width="15" height="17" rx="2" />
+          <path d="M8 8.5h8M8 12h8m-8 3.5h5" />
+        </>
       )}
       {name === 'forward' && <path d="M5 12h14m-6-6 6 6-6 6" />}
       {name === 'down' && <path d="M12 5v14m-6-6 6 6 6-6" />}

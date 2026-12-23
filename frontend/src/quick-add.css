@@ -2,22 +2,6 @@
   width: min(620px, calc(100% - 32px));
   animation: quick-add-slide 0.2s ease-out both;
 }
-.quick-add-panel .entry-form-section:first-child {
-  padding-top: 0;
-}
-.quick-add-more > div {
-  min-width: 0;
-}
-.quick-add-actions {
-  display: flex;
-  width: 100%;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.quick-add-actions > button {
-  cursor: pointer;
-}
 .study-activity-filters {
   display: flex;
   flex-wrap: wrap;
@@ -54,9 +38,6 @@
     max-height: calc(100dvh - 24px);
     border-radius: var(--radius-card) var(--radius-card) 0 0;
     animation-name: quick-add-sheet;
-  }
-  .quick-add-actions > button {
-    flex: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
