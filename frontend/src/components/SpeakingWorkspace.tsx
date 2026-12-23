@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useNavigate, useParams, Link } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '../api/client'
-import { practiceApi, discardUnopenedPractice, type PracticeSession, type ChatMessage } from '../api/practice'
+import { practiceApi, type PracticeSession, type ChatMessage } from '../api/practice'
 import { type LiveConversation, type SpeechSegment, type VoiceState } from '../lib/liveConversation'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
-import { useConfirm } from '../hooks/useConfirm'
+import { usePracticeSession } from '../hooks/usePracticeSession'
 import { StudyBackControl } from './StudyBackControl'
 import { TransientNotice } from './TransientNotice'
 import { LivePractice } from './LivePractice'
@@ -19,32 +17,26 @@ import '../speaking.css'
 
 type Outgoing={segment:SpeechSegment;failed:boolean}
 export function SpeakingWorkspace({initial,courseId}:{initial:PracticeSession;courseId:number}) {
-  const {t}=useTranslation(),qc=useQueryClient(),navigate=useNavigate(),location=useLocation(),{courseSlug}=useParams()
-  const course=useCurrentCourse(),confirm=useConfirm(),target=course?.target_language.code,native=course?.native_language.code
-  const base=`/languages/${courseSlug}/study`,history=`${base}/speaking/history${location.search}`
-  const [session,setSession]=useState(initial),current=useRef(initial)
+  const {t}=useTranslation(),practice=usePracticeSession(initial,courseId)
+  const {session,current,mounted,active,busy,running,error,setError,fail,act,run}=practice
+  const course=useCurrentCourse(),target=course?.target_language.code,native=course?.native_language.code
   const [outgoing,setOutgoing]=useState<Outgoing[]>([]),outbox=useRef(new Map<string,Outgoing>())
-  const worker=useRef<Promise<boolean>|null>(null),mounted=useRef(true),leaving=useRef(false)
+  const worker=useRef<Promise<boolean>|null>(null)
   const [partial,setPartial]=useState<SpeechSegment[]>([]),[voice,setVoice]=useState<VoiceState>({phase:'idle',muted:false,level:0,model:''})
   const controller=useRef<LiveConversation|null>(null)
   const [nextSequence]=useState(()=>Math.max(-1,...initial.state.messages.map((m,i)=>m.sequence??i))+1)
-  const [busy,setBusy]=useState(false),busyRef=useRef(false),[error,setError]=useState('')
   const [finishOpen,setFinishOpen]=useState(false),[archive,setArchive]=useState(false)
   const [finishLocked,setFinishLocked]=useState(false)
   const [editing,setEditing]=useState<{id:string;text:string}|null>(null)
-  const retryEval=useRef<string|null>(null),retryFinish=useRef<{action:string;id:string}|null>(null)
   const focusReview=useRef(false)
   const transcript=useRef<HTMLDivElement>(null),heading=useRef<HTMLHeadingElement>(null),following=useRef(true)
   const [newMessages,setNewMessages]=useState(false)
-  const active=session.status==='active',resting=['idle','paused','error'].includes(voice.phase)
+  const resting=['idle','paused','error'].includes(voice.phase)
   const eligible=session.state.messages.some(m=>m.role==='user'&&m.transcript_status!=='partial')
   const analysisCurrent=!!session.state.feedback&&!session.state.feedback_stale
   const atLimit=session.state.messages.length>=400||session.state.messages.reduce((n,m)=>n+m.text.length,0)>=90000
   const lookupReady=resting&&!outgoing.length&&!partial.length
-  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[])
-  useEffect(()=>{if(focusReview.current&&heading.current&&!finishOpen){focusReview.current=false;heading.current.focus()}},[session.state.feedback,finishOpen])
-  const errorText=(cause:unknown)=>t(cause instanceof ApiError&&cause.code==='chat_limit'?'chat.limit':`studio.errors.${cause instanceof ApiError?cause.code:'provider_unavailable'}`,{defaultValue:t('studio.error')})
-  function update(next:PracticeSession){current.current=next;if(!mounted.current)return;setSession(next);qc.setQueryData(['practice',courseId,String(initial.id)],next)}
+  useEffect(()=>{if(focusReview.current&&heading.current&&!busy&&!finishOpen){focusReview.current=false;heading.current.focus()}},[busy,session.state.feedback,finishOpen])
   function publish(){if(mounted.current)setOutgoing([...outbox.current.values()])}
   function flush():Promise<boolean>{
     if(worker.current)return worker.current
@@ -52,14 +44,12 @@ export function SpeakingWorkspace({initial,courseId}:{initial:PracticeSession;co
       while(outbox.current.size){
         const item=[...outbox.current.values()].sort((a,b)=>a.segment.sequence-b.segment.sequence)[0],s=item.segment
         try{
-          const next=await practiceApi.action(courseId,current.current,'transcript',{request_id:`${s.id}:${s.message_revision}`,message_id:s.id,sequence:s.sequence,role:s.role,text:s.text,message_revision:s.message_revision,transcript_status:s.transcript_status,interrupted:s.interrupted,captured_at:s.created_at,model:s.model})
-          update(next)
+          await act('transcript',{request_id:`${s.id}:${s.message_revision}`,message_id:s.id,sequence:s.sequence,role:s.role,text:s.text,message_revision:s.message_revision,transcript_status:s.transcript_status,interrupted:s.interrupted,captured_at:s.created_at,model:s.model})
           if(outbox.current.get(s.id)?.segment.message_revision===s.message_revision)outbox.current.delete(s.id)
           publish()
         }catch(cause){
-          if(cause instanceof ApiError&&cause.status===409){try{update(await practiceApi.get(courseId,initial.id))}catch{/* Keep local records. */}}
           const latest=outbox.current.get(s.id);if(latest)outbox.current.set(s.id,{...latest,failed:true})
-          publish();if(mounted.current)setError(errorText(cause));return false
+          publish();fail(cause);return false
         }
       }
       return true
@@ -69,7 +59,7 @@ export function SpeakingWorkspace({initial,courseId}:{initial:PracticeSession;co
     return task
   }
   const receive=useCallback((segment:SpeechSegment)=>{
-    retryEval.current=null
+    practice.forgetRequest('evaluate')
     const previous=outbox.current.get(segment.id)
     if(previous&&previous.segment.message_revision>segment.message_revision)return
     outbox.current.set(segment.id,{segment,failed:false});publish()
@@ -98,58 +88,49 @@ export function SpeakingWorkspace({initial,courseId}:{initial:PracticeSession;co
   async function sync(){do{if(!await flush())return false}while(outbox.current.size);return true}
   async function prepare(){await controller.current?.stop();return sync()}
   async function evaluate(){
-    if(busyRef.current)return
-    busyRef.current=true;setBusy(true);setError('')
-    try{
+    await run('evaluate',async()=>{
       if(!await prepare())return
-      const request_id=retryEval.current??crypto.randomUUID();retryEval.current=request_id
-      const result=await practiceApi.action(courseId,current.current,'evaluate',{request_id});focusReview.current=true;update(result);retryEval.current=null;setFinishOpen(false)
-    }catch(cause){if(mounted.current)setError(errorText(cause))}finally{busyRef.current=false;if(mounted.current)setBusy(false)}
+      await act('evaluate',{request_id:practice.requestId('evaluate')})
+      practice.forgetRequest('evaluate')
+      focusReview.current=true
+      setFinishOpen(false)
+    })
   }
   async function openFinish(){
-    if(busyRef.current)return
-    busyRef.current=true;setBusy(true);setError('')
-    try{await prepare();setFinishOpen(true)}finally{busyRef.current=false;if(mounted.current)setBusy(false)}
+    await run('prepare',async()=>{await prepare();setFinishOpen(true)})
   }
   async function finish(){
-    if(busyRef.current||outbox.current.size)return
-    busyRef.current=true;setBusy(true);setError('');setFinishLocked(true)
-    const action=archive?'archive_finish':'finish',request_id=retryFinish.current?.action===action?retryFinish.current.id:crypto.randomUUID()
-    retryFinish.current={action,id:request_id}
-    try{
-      const duration = controller.current?.estimatedSpeechDurationMs ?? 0
-      const hasUserSpeech = current.current.state.messages.some(message=>message.role==='user' && message.text.trim())
-      const result=await practiceApi.action(courseId,current.current,action,{
-        request_id,
-        ...(archive && hasUserSpeech && duration > 0 ? {speaking_duration_ms:Math.min(86_400_000,duration)} : {}),
-      })
-      if(archive&&!result.archive_id)throw new Error('Missing archive acknowledgement')
-      leaving.current=true;void qc.invalidateQueries({queryKey:['practice-history',courseId]});void qc.invalidateQueries({queryKey:['languages']})
-      navigate(archive?history:base,{replace:true})
-    }catch(cause){setError(errorText(cause))}finally{busyRef.current=false;if(mounted.current)setBusy(false)}
+    if(outbox.current.size)return
+    await run('finish',async()=>{
+      setFinishLocked(true)
+      const duration=controller.current?.estimatedSpeechDurationMs??0
+      const hasUserSpeech=current.current.state.messages.some(message=>message.role==='user'&&message.text.trim())
+      await practice.finish(archive,archive&&hasUserSpeech&&duration>0?{speaking_duration_ms:Math.min(86_400_000,duration)}:{})
+    })
   }
   async function revise(){
-    if(!editing||busyRef.current)return
-    busyRef.current=true;setBusy(true);setError('')
-    try{if(!await prepare())return;update(await practiceApi.action(courseId,current.current,'revise_transcript',{message_id:editing.id,text:editing.text}));retryEval.current=null;setEditing(null)}catch(cause){setError(errorText(cause))}finally{busyRef.current=false;if(mounted.current)setBusy(false)}
+    if(!editing)return
+    await run('revise',async()=>{
+      if(!await prepare())return
+      await act('revise_transcript',{message_id:editing.id,text:editing.text})
+      practice.forgetRequest('evaluate')
+      setEditing(null)
+    })
   }
   async function carry(mode:'chat'|'writing'){
-    if(busyRef.current)return
-    if(active&&!await confirm({kind:'leave',confirmLabel:t('reliability.leave'),cancelLabel:t('reading.return'),title:t('reliability.leaveTitle'),message:t('reliability.leaveHint')}))return
-    busyRef.current=true;setBusy(true);setError('')
-    try{
+    if(running.current||!await practice.confirmLeave())return
+    await run('carry',async()=>{
       if(!await prepare())return
-      const material=current.current.state.messages.findLast(m=>m.role==='user')?.text||current.current.state.input_material
-      const next=await practiceApi.create(courseId,{mode,source:'free',level:session.state.level||'auto',material,writing_format:null})
-      if(!mounted.current){discardUnopenedPractice(courseId,next.id);return}
-      leaving.current=true;navigate(`${base}/${mode}/${next.id}`)
-    }catch(cause){setError(errorText(cause))}finally{busyRef.current=false;if(mounted.current)setBusy(false)}
+      const {messages,input_material,level}=current.current.state
+      const material=messages.findLast(m=>m.role==='user')?.text||input_material
+      await practice.open({mode,source:'free',level:level||'auto',material,writing_format:null})
+    })
   }
   const editMessage=useCallback((id:string,text:string)=>{setError('');setEditing({id,text})},[setEditing,setError])
   return <div className="chat-workspace speaking-workspace">
-    <StudyBackControl to={session.state.saved_to_history?history:base}/>
+    <StudyBackControl to={session.state.saved_to_history?practice.historyUrl:practice.base}/>
     <ConversationHeading title={session.state.history_title||session.state.topic||t('studio.modes.speaking')} level={session.state.level} active={active}/>
-    {initial.id<0&&<TransientNotice active={active} allowLeave={()=>leaving.current}/>}
+    {initial.id<0&&<TransientNotice active={active} allowLeave={()=>practice.leaving.current}/>}
     {session.state.input_material&&<details className="chat-reference"><summary>{t('chat.reference')}</summary><p lang={target} dir="auto">{session.state.input_material}</p></details>}
     {active&&<details className="voice-privacy"><summary>{t('speaking.privacy')}</summary><p>{t('speaking.privacyDetail')}</p></details>}
     <section className="chat-panel voice-panel" aria-label={t('studio.modes.speaking')}>

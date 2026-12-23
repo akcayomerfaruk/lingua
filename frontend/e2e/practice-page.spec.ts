@@ -167,11 +167,31 @@ test('failed carry shows retry and preserves the writing draft', async ({page, n
   await page.locator('.studio-editor').fill('Keep this writing when switching fails.')
   await page.route(`${nb.api}/practice`, route => route.request().method()==='POST' ? route.fulfill({status:503,json:{detail:{code:'provider_unavailable'}}}) : route.continue())
   await page.locator('.studio-carry').getByRole('button',{name:en.studio.modes.chat,exact:true}).click()
+  await page.getByRole('dialog').getByRole('button',{name:en.reliability.leave,exact:true}).click()
   await expect(page.locator('.studio-error')).toBeVisible()
   await expect(page.locator('.studio-editor')).toHaveValue('Keep this writing when switching fails.')
   await expect(page.getByRole('button',{name:en.insights.retry,exact:true})).toBeVisible()
   await page.getByRole('button',{name:en.insights.retry,exact:true}).click()
   await expect(page.locator('.studio-error')).toBeVisible()
+})
+
+test('retrying a failed hint keeps text written after the failure', async ({page, nb}) => {
+  await page.goto(`${nb.base}/study/writing`)
+  await page.getByRole('button',{name:en.studio.start.writing,exact:true}).click()
+  await page.locator('.studio-editor').fill('The first version of this text.')
+  const drafts: string[] = []
+  await page.route('**/practice/*/actions', route => {
+    const body = route.request().postDataJSON()
+    if (body.action === 'draft') drafts.push(body.text)
+    return body.action === 'hint' ? route.fulfill({status:503,json:{detail:{code:'provider_unavailable'}}}) : route.continue()
+  })
+  await page.getByRole('button',{name:en.studio.hint,exact:true}).click()
+  await expect(page.locator('.studio-error')).toBeVisible()
+  await page.locator('.studio-editor').fill('A newer version of this text.')
+  await page.getByRole('button',{name:en.insights.retry,exact:true}).click()
+  await expect.poll(() => drafts.at(-1)).toBe('A newer version of this text.')
+  await expect(page.locator('.studio-error')).toBeVisible()
+  expect(drafts.at(-1)).toBe('A newer version of this text.')
 })
 
 test('writing renders evidence and derived task status instead of contradictory summary', async ({page, nb}) => {

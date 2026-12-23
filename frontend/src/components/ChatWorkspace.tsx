@@ -1,11 +1,9 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useQueryClient } from '@tanstack/react-query'
-import { practiceApi, discardUnopenedPractice, type PracticeSession, type ChatFeedback, type ChatMessage } from '../api/practice'
-import { ApiError } from '../api/client'
+import type { PracticeSession, ChatFeedback, ChatMessage } from '../api/practice'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
-import { useConfirm } from '../hooks/useConfirm'
+import { usePracticeSession } from '../hooks/usePracticeSession'
 import { StudyBackControl } from './StudyBackControl'
 import { TransientNotice } from './TransientNotice'
 import { Modal } from './Modal'
@@ -46,52 +44,33 @@ export function ConversationHeading({title, level, active}: {title:string;level?
 
 export function ChatWorkspace({initial,courseId}:{initial:PracticeSession;courseId:number}) {
   const {t}=useTranslation()
-  const confirm=useConfirm()
+  const practice=usePracticeSession(initial,courseId)
+  const {session,mounted,active,busy,running,error,setError,act,run}=practice
   const course=useCurrentCourse(), target=course?.target_language.code, native=course?.native_language.code
-  const {courseSlug}=useParams(), location=useLocation(), navigate=useNavigate(), qc=useQueryClient()
-  const base=`/languages/${courseSlug}/study`
-  const historyUrl=`${base}/chat/history${location.search}`
-  const [session,setSession]=useState(initial), current=useRef(initial)
   const [text,setText]=useState(initial.state.draft), draft=useRef(initial.state.draft)
   const [pending,setPending]=useState<{text:string;requestId:string;failed:boolean}|null>(null)
   const pendingRef=useRef(false)
-  const [busy,setBusy]=useState(false), busyRef=useRef(false)
-  const [error,setError]=useState(''), [draftError,setDraftError]=useState(false)
+  const [draftError,setDraftError]=useState(false)
   const [hint,setHint]=useState('')
   const [finishOpen,setFinishOpen]=useState(false), [archive,setArchive]=useState(false)
   const [newMessages,setNewMessages]=useState(false)
   const messagesRef=useRef<HTMLDivElement>(null), editor=useRef<HTMLTextAreaElement>(null), review=useRef<HTMLHeadingElement>(null)
   const focusReview=useRef(false)
-  const following=useRef(true), leaving=useRef(false), mounted=useRef(true), composing=useRef(false)
-  const queue=useRef(Promise.resolve()), timer=useRef<ReturnType<typeof setTimeout>|null>(null)
-  const retryId=useRef<{action:string;id:string}|null>(null)
-  const state=session.state, active=session.status==='active', feedback=state.feedback as ChatFeedback | undefined
+  const following=useRef(true), composing=useRef(false)
+  const timer=useRef<ReturnType<typeof setTimeout>|null>(null)
+  const state=session.state, feedback=state.feedback as ChatFeedback | undefined
   const hasUser=state.messages.some(m=>m.role==='user')
   const analysisCurrent=!!feedback && !state.feedback_stale
-  const errorText=(cause:unknown)=>t(cause instanceof ApiError && cause.code==='chat_limit' ? 'chat.limit' : `studio.errors.${cause instanceof ApiError ? cause.code : 'provider_unavailable'}`,{defaultValue:t('studio.error')})
-  useEffect(()=>{mounted.current=true; return ()=>{mounted.current=false;if(timer.current)clearTimeout(timer.current)}},[])
+  useEffect(()=>()=>{if(timer.current)clearTimeout(timer.current)},[])
   useEffect(()=>{
     if(focusReview.current && !busy && !finishOpen && review.current){
       focusReview.current=false
       review.current.focus()
     }
   },[busy, feedback, finishOpen])
-  function update(next:PracticeSession) {
-    current.current=next
-    if(!mounted.current)return
-    setSession(next);qc.setQueryData(['practice',courseId,String(initial.id)],next)
-  }
-  function action(name:string,extra:object={}) {
-    const operation=queue.current.then(async()=>{
-      try {const next=await practiceApi.action(courseId,current.current,name,extra);if(name!=='finish'&&name!=='archive_finish')update(next);return next}
-      catch(cause) {if(cause instanceof ApiError && cause.status===409) {try{update(await practiceApi.get(courseId,initial.id))}catch{/* Preserve the visible transcript. */}}throw cause}
-    })
-    queue.current=operation.then(()=>{},()=>{})
-    return operation
-  }
   function saveDraft(value:string) {
     if(timer.current)clearTimeout(timer.current)
-    timer.current=setTimeout(()=>{void action('draft',{text:value}).then(()=>setDraftError(false)).catch(()=>setDraftError(true))},900)
+    timer.current=setTimeout(()=>{void act('draft',{text:value}).then(()=>setDraftError(false)).catch(()=>setDraftError(true))},900)
   }
   function edit(value:string) {draft.current=value;setText(value);saveDraft(value)}
   useEffect(()=>{
@@ -107,65 +86,58 @@ export function ChatWorkspace({initial,courseId}:{initial:PracticeSession;course
   function bottom(){following.current=true;setNewMessages(false);if(messagesRef.current)messagesRef.current.scrollTop=messagesRef.current.scrollHeight}
   const showMessage=useCallback((id:string)=>{const node=document.getElementById(`chat-${id}`);node?.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});node?.focus({preventScroll:true})},[])
   async function send(retry=false) {
-    if(busyRef.current || pendingRef.current || !active || (!retry && pending))return
+    if(running.current || pendingRef.current || !active || (!retry && pending))return
     const outgoing=retry && pending ? pending : {text:draft.current.trim(),requestId:crypto.randomUUID(),failed:false}
     if(!outgoing.text)return
-    retryId.current=null
+    practice.forgetRequest('evaluate')
     if(timer.current)clearTimeout(timer.current)
-    pendingRef.current=true;setPending({...outgoing,failed:false});setError('');following.current=true
+    pendingRef.current=true
+    setPending({...outgoing,failed:false})
+    setError('')
+    following.current=true
     if(!retry){draft.current='';setText('')}
     try {
-      await action('message',{text:outgoing.text,request_id:outgoing.requestId})
+      await act('message',{text:outgoing.text,request_id:outgoing.requestId})
       if(!mounted.current)return
-      setPending(null);saveDraft(draft.current)
-    }catch(cause){if(mounted.current){setPending({...outgoing,failed:true});setError(errorText(cause))}}
-    finally{pendingRef.current=false}
+      setPending(null)
+      saveDraft(draft.current)
+    } catch(cause) {
+      if(mounted.current)setPending({...outgoing,failed:true})
+      practice.fail(cause)
+    } finally {pendingRef.current=false}
   }
   async function evaluate() {
-    if(busyRef.current || pendingRef.current || pending || !hasUser)return
+    if(pendingRef.current || pending || !hasUser)return
     if(timer.current)clearTimeout(timer.current)
-    const id=retryId.current?.action==='evaluate' ? retryId.current.id : crypto.randomUUID()
-    retryId.current={action:'evaluate',id};busyRef.current=true;setBusy(true);setError('')
-    try {await action('evaluate',{request_id:id});retryId.current=null;focusReview.current=true;setFinishOpen(false)}
-    catch(cause){if(mounted.current)setError(errorText(cause))}
-    finally{busyRef.current=false;if(mounted.current)setBusy(false)}
+    await run('evaluate',async()=>{
+      await act('evaluate',{request_id:practice.requestId('evaluate')})
+      practice.forgetRequest('evaluate')
+      focusReview.current=true
+      setFinishOpen(false)
+    })
   }
   async function getHint() {
-    if(busyRef.current || pendingRef.current || pending)return
-    busyRef.current=true;setBusy(true);setError('')
-    try {await action('draft',{text:draft.current});const next=await action('hint');if(mounted.current)setHint(next.state.hint ?? '')}
-    catch(cause){if(mounted.current)setError(errorText(cause))}finally{busyRef.current=false;if(mounted.current)setBusy(false)}
+    if(pendingRef.current || pending)return
+    await run('hint',async()=>{
+      await act('draft',{text:draft.current})
+      const next=await act('hint')
+      setHint(next.state.hint ?? '')
+    })
   }
   async function finish() {
-    if(busyRef.current || pendingRef.current || pending)return
+    if(pendingRef.current || pending)return
     if(timer.current)clearTimeout(timer.current)
-    busyRef.current=true;setBusy(true);setError('')
-    const name=archive?'archive_finish':'finish'
-    const id=retryId.current?.action===name?retryId.current.id:crypto.randomUUID()
-    retryId.current={action:name,id}
-    try {
-      const result=await action(name,{text:draft.current,request_id:id})
-      if(archive && !result.archive_id)throw new Error('Missing archive acknowledgement')
-      leaving.current=true;current.current={...current.current,status:'completed'}
-      void qc.invalidateQueries({queryKey:['practice-history',courseId]});void qc.invalidateQueries({queryKey:['languages']})
-      navigate(archive?historyUrl:base,{replace:true})
-    }catch(cause){if(mounted.current)setError(errorText(cause))}finally{busyRef.current=false;if(mounted.current)setBusy(false)}
+    await run('finish',()=>practice.finish(archive,{text:draft.current}))
   }
   async function carry(mode:'writing'|'speaking') {
     const material=state.messages.findLast(m=>m.role==='user')?.text
-    if(!material || busyRef.current || pendingRef.current)return
-    if(active && !await confirm({kind:'leave',confirmLabel:t('reliability.leave'),cancelLabel:t('reading.return'),title:t('reliability.leaveTitle'),message:t('reliability.leaveHint')}))return
-    busyRef.current=true;setBusy(true);setError('')
-    try {
-      const next=await practiceApi.create(courseId,{mode,source:'free',level:state.level || 'auto',material,writing_format:null})
-      if(!mounted.current){discardUnopenedPractice(courseId,next.id);return}
-      leaving.current=true;navigate(`${base}/${mode}/${next.id}`)
-    }catch(cause){if(mounted.current)setError(errorText(cause))}finally{busyRef.current=false;if(mounted.current)setBusy(false)}
+    if(!material || running.current || pendingRef.current || !await practice.confirmLeave())return
+    await run('carry',()=>practice.open({mode,source:'free',level:state.level || 'auto',material,writing_format:null}))
   }
   return <div className="chat-workspace">
-    <StudyBackControl to={state.saved_to_history?historyUrl:base}/>
+    <StudyBackControl to={state.saved_to_history?practice.historyUrl:practice.base}/>
     <ConversationHeading title={state.history_title || state.topic || t('studio.modes.chat')} level={state.level} active={active}/>
-    {initial.id<0 && <TransientNotice active={active} allowLeave={()=>leaving.current}/>}
+    {initial.id<0 && <TransientNotice active={active} allowLeave={()=>practice.leaving.current}/>}
     {state.input_material && <details className="chat-reference"><summary>{t('chat.reference')}</summary><p lang={target} dir="auto">{state.input_material}</p></details>}
     {!active && state.draft.trim() && <details className="chat-reference"><summary>{t('chat.unsentDraft')}</summary><p lang={target} dir="auto">{state.draft}</p></details>}
     <section className="chat-panel" aria-label={t('studio.modes.chat')}>
