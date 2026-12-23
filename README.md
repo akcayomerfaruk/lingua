@@ -1,6 +1,7 @@
 # Lingua
 
 [![Backend](https://github.com/akcayomerfaruk/lingua/actions/workflows/backend.yml/badge.svg)](https://github.com/akcayomerfaruk/lingua/actions/workflows/backend.yml)
+[![Frontend](https://github.com/akcayomerfaruk/lingua/actions/workflows/frontend.yml/badge.svg)](https://github.com/akcayomerfaruk/lingua/actions/workflows/frontend.yml)
 
 A web app for language learners that runs on your own computer. It brings together personal word and
 topic notebooks, spaced repetition and AI-assisted practice. There is no fixed curriculum: you decide
@@ -75,6 +76,7 @@ Development details: [backend/README.md](backend/README.md) ·
 .\mvnw.cmd verify
 
 # in frontend/
+npm.cmd run format:check
 npm.cmd run lint
 npm.cmd run build
 npm.cmd run test:e2e
