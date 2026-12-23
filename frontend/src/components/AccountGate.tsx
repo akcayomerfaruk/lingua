@@ -17,35 +17,57 @@ const KEY = ['account']
 export function AccountGate({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
   const cache = useQueryClient()
-  const { data: account, isPending, isError, isFetching, refetch } = useQuery({
-    queryKey: KEY, queryFn: accountApi.me, staleTime: Infinity, retry: false,
+  const {
+    data: account,
+    isPending,
+    isError,
+    isFetching,
+    refetch,
+  } = useQuery({
+    queryKey: KEY,
+    queryFn: accountApi.me,
+    staleTime: Infinity,
+    retry: false,
   })
   const [expired, setExpired] = useState(false)
 
-  useEffect(() => onSessionEnded(() => {
-    // Also called on the first visit, when there was no session to end.
-    if (!cache.getQueryData(KEY)) return
-    setExpired(true)
-    cache.setQueryData(KEY, null)
-  }), [cache])
+  useEffect(
+    () =>
+      onSessionEnded(() => {
+        // Also called on the first visit, when there was no session to end.
+        if (!cache.getQueryData(KEY)) return
+        setExpired(true)
+        cache.setQueryData(KEY, null)
+      }),
+    [cache],
+  )
 
   /** Nothing loaded for one account may be shown to the next one. */
   function change(next: Account | null) {
-    cache.removeQueries({ predicate: query => query.queryKey[0] !== KEY[0] })
+    cache.removeQueries({ predicate: (query) => query.queryKey[0] !== KEY[0] })
     setExpired(false)
     cache.setQueryData(KEY, next)
   }
 
-  if (isPending) return <LoadingState label={t('common.loading')}/>
-  if (isError) return <main className="notebook-container py-8">
-    <NotebookLoadError retrying={isFetching} onRetry={() => void refetch()}/>
-  </main>
-  if (!account) return <SignInPage expired={expired} onSignedIn={change}/>
-  return <AccountContext.Provider value={{
-    account,
-    signOut: async () => {
-      await accountApi.logout()
-      change(null)
-    },
-  }}>{children}</AccountContext.Provider>
+  if (isPending) return <LoadingState label={t('common.loading')} />
+  if (isError)
+    return (
+      <main className="notebook-container py-8">
+        <NotebookLoadError retrying={isFetching} onRetry={() => void refetch()} />
+      </main>
+    )
+  if (!account) return <SignInPage expired={expired} onSignedIn={change} />
+  return (
+    <AccountContext.Provider
+      value={{
+        account,
+        signOut: async () => {
+          await accountApi.logout()
+          change(null)
+        },
+      }}
+    >
+      {children}
+    </AccountContext.Provider>
+  )
 }

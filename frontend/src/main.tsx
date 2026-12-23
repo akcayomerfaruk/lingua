@@ -28,17 +28,28 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 })
 
-const app = <OperationNotifications persistent={<DeletionNotifications />}><ConfirmProvider><NotebookNavigationBoundary><App /></NotebookNavigationBoundary><StudyProgressPrompt /></ConfirmProvider></OperationNotifications>
+const app = (
+  <OperationNotifications persistent={<DeletionNotifications />}>
+    <ConfirmProvider>
+      <NotebookNavigationBoundary>
+        <App />
+      </NotebookNavigationBoundary>
+      <StudyProgressPrompt />
+    </ConfirmProvider>
+  </OperationNotifications>
+)
 
-const router = createBrowserRouter([{path: '*', element: <AccountGate>{app}</AccountGate>}])
+const router = createBrowserRouter([{ path: '*', element: <AccountGate>{app}</AccountGate> }])
 
-void i18nReady.then(() => createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router}/>
-    </QueryClientProvider>
-  </StrictMode>,
-))
+void i18nReady.then(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </StrictMode>,
+  ),
+)
 
 import './entry-library.css'
 import './menu.css'

@@ -32,9 +32,15 @@ export function useDeleteLanguage() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => languagesApi.scheduleDeletion(id),
-    onSuccess: async deletion => {
-      qc.setQueryData<PendingCourseDeletion[]>(['course-deletions'], rows => [...(rows ?? []).filter(row => row.token !== deletion.token), deletion])
-      await Promise.all([qc.invalidateQueries({ queryKey: KEY }), qc.invalidateQueries({queryKey: ['course-deletions']})])
+    onSuccess: async (deletion) => {
+      qc.setQueryData<PendingCourseDeletion[]>(['course-deletions'], (rows) => [
+        ...(rows ?? []).filter((row) => row.token !== deletion.token),
+        deletion,
+      ])
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: KEY }),
+        qc.invalidateQueries({ queryKey: ['course-deletions'] }),
+      ])
     },
   })
 }

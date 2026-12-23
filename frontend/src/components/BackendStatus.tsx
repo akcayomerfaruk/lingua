@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 
-
 export function BackendStatus() {
   const { t } = useTranslation()
   const { isError } = useQuery({

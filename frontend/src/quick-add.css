@@ -3,31 +3,80 @@
   align-items: center;
   gap: 7px;
   border: none;
-  transition: transform .15s ease, box-shadow .15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 .quick-add-primary.btn-primary:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow: var(--shadow-rest);
 }
-.quick-add-primary.btn-primary:active:not(:disabled) { transform: none; box-shadow: none; }
-.quick-add-primary.btn-primary:focus-visible { outline: 2px solid var(--color-sage-600); outline-offset: 2px; }
-.quick-add-primary > svg { width: 16px; height: 16px; flex: none; }
+.quick-add-primary.btn-primary:active:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+.quick-add-primary.btn-primary:focus-visible {
+  outline: 2px solid var(--color-sage-600);
+  outline-offset: 2px;
+}
+.quick-add-primary > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
 
-.entry-dialog.quick-add-panel { width: min(620px, calc(100% - 32px)); animation: quick-add-slide .2s ease-out both; }
-.quick-add-panel .entry-form-section:first-child { padding-top: 0; }
-.quick-add-more > div { min-width: 0; }
-.quick-add-actions { display: flex; width: 100%; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
-.quick-add-actions > button { cursor: pointer; }
-.study-activity-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.study-activity-filters .notebook-filter-chip:not([aria-pressed="true"]) { border-color: var(--color-slate-200); }
-.notebook-message .quick-add-primary.btn-primary { min-height: 48px; padding-inline: 20px; }
+.entry-dialog.quick-add-panel {
+  width: min(620px, calc(100% - 32px));
+  animation: quick-add-slide 0.2s ease-out both;
+}
+.quick-add-panel .entry-form-section:first-child {
+  padding-top: 0;
+}
+.quick-add-more > div {
+  min-width: 0;
+}
+.quick-add-actions {
+  display: flex;
+  width: 100%;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.quick-add-actions > button {
+  cursor: pointer;
+}
+.study-activity-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.study-activity-filters .notebook-filter-chip:not([aria-pressed='true']) {
+  border-color: var(--color-slate-200);
+}
+.notebook-message .quick-add-primary.btn-primary {
+  min-height: 48px;
+  padding-inline: 20px;
+}
 @keyframes quick-add-slide {
-  from { opacity: 0; transform: translateX(24px); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 @keyframes quick-add-sheet {
-  from { opacity: 0; transform: translateY(28px); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 @media (max-width: 40rem) {
   .entry-dialog.quick-add-panel {
@@ -37,9 +86,17 @@
     border-radius: var(--radius-card) var(--radius-card) 0 0;
     animation-name: quick-add-sheet;
   }
-  .quick-add-actions > button { flex: 1; }
+  .quick-add-actions > button {
+    flex: 1;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .entry-dialog.quick-add-panel { animation: none; }
-  .quick-add-primary.btn-primary, .quick-add-primary.btn-primary:hover:not(:disabled) { transition: none; transform: none; }
+  .entry-dialog.quick-add-panel {
+    animation: none;
+  }
+  .quick-add-primary.btn-primary,
+  .quick-add-primary.btn-primary:hover:not(:disabled) {
+    transition: none;
+    transform: none;
+  }
 }

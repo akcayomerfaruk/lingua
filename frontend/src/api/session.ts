@@ -1,7 +1,7 @@
 /** CSRF token and session end; the session itself is an HttpOnly cookie. */
 
 function cookieToken(): string | undefined {
-  const entry = document.cookie.split('; ').find(cookie => cookie.startsWith('XSRF-TOKEN='))
+  const entry = document.cookie.split('; ').find((cookie) => cookie.startsWith('XSRF-TOKEN='))
   return entry && decodeURIComponent(entry.slice('XSRF-TOKEN='.length))
 }
 
@@ -15,7 +15,9 @@ let sessionEnded: (() => void) | undefined
 
 export function onSessionEnded(listener: () => void) {
   sessionEnded = listener
-  return () => {if (sessionEnded === listener) sessionEnded = undefined}
+  return () => {
+    if (sessionEnded === listener) sessionEnded = undefined
+  }
 }
 
 export function reportSessionEnded() {

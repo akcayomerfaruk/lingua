@@ -3,12 +3,15 @@ import { createContext, useContext, useLayoutEffect, useState } from 'react'
 export const DraftContext = createContext<{
   setDirty: (dirty: boolean) => void
   leave: (action: () => void) => void
-}>({ setDirty: () => {}, leave: action => action() })
+}>({ setDirty: () => {}, leave: (action) => action() })
 
 // Compare with the mounted record, including programmatic AI edits.
 export function useDraftGuard(value: unknown) {
   const { setDirty } = useContext(DraftContext)
   const [initial] = useState(() => JSON.stringify(value))
   const dirty = JSON.stringify(value) !== initial
-  useLayoutEffect(() => { setDirty(dirty); return () => setDirty(false) }, [dirty, setDirty])
+  useLayoutEffect(() => {
+    setDirty(dirty)
+    return () => setDirty(false)
+  }, [dirty, setDirty])
 }

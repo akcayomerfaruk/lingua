@@ -1,8 +1,8 @@
 class PCMCapture extends AudioWorkletProcessor {
   process(inputs) {
-    const channel = inputs[0]?.[0];
-    if (channel) this.port.postMessage(channel.slice());
-    return true;
+    const channel = inputs[0]?.[0]
+    if (channel) this.port.postMessage(channel.slice())
+    return true
   }
 }
-registerProcessor('pcm-capture', PCMCapture);
+registerProcessor('pcm-capture', PCMCapture)

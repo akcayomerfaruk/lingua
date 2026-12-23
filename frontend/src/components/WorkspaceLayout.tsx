@@ -6,8 +6,11 @@ import { StudyModeContext } from '../hooks/useStudyMode'
 import { LoadingState } from './LoadingBar'
 import { NotebookLoadError } from './NotebookLoadError'
 import { courseSlug, findCourseBySlug } from '../lib/courseSlug'
-import { clearSelectedCourseSlug, getSelectedCourseSlug, setSelectedCourseSlug } from '../lib/selectedLanguage'
-
+import {
+  clearSelectedCourseSlug,
+  getSelectedCourseSlug,
+  setSelectedCourseSlug,
+} from '../lib/selectedLanguage'
 
 export function WorkspaceLayout() {
   const { t } = useTranslation()
@@ -25,7 +28,11 @@ export function WorkspaceLayout() {
     return <Navigate to="/languages" replace />
   }
 
-  return <StudyModeContext.Provider value={studyMode}>
-    <div className="desk-content" data-notebook-ready={language.id} data-study-mode={studyMode}><Outlet key={language.id} /></div>
-  </StudyModeContext.Provider>
+  return (
+    <StudyModeContext.Provider value={studyMode}>
+      <div className="desk-content" data-notebook-ready={language.id} data-study-mode={studyMode}>
+        <Outlet key={language.id} />
+      </div>
+    </StudyModeContext.Provider>
+  )
 }

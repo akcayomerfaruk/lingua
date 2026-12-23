@@ -2,7 +2,10 @@ import { createContext, useContext } from 'react'
 import type { Account } from '../api/account'
 
 /** Null outside AccountGate. */
-export const AccountContext = createContext<{ account: Account; signOut: () => Promise<void> } | null>(null)
+export const AccountContext = createContext<{
+  account: Account
+  signOut: () => Promise<void>
+} | null>(null)
 
 export function useAccount() {
   return useContext(AccountContext)

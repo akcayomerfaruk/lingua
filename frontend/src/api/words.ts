@@ -1,7 +1,24 @@
 import { PARTS_OF_SPEECH } from '../lib/wordOptions'
-import type { Label, LearningStatus, Word, WordCounts, WordLevel, WordListItem, WordPage, WordSort } from '../types'
+import type {
+  Label,
+  LearningStatus,
+  Word,
+  WordCounts,
+  WordLevel,
+  WordListItem,
+  WordPage,
+  WordSort,
+} from '../types'
 import { api } from './client'
-import { languageCode, languageId, toLabel, toWord, type ServerLabel, type ServerPage, type ServerWord } from './mapping'
+import {
+  languageCode,
+  languageId,
+  toLabel,
+  toWord,
+  type ServerLabel,
+  type ServerPage,
+  type ServerWord,
+} from './mapping'
 
 export interface WordMeaningInput {
   language_id: number
@@ -108,8 +125,15 @@ export interface WordPageQuery extends WordQuery {
 const path = (courseId: number) => `/api/notebooks/${courseId}/words`
 
 const TEXT_FIELDS = [
-  'phonetic', 'phonetic_native', 'pronunciation_note_native', 'definition_target',
-  'example_sentence', 'example_translation', 'synonyms', 'antonyms', 'word_family',
+  'phonetic',
+  'phonetic_native',
+  'pronunciation_note_native',
+  'definition_target',
+  'example_sentence',
+  'example_translation',
+  'synonyms',
+  'antonyms',
+  'word_family',
 ] as const
 
 type ServerListItem = Omit<WordListItem, 'labels'> & { labels: ServerLabel[] }
@@ -121,9 +145,12 @@ function wordBody(word: WordInput) {
     lexical_kind: word.lexical_kind ?? 'word',
     part_of_speech: word.part_of_speech ?? null,
     level: word.level ?? null,
-    ...Object.fromEntries(TEXT_FIELDS.map(field => [field, word[field] ?? null])),
-    meanings: Object.fromEntries((word.meanings ?? []).filter(meaning => meaning.value)
-      .map(meaning => [languageCode(meaning.language_id), meaning.value])),
+    ...Object.fromEntries(TEXT_FIELDS.map((field) => [field, word[field] ?? null])),
+    meanings: Object.fromEntries(
+      (word.meanings ?? [])
+        .filter((meaning) => meaning.value)
+        .map((meaning) => [languageCode(meaning.language_id), meaning.value]),
+    ),
     label_ids: word.label_ids ?? [],
     version: word.version,
   }
@@ -133,30 +160,37 @@ function filterParams(query: WordQuery = {}): URLSearchParams {
   const params = new URLSearchParams()
   if (query.search) params.set('search', query.search)
   const add = (name: string, values: (string | number | undefined)[]) =>
-    values.forEach(value => {if (value != null) params.append(name, String(value))})
-  add('label_id', [query.label_id, ...query.label_ids ?? []])
-  add('status', [query.status, ...query.statuses ?? []])
-  add('level', [query.level, ...query.levels ?? []])
-  add('part_of_speech', [query.part_of_speech, ...query.parts_of_speech ?? []])
+    values.forEach((value) => {
+      if (value != null) params.append(name, String(value))
+    })
+  add('label_id', [query.label_id, ...(query.label_ids ?? [])])
+  add('status', [query.status, ...(query.statuses ?? [])])
+  add('level', [query.level, ...(query.levels ?? [])])
+  add('part_of_speech', [query.part_of_speech, ...(query.parts_of_speech ?? [])])
   return params
 }
 
 async function page(courseId: number, params: URLSearchParams): Promise<WordPage> {
   const result = await api.get<ServerPage<ServerListItem>>(`${path(courseId)}?${params}`)
   return {
-    ...result, page_size: result.page_size as WordPage['page_size'],
-    items: result.items.map(item => ({...item, labels: item.labels.map(label => toLabel(courseId, label))})),
+    ...result,
+    page_size: result.page_size as WordPage['page_size'],
+    items: result.items.map((item) => ({
+      ...item,
+      labels: item.labels.map((label) => toLabel(courseId, label)),
+    })),
   }
 }
 
 async function matchingIds(courseId: number, params: URLSearchParams): Promise<Set<number>> {
   const ids = new Set<number>()
   params.set('page_size', '100')
-  let number = 1, pages: number
+  let number = 1,
+    pages: number
   do {
     params.set('page', String(number))
     const result = await page(courseId, params)
-    result.items.forEach(item => ids.add(item.id))
+    result.items.forEach((item) => ids.add(item.id))
     pages = result.total_pages
   } while (number++ < pages)
   return ids
@@ -170,7 +204,7 @@ export const wordsApi = {
       api.get<ServerWord[]>(`${path(courseId)}/export`),
       filters.size ? matchingIds(courseId, filters) : undefined,
     ])
-    return words.filter(word => !ids || ids.has(word.id)).map(word => toWord(courseId, word))
+    return words.filter((word) => !ids || ids.has(word.id)).map((word) => toWord(courseId, word))
   },
   page: (courseId: number, query: WordPageQuery) => {
     const params = filterParams(query)
@@ -180,47 +214,77 @@ export const wordsApi = {
     if (query.due_only) params.set('due', 'true')
     return page(courseId, params)
   },
-  get: async (courseId: number, wordId: number) => toWord(courseId, await api.get<ServerWord>(`${path(courseId)}/${wordId}`)),
+  get: async (courseId: number, wordId: number) =>
+    toWord(courseId, await api.get<ServerWord>(`${path(courseId)}/${wordId}`)),
   counts: (courseId: number) => api.get<WordCounts>(`${path(courseId)}/counts`),
   dueCount: async (courseId: number) =>
-    (await page(courseId, new URLSearchParams({due: 'true', page_size: '1'}))).total,
-  importBatch: async (courseId: number, {rows, label_name, label_color}: WordImportRequest) => {
+    (await page(courseId, new URLSearchParams({ due: 'true', page_size: '1' }))).total,
+  importBatch: async (courseId: number, { rows, label_name, label_color }: WordImportRequest) => {
     // An unknown word type would make the server refuse the whole file, so such rows stay here.
-    const knownType = ({part_of_speech: type}: WordInput) => !type || (PARTS_OF_SPEECH as readonly string[]).includes(type)
-    const sent = rows.map((row, index) => ({row, number: index + 1})).filter(({row}) => knownType(row))
+    const knownType = ({ part_of_speech: type }: WordInput) =>
+      !type || (PARTS_OF_SPEECH as readonly string[]).includes(type)
+    const sent = rows
+      .map((row, index) => ({ row, number: index + 1 }))
+      .filter(({ row }) => knownType(row))
     const result = await api.post<WordImportResult>(`${path(courseId)}/import`, {
-      rows: sent.map(({row}) => ({
-        action: row.action, replace_word_id: row.replaces?.id,
-        word: wordBody({...row, version: row.replaces?.version, lexical_kind: row.replaces?.lexical_kind}),
+      rows: sent.map(({ row }) => ({
+        action: row.action,
+        replace_word_id: row.replaces?.id,
+        word: wordBody({
+          ...row,
+          version: row.replaces?.version,
+          lexical_kind: row.replaces?.lexical_kind,
+        }),
       })),
-      label_name, label_color,
+      label_name,
+      label_color,
     })
     return {
       ...result,
       errors: [
-        ...result.errors.map(error => ({...error, row: sent[error.row - 1].number})),
-        ...rows.flatMap((row, index) => knownType(row) ? [] : [{row: index + 1, message: 'Unknown word type'}]),
+        ...result.errors.map((error) => ({ ...error, row: sent[error.row - 1].number })),
+        ...rows.flatMap((row, index) =>
+          knownType(row) ? [] : [{ row: index + 1, message: 'Unknown word type' }],
+        ),
       ].sort((a, b) => a.row - b.row),
     }
   },
-  create: async (courseId: number, data: WordInput) => toWord(courseId, await api.post<ServerWord>(path(courseId), wordBody(data))),
+  create: async (courseId: number, data: WordInput) =>
+    toWord(courseId, await api.post<ServerWord>(path(courseId), wordBody(data))),
   update: async (courseId: number, wordId: number, data: Partial<WordInput>) => {
     const current = toWord(courseId, await api.get<ServerWord>(`${path(courseId)}/${wordId}`))
     // The version the form was opened with wins, so an edit made elsewhere is not overwritten.
-    const changed = {...current, label_ids: current.labels.map(label => label.id), ...data, version: data.version ?? current.version}
-    return toWord(courseId, await api.put<ServerWord>(`${path(courseId)}/${wordId}`, wordBody(changed)))
+    const changed = {
+      ...current,
+      label_ids: current.labels.map((label) => label.id),
+      ...data,
+      version: data.version ?? current.version,
+    }
+    return toWord(
+      courseId,
+      await api.put<ServerWord>(`${path(courseId)}/${wordId}`, wordBody(changed)),
+    )
   },
   remove: (courseId: number, wordId: number) => api.delete<void>(`${path(courseId)}/${wordId}`),
   setStatus: async (courseId: number, wordId: number, status: LearningStatus) =>
-    toWord(courseId, await api.put<ServerWord>(`${path(courseId)}/${wordId}/status`, {status})),
+    toWord(courseId, await api.put<ServerWord>(`${path(courseId)}/${wordId}/status`, { status })),
   /** The server keys meanings by language code, the form by number. */
   suggest: async (courseId: number, term: string): Promise<WordSuggestResponse> => {
-    const result = await api.post<{senses: {part_of_speech: string | null; meanings: Record<string, string>}[]; model: string; source: string}>(
-      `${path(courseId)}/suggest`, {term})
-    return {...result, senses: result.senses.map(sense => ({
-      part_of_speech: sense.part_of_speech,
-      meanings: Object.fromEntries(Object.entries(sense.meanings).map(([code, text]) => [languageId(code), text])),
-    }))}
+    const result = await api.post<{
+      senses: { part_of_speech: string | null; meanings: Record<string, string> }[]
+      model: string
+      source: string
+    }>(`${path(courseId)}/suggest`, { term })
+    return {
+      ...result,
+      senses: result.senses.map((sense) => ({
+        part_of_speech: sense.part_of_speech,
+        meanings: Object.fromEntries(
+          Object.entries(sense.meanings).map(([code, text]) => [languageId(code), text]),
+        ),
+      })),
+    }
   },
-  suggestDetails: (courseId: number, data: WordSuggestDetailsRequest) => api.post<WordSuggestDetailsResponse>(`${path(courseId)}/suggest/details`, data),
+  suggestDetails: (courseId: number, data: WordSuggestDetailsRequest) =>
+    api.post<WordSuggestDetailsResponse>(`${path(courseId)}/suggest/details`, data),
 }

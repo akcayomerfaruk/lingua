@@ -39,12 +39,25 @@ export function SignOutButton() {
   // A step to the same address asks the open page first, so its usual "unsaved work" question appears.
   function ask() {
     requested.current = true
-    void navigate({ pathname, search, hash }, { replace: true, state: { ...(state as object | null), signOut: true } })
+    void navigate(
+      { pathname, search, hash },
+      { replace: true, state: { ...(state as object | null), signOut: true } },
+    )
   }
 
-  return <button type="button" className="library-settings nav-control sign-out" disabled={busy} onClick={ask}
-    aria-label={t('account.signOut')} title={`${t('account.signOut')} · ${session.account.email}`}>
-    <span className="nav-control-icon"><NavigationIcon name="sign-out"/></span>
-    <span className="nav-control-label">{t('account.signOut')}</span>
-  </button>
+  return (
+    <button
+      type="button"
+      className="library-settings nav-control sign-out"
+      disabled={busy}
+      onClick={ask}
+      aria-label={t('account.signOut')}
+      title={`${t('account.signOut')} · ${session.account.email}`}
+    >
+      <span className="nav-control-icon">
+        <NavigationIcon name="sign-out" />
+      </span>
+      <span className="nav-control-label">{t('account.signOut')}</span>
+    </button>
+  )
 }

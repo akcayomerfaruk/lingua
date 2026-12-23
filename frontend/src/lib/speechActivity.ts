@@ -16,7 +16,8 @@ export class SpeechActivityMeter {
   addFrame(level: number, durationMs: number, assistantPlaying: boolean) {
     const threshold = Math.max(assistantPlaying ? 0.026 : 0.009, this.noiseFloor * 3)
     if (level < threshold) {
-      if (!assistantPlaying) this.noiseFloor += (level - this.noiseFloor) * Math.min(1, durationMs / 500)
+      if (!assistantPlaying)
+        this.noiseFloor += (level - this.noiseFloor) * Math.min(1, durationMs / 500)
       this.pauseMs += durationMs
       if (this.pauseMs > maximumPauseMs) this.endBurst()
       return

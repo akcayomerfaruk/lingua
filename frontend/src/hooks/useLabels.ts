@@ -46,7 +46,9 @@ export function useDeleteLabel(languageId: number, scope: LabelScope = 'word') {
     onSuccess: () => {
       // Etiket silinince kelimelerin de etiketleri degisir -> ikisini de tazele
       qc.invalidateQueries({ queryKey: key(languageId, scope) })
-      qc.invalidateQueries({ queryKey: ['languages', languageId, scope === 'word' ? 'words' : 'topics'] })
+      qc.invalidateQueries({
+        queryKey: ['languages', languageId, scope === 'word' ? 'words' : 'topics'],
+      })
     },
   })
 }

@@ -32,7 +32,7 @@ export interface Topic {
   course_id: number
   title: string
   description: string | null
-    level: WordLevel | null
+  level: WordLevel | null
   order_index?: number
   status: TopicStatus
   version?: number
@@ -42,7 +42,7 @@ export interface Topic {
 export interface Label {
   id: number
   course_id: number
-    scope: 'word' | 'topic'
+  scope: 'word' | 'topic'
   name: string
   color: string | null
 }
@@ -106,12 +106,7 @@ export interface Word {
 }
 
 export type WordSort =
-  | 'created_desc'
-  | 'created_asc'
-  | 'term_asc'
-  | 'term_desc'
-  | 'level_asc'
-  | 'level_desc'
+  'created_desc' | 'created_asc' | 'term_asc' | 'term_desc' | 'level_asc' | 'level_desc'
 
 export interface WordListItem {
   lexical_kind?: 'word' | 'phrase'

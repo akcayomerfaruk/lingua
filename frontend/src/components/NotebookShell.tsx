@@ -41,12 +41,14 @@ function NotebookTabs({ base, section }: { base: string; section: string }) {
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(nav)
-    nav.querySelectorAll('.desk-nav-item').forEach(link => observer.observe(link))
+    nav.querySelectorAll('.desk-nav-item').forEach((link) => observer.observe(link))
     // Paint the measured position once before enabling sliding.
     let frame = 0
     if (!nav.dataset.indicatorAnimate) {
       frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(() => { nav.dataset.indicatorAnimate = 'true' })
+        frame = requestAnimationFrame(() => {
+          nav.dataset.indicatorAnimate = 'true'
+        })
       })
     }
     return () => {
@@ -55,37 +57,72 @@ function NotebookTabs({ base, section }: { base: string; section: string }) {
     }
   }, [section])
 
-  return <nav ref={navigation} aria-label={t('desk.navigation')} className="desk-navigation">
-    <span className="desk-nav-indicator" aria-hidden="true"/>
-    {sections.map(({ route, label, icon }) => {
-      const caption = t(label)
-      return <Link key={route} to={`${base}/${route}`} aria-current={section === route ? 'page' : undefined} className="desk-nav-item">
-        <span className="desk-nav-icon"><NavigationIcon name={icon} /></span>
-        <span className="desk-nav-caption" data-label={caption}><span>{caption}</span></span>
-      </Link>
-    })}
-  </nav>
+  return (
+    <nav ref={navigation} aria-label={t('desk.navigation')} className="desk-navigation">
+      <span className="desk-nav-indicator" aria-hidden="true" />
+      {sections.map(({ route, label, icon }) => {
+        const caption = t(label)
+        return (
+          <Link
+            key={route}
+            to={`${base}/${route}`}
+            aria-current={section === route ? 'page' : undefined}
+            className="desk-nav-item"
+          >
+            <span className="desk-nav-icon">
+              <NavigationIcon name={icon} />
+            </span>
+            <span className="desk-nav-caption" data-label={caption}>
+              <span>{caption}</span>
+            </span>
+          </Link>
+        )
+      })}
+    </nav>
+  )
 }
 
-export function NotebookShell({ actions, onCreateNotebook }: { actions: ReactNode; onCreateNotebook: () => void }) {
+export function NotebookShell({
+  actions,
+  onCreateNotebook,
+}: {
+  actions: ReactNode
+  onCreateNotebook: () => void
+}) {
   const { data: courses } = useLanguages()
   const { pathname, search } = useLocation()
   const [, root, slug, route = 'today'] = pathname.split('/')
   const selected = root === 'languages' ? findCourseBySlug(courses ?? [], slug) : undefined
-  const section = route === 'labels'
-    ? new URLSearchParams(search).get('scope') === 'topic' ? 'topics' : 'words'
-    : ['learn', 'review', 'practice'].includes(route) ? 'study' : route
+  const section =
+    route === 'labels'
+      ? new URLSearchParams(search).get('scope') === 'topic'
+        ? 'topics'
+        : 'words'
+      : ['learn', 'review', 'practice'].includes(route)
+        ? 'study'
+        : route
   const base = selected ? `/languages/${courseSlug(selected)}` : undefined
 
-  return <header className="notebook-masthead">
-    <div className="notebook-container notebook-header">
-      <div className="notebook-header-identity">
-        <Link to="/languages" className="notebook-brand" aria-label="Lingua">lingua</Link>
-        {selected && courses && <CurrentNotebook selected={selected} courses={courses} section={section} onCreate={onCreateNotebook} />}
+  return (
+    <header className="notebook-masthead">
+      <div className="notebook-container notebook-header">
+        <div className="notebook-header-identity">
+          <Link to="/languages" className="notebook-brand" aria-label="Lingua">
+            lingua
+          </Link>
+          {selected && courses && (
+            <CurrentNotebook
+              selected={selected}
+              courses={courses}
+              section={section}
+              onCreate={onCreateNotebook}
+            />
+          )}
+        </div>
+        {base && <NotebookTabs base={base} section={section} />}
+        <div className="masthead-actions">{actions}</div>
+        <BackendStatus />
       </div>
-      {base && <NotebookTabs base={base} section={section}/>}
-      <div className="masthead-actions">{actions}</div>
-      <BackendStatus />
-    </div>
-  </header>
+    </header>
+  )
 }

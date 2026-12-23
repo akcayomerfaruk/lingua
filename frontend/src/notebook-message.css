@@ -10,7 +10,11 @@
   color: var(--color-slate-600);
   text-align: center;
 }
-.notebook-message.is-inset { padding: 24px 8px; border: 0; background: transparent; }
+.notebook-message.is-inset {
+  padding: 24px 8px;
+  border: 0;
+  background: transparent;
+}
 .notebook-message-art {
   display: grid;
   place-items: center;
@@ -20,18 +24,50 @@
   background: var(--study-page-tint, var(--spread-sage));
   color: var(--study-page-accent, var(--spread-sage-ink));
 }
-.notebook-message[data-art="error"] .notebook-message-art { background: var(--spread-clay); color: var(--spread-clay-ink); }
-.notebook-message[data-art="quiet"] .notebook-message-art { background: var(--spread-sand); color: var(--spread-sand-ink); }
-.notebook-message-art svg { height: 68px; width: auto; overflow: visible; }
-.notebook-message-copy { max-width: 46ch; overflow-wrap: anywhere; }
-.notebook-message-copy > :is(h2, h4) { margin: 0; font: 400 var(--text-xl)/1.3 var(--font-serif); color: var(--color-slate-800); }
-.notebook-message-copy > p { margin: 0; font-size: var(--text-base); line-height: 1.6; }
-.notebook-message-copy > :is(h2, h4) + p { margin-top: 8px; font-size: var(--text-sm); }
+.notebook-message[data-art='error'] .notebook-message-art {
+  background: var(--spread-clay);
+  color: var(--spread-clay-ink);
+}
+.notebook-message[data-art='quiet'] .notebook-message-art {
+  background: var(--spread-sand);
+  color: var(--spread-sand-ink);
+}
+.notebook-message-art svg {
+  height: 68px;
+  width: auto;
+  overflow: visible;
+}
+.notebook-message-copy {
+  max-width: 46ch;
+  overflow-wrap: anywhere;
+}
+.notebook-message-copy > :is(h2, h4) {
+  margin: 0;
+  font: 400 var(--text-xl)/1.3 var(--font-serif);
+  color: var(--color-slate-800);
+}
+.notebook-message-copy > p {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 1.6;
+}
+.notebook-message-copy > :is(h2, h4) + p {
+  margin-top: 8px;
+  font-size: var(--text-sm);
+}
 
 /* Drawings, shared with the study cards. */
-.illustration-paper { fill: var(--color-white); stroke: none; }
-.illustration-ink { fill: currentColor; stroke: none; }
-.illustration-light { stroke: var(--color-white); }
+.illustration-paper {
+  fill: var(--color-white);
+  stroke: none;
+}
+.illustration-ink {
+  fill: currentColor;
+  stroke: none;
+}
+.illustration-light {
+  stroke: var(--color-white);
+}
 .study-letter-cards {
   position: relative;
   isolation: isolate;
@@ -39,7 +75,7 @@
   place-items: center;
   width: 2.25em;
   height: 1.65em;
-  margin-left: .2em;
+  margin-left: 0.2em;
   font: var(--text-title)/1 var(--font-serif);
   transform: rotate(5deg);
 }
@@ -48,17 +84,21 @@
   place-items: center;
   width: 100%;
   height: 100%;
-  border-radius: .24em;
+  border-radius: 0.24em;
   background: var(--color-white);
 }
-.study-letter-cards::before, .study-letter-cards::after {
+.study-letter-cards::before,
+.study-letter-cards::after {
   content: '';
   position: absolute;
   z-index: -1;
   inset: 0;
-  border-radius: .24em;
+  border-radius: 0.24em;
   background: currentColor;
-  opacity: .2;
+  opacity: 0.2;
   transform: translate(-18%, -14%) rotate(-15deg);
 }
-.study-letter-cards::after { opacity: .32; transform: translate(-9%, -6%) rotate(-10deg); }
+.study-letter-cards::after {
+  opacity: 0.32;
+  transform: translate(-9%, -6%) rotate(-10deg);
+}

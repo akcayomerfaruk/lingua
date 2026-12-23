@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { StudyModeContext } from '../hooks/useStudyMode'
 import { lockPageScroll } from '../lib/pageScrollLock'
 
-
 export function Modal({
   title,
   subtitle,
@@ -32,24 +31,56 @@ export function Modal({
   const panel = useRef<HTMLDivElement>(null)
   const close = useRef(onClose)
   const pending = useRef(busy)
-  useEffect(() => { close.current = onClose; pending.current = busy }, [onClose, busy])
+  useEffect(() => {
+    close.current = onClose
+    pending.current = busy
+  }, [onClose, busy])
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null
     const root = document.getElementById('root')
     const previousInert = root?.inert ?? false
     if (inertBackground && root) root.inert = true
     const initialFocus = panel.current
-    if (!panel.current?.contains(document.activeElement)) initialFocus?.focus({ preventScroll: true })
+    if (!panel.current?.contains(document.activeElement))
+      initialFocus?.focus({ preventScroll: true })
     const onKey = (e: KeyboardEvent) => {
       const dialogs = document.querySelectorAll('[aria-modal="true"]')
       if (dialogs[dialogs.length - 1] !== panel.current) return
-      if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); if (!pending.current) close.current() }
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault()
+        e.stopPropagation()
+        if (!pending.current) close.current()
+      }
       if (e.key === 'Tab') {
-        const elements = Array.from(panel.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex="0"]') ?? []).filter(el => el.getClientRects().length > 0)
-        const first = elements[0], last = elements[elements.length - 1]
-        if (!first) { e.preventDefault(); panel.current?.focus() }
-        else if (e.shiftKey && (document.activeElement === first || document.activeElement === initialFocus || document.activeElement === panel.current || !panel.current?.contains(document.activeElement))) { e.preventDefault(); last.focus() }
-        else if (!e.shiftKey && (document.activeElement === last || document.activeElement === initialFocus || document.activeElement === panel.current || !panel.current?.contains(document.activeElement))) { e.preventDefault(); first.focus() }
+        const elements = Array.from(
+          panel.current?.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex="0"]',
+          ) ?? [],
+        ).filter((el) => el.getClientRects().length > 0)
+        const first = elements[0],
+          last = elements[elements.length - 1]
+        if (!first) {
+          e.preventDefault()
+          panel.current?.focus()
+        } else if (
+          e.shiftKey &&
+          (document.activeElement === first ||
+            document.activeElement === initialFocus ||
+            document.activeElement === panel.current ||
+            !panel.current?.contains(document.activeElement))
+        ) {
+          e.preventDefault()
+          last.focus()
+        } else if (
+          !e.shiftKey &&
+          (document.activeElement === last ||
+            document.activeElement === initialFocus ||
+            document.activeElement === panel.current ||
+            !panel.current?.contains(document.activeElement))
+        ) {
+          e.preventDefault()
+          first.focus()
+        }
       }
     }
     window.addEventListener('keydown', onKey)
@@ -64,7 +95,10 @@ export function Modal({
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
-      <div className="animate-overlay absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={busy ? undefined : onClose} />
+      <div
+        className="animate-overlay absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
+        onClick={busy ? undefined : onClose}
+      />
       <div
         role="dialog"
         data-study-mode={studyMode}
@@ -77,8 +111,19 @@ export function Modal({
       >
         {title && (
           <div className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-100 px-6 py-4">
-            <div><h2 id={titleId} className="text-lg font-semibold tracking-tight text-slate-900">{title}</h2>{subtitle && <p className="mt-1 text-sm text-slate-600">{subtitle}</p>}</div>
-            <button type="button" onClick={onClose} disabled={busy} className="btn-icon -mr-1.5" aria-label={t('common.close')}>
+            <div>
+              <h2 id={titleId} className="text-lg font-semibold tracking-tight text-slate-900">
+                {title}
+              </h2>
+              {subtitle && <p className="mt-1 text-sm text-slate-600">{subtitle}</p>}
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={busy}
+              className="btn-icon -mr-1.5"
+              aria-label={t('common.close')}
+            >
               ✕
             </button>
           </div>

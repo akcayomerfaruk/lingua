@@ -3,7 +3,10 @@ import { placeMenu } from '../lib/menuPlacement'
 
 // A disclosure, not an ARIA menu: its ordinary buttons retain native Tab behavior.
 // Arrow keys are an extra way through them.
-export function useNotebookPopover({ place = true, arrows = true }: { place?: boolean; arrows?: boolean } = {}) {
+export function useNotebookPopover({
+  place = true,
+  arrows = true,
+}: { place?: boolean; arrows?: boolean } = {}) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const id = useId()
@@ -46,12 +49,22 @@ export function useNotebookPopover({ place = true, arrows = true }: { place?: bo
       event.stopPropagation()
       close()
     } else if (arrows && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
-      const items = [...document.getElementById(id)?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]') ?? []]
+      const items = [
+        ...(document
+          .getElementById(id)
+          ?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]') ?? []),
+      ]
       if (!items.length) return
       event.preventDefault()
       const current = items.indexOf(document.activeElement as HTMLElement)
-      const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1
-        : event.key === 'ArrowDown' ? (current + 1) % items.length : (current < 1 ? items.length : current) - 1
+      const next =
+        event.key === 'Home'
+          ? 0
+          : event.key === 'End'
+            ? items.length - 1
+            : event.key === 'ArrowDown'
+              ? (current + 1) % items.length
+              : (current < 1 ? items.length : current) - 1
       items[next].focus()
     }
   }

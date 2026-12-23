@@ -4,7 +4,8 @@ import { inOtherTab } from './helpers'
 
 export { expect }
 
-export const locale = (code: string) => JSON.parse(readFileSync(new URL(`../src/i18n/${code}.json`, import.meta.url), 'utf8'))
+export const locale = (code: string) =>
+  JSON.parse(readFileSync(new URL(`../src/i18n/${code}.json`, import.meta.url), 'utf8'))
 export const en = locale('en')
 
 type Answer = ReturnType<typeof inOtherTab>
@@ -25,23 +26,43 @@ export interface Notebook {
 }
 
 /** Gives each test, whether it asks for it or not, its own learner with an English-Turkish notebook, made without the pages to start fast. */
-export const test = base.extend<{nb: Notebook}>({
-  nb: [async ({page, baseURL}, provide) => {
-    await page.request.get('/api/auth/csrf')
-    await inOtherTab(page, 'POST', '/api/auth/register', {
-      email: `user-${crypto.randomUUID()}@example.com`, password: 'correct horse battery',
-      time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    })
-    const {id} = await inOtherTab(page, 'POST', '/api/notebooks', {target_language: 'en', native_language: 'tr', helper_languages: [], color: 'sage'})
-    const api = `${baseURL}/api/notebooks/${id}`
-    const post: Call = (path, data) => inOtherTab(page, 'POST', path, data)
-    await provide({
-      id, base: `/languages/notebook-${id}`, api, post,
-      get: path => inOtherTab(page, 'GET', path),
-      put: (path, data) => inOtherTab(page, 'PUT', path, data),
-      delete: path => inOtherTab(page, 'DELETE', path),
-      addWord: (term, meaning, more) => post(`${api}/words`, {term, lexical_kind: 'word', meanings: {tr: meaning}, label_ids: [], ...more}),
-      addTopic: (title, description, more) => post(`${api}/topics`, {title, description, label_ids: [], ...more}),
-    })
-  }, {auto: true}],
+export const test = base.extend<{ nb: Notebook }>({
+  nb: [
+    async ({ page, baseURL }, provide) => {
+      await page.request.get('/api/auth/csrf')
+      await inOtherTab(page, 'POST', '/api/auth/register', {
+        email: `user-${crypto.randomUUID()}@example.com`,
+        password: 'correct horse battery',
+        time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      })
+      const { id } = await inOtherTab(page, 'POST', '/api/notebooks', {
+        target_language: 'en',
+        native_language: 'tr',
+        helper_languages: [],
+        color: 'sage',
+      })
+      const api = `${baseURL}/api/notebooks/${id}`
+      const post: Call = (path, data) => inOtherTab(page, 'POST', path, data)
+      await provide({
+        id,
+        base: `/languages/notebook-${id}`,
+        api,
+        post,
+        get: (path) => inOtherTab(page, 'GET', path),
+        put: (path, data) => inOtherTab(page, 'PUT', path, data),
+        delete: (path) => inOtherTab(page, 'DELETE', path),
+        addWord: (term, meaning, more) =>
+          post(`${api}/words`, {
+            term,
+            lexical_kind: 'word',
+            meanings: { tr: meaning },
+            label_ids: [],
+            ...more,
+          }),
+        addTopic: (title, description, more) =>
+          post(`${api}/topics`, { title, description, label_ids: [], ...more }),
+      })
+    },
+    { auto: true },
+  ],
 })

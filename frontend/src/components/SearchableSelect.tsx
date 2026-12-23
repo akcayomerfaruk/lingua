@@ -5,10 +5,24 @@ import { NavigationIcon } from './NavigationIcon'
 import { NotebookChevron } from './NotebookChevron'
 
 type Option = { value: string; label: string }
-const normalize = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ı/g, 'i').trim()
+const normalize = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/ı/g, 'i')
+    .trim()
 
-export function SearchableSelect({ label, value, options, onChange }: {
-  label: string; value: string; options: Option[]; onChange: (value: string) => void
+export function SearchableSelect({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  value: string
+  options: Option[]
+  onChange: (value: string) => void
 }) {
   const { t } = useTranslation()
   const id = useId()
@@ -19,8 +33,10 @@ export function SearchableSelect({ label, value, options, onChange }: {
   const [query, setQuery] = useState<string | null>(null)
   const [active, setActive] = useState(0)
   const [placement, setPlacement] = useState({ up: false, height: 240 })
-  const selectedLabel = value ? options.find(option => option.value === value)?.label ?? '' : ''
-  const filtered = options.filter(option => normalize(option.label).includes(normalize(query ?? '')))
+  const selectedLabel = value ? (options.find((option) => option.value === value)?.label ?? '') : ''
+  const filtered = options.filter((option) =>
+    normalize(option.label).includes(normalize(query ?? '')),
+  )
 
   useEffect(() => {
     if (!open) return
@@ -41,11 +57,19 @@ export function SearchableSelect({ label, value, options, onChange }: {
     const below = Math.min(visibleBottom() - 8, boundary?.bottom ?? Infinity) - rect.bottom
     const up = below < Math.min(240, options.length * 42 + 12) && above > below
     setPlacement({ up, height: Math.max(44, Math.min(240, (up ? above : below) - 8)) })
-    setActive(Math.max(0, options.findIndex(option => option.value === value)))
+    setActive(
+      Math.max(
+        0,
+        options.findIndex((option) => option.value === value),
+      ),
+    )
     setOpen(true)
   }
 
-  function close() { setOpen(false); setQuery(null) }
+  function close() {
+    setOpen(false)
+    setQuery(null)
+  }
   function choose(index: number) {
     if (!filtered[index]) return
     onChange(filtered[index].value)
@@ -53,45 +77,103 @@ export function SearchableSelect({ label, value, options, onChange }: {
     input.current?.focus({ preventScroll: true })
   }
 
-  return <div ref={root} className="searchable-select" onBlur={event => {
-    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) close()
-  }}>
-    <input ref={input} className="input searchable-select-input" role="combobox" aria-label={label}
-      placeholder={options.find(option => option.value === '')?.label}
-      aria-autocomplete="list" aria-expanded={open} aria-haspopup="listbox" autoComplete="off" spellCheck={false}
-      aria-controls={open ? `${id}-list` : undefined}
-      aria-activedescendant={open && filtered[active] ? `${id}-option-${active}` : undefined}
-      value={query ?? selectedLabel}
-      onFocus={event => { expand(); event.currentTarget.select() }}
-      onClick={() => { if (!open) expand() }}
-      onChange={event => {
-        setQuery(event.target.value); setActive(0); setOpen(true)
-        if (!event.target.value) onChange('')
+  return (
+    <div
+      ref={root}
+      className="searchable-select"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) close()
       }}
-      onKeyDown={event => {
-        if (event.nativeEvent.isComposing) return
-        if (event.key === 'Escape' && open) {
-          event.preventDefault(); event.stopPropagation(); close()
-        } else if (event.key === 'Tab') close()
-        else if (event.key === 'Enter' && open) {
-          event.preventDefault(); choose(active)
-        } else if (['ArrowDown', 'ArrowUp'].includes(event.key) || open && ['Home', 'End'].includes(event.key)) {
-          event.preventDefault()
-          if (!open) { expand(); return }
-          if (filtered.length) setActive(index => event.key === 'Home' ? 0 : event.key === 'End' ? filtered.length - 1
-            : (index + (event.key === 'ArrowDown' ? 1 : -1) + filtered.length) % filtered.length)
-        }
-      }}/>
-    <NotebookChevron />
-    {open && <div ref={list} id={`${id}-list`} role="listbox" aria-label={label}
-      className={`menu-panel searchable-select-menu ${placement.up ? 'opens-up' : ''}`} style={{ maxHeight: placement.height }}>
-      {filtered.map((option, index) => <button key={option.value} id={`${id}-option-${index}`} type="button"
-        role="option" tabIndex={-1} aria-selected={option.value === value} data-index={index}
-        className={`menu-option ${index === active ? 'is-highlighted' : ''} ${option.value === value ? 'is-selected' : ''}`}
-        onPointerDown={event => event.preventDefault()} onPointerMove={() => setActive(index)} onClick={() => choose(index)}>
-        <span>{option.label}</span>{option.value === value && <NavigationIcon name="check"/>}
-      </button>)}
-      {!filtered.length && <p role="status">{t('usability.noMatches')}</p>}
-    </div>}
-  </div>
+    >
+      <input
+        ref={input}
+        className="input searchable-select-input"
+        role="combobox"
+        aria-label={label}
+        placeholder={options.find((option) => option.value === '')?.label}
+        aria-autocomplete="list"
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        autoComplete="off"
+        spellCheck={false}
+        aria-controls={open ? `${id}-list` : undefined}
+        aria-activedescendant={open && filtered[active] ? `${id}-option-${active}` : undefined}
+        value={query ?? selectedLabel}
+        onFocus={(event) => {
+          expand()
+          event.currentTarget.select()
+        }}
+        onClick={() => {
+          if (!open) expand()
+        }}
+        onChange={(event) => {
+          setQuery(event.target.value)
+          setActive(0)
+          setOpen(true)
+          if (!event.target.value) onChange('')
+        }}
+        onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) return
+          if (event.key === 'Escape' && open) {
+            event.preventDefault()
+            event.stopPropagation()
+            close()
+          } else if (event.key === 'Tab') close()
+          else if (event.key === 'Enter' && open) {
+            event.preventDefault()
+            choose(active)
+          } else if (
+            ['ArrowDown', 'ArrowUp'].includes(event.key) ||
+            (open && ['Home', 'End'].includes(event.key))
+          ) {
+            event.preventDefault()
+            if (!open) {
+              expand()
+              return
+            }
+            if (filtered.length)
+              setActive((index) =>
+                event.key === 'Home'
+                  ? 0
+                  : event.key === 'End'
+                    ? filtered.length - 1
+                    : (index + (event.key === 'ArrowDown' ? 1 : -1) + filtered.length) %
+                      filtered.length,
+              )
+          }
+        }}
+      />
+      <NotebookChevron />
+      {open && (
+        <div
+          ref={list}
+          id={`${id}-list`}
+          role="listbox"
+          aria-label={label}
+          className={`menu-panel searchable-select-menu ${placement.up ? 'opens-up' : ''}`}
+          style={{ maxHeight: placement.height }}
+        >
+          {filtered.map((option, index) => (
+            <button
+              key={option.value}
+              id={`${id}-option-${index}`}
+              type="button"
+              role="option"
+              tabIndex={-1}
+              aria-selected={option.value === value}
+              data-index={index}
+              className={`menu-option ${index === active ? 'is-highlighted' : ''} ${option.value === value ? 'is-selected' : ''}`}
+              onPointerDown={(event) => event.preventDefault()}
+              onPointerMove={() => setActive(index)}
+              onClick={() => choose(index)}
+            >
+              <span>{option.label}</span>
+              {option.value === value && <NavigationIcon name="check" />}
+            </button>
+          ))}
+          {!filtered.length && <p role="status">{t('usability.noMatches')}</p>}
+        </div>
+      )}
+    </div>
+  )
 }

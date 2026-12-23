@@ -17,12 +17,13 @@ To use a different backend, set the `LINGUA_SERVER_URL` environment variable.
 
 ## Commands
 
-| Command | Purpose |
-|---|---|
-| `npm.cmd run dev` | Development server |
-| `npm.cmd run build` | Type check and production build |
-| `npm.cmd run lint` | ESLint |
-| `npm.cmd run test:e2e` | Browser tests |
+| Command                | Purpose                         |
+| ---------------------- | ------------------------------- |
+| `npm.cmd run dev`      | Development server              |
+| `npm.cmd run build`    | Type check and production build |
+| `npm.cmd run lint`     | ESLint                          |
+| `npm.cmd run format`   | Format the code with Prettier   |
+| `npm.cmd run test:e2e` | Browser tests                   |
 
 ## Structure
 

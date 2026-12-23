@@ -3,7 +3,12 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api/client'
-import { discardUnopenedPractice, practiceApi, type PracticeMode, type PracticeSession } from '../api/practice'
+import {
+  discardUnopenedPractice,
+  practiceApi,
+  type PracticeMode,
+  type PracticeSession,
+} from '../api/practice'
 import { useConfirm } from './useConfirm'
 
 /**
@@ -13,10 +18,13 @@ import { useConfirm } from './useConfirm'
  * @param initialError code of an error that happened while the session was prepared
  * @param errorTexts translations looked up before the general ones
  */
-export function usePracticeSession(initial: PracticeSession, courseId: number,
-  {initialError, errorTexts}: {initialError?: string; errorTexts?: string} = {}) {
-  const {t} = useTranslation()
-  const {courseSlug} = useParams()
+export function usePracticeSession(
+  initial: PracticeSession,
+  courseId: number,
+  { initialError, errorTexts }: { initialError?: string; errorTexts?: string } = {},
+) {
+  const { t } = useTranslation()
+  const { courseSlug } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -34,16 +42,25 @@ export function usePracticeSession(initial: PracticeSession, courseId: number,
   const running = useRef(false)
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   const requestIds = useRef(new Map<string, string>())
-  const [error, setError] = useState(() => initialError ? errorText(initialError) : '')
+  const [error, setError] = useState(() => (initialError ? errorText(initialError) : ''))
   useEffect(() => {
     mounted.current = true
-    return () => { mounted.current = false }
+    return () => {
+      mounted.current = false
+    }
   }, [])
 
   function errorText(cause: unknown) {
-    const code = typeof cause === 'string' ? cause : cause instanceof ApiError && cause.code || 'provider_unavailable'
+    const code =
+      typeof cause === 'string'
+        ? cause
+        : (cause instanceof ApiError && cause.code) || 'provider_unavailable'
     if (code === 'chat_limit') return t('chat.limit')
-    return t([...(errorTexts ? [`${errorTexts}.${code}`] : []), `studio.errors.${code}`, 'studio.error'])
+    return t([
+      ...(errorTexts ? [`${errorTexts}.${code}`] : []),
+      `studio.errors.${code}`,
+      'studio.error',
+    ])
   }
   function fail(cause: unknown) {
     if (mounted.current) setError(errorText(cause))
@@ -70,7 +87,10 @@ export function usePracticeSession(initial: PracticeSession, courseId: number,
         if (name !== 'finish' && name !== 'archive_finish') update(next)
         return next
       } catch (cause) {
-        if (cause instanceof ApiError && cause.status === 409) await refresh().catch(() => {/* Keep what is visible. */})
+        if (cause instanceof ApiError && cause.status === 409)
+          await refresh().catch(() => {
+            /* Keep what is visible. */
+          })
         throw cause
       }
     })
@@ -108,22 +128,28 @@ export function usePracticeSession(initial: PracticeSession, courseId: number,
   /** Ends the session, keeping its content only if asked to. Call it inside {@link run}. */
   async function finish(archive: boolean, extra: object = {}) {
     const name = archive ? 'archive_finish' : 'finish'
-    const receipt = await act(name, {...extra, request_id: requestId(name)})
+    const receipt = await act(name, { ...extra, request_id: requestId(name) })
     if (archive && !receipt.archive_id) throw new Error('Missing archive acknowledgement')
     leaving.current = true
-    void queryClient.invalidateQueries({queryKey: ['practice-history', courseId]})
-    void queryClient.invalidateQueries({queryKey: ['languages']})
-    if (mounted.current) navigate(archive ? historyUrl : base, {replace: true})
+    void queryClient.invalidateQueries({ queryKey: ['practice-history', courseId] })
+    void queryClient.invalidateQueries({ queryKey: ['languages'] })
+    if (mounted.current) navigate(archive ? historyUrl : base, { replace: true })
   }
 
   async function confirmLeave() {
-    return session.status !== 'active' || confirm({
-      kind: 'leave', confirmLabel: t('reliability.leave'), cancelLabel: t('reading.return'),
-      title: t('reliability.leaveTitle'), message: t('reliability.leaveHint'),
-    })
+    return (
+      session.status !== 'active' ||
+      confirm({
+        kind: 'leave',
+        confirmLabel: t('reliability.leave'),
+        cancelLabel: t('reading.return'),
+        title: t('reliability.leaveTitle'),
+        message: t('reliability.leaveHint'),
+      })
+    )
   }
   /** Replaces this page with a new practice. Call it inside {@link run}, after {@link confirmLeave}. */
-  async function open(input: {mode: PracticeMode; [field: string]: unknown}) {
+  async function open(input: { mode: PracticeMode; [field: string]: unknown }) {
     const next = await practiceApi.create(courseId, input)
     if (!mounted.current) {
       discardUnopenedPractice(courseId, next.id)
@@ -134,8 +160,28 @@ export function usePracticeSession(initial: PracticeSession, courseId: number,
   }
 
   return {
-    session, current, mounted, leaving, base, historyUrl, active: session.status === 'active',
-    stage, setStage, busy: stage !== '', running, error, setError, fail,
-    update, refresh, act, run, requestId, forgetRequest, finish, confirmLeave, open,
+    session,
+    current,
+    mounted,
+    leaving,
+    base,
+    historyUrl,
+    active: session.status === 'active',
+    stage,
+    setStage,
+    busy: stage !== '',
+    running,
+    error,
+    setError,
+    fail,
+    update,
+    refresh,
+    act,
+    run,
+    requestId,
+    forgetRequest,
+    finish,
+    confirmLeave,
+    open,
   }
 }

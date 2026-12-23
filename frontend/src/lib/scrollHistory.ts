@@ -4,13 +4,25 @@ const positions = new Map<string, Position>()
 
 try {
   const entries: unknown = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? '[]')
-  if (Array.isArray(entries)) for (const entry of entries.slice(-200)) {
-    if (Array.isArray(entry) && typeof entry[0] === 'string' &&
-      typeof entry[1]?.url === 'string' && Number.isFinite(entry[1]?.x) && Number.isFinite(entry[1]?.y)) {
-      positions.set(entry[0], { x: Math.max(0, entry[1].x), y: Math.max(0, entry[1].y), url: entry[1].url })
+  if (Array.isArray(entries))
+    for (const entry of entries.slice(-200)) {
+      if (
+        Array.isArray(entry) &&
+        typeof entry[0] === 'string' &&
+        typeof entry[1]?.url === 'string' &&
+        Number.isFinite(entry[1]?.x) &&
+        Number.isFinite(entry[1]?.y)
+      ) {
+        positions.set(entry[0], {
+          x: Math.max(0, entry[1].x),
+          y: Math.max(0, entry[1].y),
+          url: entry[1].url,
+        })
+      }
     }
-  }
-} catch { /* Session storage may be unavailable; in-memory restoration still works. */ }
+} catch {
+  /* Session storage may be unavailable; in-memory restoration still works. */
+}
 
 export function rememberScrollPosition(key: string, url: string) {
   positions.delete(key)
@@ -24,7 +36,11 @@ export function savedScrollPosition(key: string, url: string): Position | undefi
 }
 
 export function persistScrollPositions() {
-  try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify([...positions])) } catch { /* Memory fallback. */ }
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify([...positions]))
+  } catch {
+    /* Memory fallback. */
+  }
 }
 
 /** Navigation state that brings the start of a paged list into view. */

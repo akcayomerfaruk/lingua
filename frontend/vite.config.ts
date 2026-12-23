@@ -8,7 +8,9 @@ const server = process.env.LINGUA_SERVER_URL ?? 'http://127.0.0.1:8020'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    host: '127.0.0.1', port: 5173, strictPort: true,
+    host: '127.0.0.1',
+    port: 5173,
+    strictPort: true,
     // The server signs in with a cookie, so the browser must see it under the same address.
     proxy: { '/api': server, '/actuator': server },
   },

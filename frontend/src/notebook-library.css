@@ -1,59 +1,282 @@
 /* Notebook shelf, management and setup share one paper-and-sage vocabulary. */
-.notebook-library-header { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; }
-.notebook-library-header > div:first-child { min-width:0; }
-.notebook-library-header h1 { text-wrap:balance; }
-.notebook-library-actions { display:flex; flex-shrink:0; flex-wrap:wrap; align-items:center; gap:8px; }
-.notebook-library .library-toolbar { gap:18px; }
-.notebook-library .library-toolbar > [role=status] { font-variant-numeric:tabular-nums; }
-.notebook-library .notebook-shelf { display:grid; }
+.notebook-library-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+.notebook-library-header > div:first-child {
+  min-width: 0;
+}
+.notebook-library-header h1 {
+  text-wrap: balance;
+}
+.notebook-library-actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.notebook-library .library-toolbar {
+  gap: 18px;
+}
+.notebook-library .library-toolbar > [role='status'] {
+  font-variant-numeric: tabular-nums;
+}
+.notebook-library .notebook-shelf {
+  display: grid;
+}
 .desk-cover:has(.notebook-cover-topline) {
   --notebook-cover-wash: var(--spread-sage);
   border-radius: 4px var(--spread-radius) var(--spread-radius) 4px;
-  background:linear-gradient(to bottom, var(--notebook-cover-wash) 0 74px, var(--color-white) 74px);
+  background: linear-gradient(
+    to bottom,
+    var(--notebook-cover-wash) 0 74px,
+    var(--color-white) 74px
+  );
 }
-.desk-cover[data-color=sand]:has(.notebook-cover-topline) { --notebook-cover-wash:var(--spread-sand); }
-.desk-cover[data-color=blue]:has(.notebook-cover-topline) { --notebook-cover-wash:var(--spread-blue); }
-.desk-cover[data-color=clay]:has(.notebook-cover-topline) { --notebook-cover-wash:var(--spread-clay); }
-.desk-cover .desk-cover-open { display:flex; min-height:300px; height:100%; padding:21px 24px 24px; gap:0; color:var(--color-slate-800); text-decoration:none; border-radius: inherit; }
-.desk-cover .desk-cover-open:focus-visible { outline:2px solid var(--color-sage-600); outline-offset:4px; }
-.notebook-cover-topline { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:22px; padding-right:26px; margin-bottom:37px; }
-.notebook-cover-code { display:inline-flex; align-items:center; justify-content:center; min-width:38px; min-height:32px; max-width:100%; padding:5px 8px; border:1px solid var(--color-sage-200); border-radius: var(--radius-control); background:var(--color-white); color:var(--color-slate-600); font-size: var(--text-xs); line-height:1.5; letter-spacing:.08em; overflow-wrap:anywhere; }
-.notebook-cover-current { color:var(--color-sage-600); font-size: var(--text-xs); line-height:1.5; }
-.notebook-cover-content { display:flex; flex-direction:column; flex:1; min-width:0; width:100%; }
-.notebook-cover-content h2 { margin:0; color:var(--color-slate-800); font: 400 var(--text-xl)/1.25 var(--font-serif); overflow-wrap:anywhere; text-wrap:pretty; }
-.notebook-cover-local-name { min-height:1.5em; margin-top:6px; color:var(--color-slate-500); font-size: var(--text-sm); line-height:1.5; overflow-wrap:anywhere; }
-.notebook-cover-meta { display:grid; gap:5px; margin-top:16px; color:var(--color-slate-600); font-size: var(--text-sm); line-height:1.6; overflow-wrap:anywhere; }
-.notebook-cover-meta p { margin:0; }
-.notebook-cover-helpers { min-height:3.2em; }
-.notebook-cover-meta p > span { color:var(--color-slate-500); }
-.desk-cover .desk-cover-counts { display:grid; grid-template-rows:minmax(1.5em,auto) minmax(3em,auto); align-content:start; gap:8px; margin-top:auto; padding-top:24px; color:var(--color-slate-500); font-size: var(--text-sm); line-height:1.5; font-variant-numeric:tabular-nums; }
-.desk-cover .notebook-cover-due { color:var(--color-sage-600); }
-.notebook-order-status { display:flex; align-items:center; flex-wrap:wrap; min-height:28px; margin-bottom:12px; gap:12px; color:var(--color-sage-600); font-size: var(--text-sm); }
-.notebook-order-status[role=alert] { color:var(--color-clay-700); }
-.notebook-order-retry { min-height:28px; padding:2px 6px; border-radius: var(--radius-control); color:var(--color-sage-600); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
-.notebook-library .notebook-organizer { background:transparent; padding:0; border:0; border-radius: 0; }
-.notebook-library .notebook-organizer-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr)); gap:24px; padding:4px; overflow:visible; }
-.notebook-library .notebook-organizer-card { min-height:216px; grid-template-columns:44px minmax(0,1fr); padding:18px 16px 10px 8px; background:var(--spread-sage); border-left-width:5px; border-radius: 4px var(--spread-radius) var(--spread-radius) 4px; box-shadow: none; }
-.notebook-library .notebook-organizer-card[data-color=sand] { background:var(--spread-sand); }
-.notebook-library .notebook-organizer-card[data-color=blue] { background:var(--spread-blue); }
-.notebook-library .notebook-organizer-card[data-color=clay] { background:var(--spread-clay); }
-.notebook-library .notebook-organizer-grip { align-self:start; width:44px; height:44px; padding-top:4px; border-radius: var(--radius-control); align-items:center; color:var(--color-slate-500); }
-.notebook-library .notebook-organizer-grip:hover { background:color-mix(in srgb, var(--color-sage-600) 4%, transparent); }
-.notebook-library .notebook-organizer-content { padding-left:4px; }
-.notebook-library .notebook-organizer-content h2 { margin:10px 0 0; font: 400 var(--text-xl)/1.25 var(--font-serif); color:var(--color-slate-800); }
-.notebook-library .notebook-organizer-content .notebook-cover-meta { margin-top:12px; }
-.notebook-library .notebook-organizer-actions { grid-column:1 / -1; margin:12px 0 0; padding:0; border:0; }
-.notebook-order-buttons { display:flex; gap:2px; }
-.notebook-order-buttons button, .notebook-library .notebook-organizer-delete { display:inline-flex; align-items:center; justify-content:center; width:44px; min-height:44px; padding:8px; border-radius: 999px; color:var(--color-slate-500); cursor:pointer; }
-.notebook-order-buttons button:hover:not(:disabled) { color:var(--color-sage-600); background:color-mix(in srgb, var(--color-sage-600) 4%, transparent); }
-.notebook-order-buttons button:disabled, .notebook-library button:disabled { cursor:default; }
-.notebook-order-buttons button:disabled { opacity:.3; }
-.notebook-organizer button:focus-visible { outline:2px solid var(--color-sage-600); outline-offset:2px; }
-.notebook-library .notebook-organizer-card.is-dragging { box-shadow: var(--shadow-raised); }
+.desk-cover[data-color='sand']:has(.notebook-cover-topline) {
+  --notebook-cover-wash: var(--spread-sand);
+}
+.desk-cover[data-color='blue']:has(.notebook-cover-topline) {
+  --notebook-cover-wash: var(--spread-blue);
+}
+.desk-cover[data-color='clay']:has(.notebook-cover-topline) {
+  --notebook-cover-wash: var(--spread-clay);
+}
+.desk-cover .desk-cover-open {
+  display: flex;
+  min-height: 300px;
+  height: 100%;
+  padding: 21px 24px 24px;
+  gap: 0;
+  color: var(--color-slate-800);
+  text-decoration: none;
+  border-radius: inherit;
+}
+.desk-cover .desk-cover-open:focus-visible {
+  outline: 2px solid var(--color-sage-600);
+  outline-offset: 4px;
+}
+.notebook-cover-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 22px;
+  padding-right: 26px;
+  margin-bottom: 37px;
+}
+.notebook-cover-code {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  min-height: 32px;
+  max-width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--color-sage-200);
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+  color: var(--color-slate-600);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+}
+.notebook-cover-current {
+  color: var(--color-sage-600);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+.notebook-cover-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+.notebook-cover-content h2 {
+  margin: 0;
+  color: var(--color-slate-800);
+  font: 400 var(--text-xl)/1.25 var(--font-serif);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.notebook-cover-local-name {
+  min-height: 1.5em;
+  margin-top: 6px;
+  color: var(--color-slate-500);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.notebook-cover-meta {
+  display: grid;
+  gap: 5px;
+  margin-top: 16px;
+  color: var(--color-slate-600);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.notebook-cover-meta p {
+  margin: 0;
+}
+.notebook-cover-helpers {
+  min-height: 3.2em;
+}
+.notebook-cover-meta p > span {
+  color: var(--color-slate-500);
+}
+.desk-cover .desk-cover-counts {
+  display: grid;
+  grid-template-rows: minmax(1.5em, auto) minmax(3em, auto);
+  align-content: start;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 24px;
+  color: var(--color-slate-500);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.desk-cover .notebook-cover-due {
+  color: var(--color-sage-600);
+}
+.notebook-order-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  min-height: 28px;
+  margin-bottom: 12px;
+  gap: 12px;
+  color: var(--color-sage-600);
+  font-size: var(--text-sm);
+}
+.notebook-order-status[role='alert'] {
+  color: var(--color-clay-700);
+}
+.notebook-order-retry {
+  min-height: 28px;
+  padding: 2px 6px;
+  border-radius: var(--radius-control);
+  color: var(--color-sage-600);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.notebook-library .notebook-organizer {
+  background: transparent;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+.notebook-library .notebook-organizer-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 24px;
+  padding: 4px;
+  overflow: visible;
+}
+.notebook-library .notebook-organizer-card {
+  min-height: 216px;
+  grid-template-columns: 44px minmax(0, 1fr);
+  padding: 18px 16px 10px 8px;
+  background: var(--spread-sage);
+  border-left-width: 5px;
+  border-radius: 4px var(--spread-radius) var(--spread-radius) 4px;
+  box-shadow: none;
+}
+.notebook-library .notebook-organizer-card[data-color='sand'] {
+  background: var(--spread-sand);
+}
+.notebook-library .notebook-organizer-card[data-color='blue'] {
+  background: var(--spread-blue);
+}
+.notebook-library .notebook-organizer-card[data-color='clay'] {
+  background: var(--spread-clay);
+}
+.notebook-library .notebook-organizer-grip {
+  align-self: start;
+  width: 44px;
+  height: 44px;
+  padding-top: 4px;
+  border-radius: var(--radius-control);
+  align-items: center;
+  color: var(--color-slate-500);
+}
+.notebook-library .notebook-organizer-grip:hover {
+  background: color-mix(in srgb, var(--color-sage-600) 4%, transparent);
+}
+.notebook-library .notebook-organizer-content {
+  padding-left: 4px;
+}
+.notebook-library .notebook-organizer-content h2 {
+  margin: 10px 0 0;
+  font: 400 var(--text-xl)/1.25 var(--font-serif);
+  color: var(--color-slate-800);
+}
+.notebook-library .notebook-organizer-content .notebook-cover-meta {
+  margin-top: 12px;
+}
+.notebook-library .notebook-organizer-actions {
+  grid-column: 1 / -1;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+.notebook-order-buttons {
+  display: flex;
+  gap: 2px;
+}
+.notebook-order-buttons button,
+.notebook-library .notebook-organizer-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 8px;
+  border-radius: 999px;
+  color: var(--color-slate-500);
+  cursor: pointer;
+}
+.notebook-order-buttons button:hover:not(:disabled) {
+  color: var(--color-sage-600);
+  background: color-mix(in srgb, var(--color-sage-600) 4%, transparent);
+}
+.notebook-order-buttons button:disabled,
+.notebook-library button:disabled {
+  cursor: default;
+}
+.notebook-order-buttons button:disabled {
+  opacity: 0.3;
+}
+.notebook-organizer button:focus-visible {
+  outline: 2px solid var(--color-sage-600);
+  outline-offset: 2px;
+}
+.notebook-library .notebook-organizer-card.is-dragging {
+  box-shadow: var(--shadow-raised);
+}
 
-@media(max-width:37.5rem) {
-  .notebook-library-header { align-items:flex-start; flex-direction:column; gap:20px; }
-  .notebook-library-actions { width:100%; }
-  .desk-cover .desk-cover-open { min-height:280px; }
+@media (max-width: 37.5rem) {
+  .notebook-library-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .notebook-library-actions {
+    width: 100%;
+  }
+  .desk-cover .desk-cover-open {
+    min-height: 280px;
+  }
 }
-@media(prefers-reduced-motion:reduce) { .notebook-organizer-card { transition:none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  .notebook-organizer-card {
+    transition: none !important;
+  }
+}

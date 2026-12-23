@@ -1,8 +1,21 @@
 import { NotebookMessage } from '../components/NotebookMessage'
 import { BackControl } from '../components/BackControl'
-import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core'
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core'
 import type { DragEndEvent, Modifier } from '@dnd-kit/core'
-import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
+import {
+  SortableContext,
+  arrayMove,
+  rectSortingStrategy,
+  sortableKeyboardCoordinates,
+  useSortable,
+} from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -18,7 +31,13 @@ import { LoadingState } from '../components/LoadingBar'
 import { EntryDialog } from '../components/EntryDialog'
 import { useDraftGuard } from '../hooks/useDraftGuard'
 import { useLanguageId } from '../hooks/useCurrentCourse'
-import { useCreateLabel, useDeleteLabel, useLabels, useReorderLabels, useUpdateLabel } from '../hooks/useLabels'
+import {
+  useCreateLabel,
+  useDeleteLabel,
+  useLabels,
+  useReorderLabels,
+  useUpdateLabel,
+} from '../hooks/useLabels'
 import type { Label } from '../types'
 
 export function LabelsPage() {
@@ -30,7 +49,11 @@ export function LabelsPage() {
   const location = useLocation()
   const candidate = location.state?.returnTo
   const listPath = location.pathname.replace(/\/labels$/, scope === 'topic' ? '/topics' : '/words')
-  const returnTo = typeof candidate === 'string' && (candidate === listPath || candidate.startsWith(listPath + '?')) ? candidate : listPath
+  const returnTo =
+    typeof candidate === 'string' &&
+    (candidate === listPath || candidate.startsWith(listPath + '?'))
+      ? candidate
+      : listPath
   const { data: labels, isLoading, isError, refetch } = useLabels(languageId, scope)
   const createLabel = useCreateLabel(languageId, scope)
   const updateLabel = useUpdateLabel(languageId, scope)
@@ -57,8 +80,14 @@ export function LabelsPage() {
     const inset = 6
     return {
       ...transform,
-      x: Math.max(bounds.left + inset - activeNodeRect.left, Math.min(transform.x, bounds.right - inset - activeNodeRect.right)),
-      y: Math.max(bounds.top + inset - activeNodeRect.top, Math.min(transform.y, bounds.bottom - inset - activeNodeRect.bottom)),
+      x: Math.max(
+        bounds.left + inset - activeNodeRect.left,
+        Math.min(transform.x, bounds.right - inset - activeNodeRect.right),
+      ),
+      y: Math.max(
+        bounds.top + inset - activeNodeRect.top,
+        Math.min(transform.y, bounds.bottom - inset - activeNodeRect.bottom),
+      ),
     }
   }
 
@@ -67,8 +96,14 @@ export function LabelsPage() {
     const serverList = labels ?? []
     const serverIds = new Set(serverList.map((l) => l.id))
     const localIds = new Set(localList.map((l) => l.id))
-    const changed = serverList.length !== localList.length || serverList.some((l) => !localIds.has(l.id)) || localList.some((l) => !serverIds.has(l.id))
-    const edited = serverList.some(label => { const local = localList.find(item => item.id === label.id); return local && (local.name !== label.name || local.color !== label.color) })
+    const changed =
+      serverList.length !== localList.length ||
+      serverList.some((l) => !localIds.has(l.id)) ||
+      localList.some((l) => !serverIds.has(l.id))
+    const edited = serverList.some((label) => {
+      const local = localList.find((item) => item.id === label.id)
+      return local && (local.name !== label.name || local.color !== label.color)
+    })
     if (changed || edited) setLocalList(serverList)
   }
 
@@ -83,7 +118,13 @@ export function LabelsPage() {
     if (!name.trim()) return
     createLabel.mutate(
       { name: name.trim(), color },
-      { onSuccess: () => { setName(''); setColor(LABEL_PALETTE[0]); setAddOpen(false) } },
+      {
+        onSuccess: () => {
+          setName('')
+          setColor(LABEL_PALETTE[0])
+          setAddOpen(false)
+        },
+      },
     )
   }
 
@@ -133,16 +174,32 @@ export function LabelsPage() {
   return (
     <div className="space-y-5">
       <BackControl to={returnTo}>{t(scope === 'topic' ? 'nav.topics' : 'nav.words')}</BackControl>
-      <NotebookPageHeading title={t(scope === 'topic' ? 'labels.topicTitle' : 'labels.wordTitle')} description={t('library.labelsHint')}>
-        <QuickAddButton label={t('labels.add')} onClick={openAdd}/>
+      <NotebookPageHeading
+        title={t(scope === 'topic' ? 'labels.topicTitle' : 'labels.wordTitle')}
+        description={t('library.labelsHint')}
+      >
+        <QuickAddButton label={t('labels.add')} onClick={openAdd} />
       </NotebookPageHeading>
-      {(createLabel.isError || updateLabel.isError || reorderLabels.isError || deleteLabel.isError) && <p role="alert" className="text-rose-700">{t('desk.saveError')}</p>}
+      {(createLabel.isError ||
+        updateLabel.isError ||
+        reorderLabels.isError ||
+        deleteLabel.isError) && (
+        <p role="alert" className="text-rose-700">
+          {t('desk.saveError')}
+        </p>
+      )}
 
       {isLoading ? (
         <LoadingState label={t('common.loading')} />
-      ) : isError ? <NotebookMessage art="error" role="alert" text={t('desk.loadError')}><button type="button" className="btn-secondary" onClick={() => void refetch()}>{t('insights.retry')}</button></NotebookMessage> : localList.length === 0 ? (
+      ) : isError ? (
+        <NotebookMessage art="error" role="alert" text={t('desk.loadError')}>
+          <button type="button" className="btn-secondary" onClick={() => void refetch()}>
+            {t('insights.retry')}
+          </button>
+        </NotebookMessage>
+      ) : localList.length === 0 ? (
         <NotebookMessage art="label" title={t('labels.empty')}>
-          <QuickAddButton label={t('labels.add')} onClick={openAdd}/>
+          <QuickAddButton label={t('labels.add')} onClick={openAdd} />
         </NotebookMessage>
       ) : (
         <DndContext
@@ -155,7 +212,10 @@ export function LabelsPage() {
           onDragCancel={() => setActiveId(null)}
         >
           <SortableContext items={localList.map((l) => l.id)} strategy={rectSortingStrategy}>
-            <ul ref={sortingArea} className="isolate grid grid-cols-1 gap-3 overflow-clip -mx-1.5 p-1.5 min-[420px]:grid-cols-2 md:grid-cols-4">
+            <ul
+              ref={sortingArea}
+              className="isolate grid grid-cols-1 gap-3 overflow-clip -mx-1.5 p-1.5 min-[420px]:grid-cols-2 md:grid-cols-4"
+            >
               {localList.map((label) => (
                 <SortableLabelCard
                   key={label.id}
@@ -171,18 +231,27 @@ export function LabelsPage() {
       )}
 
       {addOpen && (
-        <EntryDialog compact title={t('labels.addTitle')} busy={createLabel.isPending} onClose={() => setAddOpen(false)}><LabelDraft name={name} color={color}/>
+        <EntryDialog
+          compact
+          title={t('labels.addTitle')}
+          busy={createLabel.isPending}
+          onClose={() => setAddOpen(false)}
+        >
+          <LabelDraft name={name} color={color} />
           <form onSubmit={create} className="space-y-4">
-            <label className="block"><span className="field-label">{t('labels.namePlaceholder')}</span><input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              aria-label={t('labels.namePlaceholder')}
-              required
-              maxLength={100}
-              placeholder={t('labels.namePlaceholder')}
-              className="input"
-              autoFocus
-            /></label>
+            <label className="block">
+              <span className="field-label">{t('labels.namePlaceholder')}</span>
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                aria-label={t('labels.namePlaceholder')}
+                required
+                maxLength={100}
+                placeholder={t('labels.namePlaceholder')}
+                className="input"
+                autoFocus
+              />
+            </label>
             <div>
               <span className="field-label">{t('labels.color')}</span>
               <LabelColorPalette value={color} onChange={setColor} />
@@ -195,18 +264,27 @@ export function LabelsPage() {
       )}
 
       {editingLabel && (
-        <EntryDialog compact title={t('common.edit')} busy={updateLabel.isPending} onClose={() => setEditingLabel(null)}><LabelDraft name={name} color={color}/>
+        <EntryDialog
+          compact
+          title={t('common.edit')}
+          busy={updateLabel.isPending}
+          onClose={() => setEditingLabel(null)}
+        >
+          <LabelDraft name={name} color={color} />
           <form onSubmit={saveEdit} className="space-y-4">
-            <label className="block"><span className="field-label">{t('labels.namePlaceholder')}</span><input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              aria-label={t('labels.namePlaceholder')}
-              required
-              maxLength={100}
-              placeholder={t('labels.namePlaceholder')}
-              className="input"
-              autoFocus
-            /></label>
+            <label className="block">
+              <span className="field-label">{t('labels.namePlaceholder')}</span>
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                aria-label={t('labels.namePlaceholder')}
+                required
+                maxLength={100}
+                placeholder={t('labels.namePlaceholder')}
+                className="input"
+                autoFocus
+              />
+            </label>
             <div>
               <span className="field-label">{t('labels.color')}</span>
               <LabelColorPalette value={color} onChange={setColor} />
@@ -232,8 +310,19 @@ function SortableLabelCard({
   onDelete: () => void
   t: (key: string) => string
 }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: label.id })
-  const style = { transform: CSS.Translate.toString(transform), transition: transition ? 'transform 700ms ease' : undefined }
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: label.id })
+  const style = {
+    transform: CSS.Translate.toString(transform),
+    transition: transition ? 'transform 700ms ease' : undefined,
+  }
 
   return (
     <li
@@ -248,20 +337,36 @@ function SortableLabelCard({
         className="btn-icon cursor-grab touch-none text-slate-500 active:cursor-grabbing"
         aria-label={`${t('languages.reorder')}: ${label.name}`}
       >
-        <NavigationIcon name="grip"/>
+        <NavigationIcon name="grip" />
       </button>
       <div className="flex-1 min-w-0">
         <LabelBadge label={label} />
       </div>
       <div className="flex shrink-0 gap-1 transition">
-        <button type="button" onClick={onEdit} className="btn-icon" title={t('common.edit')} aria-label={`${t('common.edit')}: ${label.name}`}><NavigationIcon name="edit"/></button>
-        <button type="button" onClick={onDelete} className="btn-icon btn-icon-danger" title={t('common.delete')} aria-label={`${t('common.delete')}: ${label.name}`}><NavigationIcon name="delete"/></button>
+        <button
+          type="button"
+          onClick={onEdit}
+          className="btn-icon"
+          title={t('common.edit')}
+          aria-label={`${t('common.edit')}: ${label.name}`}
+        >
+          <NavigationIcon name="edit" />
+        </button>
+        <button
+          type="button"
+          onClick={onDelete}
+          className="btn-icon btn-icon-danger"
+          title={t('common.delete')}
+          aria-label={`${t('common.delete')}: ${label.name}`}
+        >
+          <NavigationIcon name="delete" />
+        </button>
       </div>
     </li>
   )
 }
 
-function LabelDraft({name, color}: {name:string; color:string}) {
-  useDraftGuard({name,color})
+function LabelDraft({ name, color }: { name: string; color: string }) {
+  useDraftGuard({ name, color })
   return null
 }

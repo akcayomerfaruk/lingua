@@ -3,7 +3,9 @@ const EDGE = 8
 /** The lowest visible line: on phones the section bar covers the bottom of the window. */
 export function visibleBottom() {
   const bar = document.querySelector('.desk-navigation')
-  return bar && getComputedStyle(bar).position === 'fixed' ? bar.getBoundingClientRect().top : window.innerHeight
+  return bar && getComputedStyle(bar).position === 'fixed'
+    ? bar.getBoundingClientRect().top
+    : window.innerHeight
 }
 
 /** Opens a menu on the side with room for it and keeps all of it, or a scrolling part of it, in view. */
@@ -22,6 +24,11 @@ export function placeMenu(trigger: HTMLElement, panel: HTMLElement) {
   panel.style.maxHeight = `${Math.max(96, Math.floor(up ? above : below))}px`
   const { left, right } = panel.getBoundingClientRect()
   const width = document.documentElement.clientWidth
-  const shift = left < EDGE ? EDGE - left : right > width - EDGE ? Math.max(EDGE - left, width - EDGE - right) : 0
+  const shift =
+    left < EDGE
+      ? EDGE - left
+      : right > width - EDGE
+        ? Math.max(EDGE - left, width - EDGE - right)
+        : 0
   if (shift) panel.style.translate = `${Math.round(shift)}px 0`
 }

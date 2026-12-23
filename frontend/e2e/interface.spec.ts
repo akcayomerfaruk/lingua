@@ -1,58 +1,73 @@
 import type { Page } from '@playwright/test'
 import { en, expect, test } from './notebook'
 
-const back = async (page: Page, url: RegExp) => { await page.goBack(); await expect(page).toHaveURL(url) }
+const back = async (page: Page, url: RegExp) => {
+  await page.goBack()
+  await expect(page).toHaveURL(url)
+}
 
-test('signing out asks before unsaved text is lost', async ({page, nb}) => {
+test('signing out asks before unsaved text is lost', async ({ page, nb }) => {
   await page.goto(`${nb.base}/words`)
   await page.locator('.notebook-add-button').first().click()
   const form = page.getByRole('dialog')
   await form.locator('input').first().fill('unsaved')
   // The dialog covers the header; the button is still reachable from the keyboard of an assistive tool.
-  const signOut = page.locator('.masthead-actions').getByRole('button', {name:en.account.signOut, includeHidden:true})
+  const signOut = page
+    .locator('.masthead-actions')
+    .getByRole('button', { name: en.account.signOut, includeHidden: true })
   await signOut.evaluate((button: HTMLElement) => button.click())
-  await page.getByRole('button', {name:en.library.wordKeepEditing, exact:true}).click()
+  await page.getByRole('button', { name: en.library.wordKeepEditing, exact: true }).click()
   await expect(form.locator('input').first()).toHaveValue('unsaved')
   await signOut.evaluate((button: HTMLElement) => button.click())
-  await page.getByRole('button', {name:en.library.wordDiscard, exact:true}).click()
-  await expect(page.getByRole('heading', {name:'Sign in'})).toBeVisible()
+  await page.getByRole('button', { name: en.library.wordDiscard, exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
 })
 
-test('a word list that cannot load says so and can be retried', async ({page, nb}) => {
+test('a word list that cannot load says so and can be retried', async ({ page, nb }) => {
   await nb.addWord('journey', 'yolculuk')
-  await page.route('**/words?*', route => route.fulfill({status:500, json:{}}))
+  await page.route('**/words?*', (route) => route.fulfill({ status: 500, json: {} }))
   await page.goto(`${nb.base}/words`)
-  await expect(page.getByRole('alert')).toContainText(en.desk.loadError, {timeout:20000})
+  await expect(page.getByRole('alert')).toContainText(en.desk.loadError, { timeout: 20000 })
   await expect(page.getByText(en.words.resultCount.replace('{{n}}', '0'))).toHaveCount(0)
   await page.unroute('**/words?*')
-  await page.getByRole('button', {name:en.insights.retry, exact:true}).click()
+  await page.getByRole('button', { name: en.insights.retry, exact: true }).click()
   await expect(page.locator('.notebook-list')).toContainText('journey')
 })
 
-test('filters leave one step in history and turning a page returns to its start', async ({page, nb}) => {
-  await Promise.all(Array.from({length:14}, (_, i) => nb.addWord(`word ${i}`, `anlam ${i}`, {level:'B1'})))
+test('filters leave one step in history and turning a page returns to its start', async ({
+  page,
+  nb,
+}) => {
+  await Promise.all(
+    Array.from({ length: 14 }, (_, i) => nb.addWord(`word ${i}`, `anlam ${i}`, { level: 'B1' })),
+  )
   await page.goto(`${nb.base}/today`)
-  await page.locator('.desk-navigation').getByRole('link', {name:'Words'}).click()
+  await page.locator('.desk-navigation').getByRole('link', { name: 'Words' }).click()
   await page.locator('.notebook-filter-menu > button').click()
-  const filters = page.getByRole('group', {name:en.words.filters})
-  await filters.getByRole('button', {name:'B1', exact:true}).click()
-  await filters.getByRole('button', {name:'B2', exact:true}).click()
+  const filters = page.getByRole('group', { name: en.words.filters })
+  await filters.getByRole('button', { name: 'B1', exact: true }).click()
+  await filters.getByRole('button', { name: 'B2', exact: true }).click()
   await expect(page).toHaveURL(/B2/)
   await page.keyboard.press('Escape')
   await expect(page.locator('.notebook-list > li')).toHaveCount(10)
 
-  await page.getByRole('button', {name:en.words.nextPage}).click()
+  await page.getByRole('button', { name: en.words.nextPage }).click()
   await expect(page.locator('.notebook-list > li')).toHaveCount(4)
   await expect(page.locator('.notebook-list')).toBeFocused()
-  await expect.poll(() => page.locator('.notebook-list').evaluate(list => list.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0)
+  await expect
+    .poll(() => page.locator('.notebook-list').evaluate((list) => list.getBoundingClientRect().top))
+    .toBeGreaterThanOrEqual(0)
   await back(page, /B2/)
   await expect(page.locator('.notebook-list > li')).toHaveCount(10)
   await back(page, /\/today$/)
 })
 
-test('menus stay above the phone navigation, answer arrow keys and return focus', async ({page, nb}) => {
-  await Promise.all(Array.from({length:6}, (_, i) => nb.addWord(`word ${i}`, `anlam ${i}`)))
-  await page.setViewportSize({width:390, height:844})
+test('menus stay above the phone navigation, answer arrow keys and return focus', async ({
+  page,
+  nb,
+}) => {
+  await Promise.all(Array.from({ length: 6 }, (_, i) => nb.addWord(`word ${i}`, `anlam ${i}`)))
+  await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`${nb.base}/words`)
   const triggers = page.locator('.entry-row-tools button[aria-expanded], .entry-status-control')
   await expect(triggers).toHaveCount(12)
@@ -60,10 +75,14 @@ test('menus stay above the phone navigation, answer arrow keys and return focus'
     const trigger = triggers.nth(i)
     await trigger.click()
     const last = page.locator('.menu-panel .menu-option').last()
-    expect(await last.evaluate(option => {
-      const box = option.getBoundingClientRect()
-      return option.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
-    })).toBe(true)
+    expect(
+      await last.evaluate((option) => {
+        const box = option.getBoundingClientRect()
+        return option.contains(
+          document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2),
+        )
+      }),
+    ).toBe(true)
     await page.keyboard.press('ArrowUp')
     await expect(last).toBeFocused()
     await page.keyboard.press('Escape')
@@ -72,7 +91,7 @@ test('menus stay above the phone navigation, answer arrow keys and return focus'
 
   const filter = page.locator('.notebook-filter-menu > button')
   await filter.click()
-  const order = page.getByRole('button', {name:en.words.sortOptions.term_asc, exact:true})
+  const order = page.getByRole('button', { name: en.words.sortOptions.term_asc, exact: true })
   await order.click()
   await expect(order).toHaveAttribute('aria-pressed', 'true')
   await expect(page).toHaveURL(/sort=term_asc/)
@@ -80,9 +99,16 @@ test('menus stay above the phone navigation, answer arrow keys and return focus'
   await expect(filter).toBeFocused()
 })
 
-test('the header keeps its place between short and long pages and behind a dialog', async ({page, nb}) => {
-  await Promise.all(Array.from({length:10}, (_, i) => nb.addWord(`word ${i}`, `anlam ${i}`)))
-  const place = () => page.locator('.notebook-brand').first().evaluate(brand => Math.round(brand.getBoundingClientRect().x))
+test('the header keeps its place between short and long pages and behind a dialog', async ({
+  page,
+  nb,
+}) => {
+  await Promise.all(Array.from({ length: 10 }, (_, i) => nb.addWord(`word ${i}`, `anlam ${i}`)))
+  const place = () =>
+    page
+      .locator('.notebook-brand')
+      .first()
+      .evaluate((brand) => Math.round(brand.getBoundingClientRect().x))
   await page.goto('/languages')
   await expect(page.locator('.notebook-brand').first()).toBeVisible()
   const start = await place()
@@ -94,48 +120,62 @@ test('the header keeps its place between short and long pages and behind a dialo
   expect(await place()).toBe(start)
 })
 
-test('study opens at new material when nothing is due, and keeps a chosen tab', async ({page, nb}) => {
+test('study opens at new material when nothing is due, and keeps a chosen tab', async ({
+  page,
+  nb,
+}) => {
   await nb.addWord('journey', 'yolculuk')
   await page.goto(`${nb.base}/study/vocabulary`)
   await expect(page.locator('.study-picker-fiche')).toContainText('journey')
   await page.goto(`${nb.base}/study/vocabulary?mode=review`)
-  await expect(page.getByText(en.studySelection.noDueWords, {exact:true})).toBeVisible()
+  await expect(page.getByText(en.studySelection.noDueWords, { exact: true })).toBeVisible()
 
-  await page.route(/\/agenda$/, async route => {
+  await page.route(/\/agenda$/, async (route) => {
     const response = await route.fetch()
     const body = await response.json()
-    body.word_review = {...body.word_review, total:1}
-    await route.fulfill({response, json:body})
+    body.word_review = { ...body.word_review, total: 1 }
+    await route.fulfill({ response, json: body })
   })
   await page.goto(`${nb.base}/study/vocabulary`)
-  await expect(page.getByText(en.studySelection.noDueWords, {exact:true})).toBeVisible()
+  await expect(page.getByText(en.studySelection.noDueWords, { exact: true })).toBeVisible()
 })
 
-test('a filter names itself, leaves with one tap, and a slow status change shows at once', async ({page, nb}) => {
+test('a filter names itself, leaves with one tap, and a slow status change shows at once', async ({
+  page,
+  nb,
+}) => {
   await nb.addWord('journey', 'yolculuk')
   for (const width of [1440, 390]) {
-    await page.setViewportSize({width, height:844})
+    await page.setViewportSize({ width, height: 844 })
     await page.goto(`${nb.base}/words`)
     const filter = page.locator('.notebook-filter-menu > button')
     const top = (await filter.boundingBox())!.y
     await filter.click()
-    await page.locator('.menu-filters').getByRole('button', {name:'B1', exact:true}).click()
+    await page.locator('.menu-filters').getByRole('button', { name: 'B1', exact: true }).click()
     await expect(page.locator('.notebook-message')).toBeVisible()
     // The open menu must not slip from under the pointer.
     expect(Math.abs((await filter.boundingBox())!.y - top)).toBeLessThanOrEqual(1)
     await page.keyboard.press('Escape')
-    await page.locator('.notebook-active-filter').filter({hasText:'B1'}).click()
+    await page.locator('.notebook-active-filter').filter({ hasText: 'B1' }).click()
     await expect(page.locator('.notebook-active-filters')).toHaveCount(0)
     await expect(page.locator('.notebook-list')).toContainText('journey')
   }
 
   await page.goto(`${nb.base}/words`)
   let release = () => {}
-  const held = new Promise<void>(resolve => { release = resolve })
-  await page.route(/\/words\/\d+\/status$/, async route => { await held; await route.fulfill({status:500, json:{}}) })
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route(/\/words\/\d+\/status$/, async (route) => {
+    await held
+    await route.fulfill({ status: 500, json: {} })
+  })
   const status = page.locator('.entry-status-control').first()
   await status.click()
-  await page.locator('.entry-action-popover').getByRole('button', {name:en.learning.learning, exact:true}).click()
+  await page
+    .locator('.entry-action-popover')
+    .getByRole('button', { name: en.learning.learning, exact: true })
+    .click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(status).toHaveAttribute('data-status', 'learning')
   release()
@@ -143,59 +183,79 @@ test('a filter names itself, leaves with one tap, and a slow status change shows
   await expect(status).toHaveAttribute('data-status', 'new')
 })
 
-test('a lesson can be started without scrolling to its end', async ({page, nb}) => {
+test('a lesson can be started without scrolling to its end', async ({ page, nb }) => {
   await nb.addWord('counterrevolutionaries', 'karşı devrimciler')
-  for (const [width, height] of [[1440, 800], [390, 780], [320, 640]]) {
-    await page.setViewportSize({width, height})
+  for (const [width, height] of [
+    [1440, 800],
+    [390, 780],
+    [320, 640],
+  ]) {
+    await page.setViewportSize({ width, height })
     await page.goto(`${nb.base}/study/vocabulary?mode=learn&q=counterrevolutionaries`)
     await page.locator('.study-picker-fiche').last().getByRole('button').click()
-    const begin = page.getByRole('button', {name:en.studyFlow.begin, exact:true})
+    const begin = page.getByRole('button', { name: en.studyFlow.begin, exact: true })
     await expect(begin).toBeEnabled()
     await page.evaluate(() => window.scrollTo(0, 0))
     // Nothing, the phone's bottom navigation included, may cover it.
-    await expect.poll(() => begin.evaluate(button => {
-      const box = button.getBoundingClientRect()
-      return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
-    })).toBe(true)
-    const title = page.getByRole('heading', {level:1, name:'counterrevolutionaries'})
-    expect(await title.evaluate(heading => heading.clientHeight / parseFloat(getComputedStyle(heading).lineHeight))).toBeLessThan(1.5)
+    await expect
+      .poll(() =>
+        begin.evaluate((button) => {
+          const box = button.getBoundingClientRect()
+          return button.contains(
+            document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2),
+          )
+        }),
+      )
+      .toBe(true)
+    const title = page.getByRole('heading', { level: 1, name: 'counterrevolutionaries' })
+    expect(
+      await title.evaluate(
+        (heading) => heading.clientHeight / parseFloat(getComputedStyle(heading).lineHeight),
+      ),
+    ).toBeLessThan(1.5)
   }
 })
 
-test('on a phone signing out is in the settings, away from the settings button', async ({page, nb}) => {
-  await page.setViewportSize({width:390, height:780})
+test('on a phone signing out is in the settings, away from the settings button', async ({
+  page,
+  nb,
+}) => {
+  await page.setViewportSize({ width: 390, height: 780 })
   await page.goto(`${nb.base}/words`)
   await expect(page.locator('.notebook-add-button').first()).toBeVisible()
-  await expect(page.getByRole('button', {name:en.account.signOut})).toHaveCount(0)
-  await page.getByRole('link', {name:en.studio.settings}).click()
-  await page.getByRole('button', {name:en.account.signOut}).click()
-  await expect(page.getByRole('heading', {name:'Sign in'})).toBeVisible()
+  await expect(page.getByRole('button', { name: en.account.signOut })).toHaveCount(0)
+  await page.getByRole('link', { name: en.studio.settings }).click()
+  await page.getByRole('button', { name: en.account.signOut }).click()
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
 })
 
-test('the tab names the open page and notebook', async ({page, nb}) => {
+test('the tab names the open page and notebook', async ({ page, nb }) => {
   await page.goto(`${nb.base}/words`)
   await expect(page).toHaveTitle(/^Words · .+ · Lingua$/)
-  await page.getByRole('link', {name:en.nav.topics, exact:true}).click()
+  await page.getByRole('link', { name: en.nav.topics, exact: true }).click()
   await expect(page).toHaveTitle(/^Topics · .+ · Lingua$/)
   await page.goto('/settings')
   await expect(page).toHaveTitle('Settings · Lingua')
 })
 
-test('the sign-in page follows the browser language until one is chosen', async ({browser}) => {
-  const context = await browser.newContext({locale:'tr-TR'})
+test('the sign-in page follows the browser language until one is chosen', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'tr-TR' })
   const page = await context.newPage()
   await page.goto('/')
-  await expect(page.getByRole('heading', {name:'Giriş yap'})).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Giriş yap' })).toBeVisible()
   await expect(page).toHaveTitle('Giriş yap · Lingua')
   await page.evaluate(() => localStorage.setItem('lingua.uiLang', 'de'))
   await page.reload()
-  await expect(page.getByRole('heading', {name:'Anmelden'})).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Anmelden' })).toBeVisible()
   await context.close()
 })
 
-test('a short page keeps its footer at the bottom of the screen', async ({page, nb}) => {
-  for (const [width, height] of [[1440, 1000], [390, 900]]) {
-    await page.setViewportSize({width, height})
+test('a short page keeps its footer at the bottom of the screen', async ({ page, nb }) => {
+  for (const [width, height] of [
+    [1440, 1000],
+    [390, 900],
+  ]) {
+    await page.setViewportSize({ width, height })
     await page.goto(`${nb.base}/labels?scope=word`)
     await expect(page.locator('.notebook-message[data-art="label"]')).toBeVisible()
     const footer = (await page.locator('.notebook-footer').boundingBox())!
@@ -205,50 +265,90 @@ test('a short page keeps its footer at the bottom of the screen', async ({page, 
   }
 })
 
-test('an empty journal day shows one calm message instead of zeros', async ({page, nb}) => {
+test('an empty journal day shows one calm message instead of zeros', async ({ page, nb }) => {
   await page.goto(`${nb.base}/stats`)
   await expect(page.locator('.insights-day .notebook-message')).toContainText(en.insights.restDay)
   await expect(page.locator('.insights-day-totals')).toHaveCount(0)
 })
 
-test('on a touch screen list and journal controls answer in a finger-sized area', async ({page, browser, nb}) => {
+test('on a touch screen list and journal controls answer in a finger-sized area', async ({
+  page,
+  browser,
+  nb,
+}) => {
   await nb.addWord('reluctant', 'isteksiz')
-  const touch = await browser.newContext({storageState: await page.context().storageState(), hasTouch: true, isMobile: true, viewport: {width: 390, height: 844}, baseURL: 'http://127.0.0.1:5179'})
+  const touch = await browser.newContext({
+    storageState: await page.context().storageState(),
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 390, height: 844 },
+    baseURL: 'http://127.0.0.1:5179',
+  })
   try {
     const phone = await touch.newPage()
     await phone.goto(`${nb.base}/words`)
-    for (const selector of ['.entry-row-tools button', '.entry-speak-icon', '.entry-status-control', '.notebook-filter-menu > button', '.notebook-more > button']) {
+    for (const selector of [
+      '.entry-row-tools button',
+      '.entry-speak-icon',
+      '.entry-status-control',
+      '.notebook-filter-menu > button',
+      '.notebook-more > button',
+    ]) {
       const control = phone.locator('main').locator(selector).first()
       await expect(control).toBeVisible()
       // The area may be larger than what is drawn: it is measured by what answers 21px above and below the middle.
-      expect(await control.evaluate(element => {
-        element.scrollIntoView({block: 'center'})
-        const box = element.getBoundingClientRect()
-        const x = box.x + box.width / 2, y = box.y + box.height / 2
-        return [-21, 21].every(distance => element.contains(document.elementFromPoint(x, y + distance)))
-      }), selector).toBe(true)
+      expect(
+        await control.evaluate((element) => {
+          element.scrollIntoView({ block: 'center' })
+          const box = element.getBoundingClientRect()
+          const x = box.x + box.width / 2,
+            y = box.y + box.height / 2
+          return [-21, 21].every((distance) =>
+            element.contains(document.elementFromPoint(x, y + distance)),
+          )
+        }),
+        selector,
+      ).toBe(true)
     }
     await phone.goto(`${nb.base}/stats`)
-    expect((await phone.locator('.insights-segments button').first().boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    expect(
+      (await phone.locator('.insights-segments button').first().boundingBox())!.height,
+    ).toBeGreaterThanOrEqual(44)
   } finally {
     await touch.close()
   }
 })
 
-test('a larger browser text size enlarges the pages without breaking them', async ({page, nb}) => {
+test('a larger browser text size enlarges the pages without breaking them', async ({
+  page,
+  nb,
+}) => {
   await nb.addWord('reluctant', 'isteksiz')
   const browserSettings = await page.context().newCDPSession(page)
   for (const width of [1440, 390]) {
-    await page.setViewportSize({width, height: 900})
-    for (const [path, text] of [['/words', '.notebook-entry-card p, .notebook-row-term'], ['/stats', '.insights-metrics span'], ['/study', '.study-option p']]) {
-      const size = () => page.locator(text).first().evaluate(element => parseFloat(getComputedStyle(element).fontSize))
-      await browserSettings.send('Page.setFontSizes', {fontSizes: {standard: 16, fixed: 13}})
+    await page.setViewportSize({ width, height: 900 })
+    for (const [path, text] of [
+      ['/words', '.notebook-entry-card p, .notebook-row-term'],
+      ['/stats', '.insights-metrics span'],
+      ['/study', '.study-option p'],
+    ]) {
+      const size = () =>
+        page
+          .locator(text)
+          .first()
+          .evaluate((element) => parseFloat(getComputedStyle(element).fontSize))
+      await browserSettings.send('Page.setFontSizes', { fontSizes: { standard: 16, fixed: 13 } })
       await page.goto(nb.base + path)
       const normal = await size()
-      await browserSettings.send('Page.setFontSizes', {fontSizes: {standard: 24, fixed: 19}})
+      await browserSettings.send('Page.setFontSizes', { fontSizes: { standard: 24, fixed: 19 } })
       // Titles step down one size on narrow pages, so not everything grows by the full half.
       await expect.poll(size).toBeGreaterThan(normal * 1.2)
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${path} at ${width}px`).toBeLessThanOrEqual(0)
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+        `${path} at ${width}px`,
+      ).toBeLessThanOrEqual(0)
     }
   }
 })

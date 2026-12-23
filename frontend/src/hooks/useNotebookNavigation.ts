@@ -5,13 +5,19 @@ import { useLanguages } from './useLanguages'
 import { courseSlug } from '../lib/courseSlug'
 import { langName } from '../lib/langName'
 import { animateNotebook, copySurface, savedCover, savedScreen } from '../lib/notebookTransition'
-import { persistScrollPositions, rememberScrollPosition, savedScrollPosition } from '../lib/scrollHistory'
+import {
+  persistScrollPositions,
+  rememberScrollPosition,
+  savedScrollPosition,
+} from '../lib/scrollHistory'
 
 const notebookSlug = (path: string) => /^\/languages\/([^/]+)/.exec(path)?.[1]
 function lessonTarget(path: string, search: string) {
   if (!/\/study\/(vocabulary|topics)\/?$/.test(path)) return ''
   const params = new URLSearchParams(search)
-  return ['word','topic','lesson'].map(key => Number(params.get(key)) > 0 ? `${key}:${params.get(key)}` : '').join('')
+  return ['word', 'topic', 'lesson']
+    .map((key) => (Number(params.get(key)) > 0 ? `${key}:${params.get(key)}` : ''))
+    .join('')
 }
 
 /** Where turning a page of a list leads: its first entry, unless that is already in view. */
@@ -37,17 +43,26 @@ export function useNotebookNavigation(pathname: string) {
   const { t } = useTranslation()
   // Data updates must not restart a route transition.
   const latest = useRef({ courses, t })
-  useLayoutEffect(() => { latest.current = { courses, t } }, [courses, t])
+  useLayoutEffect(() => {
+    latest.current = { courses, t }
+  }, [courses, t])
 
   useLayoutEffect(() => {
     const previousMode = history.scrollRestoration
     history.scrollRestoration = 'manual'
-    return () => { history.scrollRestoration = previousMode }
+    return () => {
+      history.scrollRestoration = previousMode
+    }
   }, [])
 
   useEffect(() => {
-    const scroll = () => { if (!restoring.current) rememberScrollPosition(activeKey.current, activeUrl.current) }
-    const persist = () => { scroll(); persistScrollPositions() }
+    const scroll = () => {
+      if (!restoring.current) rememberScrollPosition(activeKey.current, activeUrl.current)
+    }
+    const persist = () => {
+      scroll()
+      persistScrollPositions()
+    }
     window.addEventListener('scroll', scroll, { passive: true })
     window.addEventListener('pagehide', persist)
     return () => {
@@ -63,17 +78,37 @@ export function useNotebookNavigation(pathname: string) {
     const initial = firstRender.current
     firstRender.current = false
     const queryOnly = from === to && previous.current.search !== search
-    const enteringLesson = !!lessonTarget(to, search) && (initial || navigationType === 'POP' || from !== to || lessonTarget(from, previous.current.search) !== lessonTarget(to, search))
-    const restoreKey = (state as {studyScrollKey?:unknown} | null)?.studyScrollKey
-    const pickerPosition = typeof restoreKey === 'string' ? savedScrollPosition(restoreKey, pathname + search) : undefined
+    const enteringLesson =
+      !!lessonTarget(to, search) &&
+      (initial ||
+        navigationType === 'POP' ||
+        from !== to ||
+        lessonTarget(from, previous.current.search) !== lessonTarget(to, search))
+    const restoreKey = (state as { studyScrollKey?: unknown } | null)?.studyScrollKey
+    const pickerPosition =
+      typeof restoreKey === 'string'
+        ? savedScrollPosition(restoreKey, pathname + search)
+        : undefined
     const list = queryOnly && navigationType !== 'POP' ? listStart(state, pathname) : null
     previous.current = { pathname, key, search }
     activeKey.current = key
     activeUrl.current = pathname + search
-    const target = enteringLesson ? {x:0,y:0} : pickerPosition ?? (navigationType === 'POP'
-      ? savedScrollPosition(key, pathname + search) ?? { x: 0, y: 0 }
-      : list ? { x: window.scrollX, y: Math.max(0, Math.min(window.scrollY, window.scrollY + list.getBoundingClientRect().top - 24)) }
-      : queryOnly ? { x: window.scrollX, y: window.scrollY } : { x: 0, y: 0 })
+    const target = enteringLesson
+      ? { x: 0, y: 0 }
+      : (pickerPosition ??
+        (navigationType === 'POP'
+          ? (savedScrollPosition(key, pathname + search) ?? { x: 0, y: 0 })
+          : list
+            ? {
+                x: window.scrollX,
+                y: Math.max(
+                  0,
+                  Math.min(window.scrollY, window.scrollY + list.getBoundingClientRect().top - 24),
+                ),
+              }
+            : queryOnly
+              ? { x: window.scrollX, y: window.scrollY }
+              : { x: 0, y: 0 }))
     list?.focus({ preventScroll: true })
     const opening = !initial && from === '/languages' && !!notebookSlug(to)
     const creating = to === '/languages' && new URLSearchParams(search).get('create') === '1'
@@ -81,27 +116,39 @@ export function useNotebookNavigation(pathname: string) {
     const slug = notebookSlug(opening ? to : from)
     const initialFocus = document.activeElement
     restoring.current = true
-    if (currentPageMain(pathname)) window.scrollTo({ left: target.x, top: target.y, behavior: 'instant' })
+    if (currentPageMain(pathname))
+      window.scrollTo({ left: target.x, top: target.y, behavior: 'instant' })
     let frame = 0
     let cancel: (() => void) | undefined
     let disposed = false
     let interrupted = false
     const started = performance.now()
     const interrupt = (event: Event) => {
-      if (event instanceof KeyboardEvent && !['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) return
+      if (
+        event instanceof KeyboardEvent &&
+        !['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)
+      )
+        return
       interrupted = true
     }
     window.addEventListener('wheel', interrupt, { passive: true })
     window.addEventListener('touchstart', interrupt, { passive: true })
     window.addEventListener('keydown', interrupt)
     const focus = (main: HTMLElement) => {
-      if (disposed || initial || creating || from === to && !enteringLesson) return
+      if (disposed || initial || creating || (from === to && !enteringLesson)) return
       // A lazy route can finish after the user has already operated a control in the header.
       const focused = document.activeElement
-      if (focused?.closest('.notebook-switcher') || focused !== initialFocus && focused !== document.body) return
-      const target = closing && slug
-        ? [...document.querySelectorAll<HTMLElement>('[data-notebook-slug]')].find(card => card.dataset.notebookSlug === slug)?.querySelector<HTMLElement>('.desk-cover-open')
-        : main
+      if (
+        focused?.closest('.notebook-switcher') ||
+        (focused !== initialFocus && focused !== document.body)
+      )
+        return
+      const target =
+        closing && slug
+          ? [...document.querySelectorAll<HTMLElement>('[data-notebook-slug]')]
+              .find((card) => card.dataset.notebookSlug === slug)
+              ?.querySelector<HTMLElement>('.desk-cover-open')
+          : main
       ;(target ?? main).focus({ preventScroll: true })
     }
     const ready = () => {
@@ -115,24 +162,50 @@ export function useNotebookNavigation(pathname: string) {
       }
       const libraryReady = main.querySelector('[data-library-ready]')
       const workspaceReady = main.querySelector('[data-notebook-ready]')
-      const contentPending = to === '/languages' && !libraryReady || !!notebookSlug(to) && !workspaceReady
-      const tooShort = (navigationType === 'POP' || !!pickerPosition) && document.documentElement.scrollHeight - window.innerHeight < target.y - 1
-      if ((contentPending || !interrupted && tooShort) && performance.now() - started < 5000) {
+      const contentPending =
+        (to === '/languages' && !libraryReady) || (!!notebookSlug(to) && !workspaceReady)
+      const tooShort =
+        (navigationType === 'POP' || !!pickerPosition) &&
+        document.documentElement.scrollHeight - window.innerHeight < target.y - 1
+      if ((contentPending || (!interrupted && tooShort)) && performance.now() - started < 5000) {
         frame = requestAnimationFrame(ready)
         return
       }
       if (!interrupted) window.scrollTo({ left: target.x, top: target.y, behavior: 'instant' })
       restoring.current = false
       rememberScrollPosition(key, pathname + search)
-      if (!(opening || closing) || !slug || matchMedia('(prefers-reduced-motion: reduce)').matches || opening && !workspaceReady || closing && !libraryReady) { focus(main); return }
-      const course = latest.current.courses?.find(course => courseSlug(course) === slug)
-      if (!course) { focus(main); return }
-      const card = [...document.querySelectorAll<HTMLElement>('[data-notebook-slug]')].find(card => card.dataset.notebookSlug === slug)
+      if (
+        !(opening || closing) ||
+        !slug ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        (opening && !workspaceReady) ||
+        (closing && !libraryReady)
+      ) {
+        focus(main)
+        return
+      }
+      const course = latest.current.courses?.find((course) => courseSlug(course) === slug)
+      if (!course) {
+        focus(main)
+        return
+      }
+      const card = [...document.querySelectorAll<HTMLElement>('[data-notebook-slug]')].find(
+        (card) => card.dataset.notebookSlug === slug,
+      )
       const stored = savedCover(slug)
       // A new notebook or direct workspace entry has no source card snapshot.
-      const face = card ? copySurface(card).node : stored ? stored.node.cloneNode(true) as HTMLElement : document.createElement('div')
+      const face = card
+        ? copySurface(card).node
+        : stored
+          ? (stored.node.cloneNode(true) as HTMLElement)
+          : document.createElement('div')
       const width = Math.min(300, innerWidth - 40)
-      const fallback = new DOMRect((innerWidth - width) / 2, Math.max(100, (innerHeight - 360) / 2), width, 360)
+      const fallback = new DOMRect(
+        (innerWidth - width) / 2,
+        Math.max(100, (innerHeight - 360) / 2),
+        width,
+        360,
+      )
       if (!card && !stored) {
         face.className = 'desk-cover book-generated-cover'
         face.dataset.color = course.color
@@ -141,12 +214,23 @@ export function useNotebookNavigation(pathname: string) {
         const title = document.createElement('strong')
         title.textContent = langName(latest.current.t, course.code, course.name)
         const native = document.createElement('span')
-        native.textContent = langName(latest.current.t, course.native_language.code, course.native_language.name)
+        native.textContent = langName(
+          latest.current.t,
+          course.native_language.code,
+          course.native_language.name,
+        )
         face.append(code, title, native)
       }
       const cardBox = card?.getBoundingClientRect() ?? stored?.rect ?? fallback
       const visibleCardBox = cardBox.bottom < 0 || cardBox.top > innerHeight ? fallback : cardBox
-      cancel = animateNotebook({ opening, slug, face, card: visibleCardBox, previous: priorScreen, done: () => focus(main) })
+      cancel = animateNotebook({
+        opening,
+        slug,
+        face,
+        card: visibleCardBox,
+        previous: priorScreen,
+        done: () => focus(main),
+      })
     }
     frame = requestAnimationFrame(ready)
     return () => {

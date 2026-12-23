@@ -1,4 +1,4 @@
-import {claimPlayback,releasePlayback} from './playback'
+import { claimPlayback, releasePlayback } from './playback'
 
 // Tarayicinin yerlesik TTS'i (Web Speech API) ile kelime seslendirme.
 // Kelimenin sozlukte olmasi gerekmez: utterance.lang hangi dilin fonetik
@@ -58,39 +58,110 @@ export function canSpeak(code: string): boolean {
 export const NORMAL_RATE = 0.55
 // Direct word/sentence buttons: normal playback and half of that same baseline.
 export const SPEECH_BUTTON_RATES = [1, 0.5] as const
-export type SpeechPhase='idle'|'speaking'|'paused'|'error'
+export type SpeechPhase = 'idle' | 'speaking' | 'paused' | 'error'
 export class DeviceSpeech {
-  private utterance:SpeechSynthesisUtterance|null=null
-  private offset=0
-  private word=0
-  private rate=1
-  private phase:SpeechPhase='idle'
-  private text:string
-  private code:string
-  private onState:(phase:SpeechPhase)=>void
-  constructor(text:string,code:string,onState:(phase:SpeechPhase)=>void){this.text=text;this.code=code;this.onState=onState}
-  private state(phase:SpeechPhase){this.phase=phase;this.onState(phase)}
-  private clear(){const current=this.utterance;this.utterance=null;if(current){current.onend=null;current.onerror=null;current.onstart=null;current.onboundary=null;current.onpause=null;current.onresume=null;speechSynthesis.cancel()}}
-  stop(){this.clear();this.offset=0;this.word=0;releasePlayback(this);this.state('idle')}
-  dispose(){this.stop()}
-  play(){
-    if(typeof speechSynthesis==='undefined')return
-    if(this.phase==='paused'&&this.utterance){claimPlayback(this,()=>this.stop());speechSynthesis.resume();this.state('speaking');return}
-    this.clear();claimPlayback(this,()=>this.stop())
-    const u=new SpeechSynthesisUtterance(this.text.slice(this.offset)),voice=pickVoice(this.code)
-    if(voice)u.voice=voice
-    u.lang=bcp47(this.code);u.rate=NORMAL_RATE*this.rate;this.utterance=u
-    u.onstart=()=>{if(this.utterance===u)this.state('speaking')}
-    u.onboundary=event=>{if(this.utterance===u)this.word=this.offset+event.charIndex}
-    u.onpause=()=>{if(this.utterance===u)this.state('paused')}
-    u.onresume=()=>{if(this.utterance===u)this.state('speaking')}
-    u.onend=()=>{if(this.utterance===u){this.utterance=null;this.offset=0;this.word=0;releasePlayback(this);this.state('idle')}}
-    u.onerror=()=>{if(this.utterance===u){this.utterance=null;releasePlayback(this);this.state('error')}}
-    speechSynthesis.resume();this.state('speaking');speechSynthesis.speak(u)
+  private utterance: SpeechSynthesisUtterance | null = null
+  private offset = 0
+  private word = 0
+  private rate = 1
+  private phase: SpeechPhase = 'idle'
+  private text: string
+  private code: string
+  private onState: (phase: SpeechPhase) => void
+  constructor(text: string, code: string, onState: (phase: SpeechPhase) => void) {
+    this.text = text
+    this.code = code
+    this.onState = onState
   }
-  pause(){if(this.utterance&&this.phase==='speaking'){speechSynthesis.pause();this.state('paused')}}
-  setRate(rate:number){
-    this.rate=rate
-    if(this.utterance){const paused=this.phase==='paused';this.offset=this.word;this.clear();if(!paused)this.play();else this.state('paused')}
+  private state(phase: SpeechPhase) {
+    this.phase = phase
+    this.onState(phase)
+  }
+  private clear() {
+    const current = this.utterance
+    this.utterance = null
+    if (current) {
+      current.onend = null
+      current.onerror = null
+      current.onstart = null
+      current.onboundary = null
+      current.onpause = null
+      current.onresume = null
+      speechSynthesis.cancel()
+    }
+  }
+  stop() {
+    this.clear()
+    this.offset = 0
+    this.word = 0
+    releasePlayback(this)
+    this.state('idle')
+  }
+  dispose() {
+    this.stop()
+  }
+  play() {
+    if (typeof speechSynthesis === 'undefined') return
+    if (this.phase === 'paused' && this.utterance) {
+      claimPlayback(this, () => this.stop())
+      speechSynthesis.resume()
+      this.state('speaking')
+      return
+    }
+    this.clear()
+    claimPlayback(this, () => this.stop())
+    const u = new SpeechSynthesisUtterance(this.text.slice(this.offset)),
+      voice = pickVoice(this.code)
+    if (voice) u.voice = voice
+    u.lang = bcp47(this.code)
+    u.rate = NORMAL_RATE * this.rate
+    this.utterance = u
+    u.onstart = () => {
+      if (this.utterance === u) this.state('speaking')
+    }
+    u.onboundary = (event) => {
+      if (this.utterance === u) this.word = this.offset + event.charIndex
+    }
+    u.onpause = () => {
+      if (this.utterance === u) this.state('paused')
+    }
+    u.onresume = () => {
+      if (this.utterance === u) this.state('speaking')
+    }
+    u.onend = () => {
+      if (this.utterance === u) {
+        this.utterance = null
+        this.offset = 0
+        this.word = 0
+        releasePlayback(this)
+        this.state('idle')
+      }
+    }
+    u.onerror = () => {
+      if (this.utterance === u) {
+        this.utterance = null
+        releasePlayback(this)
+        this.state('error')
+      }
+    }
+    speechSynthesis.resume()
+    this.state('speaking')
+    speechSynthesis.speak(u)
+  }
+  pause() {
+    if (this.utterance && this.phase === 'speaking') {
+      speechSynthesis.pause()
+      this.state('paused')
+    }
+  }
+  setRate(rate: number) {
+    this.rate = rate
+    if (this.utterance) {
+      const paused = this.phase === 'paused'
+      this.offset = this.word
+      this.clear()
+      if (!paused) this.play()
+      else this.state('paused')
+    }
   }
 }

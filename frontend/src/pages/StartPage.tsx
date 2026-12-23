@@ -18,8 +18,14 @@ export function StartPage() {
   }, [isLoading, isError, selected, course])
 
   // Keep explicit creation links usable even when a recent notebook exists.
-  if (new URLSearchParams(search).get('create') === '1') return <Navigate to={`/languages${search}`} replace />
+  if (new URLSearchParams(search).get('create') === '1')
+    return <Navigate to={`/languages${search}`} replace />
   if (isLoading) return <LoadingState label={t('common.loading')} />
   if (isError) return <NotebookLoadError retrying={isFetching} onRetry={() => void refetch()} />
-  return <Navigate to={course ? `/languages/${courseSlug(course)}/today${search}` : `/languages${search}`} replace />
+  return (
+    <Navigate
+      to={course ? `/languages/${courseSlug(course)}/today${search}` : `/languages${search}`}
+      replace
+    />
+  )
 }

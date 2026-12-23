@@ -51,22 +51,54 @@ type ScalarValues = Record<ScalarField, string>
 
 function PosCombobox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const { t } = useTranslation()
-  return <SearchableSelect label={t('words.fields.part_of_speech')} value={value} onChange={onChange}
-    options={[{value:'', label:t('common.notSelected')}, ...PARTS_OF_SPEECH.map(pos => ({value:pos, label:t(`words.partsOfSpeech.${pos}`)}))]}/>
+  return (
+    <SearchableSelect
+      label={t('words.fields.part_of_speech')}
+      value={value}
+      onChange={onChange}
+      options={[
+        { value: '', label: t('common.notSelected') },
+        ...PARTS_OF_SPEECH.map((pos) => ({ value: pos, label: t(`words.partsOfSpeech.${pos}`) })),
+      ]}
+    />
+  )
 }
 
-export function LevelCombobox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function LevelCombobox({
+  value,
+  onChange,
+}: {
+  value: string
+  onChange: (v: string) => void
+}) {
   const { t } = useTranslation()
-  return <SearchableSelect label={t('words.fields.level')} value={value} onChange={onChange}
-    options={[{value:'', label:t('common.notSelected')}, ...WORD_LEVELS.map(level => ({value:level, label:level}))]}/>
+  return (
+    <SearchableSelect
+      label={t('words.fields.level')}
+      value={value}
+      onChange={onChange}
+      options={[
+        { value: '', label: t('common.notSelected') },
+        ...WORD_LEVELS.map((level) => ({ value: level, label: level })),
+      ]}
+    />
+  )
 }
 
 function emptyScalars(): ScalarValues {
   return {
-    term: '', part_of_speech: '', level: '', phonetic: '', phonetic_native: '',
+    term: '',
+    part_of_speech: '',
+    level: '',
+    phonetic: '',
+    phonetic_native: '',
     pronunciation_note_native: '',
-    definition_target: '', example_sentence: '', example_translation: '',
-    synonyms: '', antonyms: '', word_family: '',
+    definition_target: '',
+    example_sentence: '',
+    example_translation: '',
+    synonyms: '',
+    antonyms: '',
+    word_family: '',
   }
 }
 
@@ -109,7 +141,10 @@ export function WordForm({
   const [showSubmitting, setShowSubmitting] = useState(false)
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setShowSubmitting(Boolean(submitting)), submitting ? 150 : 0)
+    const timer = window.setTimeout(
+      () => setShowSubmitting(Boolean(submitting)),
+      submitting ? 150 : 0,
+    )
     return () => window.clearTimeout(timer)
   }, [submitting])
 
@@ -137,15 +172,22 @@ export function WordForm({
 
   // The record can be refetched while the form is open; the save must name the one it started from.
   const [version] = useState(initial?.version)
-  const [labelIds, setLabelIds] = useState<number[]>(initial?.labels?.map(label => label.id) ?? initial?.label_ids ?? [])
+  const [labelIds, setLabelIds] = useState<number[]>(
+    initial?.labels?.map((label) => label.id) ?? initial?.label_ids ?? [],
+  )
   const editRevision = useRef(0)
   const [startLearning, setStartLearning] = useState(false)
-  useDraftGuard({scalars, meanings, labelIds: [...labelIds].sort((a,b) => a-b), startLearning})
+  useDraftGuard({ scalars, meanings, labelIds: [...labelIds].sort((a, b) => a - b), startLearning })
   const [suggesting, setSuggesting] = useState(false)
   const [aiError, setAiError] = useState('')
   function showAIError(e: unknown) {
-    const code = e instanceof ApiError ? (e.code ?? (typeof e.detail === 'string' ? e.detail : 'provider_unavailable')) : 'provider_unavailable'
-    setAiError(t('studio.errors.' + code, {defaultValue: t('studio.errors.provider_unavailable')}))
+    const code =
+      e instanceof ApiError
+        ? (e.code ?? (typeof e.detail === 'string' ? e.detail : 'provider_unavailable'))
+        : 'provider_unavailable'
+    setAiError(
+      t('studio.errors.' + code, { defaultValue: t('studio.errors.provider_unavailable') }),
+    )
   }
   // Kelimenin >1 yaygin anlami varsa secim paneli icin bekleyen liste.
   const [senseChoices, setSenseChoices] = useState<NormalizedSuggestion[] | null>(null)
@@ -161,29 +203,30 @@ export function WordForm({
     setScalars((v) => ({ ...v, [name]: value }))
   }
 
-function formatText(text: string | undefined, isSentence: boolean): string | undefined {
-  if (!text) return text
-  let t = text.trim()
-  if (!t) return t
-  t = t.charAt(0).toUpperCase() + t.slice(1)
-  if (isSentence && !/[.!?]$/.test(t)) {
-    t += '.'
+  function formatText(text: string | undefined, isSentence: boolean): string | undefined {
+    if (!text) return text
+    let t = text.trim()
+    if (!t) return t
+    t = t.charAt(0).toUpperCase() + t.slice(1)
+    if (isSentence && !/[.!?]$/.test(t)) {
+      t += '.'
+    }
+    return t
   }
-  return t
-}
 
   // Onceki oneriden kalmis (elle degistirilmemis) alani ortak sekle donusturur.
   function applySuggestion(s: NormalizedSuggestion) {
     const prev = lastSuggestedRef.current
     const applied: Record<string, string> = {}
     // Kelime degistiyse tum alanlar uzerine yazilmali
-    const termChanged = scalars.term.trim().toLowerCase() !== lastSuggestedTermRef.current.toLowerCase()
+    const termChanged =
+      scalars.term.trim().toLowerCase() !== lastSuggestedTermRef.current.toLowerCase()
     const canFill = (current: string, key: string) =>
       termChanged || !current.trim() || current === prev[key]
 
     setScalars((v) => {
       const next = { ...v }
-      
+
       // Kullanicinin girdigi kelimeyi her zaman kucuk harfe cevir (kullanici istegi)
       if (next.term && next.term.length > 0) {
         next.term = next.term.toLowerCase()
@@ -263,7 +306,7 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
   }
 
   // ✨ Oneri: AI (backend/Gemini, tum alanlar + tum diller + en fazla 5
-  // yaygin anlam). Kelimenin tek anlami varsa dogrudan uygulanir; 
+  // yaygin anlam). Kelimenin tek anlami varsa dogrudan uygulanir;
   // birden fazlaysa kullanici secer (orn. "play" -> isim/oyun ya da fiil/oynamak).
   async function suggest() {
     const term = scalars.term.trim()
@@ -275,7 +318,10 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
 
     try {
       const ai = await wordsApi.suggest(courseId, term)
-      if (revision !== editRevision.current) { setSuggesting(false); return }
+      if (revision !== editRevision.current) {
+        setSuggesting(false)
+        return
+      }
       const senses: NormalizedSuggestion[] = ai.senses.map((sense) => ({
         part_of_speech: sense.part_of_speech ?? undefined,
         meaningsById: sense.meanings ?? {},
@@ -310,14 +356,20 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
     if (!scalars.term.trim() || !meanings[nativeLang.id]?.trim()) return
     const payload: WordInput = { term: scalars.term.trim(), label_ids: labelIds, version }
     const scalarKeys: Exclude<ScalarField, 'term' | 'level'>[] = [
-      'part_of_speech', 'phonetic', 'phonetic_native',
+      'part_of_speech',
+      'phonetic',
+      'phonetic_native',
       'pronunciation_note_native',
-      'definition_target', 'example_sentence', 'example_translation',
-      'synonyms', 'antonyms', 'word_family'
+      'definition_target',
+      'example_sentence',
+      'example_translation',
+      'synonyms',
+      'antonyms',
+      'word_family',
     ]
     for (const k of scalarKeys) payload[k] = scalars[k].trim() || null
     payload.level = WORD_LEVELS.includes(scalars.level as WordLevel)
-      ? scalars.level as WordLevel
+      ? (scalars.level as WordLevel)
       : null
     payload.meanings = meaningLangs.map((lang) => ({
       language_id: lang.id,
@@ -337,162 +389,224 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
 
   const meaningFields = meaningLangs.map((lang, i) => (
     <label key={lang.id} className="block sm:col-span-3">
-      <span className="field-label">{meaningLabel(lang, i === 0)}{i === 0 && <span className="text-sage-500"> *</span>}</span>
-      <input value={meanings[lang.id] ?? ''} required={i === 0} pattern={i === 0 ? '.*\\S.*' : undefined}
-        onChange={e => setMeanings(current => ({...current, [lang.id]: e.target.value}))} className="input"/>
+      <span className="field-label">
+        {meaningLabel(lang, i === 0)}
+        {i === 0 && <span className="text-sage-500"> *</span>}
+      </span>
+      <input
+        value={meanings[lang.id] ?? ''}
+        required={i === 0}
+        pattern={i === 0 ? '.*\\S.*' : undefined}
+        onChange={(e) => setMeanings((current) => ({ ...current, [lang.id]: e.target.value }))}
+        className="input"
+      />
     </label>
   ))
-  const definitionField = <label className="block sm:col-span-6">
-    <span className="field-label">{t('words.definitionIn', {lang: targetDisplay})}</span>
-    <textarea value={scalars.definition_target} onChange={e => setScalar('definition_target', e.target.value)}
-      rows={2} className="input resize-none overflow-y-auto"/>
-  </label>
+  const definitionField = (
+    <label className="block sm:col-span-6">
+      <span className="field-label">{t('words.definitionIn', { lang: targetDisplay })}</span>
+      <textarea
+        value={scalars.definition_target}
+        onChange={(e) => setScalar('definition_target', e.target.value)}
+        rows={2}
+        className="input resize-none overflow-y-auto"
+      />
+    </label>
+  )
   const basicFields = (
     <>
       {title && <h2 className="mb-4 font-semibold text-slate-800">{title}</h2>}
-      <section className="entry-form-section"><h3>{t('editor.basics')}</h3><div className="grid gap-4 sm:grid-cols-6">
-        {/* Kelime + tur */}
-        <label className="block sm:col-span-6">
-          <span className="field-label">
-            {t('words.fields.term')}
-            <span className="text-sage-500"> *</span>
-          </span>
-          <div className="flex gap-2">
-            <input
-              value={scalars.term}
-              data-quick-add-first={quickAdd || undefined}
-              required
-              onChange={(e) => {
-                setScalar('term', e.target.value)
-                setSenseChoices(null)
-              }}
-              className="input"
-            />
-            <button
-              type="button"
-              onClick={suggest}
-              disabled={!scalars.term.trim() || suggesting}
-              className="btn-ghost entry-ai-button word-suggestion-button"
-              title={t('library.wordSuggestion')}
-              aria-label={t('library.wordSuggestion')}
-              aria-busy={suggesting}
-            >
-              <span className={suggesting ? 'invisible' : undefined}>{t('library.wordSuggestion')}</span>
-              {suggesting && (
-                <span className="ai-suggest-loader" aria-hidden="true">
-                  <span className="ai-suggest-trail">
-                    <span />
-                    <span />
-                    <span />
-                  </span>
+      <section className="entry-form-section">
+        <h3>{t('editor.basics')}</h3>
+        <div className="grid gap-4 sm:grid-cols-6">
+          {/* Kelime + tur */}
+          <label className="block sm:col-span-6">
+            <span className="field-label">
+              {t('words.fields.term')}
+              <span className="text-sage-500"> *</span>
+            </span>
+            <div className="flex gap-2">
+              <input
+                value={scalars.term}
+                data-quick-add-first={quickAdd || undefined}
+                required
+                onChange={(e) => {
+                  setScalar('term', e.target.value)
+                  setSenseChoices(null)
+                }}
+                className="input"
+              />
+              <button
+                type="button"
+                onClick={suggest}
+                disabled={!scalars.term.trim() || suggesting}
+                className="btn-ghost entry-ai-button word-suggestion-button"
+                title={t('library.wordSuggestion')}
+                aria-label={t('library.wordSuggestion')}
+                aria-busy={suggesting}
+              >
+                <span className={suggesting ? 'invisible' : undefined}>
+                  {t('library.wordSuggestion')}
                 </span>
-              )}
-            </button>
-          </div>
-          {aiError && <div className="studio-error" role="alert">{aiError}<button type="button" className="btn-secondary" disabled={suggesting} onClick={() => void suggest()}>{t('insights.retry')}</button> <Link to="/settings">{t('studio.settings')}</Link></div>}
-        </label>
-        {/* Anlamlar: ana dil + yardimci diller */}
-        {quickAdd ? meaningFields[0] : meaningFields}
-        {!quickAdd && definitionField}
-      </div></section>
+                {suggesting && (
+                  <span className="ai-suggest-loader" aria-hidden="true">
+                    <span className="ai-suggest-trail">
+                      <span />
+                      <span />
+                      <span />
+                    </span>
+                  </span>
+                )}
+              </button>
+            </div>
+            {aiError && (
+              <div className="studio-error" role="alert">
+                {aiError}
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={suggesting}
+                  onClick={() => void suggest()}
+                >
+                  {t('insights.retry')}
+                </button>{' '}
+                <Link to="/settings">{t('studio.settings')}</Link>
+              </div>
+            )}
+          </label>
+          {/* Anlamlar: ana dil + yardimci diller */}
+          {quickAdd ? meaningFields[0] : meaningFields}
+          {!quickAdd && definitionField}
+        </div>
+      </section>
     </>
   )
   const advancedFields = (
     <>
-      {quickAdd && <section className="entry-form-section"><div className="grid gap-4 sm:grid-cols-6">
-        {meaningFields.slice(1)}{definitionField}
-      </div></section>}
-      <section className="entry-form-section"><h3>{t('editor.classification')}</h3><div className="grid gap-4 sm:grid-cols-6">        <div className="block sm:col-span-3">
-          <span className="field-label cursor-default">{t('words.fields.part_of_speech')}</span>
-          <PosCombobox value={scalars.part_of_speech} onChange={(v) => setScalar('part_of_speech', v)} />
+      {quickAdd && (
+        <section className="entry-form-section">
+          <div className="grid gap-4 sm:grid-cols-6">
+            {meaningFields.slice(1)}
+            {definitionField}
+          </div>
+        </section>
+      )}
+      <section className="entry-form-section">
+        <h3>{t('editor.classification')}</h3>
+        <div className="grid gap-4 sm:grid-cols-6">
+          {' '}
+          <div className="block sm:col-span-3">
+            <span className="field-label cursor-default">{t('words.fields.part_of_speech')}</span>
+            <PosCombobox
+              value={scalars.part_of_speech}
+              onChange={(v) => setScalar('part_of_speech', v)}
+            />
+          </div>
+          <div className="block sm:col-span-3">
+            <span className="field-label">{t('words.fields.level')}</span>
+            <LevelCombobox value={scalars.level} onChange={(v) => setScalar('level', v)} />
+          </div>
         </div>
-        <div className="block sm:col-span-3">
-          <span className="field-label">{t('words.fields.level')}</span>
-          <LevelCombobox value={scalars.level} onChange={(v) => setScalar('level', v)} />
+        <EntryLabelPicker
+          courseId={courseId}
+          scope="word"
+          value={labelIds}
+          onChange={setLabelIds}
+        />
+      </section>
+      <section className="entry-form-section">
+        <h3>{t('editor.examples')}</h3>
+        <div className="grid gap-4 sm:grid-cols-6">
+          <label className="block sm:col-span-6">
+            <span className="field-label">{t('words.fields.example_sentence')}</span>
+            <textarea
+              value={scalars.example_sentence}
+              onChange={(e) => setScalar('example_sentence', e.target.value)}
+              rows={2}
+              className="input resize-none overflow-y-auto"
+            />
+          </label>
+          <label className="block sm:col-span-6">
+            <span className="field-label">{t('words.translationIn', { lang: nativeDisplay })}</span>
+            <textarea
+              value={scalars.example_translation}
+              onChange={(e) => setScalar('example_translation', e.target.value)}
+              rows={2}
+              className="input resize-none overflow-y-auto"
+            />
+          </label>
         </div>
+      </section>
+      <details className="entry-form-disclosure">
+        <summary>
+          {t('detail.pronunciation')}
+          <NotebookChevron />
+        </summary>
+        <div className="grid gap-4 sm:grid-cols-6">
+          {' '}
+          {/* Okunuslar */}
+          <label className="block sm:col-span-3">
+            <span className="field-label">{t('words.fields.phonetic')}</span>
+            <input
+              value={scalars.phonetic}
+              onChange={(e) => setScalar('phonetic', e.target.value)}
+              className="input"
+            />
+          </label>
+          <label className="block sm:col-span-3">
+            <span className="field-label">{t('words.readingIn', { lang: nativeDisplay })}</span>
+            <input
+              value={scalars.phonetic_native}
+              onChange={(e) => setScalar('phonetic_native', e.target.value)}
+              className="input"
+            />
+          </label>
+          <label className="block sm:col-span-6">
+            <span className="field-label">{t('words.fields.pronunciationNote')}</span>
+            <textarea
+              value={scalars.pronunciation_note_native}
+              onChange={(e) => setScalar('pronunciation_note_native', e.target.value)}
+              rows={2}
+              className="input resize-none overflow-y-auto"
+            />
+          </label>
+        </div>
+      </details>
+      <details className="entry-form-disclosure">
+        <summary>
+          {t('library.wordRelations')}
+          <NotebookChevron />
+        </summary>
+        <div className="grid gap-4 sm:grid-cols-6">
+          {/* Es anlam / Zit anlam */}
+          <label className="block sm:col-span-3">
+            <span className="field-label">{t('words.fields.synonyms')}</span>
+            <input
+              value={scalars.synonyms}
+              onChange={(e) => setScalar('synonyms', e.target.value)}
+              className="input"
+            />
+          </label>
+          <label className="block sm:col-span-3">
+            <span className="field-label">{t('words.fields.antonyms')}</span>
+            <input
+              value={scalars.antonyms}
+              onChange={(e) => setScalar('antonyms', e.target.value)}
+              className="input"
+            />
+          </label>
 
-</div><EntryLabelPicker courseId={courseId} scope="word" value={labelIds} onChange={setLabelIds} /></section>
-      <section className="entry-form-section"><h3>{t('editor.examples')}</h3><div className="grid gap-4 sm:grid-cols-6">
-        <label className="block sm:col-span-6">
-          <span className="field-label">{t('words.fields.example_sentence')}</span>
-          <textarea
-            value={scalars.example_sentence}
-            onChange={(e) => setScalar('example_sentence', e.target.value)}
-            rows={2}
-            className="input resize-none overflow-y-auto"
-          />
-        </label>
-        <label className="block sm:col-span-6">
-          <span className="field-label">{t('words.translationIn', { lang: nativeDisplay })}</span>
-          <textarea
-            value={scalars.example_translation}
-            onChange={(e) => setScalar('example_translation', e.target.value)}
-            rows={2}
-            className="input resize-none overflow-y-auto"
-          />
-        </label>
-
-      </div></section>
-      <details className="entry-form-disclosure"><summary>{t('detail.pronunciation')}<NotebookChevron /></summary><div className="grid gap-4 sm:grid-cols-6">        {/* Okunuslar */}
-        <label className="block sm:col-span-3">
-          <span className="field-label">{t('words.fields.phonetic')}</span>
-          <input
-            value={scalars.phonetic}
-            onChange={(e) => setScalar('phonetic', e.target.value)}
-            className="input"
-          />
-        </label>
-        <label className="block sm:col-span-3">
-          <span className="field-label">{t('words.readingIn', { lang: nativeDisplay })}</span>
-          <input
-            value={scalars.phonetic_native}
-            onChange={(e) => setScalar('phonetic_native', e.target.value)}
-            className="input"
-          />
-        </label>
-
-        <label className="block sm:col-span-6">
-          <span className="field-label">{t('words.fields.pronunciationNote')}</span>
-          <textarea
-            value={scalars.pronunciation_note_native}
-            onChange={(e) => setScalar('pronunciation_note_native', e.target.value)}
-            rows={2}
-            className="input resize-none overflow-y-auto"
-          />
-        </label>
-
-</div></details>
-      <details className="entry-form-disclosure"><summary>{t('library.wordRelations')}<NotebookChevron /></summary><div className="grid gap-4 sm:grid-cols-6">
-        {/* Es anlam / Zit anlam */}
-        <label className="block sm:col-span-3">
-          <span className="field-label">{t('words.fields.synonyms')}</span>
-          <input
-            value={scalars.synonyms}
-            onChange={(e) => setScalar('synonyms', e.target.value)}
-            className="input"
-          />
-        </label>
-        <label className="block sm:col-span-3">
-          <span className="field-label">{t('words.fields.antonyms')}</span>
-          <input
-            value={scalars.antonyms}
-            onChange={(e) => setScalar('antonyms', e.target.value)}
-            className="input"
-          />
-        </label>
-
-        <label className="block sm:col-span-6">
-          <span className="field-label">{t('words.fields.wordFamily')}</span>
-          <textarea
-            value={scalars.word_family}
-            onChange={(e) => setScalar('word_family', e.target.value)}
-            rows={5}
-            className="input resize-none overflow-y-auto"
-          />
-        </label>
-
-
-</div></details>
+          <label className="block sm:col-span-6">
+            <span className="field-label">{t('words.fields.wordFamily')}</span>
+            <textarea
+              value={scalars.word_family}
+              onChange={(e) => setScalar('word_family', e.target.value)}
+              rows={5}
+              className="input resize-none overflow-y-auto"
+            />
+          </label>
+        </div>
+      </details>
 
       {showStartLearning && (
         <label className="entry-form-check mt-4 flex cursor-pointer select-none items-center gap-2 text-sm text-slate-600">
@@ -507,34 +621,73 @@ function formatText(text: string | undefined, isSentence: boolean): string | und
       )}
     </>
   )
-  const inner = <>
-    {basicFields}
-    {quickAdd ? <details className="entry-form-disclosure quick-add-more">
-      <summary>{t('quickAdd.more')}<NotebookChevron/></summary>
-      <div>{advancedFields}</div>
-    </details> : advancedFields}
-      {!hideActions && <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <button type="submit" disabled={submitting} className="btn-primary relative overflow-hidden">
-          <span className="transition-opacity">
-            {showSubmitting ? t(initial ? 'common.saving' : 'common.adding') : submitLabel}
-          </span>
-          {showSubmitting && (
-            <span className="button-loading-track" aria-hidden="true">
-              <span className="button-loading-line" />
+  const inner = (
+    <>
+      {basicFields}
+      {quickAdd ? (
+        <details className="entry-form-disclosure quick-add-more">
+          <summary>
+            {t('quickAdd.more')}
+            <NotebookChevron />
+          </summary>
+          <div>{advancedFields}</div>
+        </details>
+      ) : (
+        advancedFields
+      )}
+      {!hideActions && (
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <button
+            type="submit"
+            disabled={submitting}
+            className="btn-primary relative overflow-hidden"
+          >
+            <span className="transition-opacity">
+              {showSubmitting ? t(initial ? 'common.saving' : 'common.adding') : submitLabel}
             </span>
-          )}
-        </button>
-        {onCancel && (
-          <button type="button" onClick={onCancel} className="btn-ghost">
-            {t('common.cancel')}
+            {showSubmitting && (
+              <span className="button-loading-track" aria-hidden="true">
+                <span className="button-loading-line" />
+              </span>
+            )}
           </button>
-        )}
-      </div>}
+          {onCancel && (
+            <button type="button" onClick={onCancel} className="btn-ghost">
+              {t('common.cancel')}
+            </button>
+          )}
+        </div>
+      )}
     </>
+  )
 
   return (
     <>
-      {bare ? <form onChangeCapture={() => { editRevision.current += 1; setSenseChoices(null) }} id={formId} onSubmit={submit} className="entry-form">{inner}</form> : <form onChangeCapture={() => { editRevision.current += 1; setSenseChoices(null) }} id={formId} onSubmit={submit} className="card p-5 entry-form">{inner}</form>}
+      {bare ? (
+        <form
+          onChangeCapture={() => {
+            editRevision.current += 1
+            setSenseChoices(null)
+          }}
+          id={formId}
+          onSubmit={submit}
+          className="entry-form"
+        >
+          {inner}
+        </form>
+      ) : (
+        <form
+          onChangeCapture={() => {
+            editRevision.current += 1
+            setSenseChoices(null)
+          }}
+          id={formId}
+          onSubmit={submit}
+          className="card p-5 entry-form"
+        >
+          {inner}
+        </form>
+      )}
       {senseChoices && (
         <SensePickerOverlay
           term={scalars.term}
@@ -578,7 +731,10 @@ function SensePickerOverlay({
 
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-6">
-      <div className="animate-overlay absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={onClose} />
+      <div
+        className="animate-overlay absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
+        onClick={onClose}
+      />
       <div
         role="dialog"
         data-study-mode={studyMode}
@@ -600,11 +756,7 @@ function SensePickerOverlay({
           {senses.map((s, i) => {
             const { pos, gloss } = preview(s)
             return (
-              <li
-                key={i}
-                style={{ animationDelay: `${i * 35}ms` }}
-                className="animate-panel"
-              >
+              <li key={i} style={{ animationDelay: `${i * 35}ms` }} className="animate-panel">
                 <button
                   type="button"
                   onClick={() => onChoose(s)}
@@ -616,7 +768,9 @@ function SensePickerOverlay({
                   <span className="min-w-0 flex-1 truncate text-sm text-slate-700">
                     {gloss || term}
                   </span>
-                  <span className="shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-sage-500"><NavigationIcon name="forward"/></span>
+                  <span className="shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-sage-500">
+                    <NavigationIcon name="forward" />
+                  </span>
                 </button>
               </li>
             )

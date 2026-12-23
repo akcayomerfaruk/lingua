@@ -36,7 +36,8 @@ export function useSetTopicStatus(languageId: number) {
   const qc = useQueryClient()
   return useMutation({
     mutationKey: [...key(languageId), 'status'],
-    mutationFn: ({ topicId, status }: { topicId: number; status: TopicStatus }) => topicsApi.update(languageId, topicId, { status }),
+    mutationFn: ({ topicId, status }: { topicId: number; status: TopicStatus }) =>
+      topicsApi.update(languageId, topicId, { status }),
     onSuccess: () => qc.invalidateQueries({ queryKey: key(languageId) }),
   })
 }
@@ -45,9 +46,9 @@ export function useSetTopicStatus(languageId: number) {
 export function usePendingTopicStatuses(languageId: number) {
   const pending = useMutationState({
     filters: { mutationKey: [...key(languageId), 'status'], status: 'pending' },
-    select: mutation => mutation.state.variables as { topicId: number; status: TopicStatus },
+    select: (mutation) => mutation.state.variables as { topicId: number; status: TopicStatus },
   })
-  return new Map(pending.map(item => [item.topicId, item.status]))
+  return new Map(pending.map((item) => [item.topicId, item.status]))
 }
 
 export function useDeleteTopic(languageId: number) {
@@ -59,5 +60,9 @@ export function useDeleteTopic(languageId: number) {
 }
 
 export function useTopicCounts(languageId: number) {
-  return useQuery({queryKey:[...key(languageId), 'counts'], queryFn:() => topicsApi.counts(languageId), enabled:languageId > 0})
+  return useQuery({
+    queryKey: [...key(languageId), 'counts'],
+    queryFn: () => topicsApi.counts(languageId),
+    enabled: languageId > 0,
+  })
 }

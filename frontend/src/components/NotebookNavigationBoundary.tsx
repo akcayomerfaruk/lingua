@@ -9,14 +9,23 @@ type Props = { location: Location; children: ReactNode }
 class OutgoingNotebookSnapshot extends Component<Props> {
   getSnapshotBeforeUpdate(previous: Props) {
     if (previous.location.key !== this.props.location.key) {
-      captureNotebookScreen(previous.location.key, previous.location.pathname, previous.location.search, this.props.location.pathname)
+      captureNotebookScreen(
+        previous.location.key,
+        previous.location.pathname,
+        previous.location.search,
+        this.props.location.pathname,
+      )
     }
     return null
   }
 
-  componentDidUpdate() { /* Snapshot is consumed by the navigation layout effect. */ }
+  componentDidUpdate() {
+    /* Snapshot is consumed by the navigation layout effect. */
+  }
 
-  render() { return this.props.children }
+  render() {
+    return this.props.children
+  }
 }
 
 export function NotebookNavigationBoundary({ children }: { children: ReactNode }) {

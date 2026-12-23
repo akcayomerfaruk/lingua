@@ -16,9 +16,13 @@ export const accountApi = {
       throw error
     }
   },
-  login: (email: string, password: string) => api.post<Account>('/api/auth/login', {email, password}),
-  register: (email: string, password: string) => api.post<Account>('/api/auth/register', {
-    email, password, time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-  }),
+  login: (email: string, password: string) =>
+    api.post<Account>('/api/auth/login', { email, password }),
+  register: (email: string, password: string) =>
+    api.post<Account>('/api/auth/register', {
+      email,
+      password,
+      time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    }),
   logout: () => api.post<void>('/api/auth/logout'),
 }

@@ -5,7 +5,6 @@ import { LoadingBar } from './LoadingBar'
 import { WordNotebookDetail } from './NotebookDetail'
 import { EntryDialog, EntryFormActions, EntryNavigation } from './EntryDialog'
 
-
 export function WordPreviewDrawer({
   word,
   loading,
@@ -49,14 +48,62 @@ export function WordPreviewDrawer({
   onClose: () => void
 }) {
   const { t } = useTranslation()
-  return <EntryDialog title={mode === 'edit' ? t('words.editTitle') : word?.term ?? t('editor.viewWord')} subtitle={mode === 'preview' && position && total ? `${position} / ${total}` : undefined} eyebrow={t('notebook.eyebrow')} busy={editSubmitting}
-    onClose={onClose} entryKey={word?.id}
-    navigation={mode === 'preview' ? <EntryNavigation hasPrevious={hasPrevious} hasNext={hasNext} onPrevious={onPrevious} onNext={onNext} busy={navigating} /> : undefined}
-    footer={word && (mode === 'edit' ? <EntryFormActions formId={editFormId!} submitting={Boolean(editSubmitting)} submitLabel={t('common.save')} submittingLabel={t('common.saving')} onCancel={onCancelEdit} /> : <><button type="button" className="entry-dialog-delete" onClick={onDelete}>{t('library.deleteWord')}</button><button type="button" className="btn-primary" onClick={onEdit}>{t('common.edit')}</button></>)}>
-    <LoadingBar active={loading} label={t('common.loading')} />
-    {loading || !word ? <div className="min-h-48" /> : mode === 'edit' ? editContent : <div className="entry-reader" key={word.id}>
-      <WordNotebookDetail word={word} meaningLangs={meaningLangs} targetLang={targetLang} showCaption={false} />
-
-    </div>}
-  </EntryDialog>
+  return (
+    <EntryDialog
+      title={mode === 'edit' ? t('words.editTitle') : (word?.term ?? t('editor.viewWord'))}
+      subtitle={mode === 'preview' && position && total ? `${position} / ${total}` : undefined}
+      eyebrow={t('notebook.eyebrow')}
+      busy={editSubmitting}
+      onClose={onClose}
+      entryKey={word?.id}
+      navigation={
+        mode === 'preview' ? (
+          <EntryNavigation
+            hasPrevious={hasPrevious}
+            hasNext={hasNext}
+            onPrevious={onPrevious}
+            onNext={onNext}
+            busy={navigating}
+          />
+        ) : undefined
+      }
+      footer={
+        word &&
+        (mode === 'edit' ? (
+          <EntryFormActions
+            formId={editFormId!}
+            submitting={Boolean(editSubmitting)}
+            submitLabel={t('common.save')}
+            submittingLabel={t('common.saving')}
+            onCancel={onCancelEdit}
+          />
+        ) : (
+          <>
+            <button type="button" className="entry-dialog-delete" onClick={onDelete}>
+              {t('library.deleteWord')}
+            </button>
+            <button type="button" className="btn-primary" onClick={onEdit}>
+              {t('common.edit')}
+            </button>
+          </>
+        ))
+      }
+    >
+      <LoadingBar active={loading} label={t('common.loading')} />
+      {loading || !word ? (
+        <div className="min-h-48" />
+      ) : mode === 'edit' ? (
+        editContent
+      ) : (
+        <div className="entry-reader" key={word.id}>
+          <WordNotebookDetail
+            word={word}
+            meaningLangs={meaningLangs}
+            targetLang={targetLang}
+            showCaption={false}
+          />
+        </div>
+      )}
+    </EntryDialog>
+  )
 }

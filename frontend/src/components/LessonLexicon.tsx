@@ -3,14 +3,36 @@ import { readingApi } from '../api/reading'
 import { TextLexicon, type LexiconSource } from './TextLexicon'
 
 /** Only marked target-language sentences can become dictionary context, never unsolved tiles. */
-export function LessonLexicon({courseId, container, target, disabled}: {
-  courseId: number; container: RefObject<HTMLElement | null>; target: string; disabled: boolean
+export function LessonLexicon({
+  courseId,
+  container,
+  target,
+  disabled,
+}: {
+  courseId: number
+  container: RefObject<HTMLElement | null>
+  target: string
+  disabled: boolean
 }) {
-  const sourceOf = useCallback((sentence: HTMLElement): LexiconSource | null => {
-    const passage = sentence.textContent ?? ''
-    if (Array.from(passage).length > 15000) return null
-    return {key: passage, explain: selection => readingApi.explain(courseId, passage, selection)}
-  }, [courseId])
-  return <TextLexicon courseId={courseId} container={container} target={target} disabled={disabled}
-    marker="[data-lesson-sentence]" sourceOf={sourceOf}/>
+  const sourceOf = useCallback(
+    (sentence: HTMLElement): LexiconSource | null => {
+      const passage = sentence.textContent ?? ''
+      if (Array.from(passage).length > 15000) return null
+      return {
+        key: passage,
+        explain: (selection) => readingApi.explain(courseId, passage, selection),
+      }
+    },
+    [courseId],
+  )
+  return (
+    <TextLexicon
+      courseId={courseId}
+      container={container}
+      target={target}
+      disabled={disabled}
+      marker="[data-lesson-sentence]"
+      sourceOf={sourceOf}
+    />
+  )
 }

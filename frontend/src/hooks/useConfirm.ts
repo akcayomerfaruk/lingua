@@ -1,4 +1,4 @@
-import {createContext, useContext} from 'react'
+import { createContext, useContext } from 'react'
 export type ConfirmKind = 'delete' | 'leave'
 
 export interface ConfirmOptions {
@@ -18,4 +18,3 @@ export const ConfirmContext = createContext<ConfirmFn>(() => Promise.resolve(fal
 export function useConfirm(): ConfirmFn {
   return useContext(ConfirmContext)
 }
-

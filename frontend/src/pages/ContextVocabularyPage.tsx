@@ -1,5 +1,5 @@
 import { ContextStudyPage } from '../components/ContextStudyPage'
 
 export function ContextVocabularyPage() {
-  return <ContextStudyPage kind="word"/>
+  return <ContextStudyPage kind="word" />
 }

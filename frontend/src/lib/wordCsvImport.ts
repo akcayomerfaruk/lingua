@@ -7,8 +7,16 @@ import type { WordCsvSchema } from './wordCsvSchema'
 import type { WordLevel } from '../types'
 
 const PARTS_OF_SPEECH = [
-  'noun', 'verb', 'adjective', 'adverb', 'pronoun',
-  'preposition', 'conjunction', 'interjection', 'article', 'numeral',
+  'noun',
+  'verb',
+  'adjective',
+  'adverb',
+  'pronoun',
+  'preposition',
+  'conjunction',
+  'interjection',
+  'article',
+  'numeral',
 ] as const
 const WORD_LEVELS = new Set<WordLevel>(['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])
 
@@ -30,7 +38,11 @@ export interface ParseWordsCsvResult {
   fatalError?: string
 }
 
-export function parseWordsCsv(text: string, schema: WordCsvSchema, t: TFunction): ParseWordsCsvResult {
+export function parseWordsCsv(
+  text: string,
+  schema: WordCsvSchema,
+  t: TFunction,
+): ParseWordsCsvResult {
   const table = parseCsv(text)
   if (table.length === 0) {
     return { rows: [], errors: [], fatalError: t('words.importErrorEmpty') }
@@ -38,9 +50,17 @@ export function parseWordsCsv(text: string, schema: WordCsvSchema, t: TFunction)
 
   const [header, ...dataRows] = table
   const normalize = (value: string) => value.trim().normalize('NFKC').toLowerCase()
-  const fields = header.map(cell => schema.aliases.flatMap((aliases, index) => aliases.some(alias => normalize(alias) === normalize(cell)) ? [index] : []))
-  const indices = fields.map(matches => matches.length === 1 ? matches[0] : -1)
-  if (header.length !== schema.headers.length || indices.includes(-1) || new Set(indices).size !== schema.headers.length) {
+  const fields = header.map((cell) =>
+    schema.aliases.flatMap((aliases, index) =>
+      aliases.some((alias) => normalize(alias) === normalize(cell)) ? [index] : [],
+    ),
+  )
+  const indices = fields.map((matches) => (matches.length === 1 ? matches[0] : -1))
+  if (
+    header.length !== schema.headers.length ||
+    indices.includes(-1) ||
+    new Set(indices).size !== schema.headers.length
+  ) {
     return { rows: [], errors: [], fatalError: t('library.importHeaderError') }
   }
   const sourceColumns = schema.headers.map((_, index) => indices.indexOf(index))
@@ -64,7 +84,7 @@ export function parseWordsCsv(text: string, schema: WordCsvSchema, t: TFunction)
 
   for (let i = 0; i < dataRows.length; i++) {
     const source = dataRows[i]
-    const cells = sourceColumns.map(index => source[index] ?? '')
+    const cells = sourceColumns.map((index) => source[index] ?? '')
     const rowNum = i + 1
     if (cells.every((c) => c.trim() === '')) continue // tamamen bos satir: sessizce atla
 

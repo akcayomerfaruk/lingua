@@ -42,16 +42,29 @@ export function buildWordCsvSchema(
 
   // Export is content-only; learning progress and labels are not part of this word CSV.
   const headers = [
-    headerTerm, headerPos, headerLevel, headerPhonetic, headerReading, headerPronunciationNote,
-    ...meaningHeaders, headerDefinition, headerSynonyms, headerAntonyms, headerWordFamily,
-    headerExample, headerTranslation,
+    headerTerm,
+    headerPos,
+    headerLevel,
+    headerPhonetic,
+    headerReading,
+    headerPronunciationNote,
+    ...meaningHeaders,
+    headerDefinition,
+    headerSynonyms,
+    headerAntonyms,
+    headerWordFamily,
+    headerExample,
+    headerTranslation,
   ]
 
-  const aliases = headers.map(header => [header])
+  const aliases = headers.map((header) => [header])
   if (includeAliases) {
     for (const lng of SUPPORTED_LANGS) {
-      const translated = ((key: string, options?: object) => t(key, {...options, lng})) as TFunction
-      buildWordCsvSchema(translated, nativeLang, helperLangs, targetLang, false).headers.forEach((header, index) => aliases[index].push(header))
+      const translated = ((key: string, options?: object) =>
+        t(key, { ...options, lng })) as TFunction
+      buildWordCsvSchema(translated, nativeLang, helperLangs, targetLang, false).headers.forEach(
+        (header, index) => aliases[index].push(header),
+      )
     }
   }
   return { headers, meaningLangs, aliases }

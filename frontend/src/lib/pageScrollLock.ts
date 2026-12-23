@@ -4,7 +4,11 @@ let restore = () => {}
 export function lockPageScroll() {
   if (lockCount === 0) {
     const { body, documentElement: page } = document
-    const previous = { overflow: body.style.overflow, padding: body.style.paddingRight, gutter: page.style.scrollbarGutter }
+    const previous = {
+      overflow: body.style.overflow,
+      padding: body.style.paddingRight,
+      gutter: page.style.scrollbarGutter,
+    }
     // The backdrop covers the scrollbar's room too; the padding keeps the page behind it still.
     const scrollbar = window.innerWidth - page.clientWidth
     body.style.overflow = 'hidden'
