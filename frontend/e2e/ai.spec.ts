@@ -23,7 +23,10 @@ test('the model chosen in Settings is kept and used for lessons', async ({ page 
   await expect(page.locator('.ai-primary code')).toHaveText('gemini-3.8-flash-lite-tts')
   await page.getByRole('button', { name: /^Choose a model/ }).click()
   await page.getByRole('button', { name: /gemini-3\.8-flash-tts$/ }).click()
+  // The button is also disabled while saving, so wait for the server before reloading.
+  const saved = page.waitForResponse((response) => response.request().method() === 'PUT')
   await page.getByRole('button', { name: 'Save' }).click()
+  await saved
   await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled()
   await page.reload()
   await expect(page.locator('.ai-primary code')).toHaveText('gemini-3.6-flash')

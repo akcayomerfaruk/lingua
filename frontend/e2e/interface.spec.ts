@@ -286,6 +286,12 @@ test('on a touch screen list and journal controls answer in a finger-sized area'
   })
   try {
     const phone = await touch.newPage()
+    // The speech button only appears when the device has a voice for the language.
+    await phone.addInitScript(() => {
+      Object.defineProperty(speechSynthesis, 'getVoices', {
+        value: () => [{ lang: 'en-US', name: 'Test English', default: true }],
+      })
+    })
     await phone.goto(`${nb.base}/words`)
     for (const selector of [
       '.entry-row-tools button',

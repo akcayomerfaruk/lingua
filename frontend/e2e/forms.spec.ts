@@ -85,6 +85,10 @@ test('inline label colors open on a semicircle and persist in both forms', async
     await name.fill(labelName)
     const animate = item.path === 'words'
     await page.emulateMedia({ reducedMotion: animate ? 'no-preference' : 'reduce' })
+    // Allowing motion again replays the panel's entrance; measure once it has stopped.
+    await page.locator('.entry-dialog').evaluate(async (dialog) => {
+      await Promise.all(dialog.getAnimations().map((animation) => animation.finished))
+    })
     // Start with the trigger against the top edge, where the arc has no room above it.
     await trigger.evaluate((element) => {
       const body = element.closest('.entry-dialog-body')!
@@ -171,8 +175,10 @@ test('inline label colors open on a semicircle and persist in both forms', async
     if (animate) {
       await expect(popup).toHaveAttribute('inert', '')
       await expect(trigger.locator('span')).toHaveCSS('visibility', 'hidden')
-      const closing = await popup.evaluate((element) => {
+      const closing = await popup.evaluate(async (element) => {
         const animations = element.getAnimations({ subtree: true })
+        // A reversed animation reports its new speed only once it has started.
+        await Promise.all(animations.map((animation) => animation.ready))
         const rates = animations.map((animation) => animation.playbackRate)
         for (const animation of animations) {
           animation.pause()

@@ -34,6 +34,7 @@ export function EntryLabelPicker({
   const addTrigger = useRef<HTMLButtonElement>(null)
   const colorTrigger = useRef<HTMLButtonElement>(null)
   const colorPanel = useRef<HTMLDivElement>(null)
+  const paletteReversed = useRef(false)
   const colorName = LABEL_COLOR_OPTIONS.find(([, value]) => value === color)?.[0]
   const colorLabel = colorName
     ? `${t('labels.color')}: ${t(`labels.colors.${colorName}`)}`
@@ -71,7 +72,10 @@ export function EntryLabelPicker({
 
   useLayoutEffect(() => {
     const panel = colorPanel.current
-    if (!paletteVisible || !panel) return
+    if (!paletteVisible || !panel) {
+      paletteReversed.current = false
+      return
+    }
     const animations = panel
       .getAnimations({ subtree: true })
       .filter(
@@ -79,20 +83,20 @@ export function EntryLabelPicker({
           animation instanceof CSSAnimation && animation.animationName === 'label-color-spread',
       )
     if (paletteOpen) {
-      for (const animation of animations) {
-        if (animation.playbackRate < 0) animation.reverse()
-      }
+      // playbackRate keeps its old value until a reversal starts, so the direction is remembered here.
+      if (paletteReversed.current) animations.forEach((animation) => animation.reverse())
+      paletteReversed.current = false
       panel
         .querySelector<HTMLButtonElement>('[aria-pressed="true"]')
         ?.focus({ preventScroll: true })
       return
     }
-    for (const animation of animations) {
-      if (animation.currentTime === null || animation.currentTime === 0) animation.cancel()
-      else if (animation.playbackRate > 0) animation.reverse()
-    }
+    // Closed before the colors moved: there is nothing to play back, and a cancelled animation never finishes.
+    const started = animations.filter((animation) => animation.currentTime)
+    started.forEach((animation) => animation.reverse())
+    paletteReversed.current = started.length > 0
     let closing = true
-    void Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
+    void Promise.allSettled(started.map((animation) => animation.finished)).then(() => {
       if (closing) setPaletteVisible(false)
     })
     return () => {

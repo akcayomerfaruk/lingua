@@ -248,9 +248,15 @@ test('topics and labels: add, conflict, status, import and label order', async (
   await expect(labels).toHaveCount(2)
   await expect(labels.first()).toContainText('Basics')
   await page.getByRole('button', { name: /order.*Basics/i }).focus()
+  // An arrow pressed before the list has been measured is ignored, so repeat it until the label moves.
+  const progress = page.locator('[id^="DndLiveRegion"]')
   await page.keyboard.press('Space')
-  await page.keyboard.press('ArrowRight')
-  await page.waitForTimeout(300)
+  await expect(progress).toContainText('moved over')
+  const start = (await progress.textContent())!
+  await expect(async () => {
+    await page.keyboard.press('ArrowRight')
+    await expect(progress).not.toHaveText(start, { timeout: 500 })
+  }).toPass({ timeout: 10000 })
   await page.keyboard.press('Space')
   await expect
     .poll(async () =>
