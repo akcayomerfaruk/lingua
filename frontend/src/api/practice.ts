@@ -3,7 +3,7 @@ import { csrfToken } from './session'
 import type { ReadingCandidate, ReadingSelection } from './reading'
 import type { LiveToken } from '../lib/liveConversation'
 
-export const modes = ['grammar', 'reading', 'listening', 'speaking', 'chat', 'writing', 'shadowing', 'pronunciation'] as const
+export const modes = ['reading', 'listening', 'speaking', 'chat', 'writing', 'shadowing', 'pronunciation'] as const
 export type PracticeMode = typeof modes[number]
 const archiveModes = ['writing', 'chat', 'speaking', 'shadowing', 'pronunciation'] as const
 export type ArchivedPracticeMode = typeof archiveModes[number]
@@ -17,13 +17,12 @@ export interface PracticeSession {
   id: number; mode: PracticeMode; status: string; revision: number; has_audio: boolean; archive_id?: number
   created_at: string; updated_at: string
   state: {
-    program?: boolean; saved_to_history?: boolean; history_title?: string; kind?: 'learn' | 'review'; assignment?: {title: string; prompt: string; requirements?: string[]; audience?:string; purpose?:string; guiding_questions?:string[]; min_words?:number; max_words?:number}
-    sound?: import('./sound').SoundMaterial; sound_ready?:string[]; sound_focus?:string; sound_target?:string
+    saved_to_history?: boolean; history_title?: string; assignment?: {title: string; prompt: string; requirements?: string[]; audience?:string; purpose?:string; guiding_questions?:string[]; min_words?:number; max_words?:number}
+    sound?: import('./sound').SoundMaterial; sound_ready?:string[]; sound_focus?:string
     evaluation_count?: number
     level: string; topic: string; words: string[]; topics: string[]; draft: string; input_material: string
     active_model: string | null; audio_model?: string; live_model?: string; hint?: string; feedback?: Feedback
     feedback_stale?:boolean
-    explanation?: {term: string; reply: string; correction: string}
     messages: ChatMessage[]
     versions: {text: string; feedback: Feedback}[]
     material?: {title: string; passage: string; focus_note?:string; questions: {question: string; options: string[]; answer?: number; explanation?: string; evidence?: string; option_feedback?: string[]}[]}

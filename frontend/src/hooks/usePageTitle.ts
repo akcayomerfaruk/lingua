@@ -8,7 +8,7 @@ const pageKeys: Record<string, string> = {
   today: 'desk.today', words: 'nav.words', topics: 'nav.topics', study: 'desk.study', stats: 'nav.stats', labels: 'nav.labels',
 }
 const studyKeys: Record<string, string> = Object.fromEntries(
-  ['topics', 'reading', 'listening', 'speaking', 'chat', 'writing', 'shadowing', 'pronunciation', 'grammar'].map(mode => [mode, `studio.modes.${mode}`]),
+  ['topics', 'reading', 'listening', 'speaking', 'chat', 'writing', 'shadowing', 'pronunciation'].map(mode => [mode, `studio.modes.${mode}`]),
 )
 studyKeys.vocabulary = 'studio.modes.words'
 

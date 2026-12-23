@@ -122,21 +122,3 @@ export function useDeleteWord(languageId: number) {
     onSuccess: () => qc.invalidateQueries({ queryKey: base(languageId) }),
   })
 }
-
-export function useAddWordLabel(languageId: number) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ wordId, labelId }: { wordId: number; labelId: number }) =>
-      wordsApi.addLabel(languageId, wordId, labelId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: base(languageId) }),
-  })
-}
-
-export function useRemoveWordLabel(languageId: number) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ wordId, labelId }: { wordId: number; labelId: number }) =>
-      wordsApi.removeLabel(languageId, wordId, labelId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: base(languageId) }),
-  })
-}

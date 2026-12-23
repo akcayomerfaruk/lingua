@@ -12,14 +12,6 @@ export function useCatalog() {
   return useQuery({ queryKey: ['languages', 'catalog'], queryFn: languagesApi.catalog })
 }
 
-export function useLanguage(id: number) {
-  return useQuery({
-    queryKey: ['languages', id],
-    queryFn: () => languagesApi.get(id),
-    enabled: Number.isFinite(id) && id > 0,
-  })
-}
-
 export function useCreateLanguage() {
   const qc = useQueryClient()
   return useMutation({

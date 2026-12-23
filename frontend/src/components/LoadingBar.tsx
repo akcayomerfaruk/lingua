@@ -48,16 +48,3 @@ export function PageSkeleton({ label, heading = false }: { label?: string; headi
   )
 }
 
-export function ButtonProgress({ active, label, delay = 150 }: { active: boolean; label: string; delay?: number }) {
-  const visible = useDelayedVisibility(active, delay)
-  return (
-    <>
-      {active && <span className="sr-only">{label}</span>}
-      {visible && (
-        <span className="button-loading-track" role="progressbar" aria-label={label}>
-          <span className="button-loading-line" />
-        </span>
-      )}
-    </>
-  )
-}

@@ -213,10 +213,6 @@ export const wordsApi = {
   remove: (courseId: number, wordId: number) => api.delete<void>(`${path(courseId)}/${wordId}`),
   setStatus: async (courseId: number, wordId: number, status: LearningStatus) =>
     toWord(courseId, await api.put<ServerWord>(`${path(courseId)}/${wordId}/status`, {status})),
-  addLabel: async (courseId: number, wordId: number, labelId: number) =>
-    toWord(courseId, await api.put<ServerWord>(`${path(courseId)}/${wordId}/labels/${labelId}`)),
-  removeLabel: async (courseId: number, wordId: number, labelId: number) =>
-    toWord(courseId, await api.delete<ServerWord>(`${path(courseId)}/${wordId}/labels/${labelId}`)),
   /** The server keys meanings by language code, the form by number. */
   suggest: async (courseId: number, term: string): Promise<WordSuggestResponse> => {
     const result = await api.post<{senses: {part_of_speech: string | null; meanings: Record<string, string>}[]; model: string; source: string}>(
