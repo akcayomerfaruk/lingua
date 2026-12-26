@@ -8,14 +8,10 @@ import { ApiError } from '../api/client'
 import { useOperationNotification } from '../hooks/useOperationNotification'
 import { NotebookChevron } from '../components/NotebookChevron'
 import { MenuOption, NotebookMenu } from '../components/NotebookMenu'
-import { SignOutButton } from '../components/SignOutButton'
-import { useAccount } from '../hooks/useAccount'
 import { SettingsBackButton } from '../components/SettingsBackButton'
-import { UiLangDropdown } from '../components/UiLangDropdown'
 
 export function AISettingsPage() {
   const { t } = useTranslation()
-  const session = useAccount()
   const query = useQuery({ queryKey: ['ai-settings'], queryFn: aiSettingsApi.read })
   const qc = useQueryClient()
   const [draft, setDraft] = useState<AISettings | null>(null)
@@ -56,16 +52,6 @@ export function AISettingsPage() {
         <SettingsBackButton />
         <h1 className="desk-title">{t('studio.aiTitle')}</h1>
       </header>
-      <div className="settings-language">
-        <span>{t('notebook.interfaceLanguage')}</span>
-        <UiLangDropdown />
-      </div>
-      {session && (
-        <div className="settings-language">
-          <span>{session.account.email}</span>
-          <SignOutButton />
-        </div>
-      )}
       {query.isError && (
         <button className="btn-secondary" onClick={() => void query.refetch()}>
           {t('insights.retry')}

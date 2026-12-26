@@ -1,4 +1,5 @@
-import { en, expect, test } from './notebook'
+import { carryTo, openRecord } from './helpers'
+import { en, expect, test, keepRecord } from './notebook'
 
 // What writing, chat, speaking, shadowing and pronunciation have in common, and the writing page.
 
@@ -25,7 +26,7 @@ test('lost completion response can be retried without a second event or blank se
   const finish = page.getByRole('button', { name: en.studio.finish, exact: true })
   await finish.click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog.getByRole('checkbox')).not.toBeChecked()
+  await expect(keepRecord(page)).not.toBeChecked()
   const confirm = dialog.getByRole('button', { name: en.reading.history.finishAction, exact: true })
   await confirm.click()
   await expect(dialog.getByRole('alert')).toBeVisible()
@@ -87,7 +88,7 @@ test('each independent practice has an opt-in history and reopens its original c
       })
       .click()
     const dialog = page.getByRole('dialog')
-    const keep = dialog.getByRole('checkbox')
+    const keep = keepRecord(page)
     await expect(keep).not.toBeChecked()
     await keep.check()
     await dialog
@@ -100,17 +101,16 @@ test('each independent practice has an opt-in history and reopens its original c
       })
       .click()
     await expect(page).toHaveURL(`${page.url().split('/languages')[0]}${base}/history`)
-    await expect(page.locator('.reading-history-header').getByRole('link')).toHaveCount(0)
-    const row = page.getByRole('link', { name: archivedTitle, exact: true })
-    await expect(row.locator('.study-history-meta time, .study-history-open')).toHaveCount(0)
+    await expect(page.locator('.study-page-heading').getByRole('link')).toHaveCount(0)
+    const row = page.locator('.study-history-entry').filter({ hasText: archivedTitle })
+    await expect(row).toHaveAttribute('aria-pressed', 'true')
     if (mode === 'writing' || mode === 'shadowing' || mode === 'pronunciation') {
       const wordCount = (mode === 'writing' ? latest : source).split(' ').length
       await expect(row.locator('.study-history-meta')).toContainText(
         en.reading.wordCount.replace('{{count}}', String(wordCount)),
       )
-      await expect(row.locator('.listening-history-excerpt')).toHaveCount(0)
     }
-    await row.click()
+    await openRecord(page)
     await expect(page.getByRole('heading', { name: archivedTitle, exact: true })).toBeVisible()
     await page.reload()
     await expect(page.getByRole('link', { name: en.common.back, exact: true })).toHaveAttribute(
@@ -266,21 +266,18 @@ test('failed carry shows retry and preserves the writing draft', async ({ page, 
       ? route.fulfill({ status: 503, json: { detail: { code: 'provider_unavailable' } } })
       : route.continue(),
   )
-  await page
-    .locator('.studio-carry')
-    .getByRole('button', { name: en.studio.modes.chat, exact: true })
-    .click()
+  await carryTo(page, en.studio.modes.chat)
   await page
     .getByRole('dialog')
     .getByRole('button', { name: en.reliability.leave, exact: true })
     .click()
-  await expect(page.locator('.studio-error')).toBeVisible()
+  await expect(page.getByRole('alert')).toBeVisible()
   await expect(page.locator('.studio-editor')).toHaveValue(
     'Keep this writing when switching fails.',
   )
   await expect(page.getByRole('button', { name: en.insights.retry, exact: true })).toBeVisible()
   await page.getByRole('button', { name: en.insights.retry, exact: true }).click()
-  await expect(page.locator('.studio-error')).toBeVisible()
+  await expect(page.getByRole('alert')).toBeVisible()
 })
 
 test('retrying a failed hint keeps text written after the failure', async ({ page, nb }) => {
@@ -296,11 +293,11 @@ test('retrying a failed hint keeps text written after the failure', async ({ pag
       : route.continue()
   })
   await page.getByRole('button', { name: en.studio.hint, exact: true }).click()
-  await expect(page.locator('.studio-error')).toBeVisible()
+  await expect(page.getByRole('alert')).toBeVisible()
   await page.locator('.studio-editor').fill('A newer version of this text.')
   await page.getByRole('button', { name: en.insights.retry, exact: true }).click()
   await expect.poll(() => drafts.at(-1)).toBe('A newer version of this text.')
-  await expect(page.locator('.studio-error')).toBeVisible()
+  await expect(page.getByRole('alert')).toBeVisible()
   expect(drafts.at(-1)).toBe('A newer version of this text.')
 })
 
@@ -346,16 +343,17 @@ test('writing renders evidence and derived task status instead of contradictory 
   await page.getByRole('button', { name: en.studio.evaluate, exact: true }).click()
   await expect(page.locator('.writing-task-status')).toHaveText(en.writingReview.incomplete)
   await page.locator('.writing-requirement-details > summary').click()
-  await expect(page.locator('.writing-review .writing-requirement')).toContainText(
+  await expect(page.locator('.writing-requirement-details .writing-requirement')).toContainText(
     en.writingReview.missing,
   )
-  await expect(page.locator('.writing-review .writing-requirement blockquote')).toHaveText(
+  await expect(page.locator('.writing-requirement-details blockquote')).toHaveText(
     'My sister uses a wheelchair.',
   )
   await expect(page.locator('.studio-feedback')).not.toContainText('Everything is complete!')
-  await expect(page.locator('.writing-requirements')).toContainText('Write 80–120 words')
   await expect(page.getByText(en.writingReview.revisionWarning)).toBeVisible()
   await expect(page.getByText(en.writingReview.stale)).toHaveCount(0)
+  await page.getByRole('button', { name: en.studio.backTo.writing, exact: true }).click()
+  await expect(page.locator('.writing-requirements')).toContainText('Write 80–120 words')
   await page.locator('.studio-editor').fill('I would like information about wheelchair access.')
   await expect(page.getByText(en.writingReview.stale)).toBeVisible()
   await page.getByRole('button', { name: en.studio.evaluate, exact: true }).click()
@@ -370,15 +368,16 @@ test('writing requirements are visible before the first evaluation', async ({ pa
   await page.getByRole('button', { name: en.studio.start.writing, exact: true }).click()
   const draft = page.locator('textarea.studio-editor')
   await expect(draft).toHaveValue('')
-  await expect(draft).toHaveCSS('resize', 'none')
-  const height = await draft.evaluate((element) => element.clientHeight)
   await draft.fill('Long draft line\n'.repeat(35))
-  const overflow = await draft.evaluate((element) => {
-    element.scrollTop = element.scrollHeight
-    return { height: element.clientHeight, scrollTop: element.scrollTop }
-  })
-  expect(overflow.height).toBe(height)
-  expect(overflow.scrollTop).toBeGreaterThan(0)
+  // Nothing written is out of reach, whether the page grows or the text scrolls.
+  await expect
+    .poll(() =>
+      draft.evaluate((element) => {
+        element.scrollTop = element.scrollHeight
+        return element.scrollHeight - element.clientHeight - element.scrollTop
+      }),
+    )
+    .toBeLessThanOrEqual(1)
   await expect(page.locator('.writing-requirements')).toContainText('10-40 kelime yaz')
   await expect(page.locator('.studio-feedback')).toHaveCount(0)
   await page.setViewportSize({ width: 390, height: 844 })
@@ -393,7 +392,7 @@ test('writing prepares its task, reviews edits with evidence and archives the la
   await page.goto(`${nb.base}/study/writing`)
   await page.getByRole('button', { name: en.studio.start.writing, exact: true }).click()
   await expect(page.locator('.studio-editor')).toBeVisible()
-  await expect(page.locator('.desk-title')).toHaveText('Una giornata speciale')
+  await expect(page.locator('.practice-head h1')).toHaveText('Una giornata speciale')
   await expect(page.locator('.writing-requirements')).toContainText('10-40 kelime yaz')
   await expect(
     page.getByRole('button', { name: en.journey.writingPrompt, exact: true }),
@@ -403,24 +402,19 @@ test('writing prepares its task, reviews edits with evidence and archives the la
   const source = 'Ieri ho andato al mare con mia sorella e abbiamo mangiato un gelato.'
   await page.locator('.studio-editor').fill(source)
   await page.locator('.writing-hint-button').click()
-  await expect(page.locator('.writing-task .studio-hint')).toContainText(
-    'Önce nereye gittiğini yaz.',
-  )
+  await expect(page.locator('.book-side .studio-hint')).toContainText('Önce nereye gittiğini yaz.')
   await page.getByRole('button', { name: en.studio.evaluate, exact: true }).click()
   await expect(page.locator('#writing-review-title')).toBeFocused()
   await expect(page.locator('.writing-corrections')).toContainText('sono andato')
-  await expect(page.locator('.writing-strengths')).toBeVisible()
-  await expect(page.getByRole('button', { name: en.studio.evaluate, exact: true })).toBeDisabled()
+  await expect(page.locator('.review-highlights .is-good')).toBeVisible()
   await page.locator('.writing-requirement-details > summary').click()
-  await expect(page.locator('.writing-review .writing-review-requirements')).toContainText(
-    '13 words',
-  )
+  await expect(page.locator('.writing-requirement-details')).toContainText('13 words')
   expect((await nb.get(path)).state.feedback.requirements.at(-1).status).toBe('met')
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
-  await page.locator('.writing-task > details > summary').click()
   await page.locator('.writing-requirement-details > summary').click()
+  await page.getByRole('button', { name: en.studio.backTo.writing, exact: true }).click()
   await expect(page.locator('.skip-content')).not.toBeFocused()
   await page.evaluate(() => window.scrollTo(0, 0))
   const latest = source + ' Che bella giornata.'
@@ -428,10 +422,10 @@ test('writing prepares its task, reviews edits with evidence and archives the la
   await expect(page.getByText(en.writingReview.stale)).toBeVisible()
   await page.getByRole('button', { name: en.studio.finish, exact: true }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('checkbox').check()
+  await keepRecord(page).check()
   await dialog.getByRole('button', { name: en.reading.history.finishAction, exact: true }).click()
   await expect(page).toHaveURL(/\/writing\/history$/)
-  await page.getByRole('link', { name: 'Una giornata speciale', exact: true }).click()
+  await openRecord(page)
   await expect(page.locator('.studio-editor')).toHaveValue(latest)
   await expect(page.locator('.studio-editor')).toBeDisabled()
 })

@@ -80,12 +80,24 @@ class LessonPlay {
 		Exercise exercise = lesson.currentExercise();
 		String answer = attempt.stage() == Stage.ARRANGE ? arranged(attempt.question().tokens(), request.tokenOrder())
 				: written(request.answer());
-		// Only the sentence itself needs no judge; the listed alternatives were never tested alone.
-		Judgement judgement = Sentences.key(answer).equals(Sentences.key(exercise.sentence()))
-				? Judgement.exactAnswer()
-				: tutor.judge(userId, request.model(), notebook, lesson, exercise, answer);
-		return new LessonStep(attempt.answer(answer, judgement, exercise), lesson.getExercises(), exercise, answer,
-				judgement);
+		Judgement judgement = judge(userId, notebook, lesson, request, exercise, answer);
+		Attempt answered = attempt.answer(answer, judgement, exercise);
+		Question.Result result = answered.question().result();
+		return new LessonStep(answered, lesson.getExercises(), exercise, answer,
+				result == null ? judgement : result.judgement());
+	}
+
+	/** Two answers need no judge: the sentence itself, and the native sentence handed back as it is. */
+	private Judgement judge(Long userId, NotebookInfo notebook, Lesson lesson, LessonActionRequest request,
+			Exercise exercise, String answer) {
+		String key = Sentences.key(answer);
+		if (key.equals(Sentences.key(exercise.sentence()))) {
+			return Judgement.exactAnswer();
+		}
+		if (key.equals(Sentences.key(exercise.translation()))) {
+			return Judgement.otherLanguage();
+		}
+		return tutor.judge(userId, request.model(), notebook, lesson, exercise, answer);
 	}
 
 	private static String arranged(List<String> tokens, List<Integer> order) {

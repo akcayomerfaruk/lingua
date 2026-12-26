@@ -1,0 +1,28 @@
+/* A ruled page to write on. The lines move with the text and keep one faint colour: the caret alone
+   says where the writing goes. */
+.ruled {
+  --rule: 2.4rem;
+  --rule-color: color-mix(in srgb, var(--color-sage-200) 60%, transparent);
+  width: 100%;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+  background: repeating-linear-gradient(
+      transparent 0 calc(var(--rule) - 1px),
+      var(--rule-color) calc(var(--rule) - 1px) var(--rule)
+    )
+    local;
+  color: var(--color-slate-800);
+  font: 400 var(--text-lg) / var(--rule) var(--font-serif);
+  overflow-wrap: anywhere;
+}
+.ruled:is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+.ruled::placeholder {
+  color: var(--color-slate-500);
+  opacity: 1;
+}

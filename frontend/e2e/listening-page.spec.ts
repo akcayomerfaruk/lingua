@@ -1,5 +1,6 @@
+import { changeLanguage } from './helpers'
 import type { Page } from '@playwright/test'
-import { en, expect, test } from './notebook'
+import { en, expect, test, chooseSpeed } from './notebook'
 
 // The listening pages. The learner's own texts take 4 seconds to read aloud, generated ones 1 second.
 
@@ -53,56 +54,40 @@ test('listening history opens from the heading and groups clickable records by d
     .click()
   await expect(page).toHaveURL(/\/listening\/history$/)
   await expect(page.getByRole('heading', { name: en.listening.history, level: 1 })).toBeVisible()
-  await expect(page.locator('.reading-history-header a')).toHaveCount(0)
   await page.goto(`${nb.base}/study/listening/history?status=completed&size=25`)
   const history = page.getByRole('region', { name: en.listening.history })
   const search = history.getByRole('searchbox', { name: en.reading.history.search })
-  const open = history.getByRole('link', { name: topic, exact: true })
-  const row = history
-    .getByRole('listitem')
-    .filter({ has: page.getByRole('link', { name: topic, exact: true }) })
-  await expect(
-    history
-      .locator('.study-history-day')
-      .filter({ has: page.getByRole('link', { name: topic, exact: true }) })
-      .getByRole('heading', { level: 2 }),
-  ).toBeVisible()
+  const entry = history.getByRole('button', { name: new RegExp(topic) })
+  const facts = (title: string) =>
+    history.getByRole('listitem').filter({ hasText: title }).locator('.study-history-meta > *')
+  await expect(history.getByRole('heading', { level: 2 })).toHaveCount(1)
   await expect(history.getByRole('listitem')).toHaveCount(2)
   await expect(history.getByRole('combobox')).toHaveCount(1)
   await expect(history.getByRole('listitem').first()).toContainText('An evening at the library')
   await history.getByRole('combobox', { name: new RegExp(en.listening.sort) }).click()
   await history.getByRole('option', { name: en.listening.oldest, exact: true }).click()
   await expect(history.getByRole('listitem').first()).toContainText(topic)
-  await expect(
-    history.locator('.study-history-open, .listening-history-excerpt, .study-history-meta time'),
-  ).toHaveCount(0)
-  await expect(row.locator('.study-history-meta > *')).toHaveText(['0:04', 'A2'])
-  await expect(
-    history
-      .getByRole('listitem')
-      .filter({ hasText: 'An evening at the library' })
-      .locator('.study-history-meta > *'),
-  ).toHaveText(['0:04', 'B1'])
-  await expect(open).toHaveAttribute('href', new RegExp(`/listening/${id}\\?sort=oldest$`))
-  await search.hover()
-  const background = await row.evaluate((element) => getComputedStyle(element).backgroundColor)
-  await open.hover()
-  await expect(row).not.toHaveCSS('background-color', background)
-  await search.hover()
-  await search.focus()
-  await page.keyboard.press('Tab')
-  await open.focus()
-  await expect(open).toBeFocused()
-  await expect(row).not.toHaveCSS('background-color', background)
+  await expect(facts(topic)).toHaveText(['0:04', 'A2'])
+  await expect(facts('An evening at the library')).toHaveText(['0:04', 'B1'])
+  // Beside the list stands the chosen record, first of all the first one.
+  await expect(entry).toHaveAttribute('aria-pressed', 'true')
+  const record = page.locator('.history-record')
+  await history.getByRole('button', { name: /An evening at the library/ }).click()
+  await expect(record).toContainText('An evening at the library')
+  await expect(entry).toHaveAttribute('aria-pressed', 'false')
+  await entry.click()
+  await expect(record.locator('.study-history-open')).toHaveAttribute(
+    'href',
+    new RegExp(`/listening/${id}\\?`),
+  )
   await search.focus()
   await expect(search).toHaveCSS('outline-style', 'none')
   await expect(search).toHaveCSS('box-shadow', 'none')
-  await open.hover()
 
   await search.fill('missing title')
   await expect(history.getByRole('heading', { name: en.listening.noMatches })).toBeVisible()
   await search.fill('train station')
-  await expect(open).toBeVisible()
+  await expect(entry).toBeVisible()
   await expect(search).toBeFocused()
   await expect(history.getByRole('listitem')).toHaveCount(1)
   await page.setViewportSize({ width: 390, height: 840 })
@@ -111,13 +96,17 @@ test('listening history opens from the heading and groups clickable records by d
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
     ),
   ).toBeTruthy()
-  await open.scrollIntoViewIfNeeded()
-  await open.click()
-  await expect(page).toHaveURL(new RegExp(`/listening/${id}\\?sort=oldest&q=train`))
+  // On a phone the record opens over the list.
+  await expect(record).toBeHidden()
+  await entry.click()
+  const chosen = page.getByRole('dialog', { name: topic })
+  await chosen.locator('.study-history-open').click()
+  await expect(page).toHaveURL(new RegExp(`/listening/${id}\\?sort=oldest&.*q=train`))
   await expect(page.getByRole('heading', { name: topic, exact: true })).toBeVisible()
   await page.getByRole('link', { name: en.common.back, exact: true }).click()
-  await expect(page).toHaveURL(/\/listening\/history\?sort=oldest&q=train/)
-  await history
+  await expect(page).toHaveURL(/\/listening\/history\?sort=oldest&.*q=train/)
+  await entry.click()
+  await chosen
     .getByRole('button', {
       name: en.listening.deleteNamed.replace('{{title}}', topic),
       exact: true,
@@ -127,7 +116,7 @@ test('listening history opens from the heading and groups clickable records by d
     .getByRole('dialog')
     .getByRole('button', { name: en.common.delete, exact: true })
     .click()
-  await expect(open).toHaveCount(0)
+  await expect(entry).toHaveCount(0)
   await page.goto(`${nb.base}/study/listening?view=history`)
   await expect(page).toHaveURL(/\/listening\/history$/)
   await page.getByRole('link', { name: en.common.back, exact: true }).click()
@@ -164,8 +153,7 @@ test('changing interface language preserves the loaded listening audio', async (
   await expect(audio).toHaveAttribute('src', /^blob:/)
   const source = await audio.getAttribute('src')
   const count = audioRequests
-  await page.locator('.ui-language-trigger').click()
-  await page.getByRole('button', { name: 'Türkçe', exact: true }).click()
+  await changeLanguage(page, 'Türkçe')
   await expect(page.locator('html')).toHaveAttribute('lang', 'tr')
   await expect(audio).toHaveAttribute('src', source!)
   expect(audioRequests).toBe(count)
@@ -208,7 +196,7 @@ test('listening prepares a generated passage and returns to setup without openin
   await page.getByRole('button', { name: en.listening.start, exact: true }).click()
   const preparation = page.locator('.listening-preparation')
   await page.getByRole('button', { name: en.listening.acceptDuration, exact: true }).click()
-  await expect(preparation.getByRole('alert')).toHaveText(en.studio.errors.provider_unavailable)
+  await expect(preparation.getByRole('alert')).toContainText(en.studio.errors.provider_unavailable)
   await page.unroute('**/listening/*/actions')
   await preparation.getByRole('button', { name: en.insights.retry, exact: true }).click()
   await expect(page.locator('audio')).toHaveAttribute('src', /^blob:/)
@@ -223,7 +211,8 @@ test('listening prepares a generated passage and returns to setup without openin
     format: 'news',
   })
   expect(saved.state.material.questions).toHaveLength(4)
-  await expect(page.locator('#listening-questions')).toBeHidden()
+  await expect(page.locator('#listening-questions fieldset')).toHaveCount(4)
+  await expect(page.locator('#listening-transcript')).toBeHidden()
   await page.getByRole('link', { name: en.common.back, exact: true }).click()
   await expect(page).toHaveURL(/\/listening$/)
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -285,7 +274,7 @@ test('listening preserves own text, saves native playback rates and explains cho
     releaseAudio()
   }
   const preparation = page.locator('.listening-preparation')
-  await expect(preparation.getByRole('alert')).toHaveText(en.studio.errors.provider_unavailable)
+  await expect(preparation.getByRole('alert')).toContainText(en.studio.errors.provider_unavailable)
   await expect(page).toHaveURL(/\/listening$/)
   await preparation.getByRole('button', { name: en.insights.retry, exact: true }).click()
   await expect(page.locator('audio')).toHaveAttribute('src', /^blob:/)
@@ -302,57 +291,32 @@ test('listening preserves own text, saves native playback rates and explains cho
   ).toBeVisible()
   await expect(page.getByRole('button', { name: en.studio.finish, exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: en.studio.hint, exact: true })).toHaveCount(0)
-  await expect(page.locator('#listening-transcript')).toHaveAttribute('inert', '')
-  await expect(page.locator('#listening-questions')).toBeHidden()
-  const transcriptButton = page.getByRole('button', { name: en.studio.transcript, exact: true })
-  const questionButton = page.getByRole('button', { name: en.reading.showQuestions, exact: true })
-  const transcriptCard = page
-    .locator('.study-disclosure')
-    .filter({ has: page.locator('#listening-transcript') })
-  const questionCard = page.locator('.study-disclosure').filter({ has: questionButton })
-  const transcriptBox = (await transcriptCard.boundingBox())!
-  const questionBox = (await questionCard.boundingBox())!
-  expect(questionBox.y).toBeGreaterThan(transcriptBox.y + transcriptBox.height)
-  const questionPanel = page.locator('#listening-question-panel')
-  await expect(questionPanel).toHaveCSS('transition-duration', '0.24s, 0.2s, 0s')
-  await expect(page.locator('#listening-transcript')).toHaveCSS(
-    'transition-duration',
-    '0.24s, 0.2s, 0s',
-  )
-  await transcriptButton.click()
+  // The questions come first; the text stays out of sight until it is asked for.
   const transcript = page.locator('#listening-transcript')
-  const transcriptTitle = transcript.getByRole('heading', { name: title, level: 2, exact: true })
-  await expect(transcriptTitle).toBeVisible()
-  const transcriptText = transcript.locator('.listening-transcript-title + .listening-source')
-  await expect(transcriptText).toHaveCSS('border-top-width', '0px')
-  expect(await transcriptText.textContent()).toBe(source)
-  await expect(questionPanel).toHaveAttribute('inert', '')
-  await questionButton.scrollIntoViewIfNeeded()
-  const beforeQuestions = await page.evaluate(() => window.scrollY)
-  await questionButton.click()
-  await expect(page.getByRole('heading', { name: en.reading.questions, exact: true })).toBeVisible()
-  expect(await page.evaluate(() => window.scrollY)).toBe(beforeQuestions)
-  await expect(
-    page.getByRole('button', { name: en.listening.hideTranscript, exact: true }),
-  ).toHaveAttribute('aria-expanded', 'true')
-  await page.getByRole('button', { name: en.reading.hideQuestions, exact: true }).click()
+  const questionTab = page.getByRole('button', { name: en.reading.questions, exact: true })
+  const textTab = page.getByRole('button', { name: en.listening.transcript, exact: true })
+  const player = page.locator('.listening-player')
+  await expect(page.locator('#listening-questions')).toBeVisible()
+  await expect(transcript).toBeHidden()
+  await textTab.click()
   await expect(page.locator('#listening-questions')).toBeHidden()
-  await page.getByRole('button', { name: en.listening.hideTranscript, exact: true }).click()
+  expect(await transcript.textContent()).toBe(source)
+  const [side, sheet] = await Promise.all(
+    [player, transcript].map((element) => element.boundingBox()),
+  )
+  expect(side!.x + side!.width).toBeLessThanOrEqual(sheet!.x)
   const speeds = page.getByRole('group', { name: en.studio.speed, exact: true })
   await expect(page.locator('audio')).toBeHidden()
-  const playerBox = (await page.locator('.listening-player').boundingBox())!
-  const controlBox = (await page.locator('.notebook-player-controls').boundingBox())!
-  expect(controlBox.width).toBeGreaterThan(playerBox.width * 0.85)
+  await player.locator('.notebook-speed-button').click()
   await expect(speeds.getByRole('button')).toHaveCount(7)
-  await expect(page.locator('.listening-player .reading-select')).toHaveCount(0)
+  await page.keyboard.press('Escape')
   for (const rate of [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]) {
-    const button = speeds.getByRole('button', { name: `${rate}×`, exact: true })
-    await button.click()
-    await expect(button).toHaveAttribute('aria-pressed', 'true')
+    await chooseSpeed(player, String(rate))
+    await expect(player.locator('.notebook-speed-button')).toHaveText(`${rate}×`)
     expect(await page.locator('audio').evaluate((a: HTMLAudioElement) => a.playbackRate)).toBe(rate)
   }
   await expect.poll(async () => (await nb.get(path)).state.audio_speed).toBe(2)
-  await speeds.getByRole('button', { name: '1×', exact: true }).click()
+  await chooseSpeed(player, '1')
   await page.getByRole('button', { name: en.audioPlayer.play, exact: true }).click()
   await expect(page.getByRole('button', { name: en.audioPlayer.pause, exact: true })).toBeVisible()
   await page.getByRole('button', { name: en.audioPlayer.pause, exact: true }).click()
@@ -368,9 +332,11 @@ test('listening preserves own text, saves native playback rates and explains cho
   expect(await page.locator('audio').evaluate((a: HTMLAudioElement) => a.currentTime)).toBe(0)
   await page.getByRole('button', { name: en.audioPlayer.forward, exact: true }).click()
   expect(await page.locator('audio').evaluate((a: HTMLAudioElement) => a.currentTime)).toBe(4)
-  await expect(page.locator('.listening-save-state')).toHaveCount(0)
-  await page.getByRole('button', { name: en.reading.showQuestions, exact: true }).click()
+  await expect(player.getByRole('alert')).toHaveCount(0)
+  await questionTab.click()
   const questions = page.locator('#listening-questions fieldset')
+  const check = page.getByRole('button', { name: en.reading.checkAnswers, exact: true })
+  await expect(check).toBeDisabled()
   await page.route(
     `${path}/actions`,
     (route) => route.fulfill({ status: 503, json: { detail: { code: 'provider_unavailable' } } }),
@@ -378,13 +344,10 @@ test('listening preserves own text, saves native playback rates and explains cho
   )
   const first = questions.first()
   await first.getByRole('radio').nth(1).check()
-  await expect(page.locator('.listening-save-state')).toContainText(en.listening.saveError)
-  await page
-    .locator('.listening-save-state')
-    .getByRole('button', { name: en.insights.retry, exact: true })
-    .click()
-  await expect(page.locator('.listening-save-state')).toHaveCount(0)
-  await first.getByRole('button', { name: en.reading.checkQuestion, exact: true }).click()
+  const unsaved = page.getByRole('alert').filter({ hasText: en.listening.saveError })
+  await unsaved.getByRole('button', { name: en.insights.retry, exact: true }).click()
+  await expect(unsaved).toHaveCount(0)
+  await check.click()
   await expect(first.getByRole('status')).toContainText(en.reading.verdictWrong)
   await expect(questions.nth(1).getByRole('radio').first()).toBeEnabled()
   await page.locator('audio').evaluate((element) => {
@@ -400,23 +363,15 @@ test('listening preserves own text, saves native playback rates and explains cho
     .poll(() => page.locator('audio').evaluate((a: HTMLAudioElement) => a.currentTime))
     .toBe(2)
   expect(await page.locator('audio').evaluate((a: HTMLAudioElement) => a.playbackRate)).toBe(1.5)
-  await expect(
-    page
-      .getByRole('group', { name: en.studio.speed, exact: true })
-      .getByRole('button', { name: '1.5×', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('button', { name: en.reading.showQuestions, exact: true }).click()
+  await expect(player.locator('.notebook-speed-button')).toHaveText('1.5×')
   await expect(first.locator('.is-wrong').first()).toContainText(en.reading.yourAnswer)
   await expect(first.locator('.is-correct')).toContainText(en.reading.correctAnswer)
   await expect(first.locator('.reading-question-feedback')).toContainText('Yanlış 1')
-  for (let i = 1; i < 4; i++) {
-    await questions.nth(i).getByRole('radio').first().check()
-    await questions
-      .nth(i)
-      .getByRole('button', { name: en.reading.checkQuestion, exact: true })
-      .click()
+  for (let i = 1; i < 4; i++) await questions.nth(i).getByRole('radio').first().check()
+  await check.click()
+  for (let i = 1; i < 4; i++)
     await expect(questions.nth(i).getByRole('status')).toContainText(en.reading.verdictCorrect)
-  }
+  await expect(check).toHaveCount(0)
   await expect(page.locator('.reading-score')).toContainText('3 / 4 correct')
   await expect(page.locator('.reading-score li')).toHaveCount(4)
   expect((await nb.get(path)).status).toBe('completed')
@@ -451,6 +406,7 @@ test('listening preserves own text, saves native playback rates and explains cho
     expect(route.request().postDataJSON().tokens).toEqual(['listening-word'])
     return route.fulfill({ json: { added: { words: 1, topics: 0 } } })
   })
+  await textTab.click()
   const paragraph = page.locator('.listening-source p').nth(1)
   await paragraph.scrollIntoViewIfNeeded()
   await paragraph.evaluate((node) => {
@@ -474,15 +430,10 @@ test('listening preserves own text, saves native playback rates and explains cho
     .getByRole('button', { name: en.reading.saveNotebook, exact: true })
     .click()
   await expect(page.locator('.operation-notification-card')).toBeVisible()
-  await page.getByRole('button', { name: en.listening.hideTranscript, exact: true }).click()
-  await expect(page.locator('#listening-transcript')).toHaveAttribute('inert', '')
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.setViewportSize({ width: 390, height: 844 })
-  await transcriptButton.click()
-  await expect(transcriptTitle).toBeVisible()
+  await expect(transcript).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect(questionPanel).toHaveCSS('transition-property', 'none')
   await page.getByRole('link', { name: en.common.back, exact: true }).click()
   await expect(page).toHaveURL(/\/listening$/)
   await expect(page.getByRole('dialog')).toHaveCount(0)

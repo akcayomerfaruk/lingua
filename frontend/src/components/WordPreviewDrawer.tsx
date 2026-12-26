@@ -4,6 +4,7 @@ import type { LanguageBrief, Word } from '../types'
 import { LoadingBar } from './LoadingBar'
 import { WordNotebookDetail } from './NotebookDetail'
 import { EntryDialog, EntryFormActions, EntryNavigation } from './EntryDialog'
+import { EntryStudyLink } from './EntryStudyLink'
 
 export function WordPreviewDrawer({
   word,
@@ -50,9 +51,12 @@ export function WordPreviewDrawer({
   const { t } = useTranslation()
   return (
     <EntryDialog
+      key={mode}
+      form={mode === 'edit'}
+      entryTitle={mode === 'preview'}
       title={mode === 'edit' ? t('words.editTitle') : (word?.term ?? t('editor.viewWord'))}
       subtitle={mode === 'preview' && position && total ? `${position} / ${total}` : undefined}
-      eyebrow={mode === 'edit' ? undefined : t('notebook.eyebrow')}
+      eyebrow={mode === 'edit' ? undefined : t('notebook.entry')}
       busy={editSubmitting}
       onClose={onClose}
       entryKey={word?.id}
@@ -82,9 +86,16 @@ export function WordPreviewDrawer({
             <button type="button" className="entry-dialog-delete" onClick={onDelete}>
               {t('library.deleteWord')}
             </button>
-            <button type="button" className="btn-primary" onClick={onEdit}>
+            <button type="button" className="btn-ghost" onClick={onEdit}>
               {t('common.edit')}
             </button>
+            <EntryStudyLink
+              kind="word"
+              id={word.id}
+              title={word.term}
+              status={word.learning_status}
+              nextReview={word.next_review_date}
+            />
           </>
         ))
       }
@@ -96,12 +107,7 @@ export function WordPreviewDrawer({
         editContent
       ) : (
         <div className="entry-reader" key={word.id}>
-          <WordNotebookDetail
-            word={word}
-            meaningLangs={meaningLangs}
-            targetLang={targetLang}
-            showCaption={false}
-          />
+          <WordNotebookDetail word={word} meaningLangs={meaningLangs} targetLang={targetLang} />
         </div>
       )}
     </EntryDialog>

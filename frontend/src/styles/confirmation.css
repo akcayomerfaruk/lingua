@@ -1,20 +1,75 @@
-.confirmation-dialog {
-  max-width: 430px;
+.modal-panel {
   border: 1px solid var(--color-slate-200);
-  border-radius: var(--radius-box);
+  border-radius: var(--radius-card);
   background: var(--color-white);
   box-shadow: var(--shadow-dialog);
+  overflow: hidden;
 }
-.confirmation-dialog > div:first-child {
-  padding: 20px 24px 0;
-  border: 0;
+.modal-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px 12px;
 }
-.confirmation-dialog > div:first-child h2 {
-  font: var(--text-lg)/1.3 var(--font-serif);
+.modal-header h2 {
+  font: 400 var(--text-xl)/1.25 var(--font-serif);
   color: var(--color-slate-800);
+  overflow-wrap: anywhere;
 }
-.confirmation-dialog > div:last-child {
-  padding: 8px 24px 20px;
+.modal-header p {
+  margin-top: 4px;
+  color: var(--color-slate-600);
+  font-size: var(--text-sm);
+}
+.modal-header .btn-icon {
+  margin: -4px -8px 0 0;
+}
+.modal-body {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 24px 24px;
+}
+/* Every dialog ends the same way: the way back first, the main button at the right edge. */
+.modal-footer,
+.reading-exit-actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.modal-footer {
+  padding: 0 24px 22px;
+}
+.reading-exit-actions {
+  margin-top: 20px;
+}
+.modal-footer > button,
+.reading-exit-actions > button {
+  min-height: 44px;
+}
+.dialog-stack {
+  display: grid;
+  gap: 16px;
+  color: var(--color-slate-600);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+.confirmation-entry {
+  padding: 14px 18px;
+}
+.confirmation-entry > .entry-detail-title {
+  font-size: var(--text-xl);
+}
+.confirmation-entry > .entry-meaning {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: var(--text-base);
 }
 .confirmation-message {
   color: var(--color-slate-600);
@@ -26,8 +81,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
-  margin-top: 20px;
+  gap: 10px;
 }
 /* A question above an open panel or dialog: only one backdrop darkens the page. */
 .modal-layer:has(> .confirmation-dialog) > .modal-backdrop {

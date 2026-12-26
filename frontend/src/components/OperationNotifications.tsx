@@ -5,6 +5,7 @@ import {
   type NotificationAction,
   type NotificationTone,
 } from '../hooks/useOperationNotification'
+import { FadingList } from './FadingList'
 
 export function OperationNotificationCard({
   children,
@@ -118,30 +119,31 @@ export function OperationNotifications({
       {createPortal(
         <div className="operation-notification-stack">
           {persistent}
-          {items.map((item) => (
-            <OperationNotificationCard
-              key={item.id}
-              tone={item.tone}
-              action={
-                item.action && (
-                  <button
-                    type="button"
-                    className="notification-action"
-                    onClick={() => {
-                      setItems((current) => current.filter((toast) => toast.id !== item.id))
-                      item.action?.onClick()
-                    }}
-                  >
-                    {item.action.label}
-                  </button>
-                )
-              }
-            >
-              {item.lines.map((line, index) => (
-                <strong key={index}>{line}</strong>
-              ))}
-            </OperationNotificationCard>
-          ))}
+          <FadingList items={items} keyOf={(item) => item.id}>
+            {(item) => (
+              <OperationNotificationCard
+                tone={item.tone}
+                action={
+                  item.action && (
+                    <button
+                      type="button"
+                      className="notification-action"
+                      onClick={() => {
+                        setItems((current) => current.filter((toast) => toast.id !== item.id))
+                        item.action?.onClick()
+                      }}
+                    >
+                      {item.action.label}
+                    </button>
+                  )
+                }
+              >
+                {item.lines.map((line, index) => (
+                  <strong key={index}>{line}</strong>
+                ))}
+              </OperationNotificationCard>
+            )}
+          </FadingList>
         </div>,
         document.body,
       )}

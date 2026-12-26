@@ -9,7 +9,9 @@ import { DraftContext, useDraftGuard } from '../hooks/useDraftGuard'
 import { translateApiError } from '../lib/apiErrors'
 import { LanguagePicker } from './LanguagePicker'
 import { LoadingState } from './LoadingBar'
+import { NotebookCover } from './NotebookCover'
 import { Modal } from './Modal'
+import { ErrorNotice } from './ErrorNotice'
 
 export function CreateNotebookDialog({
   onClose,
@@ -62,8 +64,8 @@ export function CreateNotebookDialog({
       )}
       <Modal
         title={t('picker.create')}
-        className="notebook-course-dialog"
-        maxWidth="max-w-xl"
+        className="notebook-course-dialog is-spread"
+        maxWidth="max-w-4xl"
         busy={create.isPending}
         inertBackground
         onClose={() => void leave(onClose)}
@@ -114,12 +116,7 @@ export function CreateNotebookDialog({
         ) : catalog.isPending ? (
           <LoadingState label={t('common.loading')} />
         ) : (
-          <div role="alert">
-            <p>{t('desk.loadError')}</p>
-            <button className="btn-secondary" onClick={() => void catalog.refetch()}>
-              {t('insights.retry')}
-            </button>
-          </div>
+          <ErrorNotice onRetry={() => void catalog.refetch()}>{t('desk.loadError')}</ErrorNotice>
         )}
       </Modal>
     </DraftContext.Provider>
@@ -251,105 +248,127 @@ function CourseForm({
     )
   }
 
+  const language = (ref: LangRef | null) => catalog.find((option) => option.id === ref?.id)
+  const cover = language(target)
   return (
-    <form id={formId} ref={form} onSubmit={submit} noValidate className="notebook-course-form">
-      <fieldset disabled={submitting} className="notebook-setup-fields">
-        {field('target', t('notebookLibrary.target'), target, catalog, false, (value) => {
-          setTarget(value)
-          setNative(null)
-          setHelpers([])
-        })}
-        {field(
-          'native',
-          t('notebookLibrary.native'),
-          native,
-          catalog.filter((option) => option.code.toLowerCase() !== code(target)),
-          !targetReady,
-          (value) => {
-            setNative(value)
+    <div className="entry-form-layout">
+      <form id={formId} ref={form} onSubmit={submit} noValidate className="notebook-course-form">
+        <fieldset disabled={submitting} className="notebook-setup-fields">
+          {field('target', t('notebookLibrary.target'), target, catalog, false, (value) => {
+            setTarget(value)
+            setNative(null)
             setHelpers([])
-          },
-        )}
-        <div className="notebook-helper-section">
-          <p className="field-label">
-            {t('languages.helperLangs')}{' '}
-            <span className="notebook-optional">{t('notebookLibrary.optional')}</span>
-          </p>
-          {helpers.map((helper, index) => (
-            <div className="notebook-helper-row" key={index}>
-              {field(
-                `helper-${index}`,
-                `${t('languages.helperLangs')} ${index + 1}`,
-                helper,
-                catalog.filter(
-                  (option) =>
-                    ![
-                      code(target),
-                      code(native),
-                      ...helpers.filter((_, i) => i !== index).map(code),
-                    ].includes(option.code.toLowerCase()),
-                ),
-                !nativeReady,
-                (value) => setHelpers((rows) => rows.map((row, i) => (i === index ? value : row))),
-              )}
+          })}
+          {field(
+            'native',
+            t('notebookLibrary.native'),
+            native,
+            catalog.filter((option) => option.code.toLowerCase() !== code(target)),
+            !targetReady,
+            (value) => {
+              setNative(value)
+              setHelpers([])
+            },
+          )}
+          <div className="notebook-helper-section">
+            <p className="field-label">
+              {t('languages.helperLangs')}{' '}
+              <span className="notebook-optional">{t('notebookLibrary.optional')}</span>
+            </p>
+            {helpers.map((helper, index) => (
+              <div className="notebook-helper-row" key={index}>
+                {field(
+                  `helper-${index}`,
+                  `${t('languages.helperLangs')} ${index + 1}`,
+                  helper,
+                  catalog.filter(
+                    (option) =>
+                      ![
+                        code(target),
+                        code(native),
+                        ...helpers.filter((_, i) => i !== index).map(code),
+                      ].includes(option.code.toLowerCase()),
+                  ),
+                  !nativeReady,
+                  (value) =>
+                    setHelpers((rows) => rows.map((row, i) => (i === index ? value : row))),
+                )}
+                <button
+                  type="button"
+                  className="notebook-helper-remove"
+                  disabled={submitting}
+                  aria-label={t('notebookLibrary.removeHelper', { n: index + 1 })}
+                  onClick={() => setHelpers((rows) => rows.filter((_, i) => i !== index))}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="18"
+                    height="18"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 6 12 12M18 6 6 18" />
+                  </svg>
+                </button>
+              </div>
+            ))}
+            {helpers.length < MAX_HELPERS && (
               <button
                 type="button"
-                className="notebook-helper-remove"
-                disabled={submitting}
-                aria-label={t('notebookLibrary.removeHelper', { n: index + 1 })}
-                onClick={() => setHelpers((rows) => rows.filter((_, i) => i !== index))}
+                className="notebook-add-helper"
+                disabled={!nativeReady || submitting}
+                onClick={() => setHelpers((rows) => [...rows, null])}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="18"
-                  height="18"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  aria-hidden="true"
-                >
-                  <path d="m6 6 12 12M18 6 6 18" />
-                </svg>
+                + {t('languages.addHelper')}
               </button>
-            </div>
-          ))}
-          {helpers.length < MAX_HELPERS && (
-            <button
-              type="button"
-              className="notebook-add-helper"
-              disabled={!nativeReady || submitting}
-              onClick={() => setHelpers((rows) => [...rows, null])}
-            >
-              + {t('languages.addHelper')}
-            </button>
-          )}
-        </div>
-        <fieldset className="notebook-color-picker">
-          <legend className="field-label">{t('languages.coverColor')}</legend>
-          <div>
-            {(['sage', 'sand', 'blue', 'clay'] as const).map((tone) => (
-              <label key={tone} data-color={tone}>
-                <input
-                  type="radio"
-                  name={`${formId}-cover-color`}
-                  value={tone}
-                  checked={color === tone}
-                  onChange={() => setColor(tone)}
-                />
-                <span className="notebook-color-swatch" aria-hidden="true" />
-                <span>{t(`languages.colors.${tone}`)}</span>
-              </label>
-            ))}
+            )}
           </div>
+          <fieldset className="notebook-color-picker">
+            <legend className="field-label">{t('languages.coverColor')}</legend>
+            <div>
+              {(['sage', 'sand', 'blue', 'clay'] as const).map((tone) => (
+                <label key={tone} data-color={tone}>
+                  <input
+                    type="radio"
+                    name={`${formId}-cover-color`}
+                    value={tone}
+                    checked={color === tone}
+                    onChange={() => setColor(tone)}
+                  />
+                  <span className="notebook-color-swatch" aria-hidden="true" />
+                  <span>{t(`languages.colors.${tone}`)}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </fieldset>
-      </fieldset>
-      {!!error && (
-        <p ref={serverError} tabIndex={-1} role="alert" className="notebook-field-error">
-          {error instanceof Error && translateApiError(t, error) === error.message
-            ? t('notebookLibrary.createFailed')
-            : translateApiError(t, error)}
-        </p>
-      )}
-    </form>
+        {!!error && (
+          <p ref={serverError} tabIndex={-1} role="alert" className="notebook-field-error">
+            {error instanceof Error && translateApiError(t, error) === error.message
+              ? t('notebookLibrary.createFailed')
+              : translateApiError(t, error)}
+          </p>
+        )}
+      </form>
+      <aside className="entry-preview" aria-hidden="true">
+        <p className="book-kicker">{t('editor.inNotebook')}</p>
+        <div className={`desk-cover${cover ? '' : ' is-blank'}`} data-color={color}>
+          <div className="desk-cover-open">
+            <span className="notebook-bookmark" />
+            <NotebookCover
+              course={{
+                code: cover?.code ?? '—',
+                name: cover?.name ?? t('notebookLibrary.target'),
+                native_name: cover?.native_name ?? '',
+                native_language: language(native) ?? null,
+                helper_languages: helpers.flatMap((ref) => language(ref) ?? []),
+              }}
+            />
+          </div>
+        </div>
+      </aside>
+    </div>
   )
 }

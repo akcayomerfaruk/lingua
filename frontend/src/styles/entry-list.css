@@ -53,10 +53,75 @@
 .notebook-clear-filters:hover {
   background: var(--color-sage-100);
 }
+/* Rows of one page, not separate cards: a thin line between them and a tint on the chosen one. */
+.notebook-list,
+.study-picker-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
 .notebook-list {
   transition: opacity 0.15s;
 }
 .notebook-list.is-stale {
   opacity: 0.55;
   transition-delay: 0.15s;
+}
+
+/* Labels: the order is changed by the grip, the page beside it belongs to the chosen one. */
+.label-list {
+  isolation: isolate;
+  overflow: clip;
+}
+.label-list > li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 52px;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--color-slate-200);
+}
+.label-list > li:last-child {
+  border-bottom-color: transparent;
+}
+.label-list > li.is-selected {
+  border-radius: var(--radius-control);
+  background: var(--color-sage-100);
+}
+.label-list > li.is-dragging {
+  z-index: 1;
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+  box-shadow: var(--shadow-raised);
+}
+.label-row {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.label-entries > ul > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-slate-200);
+}
+.label-entries > ul > li > strong {
+  font: 400 var(--text-base)/1.4 var(--font-serif);
+  overflow-wrap: anywhere;
+}
+.label-entries > ul > li > span:not(.entry-chip) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-slate-500);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.label-entries .entry-chip {
+  background: var(--color-sage-50);
 }

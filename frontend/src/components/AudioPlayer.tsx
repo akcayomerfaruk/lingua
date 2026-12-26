@@ -182,7 +182,6 @@ export function AudioPlayer({
           >
             <PlayerIcon name="forward" />
           </button>
-          <span className="notebook-player-separator" aria-hidden="true" />
           <button
             type="button"
             aria-label={t(muted ? 'audioPlayer.unmute' : 'audioPlayer.mute')}
@@ -199,20 +198,20 @@ export function AudioPlayer({
           >
             <PlayerIcon name={muted ? 'muted' : 'volume'} />
           </button>
+          <PlaybackRates
+            speed={speed}
+            disabled={failed || disabled}
+            onChange={(rate) => {
+              onSpeed(rate)
+              const element = audioRef.current
+              if (element) {
+                element.playbackRate = rate
+                onProgress?.(true)
+              }
+            }}
+          />
         </div>
       </div>
-      <PlaybackRates
-        speed={speed}
-        disabled={failed || disabled}
-        onChange={(rate) => {
-          onSpeed(rate)
-          const element = audioRef.current
-          if (element) {
-            element.playbackRate = rate
-            onProgress?.(true)
-          }
-        }}
-      />
       <div className="notebook-player-message" role="status" aria-live="polite">
         {failed ? (
           <>

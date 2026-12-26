@@ -3,7 +3,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { readingApi, type ReadingCandidate, type ReadingSelection } from '../api/reading'
-import { Modal } from '../components/Modal'
+import { ExplanationDialog } from '../components/ExplanationDialog'
 import { NavigationIcon } from '../components/NavigationIcon'
 import { ReadingCollection } from '../components/ReadingCollection'
 import { useNotebookSaveNotification } from './useNotebookSaveNotification'
@@ -213,19 +213,6 @@ export function usePassageCollection(
     }
   }
 
-  const selectedText = analysisSelection?.selection
-    .trim()
-    .replace(/[.!?…。！？]+$/u, '')
-    .toLocaleLowerCase()
-  const showSelectedText =
-    !candidate?.reliable ||
-    ![candidate.term, candidate.example].some(
-      (text) =>
-        text
-          .trim()
-          .replace(/[.!?…。！？]+$/u, '')
-          .toLocaleLowerCase() === selectedText,
-    )
   const canCollect = candidate?.reliable && candidate.token && !candidate.existing_id
 
   const button = (
@@ -266,120 +253,33 @@ export function usePassageCollection(
         </button>
       )}
       {analysisSelection && (
-        <Modal
-          title={t('reading.explain')}
-          onClose={closeAnalysis}
-          busy={collecting}
-          maxWidth="max-w-xl"
-          className="reading-dialog reading-explain-dialog"
-          footer={
-            canCollect ? (
-              <div className="lexicon-dialog-actions">
-                <button
-                  type="button"
-                  className="btn-primary"
-                  disabled={collecting || alreadyCollected || collected.length >= 50}
-                  onClick={() => void collect()}
-                >
-                  {collecting && <span className="lexicon-spinner" aria-hidden="true" />}
-                  <span aria-live="polite">
-                    {t(
-                      collecting
-                        ? 'reading.collecting'
-                        : analysisError
-                          ? 'insights.retry'
-                          : alreadyCollected
-                            ? 'reading.collected'
-                            : 'reading.collectForReading',
-                    )}
-                  </span>
-                </button>
-              </div>
-            ) : undefined
+        <ExplanationDialog
+          selection={analysisSelection.selection}
+          candidate={candidate}
+          targetCode={targetCode}
+          analyzing={analysisBusy}
+          error={analysisError}
+          collect={
+            canCollect
+              ? {
+                  label: t(
+                    collecting
+                      ? 'reading.collecting'
+                      : analysisError
+                        ? 'insights.retry'
+                        : alreadyCollected
+                          ? 'reading.collected'
+                          : 'reading.collectForReading',
+                  ),
+                  busy: collecting,
+                  disabled: alreadyCollected || collected.length >= 50,
+                  onClick: () => void collect(),
+                }
+              : undefined
           }
-        >
-          {showSelectedText && (
-            <blockquote className="reading-explain-selection" lang={targetCode} dir="auto">
-              {analysisSelection.selection}
-            </blockquote>
-          )}
-          {analysisBusy && (
-            <p role="status" className="lexicon-loading">
-              <span className="lexicon-spinner" aria-hidden="true" />
-              {t('reading.analyzing')}
-            </p>
-          )}
-          {analysisError && (
-            <div role="alert" className="reading-error">
-              <p>{analysisError}</p>
-              {!canCollect && (
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => void explain(analysisSelection)}
-                >
-                  {t('insights.retry')}
-                </button>
-              )}
-            </div>
-          )}
-          {candidate && (
-            <>
-              {candidate.reliable ? (
-                <article className="reading-explain-card">
-                  <header className="reading-explain-meaning">
-                    <div>
-                      <h3 lang={candidate.kind === 'topic' ? undefined : targetCode} dir="auto">
-                        {candidate.term}
-                      </h3>
-                      <p>{candidate.meaning}</p>
-                    </div>
-                    {candidate.level && <span className="lesson-level">{candidate.level}</span>}
-                  </header>
-                  <div className="reading-explain-notes">
-                    {candidate.explanation.trim() !== candidate.meaning.trim() && (
-                      <p>{candidate.explanation}</p>
-                    )}
-                    {(candidate.kind === 'topic' ? candidate.description : candidate.usage) && (
-                      <section>
-                        <h4>{t('reading.usage')}</h4>
-                        <p>
-                          {candidate.kind === 'topic' ? candidate.description : candidate.usage}
-                        </p>
-                      </section>
-                    )}
-                  </div>
-                  <figure className="reading-explain-example">
-                    <figcaption>{t('reading.sourceExample')}</figcaption>
-                    <blockquote lang={targetCode} dir="auto">
-                      {candidate.example}
-                    </blockquote>
-                    <p className="reading-muted">{candidate.translation}</p>
-                  </figure>
-                </article>
-              ) : (
-                <div className="reading-selection-guidance" role="status">
-                  <p>
-                    {t(
-                      candidate.reason === 'incomplete_selection'
-                        ? 'reading.incompleteSelection'
-                        : 'reading.selectionUnclear',
-                    )}
-                  </p>
-                  {candidate.explanation && <p>{candidate.explanation}</p>}
-                  <button type="button" className="btn-secondary" onClick={closeAnalysis}>
-                    {t('reading.selectAgain')}
-                  </button>
-                </div>
-              )}
-              {candidate.existing_id && (
-                <p role="status" className="reading-muted">
-                  {t('reading.existing')}
-                </p>
-              )}
-            </>
-          )}
-        </Modal>
+          onRetry={() => void explain(analysisSelection)}
+          onClose={closeAnalysis}
+        />
       )}
       {review && (
         <ReadingCollection

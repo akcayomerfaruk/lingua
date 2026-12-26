@@ -1,25 +1,11 @@
 /* Practice studio: generous paper surfaces, quiet controls, readable prose. */
 .studio-hub,
-.studio-workspace,
 .studio-setup {
   min-width: 0;
 }
-.studio-carry > h2 {
-  font: normal var(--text-xl) var(--font-serif);
-  margin-bottom: 18px;
-}
 .studio-setup header,
-.studio-workspace header,
 .studio-settings header {
   margin: 24px 0 30px;
-}
-.studio-topline {
-  display: flex;
-  justify-content: space-between;
-  gap: 15px;
-  flex-wrap: wrap;
-  font-size: var(--text-sm);
-  color: var(--color-slate-500);
 }
 .studio-paper {
   background: var(--color-white);
@@ -46,8 +32,7 @@
 .studio-settings select,
 .studio-setup input:not([type='checkbox'], .notebook-search),
 .studio-setup select,
-.studio-setup textarea,
-.studio-model select {
+.studio-setup textarea:not(:where(.ruled)) {
   width: 100%;
   border: 1px solid var(--color-slate-200);
   background: var(--color-slate-50);
@@ -63,8 +48,7 @@
 .studio-paper details {
   margin: 20px 0;
 }
-.studio-paper summary,
-.studio-model summary {
+.studio-paper summary {
   cursor: pointer;
   color: var(--color-sage-600);
   font-size: var(--text-sm);
@@ -80,65 +64,6 @@
   align-items: center;
   flex-wrap: wrap;
   margin: 22px 0;
-}
-.studio-vocabulary {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 18px;
-}
-.studio-vocabulary span {
-  padding: 4px 10px;
-  background: var(--color-sage-100);
-  color: var(--color-sage-600);
-  border-radius: 4px;
-  font-size: var(--text-xs);
-}
-.studio-passage {
-  white-space: pre-wrap;
-  font: normal var(--text-lg)/1.95 var(--font-serif);
-  overflow-wrap: anywhere;
-  max-width: 70ch;
-  margin: 20px auto;
-}
-
-.studio-editor-label {
-  display: block;
-  color: var(--color-slate-500);
-  font-size: var(--text-sm);
-}
-.studio-editor-label textarea {
-  display: block;
-  margin: 18px 0;
-  width: 100%;
-  padding: 18px;
-  border: 1px solid var(--color-slate-200);
-  border-radius: var(--radius-control);
-  line-height: 1.8;
-  color: var(--color-slate-800);
-}
-.studio-editor-label .studio-editor {
-  font: normal var(--text-lg)/2 var(--font-serif);
-  background: repeating-linear-gradient(
-    var(--color-white),
-    var(--color-white) calc(2.3rem - 1px),
-    var(--color-slate-100) calc(2.3rem - 1px),
-    var(--color-slate-100) 2.3rem
-  );
-  min-height: 340px;
-  border: none;
-  padding: 0;
-}
-.studio-editor-label .studio-editor:focus {
-  outline: none;
-}
-.studio-editor-status {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: var(--text-xs);
-  color: var(--color-slate-500);
-  margin-bottom: 18px;
 }
 
 .studio-feedback {
@@ -161,37 +86,6 @@
 .studio-feedback small {
   color: var(--color-slate-500);
 }
-.studio-hint {
-  padding: 20px;
-  background: var(--color-sand-50);
-  border-left: 3px solid var(--color-sand-500);
-  margin-top: 24px;
-  line-height: 1.8;
-}
-.studio-carry {
-  margin: 36px 0;
-  padding-top: 24px;
-  border-top: 1px solid var(--color-slate-200);
-}
-.studio-carry > p {
-  color: var(--color-slate-500);
-  font-size: var(--text-sm);
-}
-.studio-model {
-  font-size: var(--text-xs);
-}
-.studio-model select {
-  max-width: 400px;
-  margin-right: 12px;
-}
-.studio-error {
-  padding: 16px;
-  border: 1px solid var(--color-clay-300);
-  background: var(--color-clay-50);
-  border-radius: var(--radius-control);
-  margin: 20px 0;
-  color: var(--color-clay-700);
-}
 .studio-chain {
   padding: 28px 0;
   border-bottom: 1px solid var(--color-slate-200);
@@ -206,9 +100,6 @@
   line-height: 1.7;
 }
 @media (max-width: 33.75rem) {
-  .studio-passage {
-    font-size: var(--text-base);
-  }
   .studio-paper {
     padding: 22px 18px;
   }

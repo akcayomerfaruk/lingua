@@ -5,6 +5,7 @@ import { languagesApi, type PendingCourseDeletion } from '../api/languages'
 import { courseSlug } from '../lib/courseSlug'
 import { langName } from '../lib/langName'
 import { getSelectedCourseSlug, setSelectedCourseSlug } from '../lib/selectedLanguage'
+import { FadingList } from './FadingList'
 import { OperationNotificationCard } from './OperationNotifications'
 
 export function DeletionNotifications() {
@@ -59,34 +60,36 @@ export function DeletionNotifications() {
   }
 
   return (
-    <>
-      {(rows ?? [])
-        .filter((row) => Date.parse(row.expires_at) > now || busy.includes(row.token))
-        .map((row) => (
-          <OperationNotificationCard
-            key={row.token}
-            tone={errors[row.token] ? 'error' : 'success'}
-            remaining={Math.max(0, Math.min(1, (Date.parse(row.expires_at) - now) / 8000))}
-            action={
-              <button
-                className="notification-action"
-                disabled={busy.includes(row.token)}
-                onClick={() => void undo(row.token)}
-              >
-                {t('languages.undo')}
-              </button>
-            }
-          >
-            <strong>{t('languages.deleted')}</strong>
-            <span>
-              {langName(t, row.course.code, row.course.name)} ·{' '}
-              {langName(t, row.course.native_language.code, row.course.native_language.name)}
-              {row.course.helper_languages.length > 0 &&
-                ` · ${row.course.helper_languages.map((h) => langName(t, h.code, h.name)).join(', ')}`}
-            </span>
-            {errors[row.token] && <p>{errors[row.token]}</p>}
-          </OperationNotificationCard>
-        ))}
-    </>
+    <FadingList
+      items={(rows ?? []).filter(
+        (row) => Date.parse(row.expires_at) > now || busy.includes(row.token),
+      )}
+      keyOf={(row) => row.token}
+    >
+      {(row) => (
+        <OperationNotificationCard
+          tone={errors[row.token] ? 'error' : 'success'}
+          remaining={Math.max(0, Math.min(1, (Date.parse(row.expires_at) - now) / 8000))}
+          action={
+            <button
+              className="notification-action"
+              disabled={busy.includes(row.token)}
+              onClick={() => void undo(row.token)}
+            >
+              {t('languages.undo')}
+            </button>
+          }
+        >
+          <strong>{t('languages.deleted')}</strong>
+          <span>
+            {langName(t, row.course.code, row.course.name)} ·{' '}
+            {langName(t, row.course.native_language.code, row.course.native_language.name)}
+            {row.course.helper_languages.length > 0 &&
+              ` · ${row.course.helper_languages.map((h) => langName(t, h.code, h.name)).join(', ')}`}
+          </span>
+          {errors[row.token] && <p>{errors[row.token]}</p>}
+        </OperationNotificationCard>
+      )}
+    </FadingList>
   )
 }

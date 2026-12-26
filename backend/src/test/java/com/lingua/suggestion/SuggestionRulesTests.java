@@ -52,6 +52,17 @@ class SuggestionRulesTests {
 	}
 
 	@Test
+	void onlyADifferentSpellingIsACorrection() {
+		assertThat(Spelling.correction("vilain", " villain ")).isEqualTo("villain");
+		assertThat(Spelling.correction("perche", "perché")).isEqualTo("perché");
+		assertThat(Spelling.correction("Haus", "haus")).isNull();
+		assertThat(Spelling.correction("ice  cream", "ice cream")).isNull();
+		assertThat(Spelling.correction("villain", "")).isNull();
+		assertThat(Spelling.correction("villain", null)).isNull();
+		assertThat(Spelling.correction("villain", "x".repeat(201))).isNull();
+	}
+
+	@Test
 	void relatedWordsGoOnePerLine() {
 		assertThat(WordSuggester.wordFamily("teach: öğretmek, teacher: öğretmen, öğretim: teaching"))
 			.isEqualTo("teach: öğretmek\nteacher: öğretmen\nöğretim: teaching");

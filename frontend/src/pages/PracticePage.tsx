@@ -29,6 +29,7 @@ import {
   type PracticeSession,
 } from '../api/practice'
 import { ApiError } from '../api/client'
+import { ErrorNotice } from '../components/ErrorNotice'
 
 const SpeakingWorkspace = lazy(() =>
   import('../components/SpeakingWorkspace').then((m) => ({ default: m.SpeakingWorkspace })),
@@ -93,14 +94,7 @@ export function PracticePage() {
       <PracticeSetup key={`${courseId}-${mode}`} mode={mode as PracticeMode} courseId={courseId} />
     )
   if (session.isError)
-    return (
-      <div role="alert">
-        <p>{t('studio.error')}</p>
-        <button className="btn-secondary" onClick={() => void session.refetch()}>
-          {t('insights.retry')}
-        </button>
-      </div>
-    )
+    return <ErrorNotice onRetry={() => void session.refetch()}>{t('studio.error')}</ErrorNotice>
   if (!session.data) return <p>{t('common.loading')}</p>
   if (archivedSession && (session.data.mode !== mode || !session.data.state.saved_to_history))
     return <Navigate to={`${base}/study/${mode}/history`} replace />
@@ -221,111 +215,117 @@ function PracticeSetup({ mode, courseId }: { mode: PracticeMode; courseId: numbe
     <div className="studio-setup study-preparation" data-study-mode={mode}>
       <StudyBackControl to={`${base}/study`} />
       <TransientNotice draft active={!!topic.trim()} allowLeave={() => entering.current} />
-      <StudyPageHeading
-        title={t(`studio.modes.${mode}`)}
-        description={t(`studio.descriptions.${mode}`)}
-        icon={mode}
-      >
-        {hasHistory && (
-          <Link
-            className="btn-secondary spread-action"
-            to={`${base}/study/${mode}/history`}
-            aria-disabled={busy || undefined}
-            tabIndex={busy ? -1 : undefined}
-            onClick={(event) => {
-              if (busy) event.preventDefault()
-            }}
-          >
-            <NavigationIcon name="journal" />
-            {t('practiceArchive.title', { mode: t(`studio.modes.${mode}`) })}
-          </Link>
-        )}
-      </StudyPageHeading>
-      <div className="studio-paper">
-        <fieldset className="studio-setup-fields" disabled={busy}>
-          <section className="reading-topic-choice" aria-label={t('reading.topic')}>
-            <div className="reading-topic-heading">
-              <span>{t('reading.topic')}</span>
-              <SegmentedControl
-                label={t('reading.topic')}
-                value={customTopic}
-                onChange={setCustomTopic}
-                options={[
-                  { value: false, label: t('reading.topicAutomatic') },
-                  { value: true, label: t('reading.topicCustom'), controls: 'studio-custom-topic' },
-                ]}
-              />
-            </div>
-            {customTopic && (
-              <input
-                id="studio-custom-topic"
-                className="reading-topic-input"
-                aria-label={t('reading.topic')}
-                maxLength={500}
-                value={topic}
-                onChange={(e) => setTopic(e.target.value)}
-                placeholder={t('reading.topicPlaceholder')}
-              />
-            )}
-          </section>
-          <div className="studio-menu-grid">
-            <ReadingSelect
-              label={t('studio.level')}
-              value={level}
-              onChange={setLevel}
-              options={['auto', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((value) => ({
-                value,
-                label: value === 'auto' ? t('journey.auto') : value,
-              }))}
-            />
-            {mode === 'writing' && (
+      <div className="study-tabbed">
+        <StudyPageHeading
+          title={t(`studio.modes.${mode}`)}
+          description={t(`studio.descriptions.${mode}`)}
+          icon={mode}
+        >
+          {hasHistory && (
+            <Link
+              className="btn-secondary spread-action"
+              to={`${base}/study/${mode}/history`}
+              aria-disabled={busy || undefined}
+              tabIndex={busy ? -1 : undefined}
+              onClick={(event) => {
+                if (busy) event.preventDefault()
+              }}
+            >
+              <NavigationIcon name="journal" />
+              {t('practiceArchive.title', { mode: t(`studio.modes.${mode}`) })}
+            </Link>
+          )}
+        </StudyPageHeading>
+        <section className="studio-paper">
+          <fieldset className="studio-setup-fields" disabled={busy}>
+            <section className="reading-topic-choice" aria-label={t('reading.topic')}>
+              <div className="reading-topic-heading">
+                <span>{t('reading.topic')}</span>
+                <SegmentedControl
+                  label={t('reading.topic')}
+                  value={customTopic}
+                  onChange={setCustomTopic}
+                  options={[
+                    { value: false, label: t('reading.topicAutomatic') },
+                    {
+                      value: true,
+                      label: t('reading.topicCustom'),
+                      controls: 'studio-custom-topic',
+                    },
+                  ]}
+                />
+              </div>
+              {customTopic && (
+                <input
+                  id="studio-custom-topic"
+                  className="reading-topic-input"
+                  aria-label={t('reading.topic')}
+                  maxLength={500}
+                  value={topic}
+                  onChange={(e) => setTopic(e.target.value)}
+                  placeholder={t('reading.topicPlaceholder')}
+                />
+              )}
+            </section>
+            <div className="studio-menu-grid">
               <ReadingSelect
-                label={t('journey.format')}
-                value={writingFormat}
-                onChange={setWritingFormat}
-                options={['essay', 'article', 'journal', 'letter', 'opinion'].map((value) => ({
+                label={t('studio.level')}
+                value={level}
+                onChange={setLevel}
+                options={['auto', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((value) => ({
                   value,
-                  label: t(`journey.${value}`),
+                  label: value === 'auto' ? t('journey.auto') : value,
                 }))}
               />
-            )}
-          </div>
-          <ReadingNotebookSources
-            mode={mode}
-            courseId={courseId}
-            source={source}
-            setSource={setSource}
-            wordMode={wordSelection}
-            setWordMode={setWordSelection}
-            topicMode={topicSelection}
-            setTopicMode={setTopicSelection}
-            wordIds={wordIds}
-            setWordIds={setWordIds}
-            topicIds={topicIds}
-            setTopicIds={setTopicIds}
-          />
-          {error && <p role="alert">{error}</p>}
-          <footer className="study-setup-actions">
-            <p className="studio-note" role={busy ? 'status' : undefined}>
-              {t(
-                mode === 'writing'
-                  ? busy
-                    ? 'writingReview.preparing'
-                    : level === 'auto'
-                      ? 'writingReview.autoLevelHint'
-                      : 'studio.independent'
-                  : 'studio.independent',
+              {mode === 'writing' && (
+                <ReadingSelect
+                  label={t('journey.format')}
+                  value={writingFormat}
+                  onChange={setWritingFormat}
+                  options={['essay', 'article', 'journal', 'letter', 'opinion'].map((value) => ({
+                    value,
+                    label: t(`journey.${value}`),
+                  }))}
+                />
               )}
-            </p>
-            <button
-              className="btn-primary spread-action"
-              disabled={busy}
-              onClick={() => void start()}
-            >
-              {t(busy ? 'common.loading' : `studio.start.${mode}`)}
-            </button>
-          </footer>
-        </fieldset>
+            </div>
+            <ReadingNotebookSources
+              mode={mode}
+              courseId={courseId}
+              source={source}
+              setSource={setSource}
+              wordMode={wordSelection}
+              setWordMode={setWordSelection}
+              topicMode={topicSelection}
+              setTopicMode={setTopicSelection}
+              wordIds={wordIds}
+              setWordIds={setWordIds}
+              topicIds={topicIds}
+              setTopicIds={setTopicIds}
+            />
+            {error && <ErrorNotice>{error}</ErrorNotice>}
+            <footer className="study-setup-actions">
+              <p className="studio-note" role={busy ? 'status' : undefined}>
+                {t(
+                  mode === 'writing'
+                    ? busy
+                      ? 'writingReview.preparing'
+                      : level === 'auto'
+                        ? 'writingReview.autoLevelHint'
+                        : 'studio.independent'
+                    : 'studio.independent',
+                )}
+              </p>
+              <button
+                className="btn-primary spread-action"
+                disabled={busy}
+                onClick={() => void start()}
+              >
+                {t(busy ? 'common.loading' : `studio.start.${mode}`)}
+              </button>
+            </footer>
+          </fieldset>
+        </section>
       </div>
     </div>
   )

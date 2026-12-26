@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { readAiModels } from '../api/aiModels'
+import { ChoiceCards } from './ChoiceCards'
 import { Modal } from './Modal'
+import { ErrorNotice } from './ErrorNotice'
 
 const changeableModelErrors = ['quota_exceeded', 'model_not_found']
 const recoverableErrors = [
@@ -34,6 +36,7 @@ export function LessonRecovery({
 }) {
   const { t } = useTranslation()
   const [choosing, setChoosing] = useState(false)
+  const [chosen, setChosen] = useState<string | null>(null)
   const settings = useQuery({
     queryKey: ['ai-models'],
     queryFn: readAiModels,
@@ -42,6 +45,7 @@ export function LessonRecovery({
   })
   const failedModel = model ?? settings.data?.current
   const alternatives = settings.data?.models.filter((candidate) => candidate !== failedModel) ?? []
+  const chosenModel = chosen && alternatives.includes(chosen) ? chosen : (alternatives[0] ?? null)
   const missing = code === 'missing_meaning' || code === 'missing_description'
   const message =
     code === 'missing_meaning'
@@ -54,7 +58,7 @@ export function LessonRecovery({
           : t(`studio.errors.${code}`, { defaultValue: t('path.error') })
   return (
     <div className="lesson-practice-preparation">
-      <p role="alert">{message}</p>
+      <ErrorNotice>{message}</ErrorNotice>
       <div className="path-actions">
         {missing && onRepair && (
           <button type="button" className="btn-primary" onClick={onRepair}>
@@ -81,38 +85,47 @@ export function LessonRecovery({
           title={t('lessonNotebook.chooseOtherModel')}
           subtitle={t('lessonNotebook.modelForRequest')}
           onClose={() => setChoosing(false)}
+          maxWidth="max-w-lg"
           inertBackground
+          footer={
+            <>
+              <button type="button" className="btn-ghost" onClick={() => setChoosing(false)}>
+                {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={!chosenModel}
+                onClick={() => {
+                  setChoosing(false)
+                  if (chosenModel) onRetry(chosenModel)
+                }}
+              >
+                {t('insights.retry')}
+              </button>
+            </>
+          }
         >
           {settings.isPending ? (
             <p role="status">{t('common.loading')}</p>
           ) : settings.isError ? (
-            <div role="alert">
-              <p>{t('path.error')}</p>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => void settings.refetch()}
-              >
-                {t('insights.retry')}
-              </button>
-            </div>
+            <ErrorNotice onRetry={() => void settings.refetch()}>{t('path.error')}</ErrorNotice>
           ) : (
-            <div className="grid gap-2">
-              {alternatives.map((candidate) => (
-                <button
-                  type="button"
-                  key={candidate}
-                  className="btn-secondary"
-                  onClick={() => {
-                    setChoosing(false)
-                    onRetry(candidate)
-                  }}
-                >
-                  {candidate}
-                </button>
-              ))}
-              {alternatives.length === 0 && <p>{t('lessonNotebook.noOtherModel')}</p>}
-            </div>
+            <>
+              {alternatives.length === 0 ? (
+                <p>{t('lessonNotebook.noOtherModel')}</p>
+              ) : (
+                <ChoiceCards
+                  label={t('lessonNotebook.chooseOtherModel')}
+                  value={chosenModel}
+                  onChange={setChosen}
+                  choices={alternatives.map((candidate) => ({
+                    value: candidate,
+                    title: candidate,
+                  }))}
+                />
+              )}
+            </>
           )}
         </Modal>
       )}

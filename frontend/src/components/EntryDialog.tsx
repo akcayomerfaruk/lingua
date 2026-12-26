@@ -29,6 +29,8 @@ export function EntryDialog({
   onClose,
   draftConfirmation,
   quickAdd = false,
+  form = quickAdd,
+  entryTitle = false,
 }: {
   title: string
   subtitle?: string
@@ -42,6 +44,10 @@ export function EntryDialog({
   onClose: () => void
   draftConfirmation?: ConfirmOptions
   quickAdd?: boolean
+  /** A window in the middle for adding and editing; reading keeps the panel at the side. */
+  form?: boolean
+  /** The content shows the name itself, so the header only announces it. */
+  entryTitle?: boolean
 }) {
   const { t } = useTranslation()
   const studyMode = useContext(StudyModeContext)
@@ -49,13 +55,17 @@ export function EntryDialog({
   const confirm = useConfirm()
   const asking = useRef(false)
   const leave = useCallback(
-    async (action: () => void) => {
+    async (action: () => void, closing = false) => {
       if (busy || asking.current) return
       asking.current = true
+      const form = closing ? panel.current?.querySelector('form') : null
       try {
         if (
           !dirty ||
-          (await confirm(draftConfirmation ?? { kind: 'leave', message: t('reliability.unsaved') }))
+          (await confirm({
+            ...(draftConfirmation ?? { kind: 'leave', message: t('reliability.unsaved') }),
+            onSave: form ? () => form.requestSubmit() : undefined,
+          }))
         )
           action()
       } finally {
@@ -94,7 +104,7 @@ export function EntryDialog({
   const pending = useRef(busy)
   useLayoutEffect(() => {
     close.current = () => {
-      void leave(onClose)
+      void leave(onClose, true)
     }
     pending.current = busy
   }, [onClose, busy, leave])
@@ -194,12 +204,14 @@ export function EntryDialog({
           aria-modal="true"
           aria-labelledby={titleId}
           aria-busy={busy}
-          className={`entry-dialog ${quickAdd ? 'quick-add-panel' : 'animate-panel'}${compact ? ' entry-dialog-compact' : ''}`}
+          className={`entry-dialog ${quickAdd ? 'quick-add-panel' : 'animate-panel'}${form ? ' entry-dialog-form' : ''}${compact ? ' entry-dialog-compact' : ''}`}
         >
           <header className="entry-dialog-header">
             <div>
               {eyebrow && <p className="entry-dialog-eyebrow">{eyebrow}</p>}
-              <h2 id={titleId}>{title}</h2>
+              <h2 id={titleId} className={entryTitle ? 'sr-only' : undefined}>
+                {title}
+              </h2>
               {subtitle && <p className="entry-dialog-position">{subtitle}</p>}
             </div>
             <div className="entry-dialog-tools">
@@ -255,7 +267,7 @@ export function EntryFormActions({
       <button
         type="button"
         className="btn-ghost"
-        onClick={() => leave(onCancel)}
+        onClick={() => leave(onCancel, true)}
         disabled={submitting}
       >
         {t('common.cancel')}

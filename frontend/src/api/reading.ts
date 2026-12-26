@@ -31,6 +31,8 @@ export interface ReadingCandidate {
   token: string | null
   existing_id: number | null
   usage?: string
+  /** The wrong answers of the guessing step; empty when there is none. */
+  other_meanings?: string[]
   reason?:
     | 'incomplete_selection'
     | 'kind_mismatch'

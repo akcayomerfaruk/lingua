@@ -82,6 +82,29 @@ class SuggestionTests {
 	}
 
 	@Test
+	void aMisspelledWordComesWithItsCorrectionAndTheSensesOfTheRightWord() throws Exception {
+		var user = englishNotebook();
+		ai.answer("suggest_senses", request -> """
+				{"corrected_term": " villain ", "senses": [
+				  {"part_of_speech": "noun", "meanings": {"tr": "kötü karakter"}}]}""");
+
+		var suggested = user.post("/words/suggest", "{\"term\": \"vilain\"}");
+		assertThat(read(suggested, "$.corrected_term").toString()).isEqualTo("villain");
+		assertThat(read(suggested, "$.senses[0].meanings.tr").toString()).isEqualTo("kötü karakter");
+
+		var again = user.post("/words/suggest", "{\"term\": \"vilain\"}");
+		assertThat(read(again, "$.source").toString()).isEqualTo("cache");
+		assertThat(read(again, "$.corrected_term").toString()).isEqualTo("villain");
+		assertThat(ai.operations()).as("the spelling is checked in the same call").containsExactly("suggest_senses");
+
+		ai.answer("suggest_topic", request -> """
+				{"corrected_title": "future perfect continuous", "description": "Gelecekte süren bir eylem için.",
+				 "level": "B2"}""");
+		var topic = user.post("/topics/suggest", "{\"title\": \"future perfect continous\"}");
+		assertThat(read(topic, "$.corrected_title").toString()).isEqualTo("future perfect continuous");
+	}
+
+	@Test
 	void theCacheBelongsToOneUserAndOneModel() throws Exception {
 		var first = EntryClient.withNewNotebook(port);
 		first.post("/words/suggest", "{\"term\": \"arancia\"}");

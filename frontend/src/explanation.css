@@ -1,0 +1,128 @@
+/* The explanation of a selection and the entries collected from a text. */
+.explanation-dialog .dialog-stack {
+  gap: 18px;
+  color: var(--color-slate-700);
+  line-height: 1.7;
+}
+.explanation-quote {
+  margin: 0;
+  color: var(--color-slate-800);
+  font: 400 var(--text-lg)/1.7 var(--font-serif);
+  overflow-wrap: anywhere;
+}
+.explanation-dialog :is(h4, figcaption, legend) {
+  margin-bottom: 6px;
+  color: var(--color-slate-600);
+  font: 500 var(--text-sm)/1.5 var(--font-sans);
+}
+.explanation-dialog figure {
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-slate-200);
+}
+.explanation-dialog figure > p {
+  margin-top: 6px;
+  color: var(--color-slate-600);
+  font-size: var(--text-sm);
+}
+.explanation-guidance {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+.explanation-guess {
+  min-width: 0;
+}
+.explanation-guess > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.explanation-guess button {
+  min-height: 46px;
+  padding: 9px 20px;
+  border: 1px solid var(--color-slate-200);
+  border-radius: 999px;
+  color: var(--color-slate-800);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.explanation-guess button:hover {
+  border-color: var(--study-page-accent, var(--color-sage-400));
+}
+.explanation-guess button[aria-pressed='true'] {
+  border-color: var(--study-page-ink, var(--color-sage-600));
+  background: var(--study-page-tint, var(--color-sage-100));
+}
+.explanation-guess button:focus-visible {
+  outline: 2px solid var(--color-sage-600);
+  outline-offset: 2px;
+}
+.explanation-answer,
+.explanation-existing {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--color-slate-600);
+  font-size: var(--text-sm);
+}
+.explanation-answer > svg,
+.explanation-existing > svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+.explanation-answer.is-right {
+  color: var(--color-sage-700);
+  font-weight: 500;
+}
+
+.collected-group + .collected-group {
+  margin-top: 22px;
+}
+.collected-group > h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--color-slate-600);
+  font: 500 var(--text-sm)/1.5 var(--font-sans);
+}
+.collected-entries {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 12px;
+}
+.collected-entries.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.collected-entries > .entry-card {
+  align-content: start;
+  padding: 16px 18px;
+}
+.collected-entries .entry-detail-title {
+  font-size: var(--text-xl);
+}
+.collected-entries .entry-meaning {
+  font-size: var(--text-base);
+}
+.collected-entries .btn-icon {
+  flex-shrink: 0;
+  margin: -6px -8px 0 0;
+}
+.collected-details > summary {
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.collected-details > div {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  color: var(--color-slate-700);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+}
+.collected-form {
+  display: grid;
+  gap: 16px;
+}

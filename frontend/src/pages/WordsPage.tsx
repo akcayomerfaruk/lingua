@@ -45,6 +45,7 @@ import {
 import { downloadCsv, toCsv } from '../lib/csv'
 import { buildWordCsvSchema } from '../lib/wordCsvSchema'
 import type { Label, LearningStatus, Word, WordLevel, WordListItem, WordSort } from '../types'
+import { ErrorNotice } from '../components/ErrorNotice'
 
 const LEARNING_STATUSES: LearningStatus[] = ['new', 'learning', 'reviewing', 'learned']
 const WORD_LEVELS: WordLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
@@ -297,6 +298,11 @@ export function WordsPage() {
     )
   }
 
+  /** The meaning in the notebook's own language. */
+  function meaningIn(meanings?: { language_id: number; value: string | null }[]) {
+    return meanings?.find((item) => item.language_id === nativeLang?.id)?.value
+  }
+
   function update(input: WordInput) {
     if (detailWordId == null) return
     updateWord.mutate(
@@ -305,10 +311,11 @@ export function WordsPage() {
     )
   }
 
-  async function remove(wordId: number, name: string) {
+  async function remove(wordId: number, name: string, detail?: string | null) {
     const ok = await confirm({
       message: t('words.deleteConfirm', { name }),
       kind: 'delete',
+      entry: { title: name, detail },
     })
     if (!ok) return
     deleteWord.mutate(wordId, {
@@ -325,7 +332,7 @@ export function WordsPage() {
     setNotebookWordId(wordId)
     setDrawerMode('preview')
     setDetailWordId(wordId)
-    if (!window.matchMedia('(min-width: 68.75rem)').matches) setPreviewOpen(true)
+    if (!window.matchMedia('(min-width: 60rem)').matches) setPreviewOpen(true)
   }
 
   async function reloadEdited() {
@@ -336,7 +343,7 @@ export function WordsPage() {
 
   const onRowAction = useStableCallback((action: RowAction, word: WordListItem) => {
     if (action === 'edit') openEdit(word.id)
-    else if (action === 'delete') void remove(word.id, word.term)
+    else if (action === 'delete') void remove(word.id, word.term, word.primary_meaning)
     else openPreview(word.id)
     if (action === 'view') setPreviewOpen(true)
   })
@@ -522,8 +529,8 @@ export function WordsPage() {
         onAdd={() => setAddOpen(true)}
         addLabel={t('words.add')}
       />
-      <div className="notebook-columns">
-        <section className="min-w-0 space-y-4" aria-label={t('nav.words')}>
+      <div className="open-book is-even library-book">
+        <section className="book-side is-plain" aria-label={t('nav.words')}>
           <div className="notebook-list-toolbar">
             <SearchField
               value={searchInput}
@@ -560,15 +567,9 @@ export function WordsPage() {
           <ActiveFilters filters={activeFilters} onClear={clearFilters} />
 
           {(setStatus.isError || deleteWord.isError) && (
-            <p role="alert" className="text-sm text-rose-700">
-              {t('desk.saveError')}
-            </p>
+            <ErrorNotice>{t('desk.saveError')}</ErrorNotice>
           )}
-          {exportError && (
-            <p role="alert" className="text-sm text-rose-700">
-              {t('library.exportError')}
-            </p>
-          )}
+          {exportError && <ErrorNotice>{t('library.exportError')}</ErrorNotice>}
           <p className="sr-only" role="status">
             {pageQuery.isFetching
               ? t('library.updating')
@@ -635,15 +636,10 @@ export function WordsPage() {
             />
           )}
         </section>
-        <aside
-          className="notebook-page notebook-side notebook-detail-panel"
-          aria-label={t('notebook.entry')}
-        >
+        <aside className="book-page notebook-detail-panel" aria-label={t('notebook.entry')}>
           <LoadingBar active={notebookQuery.isFetching} label={t('common.loading')} />
           {notebookQuery.isError ? (
-            <p className="py-6 text-sm text-rose-700" role="alert">
-              {t('common.error')}
-            </p>
+            <ErrorNotice>{t('common.error')}</ErrorNotice>
           ) : notebookQuery.data ? (
             <WordNotebookDetail
               key={notebookQuery.data.id}
@@ -651,11 +647,6 @@ export function WordsPage() {
               meaningLangs={meaningLangs}
               targetLang={targetLang ?? undefined}
               onEdit={() => openEdit(notebookQuery.data!.id)}
-              onExpand={() => {
-                setDetailWordId(notebookQuery.data!.id)
-                setDrawerMode('preview')
-                setPreviewOpen(true)
-              }}
             />
           ) : (
             <p className="py-8 text-sm text-slate-500">{t('notebook.selectHint')}</p>
@@ -686,7 +677,24 @@ export function WordsPage() {
           editContent={
             detailQuery.data && nativeLang && targetLang ? (
               <>
-                <EntrySaveError error={updateWord.error} onReload={() => void reloadEdited()} />
+                <EntrySaveError
+                  error={updateWord.error}
+                  mine={{
+                    title: updateWord.variables?.data.term ?? '',
+                    detail: meaningIn(updateWord.variables?.data.meanings),
+                  }}
+                  loadSaved={() =>
+                    wordsApi.get(languageId, detailQuery.data!.id).then((word) => ({
+                      title: word.term,
+                      detail: meaningIn(word.meanings),
+                      version: word.version,
+                    }))
+                  }
+                  onKeepMine={(version) =>
+                    update({ ...(updateWord.variables!.data as WordInput), version })
+                  }
+                  onReload={() => void reloadEdited()}
+                />
                 <WordForm
                   key={formRevision}
                   bare
@@ -718,7 +726,12 @@ export function WordsPage() {
           onEdit={() => setDrawerMode('edit')}
           onCancelEdit={() => setDrawerMode('preview')}
           onDelete={() =>
-            detailQuery.data && void remove(detailQuery.data.id, detailQuery.data.term)
+            detailQuery.data &&
+            void remove(
+              detailQuery.data.id,
+              detailQuery.data.term,
+              meaningIn(detailQuery.data.meanings),
+            )
           }
           onClose={() => {
             setPreviewOpen(false)

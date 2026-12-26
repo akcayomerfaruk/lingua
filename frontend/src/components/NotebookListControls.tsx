@@ -72,26 +72,29 @@ export function ListMoreMenu({
             <NavigationIcon name="label" />
             <span>{t('nav.labels')}</span>
           </Link>
-          <MenuOption
-            icon={<TransferIcon />}
-            disabled={!canExport || exporting}
-            onSelect={() => {
-              close()
-              onExport()
-            }}
-          >
-            {t(exporting ? 'words.exporting' : 'words.export')}
-          </MenuOption>
-          <MenuOption
-            icon={<TransferIcon importing />}
-            disabled={exporting}
-            onSelect={() => {
-              close()
-              onImport()
-            }}
-          >
-            {t('words.import')}
-          </MenuOption>
+          <section className="menu-group">
+            <h3>{t('library.file')}</h3>
+            <MenuOption
+              icon={<TransferIcon />}
+              disabled={!canExport || exporting}
+              onSelect={() => {
+                close()
+                onExport()
+              }}
+            >
+              {t(exporting ? 'words.exporting' : 'words.export')}
+            </MenuOption>
+            <MenuOption
+              icon={<TransferIcon importing />}
+              disabled={exporting}
+              onSelect={() => {
+                close()
+                onImport()
+              }}
+            >
+              {t('words.import')}
+            </MenuOption>
+          </section>
         </>
       )}
     </NotebookMenu>

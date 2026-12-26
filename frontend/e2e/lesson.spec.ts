@@ -1,3 +1,4 @@
+import { changeLanguage } from './helpers'
 import type { Page } from '@playwright/test'
 import { en, expect, test } from './notebook'
 
@@ -56,6 +57,7 @@ test('word practice starts fresh, restarts, completes, and updates statistics', 
     void dialog.dismiss()
   })
   const word = await nb.addWord('gatto', 'kedi', { part_of_speech: 'noun', level: 'A1' })
+  await nb.startLearning('words', word.id)
   await page.setViewportSize({ width: 1440, height: 700 })
   await page.goto(`${nb.base}/study/vocabulary?mode=learn&q=gatto`)
   await page
@@ -70,7 +72,7 @@ test('word practice starts fresh, restarts, completes, and updates statistics', 
   await expect(examples).toHaveCount(6)
   await expect(examples.first().locator('blockquote')).toHaveText(/^Example gatto \d+\.$/)
   await expect(examples.first().locator('mark')).toHaveText('gatto')
-  await expect(examples.first().locator('.lesson-example-top button')).toHaveCount(2)
+  await expect(examples.first().locator('.lesson-audio button')).toHaveCount(2)
   const rings = page.locator('.lesson-step-fill')
   await expect(rings.nth(0)).toHaveAttribute('stroke-dashoffset', '100')
   await expect(page.locator('.lesson-step-marker').first()).toHaveCSS(
@@ -138,7 +140,7 @@ test('word practice starts fresh, restarts, completes, and updates statistics', 
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       ).toBeTruthy()
       await page.evaluate(() => window.scrollTo(0, 0))
-      await page.setViewportSize({ width: 1440, height: 1000 })
+      await page.setViewportSize({ width: 1440, height: 700 })
       await page.getByRole('button', { name: en.studyFlow.begin, exact: true }).click()
       await choose(page, (await shown(page, 'Arrange')).split(' '))
       await expect(page.locator('.lesson-draft-note')).toHaveCount(0)
@@ -229,16 +231,11 @@ test('word practice starts fresh, restarts, completes, and updates statistics', 
   await page.getByRole('button', { name: en.lessonNotebook.returnWords, exact: true }).click()
   await page.getByRole('searchbox', { name: en.words.searchPlaceholder }).fill('gatto')
   await expect(page.getByText(en.words.noResults, { exact: true })).toBeVisible()
-  const todayFilter = page.getByRole('button', { name: en.studySelection.learnedToday })
-  await todayFilter.click()
-  await expect(todayFilter).toHaveAttribute('aria-pressed', 'true')
-  const history = page.locator('.study-picker-grid')
-  await expect(history.getByText('gatto', { exact: true })).toBeVisible()
-  await expect(history.getByText('kedi', { exact: true })).toBeVisible()
+  await page.getByRole('link', { name: en.lessonHistory.words, exact: true }).click()
+  await expect(page.locator('.study-history-entry')).toHaveCount(1)
+  await expect(page.locator('.study-history-entry')).toContainText('gatto')
   const days = await nb.get(`${nb.api}/stats/daily`)
   expect(days.at(-1).learned).toBeGreaterThan(0)
-  await todayFilter.click()
-  await expect(todayFilter).toHaveAttribute('aria-pressed', 'false')
   await page.goto(`${nb.base}/study/vocabulary?word=${word.id}&mode=review`)
   await expect(page.getByRole('button', { name: en.studyFlow.begin, exact: true })).toBeVisible()
   await expect(page.locator('.study-progress')).toContainText('0/5')
@@ -368,10 +365,11 @@ test('lesson retries a quota failure with a temporary model and gives one correc
   await page.getByRole('button', { name: en.lessonNotebook.check, exact: true }).click()
   await page.getByRole('button', { name: en.lessonNotebook.chooseOtherModel, exact: true }).click()
   const dialog = page.getByRole('dialog', { name: en.lessonNotebook.chooseOtherModel, exact: true })
-  const option = dialog.getByRole('button', { name: /^gemini-/ }).first()
-  const model = await option.textContent()
-  expect(model).not.toBe(selected)
-  await option.click()
+  await expect(dialog.getByRole('radio', { name: selected, exact: true })).toHaveCount(0)
+  await expect(dialog.getByRole('radio').first()).toBeChecked()
+  const model = await dialog.locator('.choice-card strong').last().textContent()
+  await dialog.getByRole('radio').last().check()
+  await dialog.getByRole('button', { name: en.insights.retry, exact: true }).click()
   await expect(
     page.getByRole('button', { name: en.lessonNotebook.tryAgain, exact: true }),
   ).toBeVisible()
@@ -496,48 +494,9 @@ test('topic picker adds in place, filters by level, and starts fresh after reloa
   expect((await bank.allTextContents()).sort()).not.toEqual(original)
   await expect(page.locator('.study-tile-selected')).toHaveCount(0)
 
-  await page.route('**/stats/days/*', (route) =>
-    route.fulfill({
-      json: {
-        learned: {
-          entries: [
-            {
-              kind: 'topic',
-              id: 81,
-              name: 'Learned topic',
-              detail: 'Description',
-              part_of_speech: null,
-              level: null,
-            },
-          ],
-        },
-        reviewed: {
-          entries: [
-            {
-              kind: 'topic',
-              id: 82,
-              name: 'Reviewed topic',
-              detail: 'Description',
-              part_of_speech: null,
-              level: null,
-            },
-          ],
-        },
-        practice_modes: [],
-      },
-    }),
-  )
-  for (const [mode, label, title] of [
-    ['learn', en.studySelection.learnedToday, 'Learned topic'],
-    ['review', en.studySelection.reviewedToday, 'Reviewed topic'],
-  ]) {
+  for (const mode of ['learn', 'review']) {
     await page.goto(`${nb.base}/study/topics?mode=${mode}`)
-    const chip = page.getByRole('button', { name: label, exact: true })
-    await chip.click()
-    await expect(page.locator('.study-picker-grid').getByText(title, { exact: true })).toBeVisible()
-    await expect(chip).toHaveAttribute('aria-pressed', 'true')
-    await chip.click()
-    await expect(chip).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.getByRole('link', { name: en.lessonHistory.topics })).toBeVisible()
     await page
       .locator('.study-word-actions')
       .getByRole('button', { name: en.topics.add, exact: true })
@@ -570,8 +529,7 @@ test('switching interface language never reopens a completed topic lesson', asyn
   page.on('request', (req) => {
     if (req.method() === 'POST' && req.url().includes('/lessons')) opens.push(req.url())
   })
-  await page.locator('.ui-language-trigger').click()
-  await page.getByRole('button', { name: 'Türkçe', exact: true }).click()
+  await changeLanguage(page, 'Türkçe')
   await expect(page.locator('html')).toHaveAttribute('lang', 'tr')
   const after = await nb.get(url)
   expect(after.stage).toBe('done')
@@ -601,7 +559,13 @@ test('editing an active topic requires a progress choice and updates the lesson'
   await expect(
     page.getByRole('heading', { name: en.reliability.editTitle, exact: true }),
   ).toBeVisible()
-  await page.getByRole('button', { name: en.reliability.keepProgress, exact: true }).click()
+  await expect(
+    page.getByRole('radio', { name: en.reliability.keepProgress, exact: true }),
+  ).toBeChecked()
+  await page
+    .getByRole('dialog', { name: en.reliability.editTitle })
+    .getByRole('button', { name: en.common.save, exact: true })
+    .click()
   await expect(page.locator('#topic-edit-form')).toHaveCount(0)
   const fresh = await nb.post(`${nb.api}/lessons`, { topic_id: topic.id })
   expect(fresh.meaning).toBe('Updated explanation')

@@ -24,31 +24,33 @@ export function StudyPageHeading({
   title: string
   description?: string
   icon: ComponentProps<typeof NavigationIcon>['name'] | keyof typeof areaIcons
-  /** The heading then joins the sheet that follows it within .study-tabbed. */
+  /** Within .study-tabbed the heading is the left page; the tabs open the right one. */
   tabs?: ReactNode
   children?: ReactNode
 }) {
   return (
-    <header className="reading-history-header study-page-heading">
-      <div className="study-page-heading-copy">
-        <span className="study-page-icon">
-          <NavigationIcon
-            name={
-              icon in areaIcons
-                ? areaIcons[icon as keyof typeof areaIcons]
-                : (icon as ComponentProps<typeof NavigationIcon>['name'])
-            }
-          />
-        </span>
-        <div>
-          <h1 className="session-title" dir="auto">
-            {title}
-          </h1>
-          {description && <p className="notebook-description">{description}</p>}
+    <>
+      <header className="study-page-heading">
+        <div className="study-page-heading-copy">
+          <span className="study-page-icon">
+            <NavigationIcon
+              name={
+                icon in areaIcons
+                  ? areaIcons[icon as keyof typeof areaIcons]
+                  : (icon as ComponentProps<typeof NavigationIcon>['name'])
+              }
+            />
+          </span>
+          <div>
+            <h1 className="session-title" dir="auto">
+              {title}
+            </h1>
+            {description && <p className="notebook-description">{description}</p>}
+          </div>
         </div>
-      </div>
-      {children}
+        {children}
+      </header>
       {tabs}
-    </header>
+    </>
   )
 }

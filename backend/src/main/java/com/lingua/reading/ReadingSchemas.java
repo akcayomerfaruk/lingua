@@ -33,7 +33,8 @@ final class ReadingSchemas {
 				Map.of("type", "string", "description", "A1, A2, B1, B2, C1 or C2 for reliable entries; empty otherwise."),
 				"description", TEXT, "example", TEXT, "translation", TEXT, "meanings", languages(meaningLanguages),
 				"usage", TEXT, "reason", Map.of("type", "string", "description",
-						"Empty if reliable; unsupported_kind or insufficient_context otherwise."));
+						"Empty if reliable; unsupported_kind or insufficient_context otherwise."),
+				"other_meanings", array(TEXT, 0, 2));
 	}
 
 	static Map<String, Object> meanings(List<String> languages) {

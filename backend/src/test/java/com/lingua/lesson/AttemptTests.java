@@ -74,9 +74,38 @@ class AttemptTests {
 
 		Attempt attempt = writing.answer("?", Judgement.uncertain(), EXERCISES.write().getFirst());
 
-		assertThat(attempt.question().unclear()).isTrue();
+		assertThat(attempt.question().uncounted()).isEqualTo(Question.Uncounted.UNCLEAR);
 		assertThat(attempt.question().open()).isTrue();
 		assertThat(attempt.mistakes() + attempt.recallAttempts()).isZero();
+	}
+
+	@Test
+	void anAnswerInAnotherLanguageCountsForNothing() {
+		Attempt attempt = writing().answer("çeviri 1", Judgement.otherLanguage(), EXERCISES.write().getFirst());
+
+		assertThat(attempt.question().uncounted()).isEqualTo(Question.Uncounted.OTHER_LANGUAGE);
+		assertThat(attempt.question().open()).isTrue();
+		assertThat(attempt.written() + attempt.mistakes() + attempt.recallAttempts()).isZero();
+	}
+
+	@Test
+	void aSmallMistakeCountsAsRightAtTheSecondTry() {
+		Exercise exercise = EXERCISES.arrange().getFirst();
+		Judgement small = new Judgement(
+				new Judgement.Checks(Judgement.Language.TARGET, Judgement.Meaning.COMPLETE,
+						Judgement.Grammar.INCORRECT, Judgement.Focus.MET, Judgement.Mistake.SMALL),
+				List.of(), Judgement.Verdict.TRY_AGAIN, "Sıra yanlış", "", "Sıraya bak");
+
+		Attempt first = Attempt.fresh().next(EXERCISES).answer("wrong", small, exercise);
+		assertThat(first.question().retry()).isNotNull();
+		assertThat(first.arranged()).isZero();
+
+		Attempt second = first.answer("wrong", small, exercise);
+		assertThat(second.arranged()).isEqualTo(1);
+		assertThat(second.mistakes()).as("only the first try").isEqualTo(1);
+		assertThat(second.question().needsReplacement()).isFalse();
+		assertThat(second.question().result().judgement().verdict()).isEqualTo(Judgement.Verdict.FOCUS_CORRECT);
+		assertThat(second.question().result().expected()).isEqualTo(exercise.sentence());
 	}
 
 	@Test

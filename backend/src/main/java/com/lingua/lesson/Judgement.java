@@ -24,15 +24,53 @@ record Judgement(Checks checks, List<Issue> issues, Verdict verdict, String expl
 		@JsonProperty("valid_alternative")
 		VALID_ALTERNATIVE,
 
+		/** Set by {@link #forgivingSmallMistake()}, never by the AI. */
+		@JsonProperty("focus_correct")
+		FOCUS_CORRECT,
+
 		@JsonProperty("try_again")
 		TRY_AGAIN,
+
+		/** Not written in the language being learned; neither right nor wrong. */
+		@JsonProperty("other_language")
+		OTHER_LANGUAGE,
 
 		@JsonProperty("uncertain")
 		UNCERTAIN;
 
 		boolean accepted() {
-			return this == CORRECT || this == VALID_ALTERNATIVE;
+			return this == CORRECT || this == VALID_ALTERNATIVE || this == FOCUS_CORRECT;
 		}
+
+		/** Whether the answer changed anything in the lesson. */
+		boolean counts() {
+			return accepted() || this == TRY_AGAIN;
+		}
+
+	}
+
+	/** Which language the answer is written in. */
+	enum Language {
+
+		@JsonProperty("target")
+		TARGET,
+
+		@JsonProperty("other")
+		OTHER
+
+	}
+
+	/** The worst mistake; a small one lies outside the studied word or structure and hides nothing. */
+	enum Mistake {
+
+		@JsonProperty("none")
+		NONE,
+
+		@JsonProperty("small")
+		SMALL,
+
+		@JsonProperty("serious")
+		SERIOUS
 
 	}
 
@@ -108,20 +146,43 @@ record Judgement(Checks checks, List<Issue> issues, Verdict verdict, String expl
 
 	}
 
-	record Checks(Meaning meaning, Grammar grammar, Focus focus) {
+	/** {@code language} and {@code mistake} are null in answers judged before they were asked for. */
+	record Checks(Language language, Meaning meaning, Grammar grammar, Focus focus, Mistake mistake) {
 	}
 
 	record Issue(IssueKind kind, Severity severity, String original, String replacement, String explanation) {
 	}
 
 	static Judgement exactAnswer() {
-		return new Judgement(new Checks(Meaning.COMPLETE, Grammar.CORRECT, Focus.MET), List.of(), Verdict.CORRECT, "",
-				"", "");
+		return new Judgement(
+				new Checks(Language.TARGET, Meaning.COMPLETE, Grammar.CORRECT, Focus.MET, Mistake.NONE), List.of(),
+				Verdict.CORRECT, "", "", "");
 	}
 
 	static Judgement uncertain() {
-		return new Judgement(new Checks(Meaning.UNCERTAIN, Grammar.UNCERTAIN, Focus.UNCERTAIN), List.of(),
-				Verdict.UNCERTAIN, "", "", "");
+		return undecided(Language.TARGET, Verdict.UNCERTAIN);
+	}
+
+	static Judgement otherLanguage() {
+		return undecided(Language.OTHER, Verdict.OTHER_LANGUAGE);
+	}
+
+	private static Judgement undecided(Language language, Verdict verdict) {
+		return new Judgement(new Checks(language, Meaning.UNCERTAIN, Grammar.UNCERTAIN, Focus.UNCERTAIN, null),
+				List.of(), verdict, "", "", "");
+	}
+
+	boolean inOtherLanguage() {
+		return checks != null && checks.language() == Language.OTHER;
+	}
+
+	/** Who uses the studied word or structure rightly has learned it, even if something small beside it is off. */
+	Judgement forgivingSmallMistake() {
+		boolean forgivable = verdict == Verdict.TRY_AGAIN && checks.mistake() == Mistake.SMALL
+				&& checks.focus() == Focus.MET
+				&& (checks.meaning() == Meaning.COMPLETE || checks.meaning() == Meaning.INCOMPLETE)
+				&& !has(IssueKind.FOCUS);
+		return forgivable ? new Judgement(checks, issues, Verdict.FOCUS_CORRECT, explanation, corrected, "") : this;
 	}
 
 	/** A spelling slip that changes neither meaning nor grammar never costs a point. */

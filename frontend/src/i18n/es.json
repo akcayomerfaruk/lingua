@@ -3,7 +3,6 @@
     "interfaceLanguage": "Idioma",
     "footer": "A tu ritmo, un poco cada día.",
     "words": "Mis palabras",
-    "eyebrow": "Cuaderno de palabras",
     "entry": "Página de la palabra",
     "selectHint": "Elige una palabra para abrir su página.",
     "native": "Lengua materna: {{language}}"
@@ -68,14 +67,14 @@
     "pagination": "Páginas de temas",
     "resetConfirm": "Esto reiniciará el progreso de repaso del tema. ¿Cambiar a \"{{status}}\"?",
     "deleteConfirm": "¿Eliminar el tema “{{name}}”?",
-    "eyebrow": "Cuaderno de temas",
     "importTitle": "Importar temas",
     "importHint": "Elige un archivo CSV o TXT. Columnas: title, description, level, labels. Exporta un ejemplo. Se conservan las etiquetas; se omiten títulos existentes y los temas nuevos quedan sin empezar.",
     "importSummary": "{{n}} temas nuevos · {{skipped}} títulos existentes o duplicados omitidos",
     "importSuccess": "{{n}} temas añadidos.",
     "importConfirm": "Importar {{n}} temas",
     "importError": "No se pudo leer el archivo. Revisa las cabeceras, los títulos, los niveles A1–C2 y la lista JSON de etiquetas.",
-    "exportConfirm": "¿Exportar {{n}} temas que coinciden con los filtros actuales?"
+    "exportConfirm": "¿Exportar {{n}} temas que coinciden con los filtros actuales?",
+    "fixTitle": "Corregir el título"
   },
   "words": {
     "searchPlaceholder": "Buscar palabras…",
@@ -98,7 +97,6 @@
     "suggestSenseUnknownPos": "palabra",
     "import": "Importar",
     "importTitle": "Importar palabras",
-    "importChooseFile": "Elegir archivo",
     "importDropHint": "Arrastra un archivo CSV o TXT aquí o haz clic para elegir",
     "importLabelName": "Nombre de etiqueta",
     "importSummaryNew": "{{n}} palabras nuevas",
@@ -161,7 +159,10 @@
       "status": "Estado",
       "part_of_speech": "Tipo",
       "label": "Etiqueta"
-    }
+    },
+    "useSense": "Usar este significado",
+    "didYouMean": "¿Querías decir esto?",
+    "keepMine": "Conservar lo que escribí"
   },
   "labels": {
     "colors": {
@@ -185,7 +186,9 @@
     "deleteConfirm": "¿Eliminar la etiqueta “{{name}}”? Se quitará de todos los elementos que la usan.",
     "all": "Todas",
     "filterByLabel": "Filtrar por etiqueta",
-    "new": "Nueva etiqueta"
+    "new": "Nueva etiqueta",
+    "entries": "Entradas con esta etiqueta",
+    "noEntries": "Aún no hay entradas con esta etiqueta."
   },
   "backend": {
     "offline": "Sin conexión"
@@ -195,11 +198,13 @@
     "targetEqualsNative": "El idioma objetivo y el nativo no pueden ser el mismo.",
     "importReplaceWordNotFound": "No se encontró la palabra a reemplazar.",
     "entryChanged": "Este registro se modificó en otro lugar, así que tus cambios no se guardaron. Si cargas la versión actual, perderás lo que escribiste aquí.",
-    "loadLatest": "Cargar la versión actual",
     "notebookDeletionPending": "El mismo cuaderno se está eliminando. Deshaz la eliminación o espera unos segundos.",
     "importUnknownWordType": "Tipo de palabra desconocido.",
     "importWordChanged": "Esta palabra se modificó en otro lugar. Vuelve a abrir el archivo.",
-    "importLessonInProgress": "Esta palabra tiene una lección sin terminar. Edítala desde su propia página."
+    "importLessonInProgress": "Esta palabra tiene una lección sin terminar. Edítala desde su propia página.",
+    "yourVersion": "Lo que has escrito",
+    "savedVersion": "Lo que está guardado",
+    "keepChosen": "Conservar la elegida"
   },
   "common": {
     "notSelected": "Sin selección",
@@ -271,7 +276,10 @@
     "collection": "En tu cuaderno",
     "wordEntry": "Palabra",
     "topicEntry": "Tema",
-    "unavailableEntries": "Entradas anteriores sin detalles disponibles: {{n}}. Se conserva el recuento de actividad."
+    "unavailableEntries": "Entradas anteriores sin detalles disponibles: {{n}}. Se conserva el recuento de actividad.",
+    "didLearn": "Aprendido",
+    "didReview": "Repasado",
+    "didPractice": "Practicado"
   },
   "usability": {
     "searchTopics": "Buscar tema…",
@@ -331,7 +339,6 @@
     "prepareAudio": "Preparar audio",
     "reloadAudio": "Cargar grabación",
     "speed": "Velocidad",
-    "transcript": "Mostrar texto",
     "you": "Tú",
     "correction": "Ver sugerencia",
     "yourWriting": "Tu texto",
@@ -347,8 +354,6 @@
     "versions": "Versiones anteriores",
     "hint": "Necesito ayuda",
     "finish": "Terminar sesión",
-    "continueWith": "Continúa desde aquí",
-    "optional": "Opcional: lleva el texto a otra actividad.",
     "chooseModel": "Elegir modelo",
     "settingsSaved": "Guardado",
     "liveError": "Revisa el micrófono y el modelo Live e inténtalo de nuevo.",
@@ -398,7 +403,21 @@
         "shadowing": "Escucha y repite a la vez que el ejemplo para practicar su ritmo.",
         "pronunciation": "Escucha el ejemplo, graba tu voz y compara."
       }
-    }
+    },
+    "carry": "Continuar en otra práctica",
+    "carryQuestion": "¿A dónde llevamos este texto?",
+    "carryHints": {
+      "writing": "Escribe un texto sobre el mismo tema",
+      "chat": "Intercambia mensajes sobre el mismo tema",
+      "speaking": "Habla de ello en voz alta"
+    },
+    "openReview": "Abrir la evaluación",
+    "backTo": {
+      "writing": "Volver al texto",
+      "chat": "Volver al chat",
+      "speaking": "Volver a la conversación"
+    },
+    "allNotes": "Todas las notas"
   },
   "journey": {
     "format": "Tipo de texto",
@@ -428,13 +447,13 @@
     "next": "Entrada siguiente",
     "basics": "Información básica",
     "classification": "Clasificación",
-    "examples": "Ejemplo y traducción"
+    "examples": "Ejemplo y traducción",
+    "inNotebook": "En tu cuaderno"
   },
   "path": {
     "error": "No se pudo completar. Tu trabajo se conserva; inténtalo de nuevo.",
     "chooseWord": "Elige una palabra",
     "soundText": "Texto para practicar",
-    "yourVoice": "Tu voz",
     "record": "Grabar",
     "stop": "Detener grabación",
     "take": "Grabación {{n}}",
@@ -472,7 +491,12 @@
     "answerRevealed": "Respuesta",
     "continue": "Siguiente frase",
     "nextStage": "Pasar a escribir",
-    "finishStage": "Completar esta sección"
+    "finishStage": "Completar esta sección",
+    "wordRight": "Has usado bien la palabra",
+    "topicRight": "Has aplicado bien el tema",
+    "focusRightHint": "La frase necesita una pequeña corrección; cuenta para tu progreso.",
+    "writeInLanguage": "Escribe la frase en {{language}}.",
+    "writeInLanguageHint": "Esta respuesta no ha contado. Tu texto sigue aquí; edítalo y vuelve a comprobar."
   },
   "quickAdd": {
     "more": "Más campos",
@@ -480,7 +504,6 @@
     "firstWord": "Añade tu primera palabra",
     "firstTopic": "Añade tu primer tema",
     "backToday": "Volver a Hoy",
-    "pending": "Pendientes ({{count}})",
     "moreWord": "Tipo, nivel, etiquetas, ejemplo",
     "moreTopic": "Nivel, etiquetas"
   },
@@ -503,17 +526,14 @@
     "none_learning": "Ahora mismo no estás aprendiendo nada."
   },
   "studySelection": {
-    "learnedToday": "Aprendidas hoy",
-    "reviewedToday": "Repasadas hoy",
-    "noLearningToday": "Hoy todavía no has aprendido ninguna palabra.",
-    "noReviewsToday": "Hoy todavía no has repasado ninguna palabra.",
-    "noTopicLearningToday": "Hoy todavía no has aprendido ningún tema.",
-    "noTopicReviewsToday": "Hoy todavía no has repasado ningún tema.",
     "allLevels": "Todos los niveles",
     "allParts": "Todas las clases de palabras",
     "noDueWords": "No hay palabras pendientes de repaso.",
-    "emptyLearn": "No hay entradas para aprender.",
-    "emptyReview": "No hay entradas en fase de repaso."
+    "emptyReview": "No hay entradas en fase de repaso.",
+    "notStartedWords_one": "{{count}} palabra sin empezar",
+    "notStartedWords_other": "{{count}} palabras sin empezar",
+    "notStartedTopics_one": "{{count}} tema sin empezar",
+    "notStartedTopics_other": "{{count}} temas sin empezar"
   },
   "reading": {
     "history": {
@@ -544,7 +564,6 @@
     "collectForReading": "Recoger",
     "collecting": "Recogiendo…",
     "savingHistory": "Guardando en el historial de lectura…",
-    "checkQuestion": "Comprobar respuesta",
     "verdictCorrect": "Correcta",
     "verdictWrong": "Incorrecta",
     "locateEvidence": "Ver en el texto",
@@ -571,8 +590,6 @@
     "preparing": "Preparando el texto…",
     "tooShort": "Escribe al menos 30 palabras para que se puedan preparar las preguntas.",
     "wordCount": "{{count}} palabras",
-    "showQuestions": "Mostrar preguntas",
-    "hideQuestions": "Ocultar preguntas",
     "preparingQuestions": "Preparando las preguntas…",
     "questions": "Preguntas",
     "explain": "Explicar",
@@ -662,7 +679,13 @@
     "entryTitle": "Palabra o título del tema",
     "editHint": "Si cambias la palabra o el significado, se preparan de nuevo los detalles relacionados.",
     "yourAnswer": "Tu respuesta",
-    "correctAnswer": "Respuesta correcta"
+    "correctAnswer": "Respuesta correcta",
+    "checkAnswers": "Comprobar respuestas",
+    "answeredCount": "{{count}} / {{total}} respondidas",
+    "guess": "¿Qué crees que significa?",
+    "showMeaning": "Mostrar directamente",
+    "guessRight": "Has acertado.",
+    "guessWrong": "Tu respuesta: {{meaning}}"
   },
   "practiceArchive": {
     "messageCount_one": "{{count}} mensaje",
@@ -672,12 +695,15 @@
     "empty": "Aún no hay actividades guardadas",
     "emptyHint": "Elige «Añadir al historial» cuando termines una actividad.",
     "keepHint": "La actividad, el audio preparado y las grabaciones que hayas añadido se guardan en este cuaderno.",
-    "deleteConfirm": "¿Eliminar «{{title}}» y su contenido?"
+    "deleteConfirm": "¿Eliminar «{{title}}» y su contenido?",
+    "question": "¿Guardar esta práctica?",
+    "discard": "Terminar sin guardar",
+    "discardHint": "El contenido se elimina; solo queda que terminaste.",
+    "reopen": "Abrir de nuevo"
   },
   "listening": {
     "duration": "Duración de la escucha",
     "paste": "Texto que quieres escuchar",
-    "hideTranscript": "Ocultar transcripción",
     "history": "Historial de escucha",
     "search": "Buscar por título…",
     "sort": "Orden",
@@ -701,7 +727,9 @@
       "audio": "Preparando el audio…"
     },
     "saveError": "No se pudo guardar el progreso. Reintenta antes de salir.",
-    "topicRequired": "Escribe un tema o deja que la IA elija."
+    "topicRequired": "Escribe un tema o deja que la IA elija.",
+    "transcript": "Texto",
+    "transcriptLater": "El texto y las preguntas aparecen al abrirla."
   },
   "reliability": {
     "editTitle": "Estudio en curso",
@@ -718,7 +746,11 @@
     "practiced": "Otras prácticas",
     "discardDraft": "¿Descartar cambios sin guardar?",
     "unsaved": "Tienes cambios sin guardar. ¿Quieres salir y descartar el borrador?",
-    "receiptHint": "Se guarda una confirmación sin texto ni audio durante 24 horas para evitar contar dos veces una finalización."
+    "receiptHint": "Se guarda una confirmación sin texto ni audio durante 24 horas para evitar contar dos veces una finalización.",
+    "keepProgressHint": "Tus respuestas correctas siguen contando.",
+    "resetProgressHint": "La práctica empieza desde el principio.",
+    "saveHint": "Lo que escribiste queda en tu cuaderno.",
+    "discardHint": "Lo que escribiste se elimina."
   },
   "writingReview": {
     "expectations": "Qué incluir",
@@ -816,7 +848,8 @@
     "changeFile": "Elegir otro archivo",
     "ambiguousTerm": "Hay varias entradas con esta palabra. Se omite para evitar sustituir la equivocada.",
     "importPartialError": "No se pudo completar la importación. Se conservaron las entradas añadidas; al reintentar se omitirán los títulos existentes.",
-    "restoreSuggestion": "Recuperar mi texto"
+    "restoreSuggestion": "Recuperar mi texto",
+    "file": "Archivo"
   },
   "lessonNotebook": {
     "steps": "Pasos del estudio",
@@ -825,11 +858,8 @@
     "usage": "Uso",
     "watchFor": "Presta atención",
     "examples": "En frases",
-    "independent": "Correctas sin ayuda",
-    "writingAttempts": "Respuestas escritas",
-    "mistakes": "Respuestas incorrectas",
+    "mistakes": "Intentos fallidos",
     "answersViewed": "Respuestas mostradas",
-    "support": "Ayudas utilizadas",
     "acceptedNote": "Correcto, con una pequeña nota",
     "polishedAnswer": "Ortografía corregida",
     "naturalAnswer": "Una respuesta natural",
@@ -876,7 +906,10 @@
       "provider_busy": "El servicio de IA está ocupado. Inténtalo de nuevo en un momento.",
       "provider_timeout": "El servicio de IA tardó demasiado en responder. Puedes intentarlo de nuevo.",
       "daily_ai_limit": "Has agotado las solicitudes de IA de hoy. Podrás continuar mañana."
-    }
+    },
+    "sentencesWritten": "Has escrito 5 frases en {{count}} intentos.",
+    "writtenAtOnce": "Escritas al primer intento, sin pista: {{count}}",
+    "wholeLesson": "En toda la lección"
   },
   "chat": {
     "partner": "Tu interlocutor de IA",
@@ -961,7 +994,9 @@
       "pending": "Guardando transcripción…",
       "failed": "Falló la sincronización",
       "live": "Transcribiendo…"
-    }
+    },
+    "editLabel": "¿Qué dijiste?",
+    "tapWord": "Toca la palabra incorrecta; lo que escribas la sustituye."
   },
   "sound": {
     "shadowingIntro": "Escucha, sigue el ritmo y repite a tu ritmo.",
@@ -989,7 +1024,6 @@
     "hideText": "Ocultar texto",
     "lookupHint": "Selecciona una palabra o expresión para ver su significado y añadirla al cuaderno.",
     "emptyReference": "Cuando quieras, prepara un texto breve con su audio de ejemplo.",
-    "loadAgain": "Cargar el ejemplo de nuevo",
     "unsavedPart": "Esta parte no tiene audio guardado. Inicia una práctica desde este texto para prepararlo.",
     "referenceAudio": "Audio de ejemplo: {{part}}",
     "yourAudio": "Tu grabación: {{part}}",
@@ -1015,7 +1049,6 @@
     "recordAgain": "Grabar de nuevo",
     "retryTakes": "Recargar grabaciones",
     "noTakes": "Aún no hay grabaciones de esta parte.",
-    "compareReference": "Escuchar el ejemplo",
     "reviewTake": "Revisar grabación",
     "feedbackScope": "Orientación de IA sobre esta grabación, no una puntuación certificada.",
     "reviewStatus": {
@@ -1063,7 +1096,12 @@
       "sound_audio_limit": "Esta práctica alcanzó su límite de audio. Continúa con las partes preparadas o inicia otra práctica."
     },
     "previousPart": "Parte anterior",
-    "nextPart": "Parte siguiente"
+    "nextPart": "Parte siguiente",
+    "playBoth": "Reproducir los dos seguidos",
+    "takes": "Tus intentos",
+    "sample": "Ejemplo",
+    "you": "Tú",
+    "guide": "Cómo funciona"
   },
   "audioPlayer": {
     "play": "Reproducir audio",
@@ -1097,11 +1135,24 @@
     "invalidCredentials": "El correo o la contraseña no son correctos.",
     "emailTaken": "Este correo ya está registrado.",
     "invalidInput": "Revisa tu correo y tu contraseña.",
-    "failed": "No se pudo completar. Comprueba la conexión e inténtalo de nuevo."
+    "failed": "No se pudo completar. Comprueba la conexión e inténtalo de nuevo.",
+    "menu": "Cuenta"
   },
   "fieldMessage": {
     "required": "Completa este campo.",
     "tooShort": "Escribe al menos {{count}} caracteres.",
     "email": "Escribe un correo electrónico válido."
+  },
+  "lessonHistory": {
+    "words": "Historial de palabras",
+    "topics": "Historial de temas",
+    "searchWords": "Buscar palabras…",
+    "searchTopics": "Buscar temas…",
+    "reviewed": "Repasada",
+    "empty": "Aún no has terminado ninguna lección",
+    "emptyHint": "Cada lección que termines aparecerá aquí con las frases que escribiste.",
+    "openWord": "Abrir la palabra",
+    "openTopic": "Abrir el tema",
+    "sentences": "Frases que escribiste"
   }
 }

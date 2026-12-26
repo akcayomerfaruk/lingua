@@ -144,6 +144,8 @@ export function useNotebookNavigation(pathname: string) {
       const focused = document.activeElement
       if (
         focused?.closest('.notebook-switcher') ||
+        // Taking the focus would close a menu opened while the page was loading.
+        focused?.closest('.account-menu')?.querySelector('[aria-expanded="true"]') ||
         (focused !== initialFocus && focused !== document.body)
       )
         return

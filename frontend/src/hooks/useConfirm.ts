@@ -9,6 +9,10 @@ export interface ConfirmOptions {
   kind?: ConfirmKind
   confirmLabel?: string
   cancelLabel?: string
+  /** The record in question, shown as its card. */
+  entry?: { title: string; detail?: string | null }
+  /** Lets the question be answered by saving; the page then stays where it is. */
+  onSave?: () => void
 }
 
 export type ConfirmFn = (options: ConfirmOptions) => Promise<boolean>

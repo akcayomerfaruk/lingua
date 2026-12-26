@@ -1,19 +1,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { practiceApi, type PracticeSession, type ChatMessage } from '../api/practice'
+import { practiceApi, type ChatMessage, type PracticeSession } from '../api/practice'
 import { type LiveConversation, type SpeechSegment, type VoiceState } from '../lib/liveConversation'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
 import { usePracticeSession } from '../hooks/usePracticeSession'
 import { StudyBackControl } from './StudyBackControl'
 import { TransientNotice } from './TransientNotice'
 import { LivePractice } from './LivePractice'
-import { ConversationHeading, ConversationTranscript } from './ChatWorkspace'
-import { ConversationReview } from './ConversationReview'
+import {
+  ConversationLog,
+  ConversationReference,
+  ConversationReview,
+  ConversationTranscript,
+} from './Conversation'
 import { ChatLexicon } from './ChatLexicon'
 import { Modal } from './Modal'
-import '../chat.css'
+import { NavigationIcon } from './NavigationIcon'
+import { PracticeBook, PracticeCarry, PracticeFoot, PracticeHead } from './PracticeBook'
+import { PracticeFinishDialog } from './PracticeFinishDialog'
 import '../speaking.css'
+import { ErrorNotice } from './ErrorNotice'
 
 type Outgoing = { segment: SpeechSegment; failed: boolean }
 export function SpeakingWorkspace({
@@ -42,12 +49,15 @@ export function SpeakingWorkspace({
   const [finishOpen, setFinishOpen] = useState(false),
     [archive, setArchive] = useState(false)
   const [finishLocked, setFinishLocked] = useState(false)
+  const editField = useRef<HTMLTextAreaElement>(null)
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null)
   const focusReview = useRef(false)
   const transcript = useRef<HTMLDivElement>(null),
     heading = useRef<HTMLHeadingElement>(null),
     following = useRef(true)
-  const [newMessages, setNewMessages] = useState(false)
+  const [reviewing, setReviewing] = useState(
+    initial.status !== 'active' && !!initial.state.feedback,
+  )
   const resting = ['idle', 'paused', 'error'].includes(voice.phase)
   const eligible = session.state.messages.some(
     (m) => m.role === 'user' && m.transcript_status !== 'partial',
@@ -62,7 +72,7 @@ export function SpeakingWorkspace({
       focusReview.current = false
       heading.current.focus()
     }
-  }, [busy, session.state.feedback, finishOpen])
+  }, [busy, session.state.feedback, finishOpen, reviewing])
   function publish() {
     if (mounted.current) setOutgoing([...outbox.current.values()])
   }
@@ -138,14 +148,6 @@ export function SpeakingWorkspace({
     partial.forEach((s) => map.set(s.id, { ...s, local_status: 'live' }))
     return [...map.values()].sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0))
   }, [session.state.messages, outgoing, partial])
-  useEffect(() => {
-    const el = transcript.current
-    if (!el) return
-    if (following.current) {
-      el.scrollTop = el.scrollHeight
-      setNewMessages(false)
-    } else setNewMessages(true)
-  }, [messages])
   function showMessage(id: string) {
     const el = document.getElementById(`chat-${id}`)
     el?.scrollIntoView({ block: 'nearest' })
@@ -167,6 +169,7 @@ export function SpeakingWorkspace({
       await act('evaluate', { request_id: practice.requestId('evaluate') })
       practice.forgetRequest('evaluate')
       focusReview.current = true
+      setReviewing(true)
       setFinishOpen(false)
     })
   }
@@ -223,93 +226,41 @@ export function SpeakingWorkspace({
     },
     [setEditing, setError],
   )
-  return (
-    <div className="chat-workspace speaking-workspace">
-      <StudyBackControl to={session.state.saved_to_history ? practice.historyUrl : practice.base} />
-      <ConversationHeading
-        title={session.state.history_title || session.state.topic || t('studio.modes.speaking')}
-        level={session.state.level}
-        active={active}
+  const { state } = session
+  const log = (
+    <ConversationLog logRef={transcript} followingRef={following} version={messages}>
+      {!messages.length && (
+        <div className="chat-empty">
+          <span className="chat-person">
+            <NavigationIcon name="microphone" />
+          </span>
+          <h2>{t('speaking.emptyTitle')}</h2>
+          <p>{t('speaking.emptyHint')}</p>
+        </div>
+      )}
+      <ConversationTranscript
+        messages={messages}
+        target={target}
+        native={native}
+        onEdit={
+          active && resting && !outgoing.length && !partial.length && !busy
+            ? editMessage
+            : undefined
+        }
       />
-      {initial.id < 0 && (
-        <TransientNotice active={active} allowLeave={() => practice.leaving.current} />
-      )}
-      {session.state.input_material && (
-        <details className="chat-reference">
-          <summary>{t('chat.reference')}</summary>
-          <p lang={target} dir="auto">
-            {session.state.input_material}
-          </p>
-        </details>
-      )}
-      {active && (
-        <details className="voice-privacy">
-          <summary>{t('speaking.privacy')}</summary>
-          <p>{t('speaking.privacyDetail')}</p>
-        </details>
-      )}
-      <section className="chat-panel voice-panel" aria-label={t('studio.modes.speaking')}>
-        {active && (
-          <LivePractice
-            nextSequence={nextSequence}
-            token={token}
-            onSegment={receive}
-            onPartial={setPartial}
-            onState={setVoice}
-            controllerRef={controller}
-            disabled={busy || !!outgoing.length || atLimit}
-          />
-        )}
-        <div className="chat-panel-heading">
-          <span>{t('chat.partner')}</span>
-          <small>{t(lookupReady ? 'chat.selectHint' : 'speaking.selectionHint')}</small>
-        </div>
-        <div className="chat-transcript-region">
-          <div
-            ref={transcript}
-            className="chat-transcript voice-transcript"
-            role="log"
-            aria-label={t('studio.transcript')}
-            aria-relevant="additions"
-            tabIndex={0}
-            onScroll={(event) => {
-              const el = event.currentTarget
-              following.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60
-              if (following.current) setNewMessages(false)
-            }}
-          >
-            {!messages.length && (
-              <div className="chat-empty">
-                <h2>{t('speaking.emptyTitle')}</h2>
-                <p>{t('speaking.emptyHint')}</p>
-              </div>
-            )}
-            <ConversationTranscript
-              messages={messages}
-              target={target}
-              native={native}
-              onEdit={
-                active && resting && !outgoing.length && !partial.length && !busy
-                  ? editMessage
-                  : undefined
-              }
-            />
-          </div>
-          {newMessages && (
-            <button
-              className="chat-new btn-secondary spread-action"
-              onClick={() => {
-                following.current = true
-                setNewMessages(false)
-                if (transcript.current)
-                  transcript.current.scrollTop = transcript.current.scrollHeight
-              }}
-            >
-              {t('chat.newMessages')}
-            </button>
-          )}
-        </div>
-      </section>
+    </ConversationLog>
+  )
+  const analyzeButton = (
+    <button
+      className="btn-secondary"
+      disabled={busy || (!eligible && !partial.some((s) => s.role === 'user'))}
+      onClick={() => void evaluate()}
+    >
+      {t(busy ? 'chat.analyzing' : resting ? 'chat.analyze' : 'speaking.stopAndAnalyze')}
+    </button>
+  )
+  const messageNotices = (
+    <>
       {atLimit && <p role="status">{t('chat.limit')}</p>}
       {outgoing.length > 0 && (
         <div className="voice-pending" role="status">
@@ -328,139 +279,205 @@ export function SpeakingWorkspace({
           )}
         </div>
       )}
-      {error && !finishOpen && !editing && (
-        <p className="reading-error" role="alert">
-          {error}
-        </p>
+      {error && !finishOpen && !editing && <ErrorNotice>{error}</ErrorNotice>}
+    </>
+  )
+  return (
+    <div className="chat-workspace speaking-workspace">
+      <StudyBackControl to={state.saved_to_history ? practice.historyUrl : practice.base} />
+      {initial.id < 0 && (
+        <TransientNotice active={active} allowLeave={() => practice.leaving.current} />
       )}
-      <div className="chat-actions">
-        <button
-          className="btn-secondary"
-          disabled={busy || (!eligible && !partial.some((s) => s.role === 'user'))}
-          onClick={() => void evaluate()}
-        >
-          {t(busy ? 'chat.analyzing' : resting ? 'chat.analyze' : 'speaking.stopAndAnalyze')}
-        </button>
-        {active && (
-          <button className="btn-primary" disabled={busy} onClick={() => void openFinish()}>
-            {t('speaking.finish')}
-          </button>
-        )}
-      </div>
-      <ConversationReview
-        session={session}
-        target={target}
-        native={native}
-        heading={heading}
-        onMessage={showMessage}
-      />
-      {messages.length > 0 && (
-        <details className="chat-reference">
-          <summary>{t('studio.continueWith')}</summary>
-          <p>{t('chat.carryHint')}</p>
-          <div className="chat-actions">
-            {(['chat', 'writing'] as const).map((mode) => (
-              <button
-                key={mode}
-                className="btn-secondary"
-                disabled={busy}
-                onClick={() => void carry(mode)}
-              >
-                {t(`studio.modes.${mode}`)}
+      <PracticeBook
+        label={t(reviewing ? 'speaking.reviewTitle' : 'studio.modes.speaking')}
+        className="chat-panel voice-panel"
+        head={
+          <PracticeHead
+            mode="speaking"
+            title={state.history_title || state.topic || t('studio.modes.speaking')}
+            level={state.level}
+            active={active}
+            words={state.words}
+          />
+        }
+        side={
+          <>
+            {active && (
+              <LivePractice
+                nextSequence={nextSequence}
+                token={token}
+                onSegment={receive}
+                onPartial={setPartial}
+                onState={setVoice}
+                controllerRef={controller}
+                disabled={busy || !!outgoing.length || atLimit}
+              />
+            )}
+            <ConversationReference
+              title={t('chat.reference')}
+              text={state.input_material}
+              target={target}
+            />
+            {active && (
+              <details className="chat-reference">
+                <summary>{t('speaking.privacy')}</summary>
+                <p>{t('speaking.privacyDetail')}</p>
+              </details>
+            )}
+          </>
+        }
+        sideActions={
+          <>
+            {active && (
+              <button className="btn-secondary" disabled={busy} onClick={() => void openFinish()}>
+                {t('speaking.finish')}
               </button>
-            ))}
-          </div>
+            )}
+            {state.feedback && (
+              <button className="btn-secondary" onClick={() => setReviewing(true)}>
+                {t('studio.openReview')}
+              </button>
+            )}
+            {!analysisCurrent && analyzeButton}
+          </>
+        }
+        work={
+          <>
+            {log}
+            {messageNotices}
+            <p className="book-kicker">
+              {t(lookupReady ? 'chat.selectHint' : 'speaking.selectionHint')}
+            </p>
+          </>
+        }
+        reviewing={reviewing && !!state.feedback}
+        text={log}
+        review={
+          <>
+            <ConversationReview
+              mode="speaking"
+              session={session}
+              target={target}
+              native={native}
+              heading={heading}
+              onMessage={showMessage}
+            />
+            {messageNotices}
+            <div className="book-actions">
+              <button className="btn-secondary" onClick={() => setReviewing(false)}>
+                {t('studio.backTo.speaking')}
+              </button>
+              {analyzeButton}
+              {active && (
+                <button className="btn-primary" disabled={busy} onClick={() => void openFinish()}>
+                  {t('speaking.finish')}
+                </button>
+              )}
+            </div>
+          </>
+        }
+      />
+      <PracticeFoot
+        action={
+          messages.length > 0 && (
+            <PracticeCarry
+              modes={['chat', 'writing']}
+              hint={t('chat.carryHint')}
+              disabled={busy}
+              onCarry={(mode) => void carry(mode)}
+            />
+          )
+        }
+      >
+        <details>
+          <summary>{t('speaking.modelDetails')}</summary>
+          <p>
+            {t('studio.modes.speaking')}: {voice.model || state.live_model || '—'}
+          </p>
+          <p>
+            {t('speaking.reviewTitle')}: {state.active_model || '—'}
+          </p>
+          <Link to="/settings">{t('studio.settings')}</Link>
         </details>
-      )}
-      <details className="chat-reference">
-        <summary>{t('speaking.modelDetails')}</summary>
-        <p>
-          {t('studio.modes.speaking')}: {voice.model || session.state.live_model || '—'}
-        </p>
-        <p>
-          {t('speaking.reviewTitle')}: {session.state.active_model || '—'}
-        </p>
-        <Link to="/settings">{t('studio.settings')}</Link>
-      </details>
+      </PracticeFoot>
       {editing && (
         <Modal
           title={t('speaking.edit')}
           onClose={() => setEditing(null)}
           busy={busy}
-          className="reading-dialog"
+          maxWidth="max-w-lg"
+          footer={
+            <>
+              <button className="btn-ghost" disabled={busy} onClick={() => setEditing(null)}>
+                {t('common.cancel')}
+              </button>
+              <button
+                className="btn-primary"
+                disabled={busy || !editing.text.trim()}
+                onClick={() => void revise()}
+              >
+                {t('common.save')}
+              </button>
+            </>
+          }
         >
-          <p>{t('speaking.editHint')}</p>
-          <label>
-            {t('studio.transcript')}
-            <textarea
-              rows={5}
-              maxLength={20000}
-              value={editing.text}
-              lang={target}
-              dir="auto"
-              onChange={(e) => setEditing({ ...editing, text: e.target.value })}
-            />
-          </label>
-          {error && <p role="alert">{error}</p>}
-          <div className="reading-exit-actions">
-            <button className="btn-ghost" disabled={busy} onClick={() => setEditing(null)}>
-              {t('common.cancel')}
-            </button>
-            <button
-              className="btn-primary"
-              disabled={busy || !editing.text.trim()}
-              onClick={() => void revise()}
-            >
-              {t('common.save')}
-            </button>
+          <div className="dialog-stack">
+            <p>{t('speaking.editHint')}</p>
+            <div className="voice-words" role="group" aria-label={t('speaking.tapWord')}>
+              {Array.from(editing.text.matchAll(/\S+/gu), (word) => (
+                <button
+                  key={word.index}
+                  type="button"
+                  lang={target}
+                  onClick={() => {
+                    // Selected rather than removed: typing replaces it, and nothing is lost before.
+                    editField.current?.focus()
+                    editField.current?.setSelectionRange(word.index, word.index + word[0].length)
+                  }}
+                >
+                  {word[0]}
+                </button>
+              ))}
+            </div>
+            <p className="reading-muted">{t('speaking.tapWord')}</p>
+            <label>
+              <span className="field-label">{t('speaking.editLabel')}</span>
+              <textarea
+                ref={editField}
+                className="input"
+                rows={4}
+                maxLength={20000}
+                value={editing.text}
+                lang={target}
+                dir="auto"
+                onChange={(e) => setEditing({ ...editing, text: e.target.value })}
+              />
+            </label>
+            {error && <ErrorNotice>{error}</ErrorNotice>}
           </div>
         </Modal>
       )}
       {finishOpen && (
-        <Modal
+        <PracticeFinishDialog
           title={t('speaking.finish')}
-          onClose={() => setFinishOpen(false)}
+          archive={archive}
+          onArchive={setArchive}
           busy={busy}
-          className="reading-dialog"
+          locked={finishLocked}
+          blocked={outgoing.length > 0}
+          error={error}
+          finishLabel={analysisCurrent ? undefined : t('chat.skipReview')}
+          onReview={eligible && !analysisCurrent ? () => void evaluate() : undefined}
+          onClose={() => setFinishOpen(false)}
+          onFinish={() => void finish()}
         >
           <p>{t(analysisCurrent ? 'chat.reviewReady' : 'chat.finishHint')}</p>
-          <label className="reading-archive-option">
-            <input
-              type="checkbox"
-              checked={archive}
-              disabled={busy || finishLocked}
-              onChange={(e) => setArchive(e.target.checked)}
-            />
-            <span>
-              <strong>{t('reading.history.keep')}</strong>
-              <small>{t('practiceArchive.keepHint')}</small>
-            </span>
-          </label>
-          {error && <p role="alert">{error}</p>}
           {outgoing.length > 0 && (
             <button className="btn-secondary" disabled={busy} onClick={() => void flush()}>
               {t('speaking.retryPending')}
             </button>
           )}
-          <div className="reading-exit-actions">
-            <button
-              className={analysisCurrent ? 'btn-primary' : 'btn-secondary'}
-              disabled={busy || !!outgoing.length}
-              onClick={() => void finish()}
-            >
-              {t(analysisCurrent ? 'reading.history.finishAction' : 'chat.skipReview')}
-            </button>
-            {eligible && !analysisCurrent && (
-              <button
-                className="btn-primary"
-                disabled={busy || !!outgoing.length || finishLocked}
-                onClick={() => void evaluate()}
-              >
-                {t('chat.reviewBeforeFinish')}
-              </button>
-            )}
-          </div>
-        </Modal>
+        </PracticeFinishDialog>
       )}
       <ChatLexicon
         courseId={courseId}

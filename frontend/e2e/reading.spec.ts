@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { createNotebook, inOtherTab, register, row, select } from './helpers'
+import { createNotebook, inOtherTab, openRecord, register, row, select } from './helpers'
 
 // The test server writes "Una giornata al mare", which starts with "Marco va al mare con sua sorella.".
 // Every question's right option is "Marco"; "mare" and "gatto" can be explained as words.
@@ -19,15 +19,14 @@ test('a reading is kept, checked question by question and counted as practice', 
   const id = await createNotebook(page, 'Italian', 'Turkish')
   await startReading(page, id)
 
-  await page.getByRole('button', { name: 'Show questions' }).click()
   const questions = page.locator('.reading-question')
   await expect(questions).toHaveCount(4)
   for (let index = 0; index < 4; index++) {
-    const question = questions.nth(index)
-    await question.getByText(index === 0 ? 'Luca' : 'Marco', { exact: true }).click()
-    await question.getByRole('button', { name: 'Check answer' }).click()
-    await expect(question.locator('.reading-question-feedback')).toBeVisible()
+    const option = index === 0 ? 'Luca' : 'Marco'
+    await questions.nth(index).getByText(option, { exact: true }).click()
   }
+  await page.getByRole('button', { name: 'Check answers' }).click()
+  await expect(page.locator('.reading-question-feedback')).toHaveCount(4)
   await expect(page.locator('.reading-score')).toContainText('3 / 4 correct')
 
   const days: { practiced: number }[] = await inOtherTab(
@@ -37,11 +36,11 @@ test('a reading is kept, checked question by question and counted as practice', 
   )
   expect(days.at(-1)?.practiced).toBe(1)
   await page.locator('.desk-nav-item[href$="/stats"]').click()
-  await expect(page.locator('.journal-practices')).toContainText('Reading')
+  await expect(page.locator('.insights-day .timeline')).toContainText('Reading')
 
   await page.goto(`/languages/notebook-${id}/study/reading/history`)
-  await page.getByRole('link', { name: /Una giornata al mare/ }).click()
-  await page.getByRole('button', { name: 'Show questions' }).click()
+  await expect(page.locator('.history-record')).toContainText('Una giornata al mare')
+  await openRecord(page)
   await expect(page.locator('.reading-score')).toContainText('3 / 4 correct')
 })
 
@@ -56,6 +55,7 @@ test('a word selected in the text is explained, collected and saved to the noteb
   await page.locator('.reading-selection-button').click()
   const explanation = page.getByRole('dialog')
   await expect(explanation).toContainText('deniz')
+  await expect(explanation.getByText('What do you think it means?')).toHaveCount(0)
   await expect(explanation).toContainText('Marco va al mare con sua sorella.')
   await explanation.getByRole('button', { name: 'Collect', exact: true }).click()
   await expect(explanation).toBeHidden()
@@ -68,6 +68,30 @@ test('a word selected in the text is explained, collected and saved to the noteb
 
   await page.locator('.desk-nav-item[href$="/words"]').click()
   await expect(row(page, 'mare')).toContainText('deniz')
+})
+
+test('the meaning of a word can be guessed before it is shown', async ({ page }) => {
+  await register(page)
+  const id = await createNotebook(page, 'Italian', 'Turkish')
+  await startReading(page, id)
+  const explanation = page.getByRole('dialog')
+  const check = explanation.getByRole('button', { name: 'Check answer' })
+  for (const [guess, answer] of [
+    ['komşu', 'Your guess: komşu'],
+    ['kız kardeş', 'You guessed right.'],
+  ]) {
+    await select(page.locator('.reading-passage'), 'sorella')
+    await page.locator('.reading-selection-button').click()
+    await expect(explanation.locator('.explanation-guess button')).toHaveCount(3)
+    await expect(explanation.locator('.entry-meaning')).toHaveCount(0)
+    await expect(check).toBeDisabled()
+    await explanation.getByRole('button', { name: guess, exact: true }).click()
+    await check.click()
+    await expect(explanation.locator('.explanation-answer')).toContainText(answer)
+    await expect(explanation.locator('.entry-meaning')).toHaveText('kız kardeş')
+    await page.keyboard.press('Escape')
+    await expect(explanation).toBeHidden()
+  }
 })
 
 test('a word selected in a lesson sentence that is already in the notebook says so', async ({

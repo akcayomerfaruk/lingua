@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { installSoundHarness } from './soundHarness'
-import { createNotebook, inOtherTab, register, select } from './helpers'
+import { createNotebook, inOtherTab, openRecord, register, select } from './helpers'
+import { keepRecord } from './notebook'
 
 // In the test server the first option of every question is the right one, and speech is a plain tone.
 
@@ -16,7 +17,7 @@ async function practiced(page: Page, id: number) {
 async function answer(page: Page, n: number, option: string) {
   const question = page.locator('.reading-question').nth(n - 1)
   await question.getByText(option, { exact: true }).click()
-  await question.getByRole('button', { name: 'Check answer' }).click()
+  await page.getByRole('button', { name: 'Check answers' }).click()
   await expect(question.locator('.reading-question-feedback')).toBeVisible()
 }
 
@@ -45,13 +46,11 @@ test('a listening is prepared, answered, continued later and deleted', async ({ 
 
   const listening = `/api/notebooks/${id}/listening/${address.split('/').at(-1)}`
   expect(JSON.stringify(await inOtherTab(page, 'GET', listening))).not.toContain('Açıklama')
-  await page.getByRole('button', { name: 'Show questions' }).click()
   await answer(page, 1, 'Sbagliata 1')
   expect(await practiced(page, id)).toBe(0)
 
   await page.goto(`/languages/notebook-${id}/study/listening/history`)
-  await page.locator('.study-history-entry').click()
-  await page.getByRole('button', { name: 'Show questions' }).click()
+  await openRecord(page)
   await expect(page.locator('.reading-question-feedback')).toHaveCount(1)
   for (const n of [2, 3, 4]) await answer(page, n, `Giusta ${n}`)
   await expect.poll(() => practiced(page, id)).toBe(1)
@@ -69,7 +68,23 @@ test('a word of the listening text is collected', async ({ page }) => {
   await page.locator('.reading-lengths button').first().click()
   await page.getByRole('button', { name: 'Start listening' }).click()
   await expect(page).toHaveURL(/\/study\/listening\/\d+$/)
-  await page.getByRole('button', { name: 'Show transcript', exact: true }).click()
+  await page.getByRole('button', { name: 'Text', exact: true }).click()
+  // The sentence being heard is marked in the text without touching it.
+  const spoken = () =>
+    page.evaluate(() => {
+      const [range] = CSS.highlights.get('spoken-sentence') ?? []
+      return (range as Range | undefined)?.toString() ?? ''
+    })
+  const hear = (share: number) =>
+    page.locator('.notebook-player audio').evaluate((audio: HTMLAudioElement, part) => {
+      audio.currentTime = audio.duration * part
+    }, share)
+  expect(await spoken()).toBe('')
+  await seconds(page, '.notebook-player')
+  await hear(0.02)
+  await expect.poll(spoken).toMatch(/^Marco va al mare/)
+  await hear(0.98)
+  await expect.poll(spoken).not.toMatch(/^Marco|^$/)
   await select(page.locator('.listening-source'), 'mare')
   await page.locator('.reading-selection-button').click()
   await expect(page.getByRole('dialog')).toContainText('deniz')
@@ -95,14 +110,14 @@ test('a shadowing text moves to pronunciation, is recorded, reviewed and kept', 
   })
   await page.getByRole('button', { name: 'Practise pronunciation with this text' }).click()
   await expect(page).toHaveURL(/\/study\/pronunciation\/-\d+$/)
-  await page.locator('.sound-reference .btn-primary').click()
+  await page.getByRole('button', { name: 'Load saved recording' }).click()
   await seconds(page, '.sound-reference')
   expect(syntheses).toEqual([])
 
   await page.getByRole('button', { name: 'Start recording' }).click()
   await page.getByRole('button', { name: 'Stop recording' }).click()
   const uploaded = page.waitForRequest((request) => request.url().includes('/recordings?'))
-  await page.locator('.sound-pending .btn-primary').click()
+  await page.getByRole('button', { name: 'Use this recording' }).click()
   expect((await uploaded).headers()['content-type']).toBe('audio/wav')
   const take = page.locator('.sound-take-card')
   await expect(take).toHaveCount(1)
@@ -112,11 +127,11 @@ test('a shadowing text moves to pronunciation, is recorded, reviewed and kept', 
 
   await page.getByRole('button', { name: 'Finish this session' }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('checkbox').check()
+  await keepRecord(page).check()
   await dialog.getByRole('button', { name: 'Finish', exact: true }).click()
   await expect(page).toHaveURL(/\/study\/pronunciation\/history$/)
   expect(await practiced(page, id)).toBe(1)
-  await page.locator('.study-history-entry').click()
+  await openRecord(page)
   await expect(page.locator('.sound-feedback')).toContainText('Anlaşılır bir okuma.')
   await seconds(page, '.sound-take-card')
   await expect(page.getByRole('button', { name: 'Start recording' })).toHaveCount(0)

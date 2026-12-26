@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { expect, test as base } from '@playwright/test'
+import { expect, test as base, type Locator, type Page } from '@playwright/test'
 import { inOtherTab } from './helpers'
 
 export { expect }
@@ -7,6 +7,19 @@ export { expect }
 export const locale = (code: string) =>
   JSON.parse(readFileSync(new URL(`../src/i18n/${code}.json`, import.meta.url), 'utf8'))
 export const en = locale('en')
+
+/** The question at the end of a practice starts with not keeping it. */
+export const keepRecord = (page: Page) =>
+  page.getByRole('dialog').getByRole('radio', { name: en.reading.history.keep, exact: true })
+
+/** Chooses a playback speed, such as "0.75", in the player or panel. */
+export async function chooseSpeed(player: Locator, rate: string) {
+  await player.locator('.notebook-speed-button').click()
+  await player
+    .getByRole('group', { name: en.studio.speed, exact: true })
+    .getByRole('button', { name: `${rate}×`, exact: true })
+    .click()
+}
 
 type Answer = ReturnType<typeof inOtherTab>
 type Call = (path: string, data?: unknown) => Answer
@@ -23,6 +36,8 @@ export interface Notebook {
   delete: Call
   addWord: (term: string, meaning: string, more?: object) => Answer
   addTopic: (title: string, description: string, more?: object) => Answer
+  /** The study pages list only what is being learned. */
+  startLearning: (kind: 'words' | 'topics', id: number) => Answer
 }
 
 /** Gives each test, whether it asks for it or not, its own learner with an English-Turkish notebook, made without the pages to start fast. */
@@ -61,6 +76,8 @@ export const test = base.extend<{ nb: Notebook }>({
           }),
         addTopic: (title, description, more) =>
           post(`${api}/topics`, { title, description, label_ids: [], ...more }),
+        startLearning: (kind, entry) =>
+          inOtherTab(page, 'PUT', `${api}/${kind}/${entry}/status`, { status: 'learning' }),
       })
     },
     { auto: true },

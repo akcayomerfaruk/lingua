@@ -1,5 +1,5 @@
 import i18n, { SUPPORTED_LANGS } from '../i18n'
-import { ImportPreview } from './ImportPreview'
+import { ImportDialog } from './ImportDialog'
 import { downloadCsv, toCsv } from '../lib/csv'
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -7,10 +7,10 @@ import type { WordImportRow } from '../api/words'
 import { useImportWords, useWords } from '../hooks/useWords'
 import { translateApiError } from '../lib/apiErrors'
 import { LABEL_PALETTE } from './labelColors'
-import { Modal } from './Modal'
 import { parseWordsCsv, type ParsedWordRow } from '../lib/wordCsvImport'
 import { buildWordCsvSchema } from '../lib/wordCsvSchema'
 import type { LanguageBrief } from '../types'
+import { ErrorNotice } from './ErrorNotice'
 
 type ConflictAction = 'skip' | 'replace'
 
@@ -36,8 +36,6 @@ export function ImportWordsModal({
 
   const fileRevision = useRef(0)
   const [reading, setReading] = useState(false)
-  const fileInputRef = useRef<HTMLInputElement>(null)
-  const [dragOver, setDragOver] = useState(false)
   const [labelName, setLabelName] = useState('')
   const [parsed, setParsed] = useState<{
     rows: ParsedWordRow[]
@@ -91,13 +89,6 @@ export function ImportWordsModal({
   const ambiguous = (term: string) =>
     (existingByTerm.get(term.trim().toLowerCase())?.length ?? 0) > 1
 
-  function handleDrop(e: React.DragEvent) {
-    e.preventDefault()
-    setDragOver(false)
-    const file = e.dataTransfer.files?.[0]
-    if (file) handleFile(file)
-  }
-
   const conflicts = useMemo(
     () => (parsed?.rows ?? []).filter((r) => existingByTerm.has(r.data.term.trim().toLowerCase())),
     [parsed, existingByTerm],
@@ -146,296 +137,196 @@ export function ImportWordsModal({
   const skipCount = conflicts.length - replaceCount
 
   return (
-    <Modal
+    <ImportDialog
       title={t('words.importTitle')}
-      onClose={onClose}
+      hint={t('library.wordCsvHint')}
       busy={importWords.isPending}
-      className="library-modal"
-      maxWidth="max-w-2xl"
-    >
-      <p className="mb-4 text-xs leading-6 text-slate-500">{t('library.wordCsvHint')}</p>
-      <button
-        type="button"
-        className="btn-ghost mb-4"
-        disabled={importWords.isPending || reading}
-        onClick={() =>
-          downloadCsv(
-            'lingua-words-template.csv',
-            toCsv([schema.headers, schema.headers.map(() => '')]),
-          )
-        }
-      >
-        {t('library.template')}
-      </button>
-      <fieldset disabled={importWords.isPending} className="min-w-0">
-        {result ? (
-          <div className="space-y-4">
-            <p className="text-slate-700">
+      reading={reading}
+      error={fatalError}
+      rows={
+        parsed &&
+        parsed.rows.map((row) => ({
+          title: row.data.term,
+          fields: [
+            ...schema.meaningLangs.map((lang) => ({
+              label: schema.headers[6 + schema.meaningLangs.indexOf(lang)],
+              value:
+                row.data.meanings?.find((meaning) => meaning.language_id === lang.id)?.value ?? '',
+            })),
+            ...(
+              [
+                'part_of_speech',
+                'level',
+                'phonetic',
+                'phonetic_native',
+                'pronunciation_note_native',
+                'definition_target',
+                'synonyms',
+                'antonyms',
+                'word_family',
+                'example_sentence',
+                'example_translation',
+              ] as const
+            ).flatMap((key, index) =>
+              row.data[key]
+                ? [
+                    {
+                      label:
+                        schema.headers[
+                          [
+                            1,
+                            2,
+                            3,
+                            4,
+                            5,
+                            schema.headers.length - 6,
+                            schema.headers.length - 5,
+                            schema.headers.length - 4,
+                            schema.headers.length - 3,
+                            schema.headers.length - 2,
+                            schema.headers.length - 1,
+                          ][index]
+                        ],
+                      value: row.data[key]!,
+                    },
+                  ]
+                : [],
+            ),
+          ],
+        }))
+      }
+      result={
+        result && (
+          <>
+            <p>
               {t('words.importSuccess', { created: result.created, replaced: result.replaced })}
             </p>
             {result.errors.length > 0 && (
-              <ul className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700">
-                {result.errors.map((e, i) => (
-                  <li key={i}>
-                    {t('words.importRowError', {
-                      row: e.row,
-                      message: translateApiError(t, e.message),
-                    })}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <button onClick={onClose} className="btn-primary w-full">
-              {t('common.close')}
-            </button>
-          </div>
-        ) : !parsed ? (
-          <div className="space-y-4">
-            <p className="field-label">{t('words.importChooseFile')}</p>{' '}
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".csv,.txt"
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                if (file) void handleFile(file)
-                e.target.value = ''
-              }}
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              onDragOver={(e) => {
-                e.preventDefault()
-                setDragOver(true)
-              }}
-              onDragLeave={() => setDragOver(false)}
-              onDrop={handleDrop}
-              className={`group flex min-h-40 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-dashed p-8 text-center outline-none transition focus-visible:border-sage-400 focus-visible:ring-4 focus-visible:ring-sage-500/10 ${
-                dragOver
-                  ? 'border-sage-400 bg-sage-50/80 shadow-inner'
-                  : 'border-slate-200 bg-slate-50/60 hover:border-sage-300 hover:bg-sage-50/50'
-              }`}
-            >
-              <span className="text-sage-600">
-                <ImportFileIcon />
-              </span>
-              <span className="text-sm leading-6 text-slate-600">{t('words.importDropHint')}</span>
-            </button>
-            {reading && <p role="status">{t('common.loading')}</p>}
-            {fatalError && (
-              <p role="alert" className="text-sm text-red-500">
-                {fatalError}
-              </p>
-            )}
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <label className="block">
-              <span className="field-label">{t('words.importLabelName')}</span>
-              <input
-                value={labelName}
-                onChange={(e) => setLabelName(e.target.value)}
-                className="input"
+              <ImportProblems
+                problems={result.errors.map((error) => ({
+                  ...error,
+                  message: translateApiError(t, error.message),
+                }))}
               />
-            </label>
-
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
-              <p>{t('words.importSummaryNew', { n: newRows.length })}</p>
-              {conflicts.length > 0 && (
-                <p>{t('words.importSummaryConflicts', { n: conflicts.length })}</p>
-              )}
-              {parsed.errors.length > 0 && (
-                <p>{t('words.importSummarySkippedRows', { n: parsed.errors.length })}</p>
-              )}
-            </div>
-
-            {parsed.errors.length > 0 && (
-              <ul className="max-h-32 space-y-1 overflow-y-auto rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700">
-                {parsed.errors.map((e, i) => (
-                  <li key={i}>{t('words.importRowError', { row: e.row, message: e.message })}</li>
-                ))}
-              </ul>
             )}
-
-            <ImportPreview
-              rows={parsed.rows.map((row) => ({
-                title: row.data.term,
-                fields: [
-                  ...schema.meaningLangs.map((lang) => ({
-                    label: schema.headers[6 + schema.meaningLangs.indexOf(lang)],
-                    value:
-                      row.data.meanings?.find((meaning) => meaning.language_id === lang.id)
-                        ?.value ?? '',
-                  })),
-                  ...(
-                    [
-                      'part_of_speech',
-                      'level',
-                      'phonetic',
-                      'phonetic_native',
-                      'pronunciation_note_native',
-                      'definition_target',
-                      'synonyms',
-                      'antonyms',
-                      'word_family',
-                      'example_sentence',
-                      'example_translation',
-                    ] as const
-                  ).flatMap((key, index) =>
-                    row.data[key]
-                      ? [
-                          {
-                            label:
-                              schema.headers[
-                                [
-                                  1,
-                                  2,
-                                  3,
-                                  4,
-                                  5,
-                                  schema.headers.length - 6,
-                                  schema.headers.length - 5,
-                                  schema.headers.length - 4,
-                                  schema.headers.length - 3,
-                                  schema.headers.length - 2,
-                                  schema.headers.length - 1,
-                                ][index]
-                              ],
-                            value: row.data[key]!,
-                          },
-                        ]
-                      : [],
-                  ),
-                ],
-              }))}
-            />
-            <button
-              type="button"
-              className="btn-ghost"
-              onClick={() => {
-                setParsed(null)
-                setFatalError(null)
-              }}
-            >
-              {t('library.changeFile')}
-            </button>
-            {conflicts.length > 0 && (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="field-label mb-0">{t('words.importConflicts')}</span>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setAllConflicts('skip')}
-                      className="btn-ghost px-2 py-1 text-xs"
-                    >
-                      {t('words.importSkipAll')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAllConflicts('replace')}
-                      className="btn-ghost px-2 py-1 text-xs"
-                    >
-                      {t('words.importReplaceAll')}
-                    </button>
-                  </div>
-                </div>
-                <ul className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-slate-200">
-                  {conflicts.map((c) => (
-                    <li
-                      key={c.row}
-                      className="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-2 text-sm last:border-b-0"
-                    >
-                      <span className="min-w-0 text-slate-800">
-                        {c.data.term}
-                        {ambiguous(c.data.term) && (
-                          <span className="block text-xs text-slate-500">
-                            {t('library.ambiguousTerm')}
-                          </span>
-                        )}
-                      </span>
-                      <div className="flex shrink-0 gap-1">
-                        <button
-                          type="button"
-                          onClick={() => setConflictActions((a) => ({ ...a, [c.row]: 'skip' }))}
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition ${
-                            actionFor(c.row) === 'skip'
-                              ? 'bg-slate-700 text-white'
-                              : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
-                          }`}
-                        >
-                          {t('words.importSkip')}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={ambiguous(c.data.term)}
-                          onClick={() => setConflictActions((a) => ({ ...a, [c.row]: 'replace' }))}
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition ${
-                            actionFor(c.row) === 'replace'
-                              ? 'bg-sage-600 text-white'
-                              : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
-                          }`}
-                        >
-                          {t('words.importReplace')}
-                        </button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {existingQuery.isPending && <p role="status">{t('library.updating')}</p>}
-            {existingQuery.isError && (
-              <p role="alert">
-                {t('desk.loadError')}{' '}
-                <button type="button" onClick={() => void existingQuery.refetch()}>
-                  {t('insights.retry')}
-                </button>
-              </p>
-            )}
-            {importWords.error != null && (
-              <p className="text-sm text-red-500">{translateApiError(t, importWords.error)}</p>
-            )}
-
-            <button
-              onClick={confirm}
-              disabled={
-                importWords.isPending ||
-                existingQuery.isPending ||
-                existingQuery.isError ||
-                (newRows.length === 0 && replaceCount === 0)
-              }
-              className="btn-primary w-full"
-            >
-              {t('words.importConfirm', { n: newRows.length + replaceCount })}
-            </button>
-            {skipCount > 0 && (
-              <p className="text-center text-xs text-slate-400">
-                {t('words.importSummarySkippedConflicts', { n: skipCount })}
-              </p>
-            )}
-          </div>
+          </>
+        )
+      }
+      confirmLabel={t('words.importConfirm', { n: newRows.length + replaceCount })}
+      confirmDisabled={
+        existingQuery.isPending ||
+        existingQuery.isError ||
+        (newRows.length === 0 && replaceCount === 0)
+      }
+      onConfirm={confirm}
+      onTemplate={() =>
+        downloadCsv(
+          'lingua-words-template.csv',
+          toCsv([schema.headers, schema.headers.map(() => '')]),
+        )
+      }
+      onFile={(file) => void handleFile(file)}
+      onChangeFile={() => {
+        setParsed(null)
+        setFatalError(null)
+      }}
+      onClose={onClose}
+    >
+      <label className="block">
+        <span className="field-label">{t('words.importLabelName')}</span>
+        <input value={labelName} onChange={(e) => setLabelName(e.target.value)} className="input" />
+      </label>
+      <div className="import-summary">
+        <p>{t('words.importSummaryNew', { n: newRows.length })}</p>
+        {conflicts.length > 0 && (
+          <p>{t('words.importSummaryConflicts', { n: conflicts.length })}</p>
         )}
-      </fieldset>
-    </Modal>
+        {!!parsed?.errors.length && (
+          <p>{t('words.importSummarySkippedRows', { n: parsed.errors.length })}</p>
+        )}
+      </div>
+      {!!parsed?.errors.length && <ImportProblems problems={parsed.errors} />}
+      {conflicts.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="field-label mb-0">{t('words.importConflicts')}</span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setAllConflicts('skip')}
+                className="btn-ghost px-2 py-1 text-xs"
+              >
+                {t('words.importSkipAll')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setAllConflicts('replace')}
+                className="btn-ghost px-2 py-1 text-xs"
+              >
+                {t('words.importReplaceAll')}
+              </button>
+            </div>
+          </div>
+          <ul className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-slate-200">
+            {conflicts.map((c) => (
+              <li
+                key={c.row}
+                className="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-2 text-sm last:border-b-0"
+              >
+                <span className="min-w-0 text-slate-800">
+                  {c.data.term}
+                  {ambiguous(c.data.term) && (
+                    <span className="block text-xs text-slate-500">
+                      {t('library.ambiguousTerm')}
+                    </span>
+                  )}
+                </span>
+                <div className="import-choice">
+                  <button
+                    type="button"
+                    onClick={() => setConflictActions((a) => ({ ...a, [c.row]: 'skip' }))}
+                    aria-pressed={actionFor(c.row) === 'skip'}
+                  >
+                    {t('words.importSkip')}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={ambiguous(c.data.term)}
+                    onClick={() => setConflictActions((a) => ({ ...a, [c.row]: 'replace' }))}
+                    aria-pressed={actionFor(c.row) === 'replace'}
+                  >
+                    {t('words.importReplace')}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {skipCount > 0 && <p>{t('words.importSummarySkippedConflicts', { n: skipCount })}</p>}
+      {existingQuery.isPending && <p role="status">{t('library.updating')}</p>}
+      {existingQuery.isError && (
+        <ErrorNotice onRetry={() => void existingQuery.refetch()}>
+          {t('desk.loadError')}
+        </ErrorNotice>
+      )}
+      {importWords.error != null && (
+        <ErrorNotice>{translateApiError(t, importWords.error)}</ErrorNotice>
+      )}
+    </ImportDialog>
   )
 }
 
-function ImportFileIcon() {
+function ImportProblems({ problems }: { problems: { row: number; message: string }[] }) {
+  const { t } = useTranslation()
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      className="h-6 w-6"
-      aria-hidden="true"
-    >
-      <path d="M12 3v11m0 0 4-4m-4 4-4-4" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M5 14.5v3A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-3" strokeLinecap="round" />
-    </svg>
+    <ul className="import-problems">
+      {problems.map((problem, index) => (
+        <li key={index}>
+          {t('words.importRowError', { row: problem.row, message: problem.message })}
+        </li>
+      ))}
+    </ul>
   )
 }

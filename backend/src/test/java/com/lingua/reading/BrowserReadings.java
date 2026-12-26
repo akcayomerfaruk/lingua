@@ -81,11 +81,15 @@ public final class BrowserReadings {
 		if ("gatto".equals(selection)) {
 			return analysis("word", true, "gatto", "kedi", "noun", sentences.getFirst(), "");
 		}
+		if ("sorella".equals(selection)) {
+			return analysis("word", true, "sorella", "kız kardeş", "noun", sentences.getFirst(), "", "anne",
+					"komşu");
+		}
 		return analysis("word", false, "", "", "", "", "");
 	}
 
 	static String analysis(String kind, boolean reliable, String term, String meaning, String partOfSpeech,
-			String example, String description) {
+			String example, String description, String... otherMeanings) {
 		Map<String, Object> answer = new LinkedHashMap<>();
 		answer.put("explanation", reliable ? "Bu metinde " + meaning + " anlamında." : "Biraz daha uzun bir parça seç.");
 		answer.put("kind", kind);
@@ -101,6 +105,7 @@ public final class BrowserReadings {
 				: Map.of("tr", "", "en", ""));
 		answer.put("usage", reliable ? "Genellikle 'al mare' diye kullanılır." : "");
 		answer.put("reason", reliable ? "" : "insufficient_context");
+		answer.put("other_meanings", List.of(otherMeanings));
 		return JSON.writeValueAsString(answer);
 	}
 

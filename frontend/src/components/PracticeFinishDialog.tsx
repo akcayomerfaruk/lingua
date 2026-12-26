@@ -1,51 +1,100 @@
-import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ChoiceCards } from './ChoiceCards'
 import { Modal } from './Modal'
+import { ErrorNotice } from './ErrorNotice'
 
+/** Ends a practice: is its content kept in the history or deleted? The same for every study area. */
 export function PracticeFinishDialog({
+  title,
+  archive,
+  onArchive,
+  keepHint,
   busy,
+  locked = false,
+  blocked = false,
   error,
+  children,
+  finishLabel,
+  onReview,
+  reviewing = false,
   onClose,
   onFinish,
 }: {
+  title?: string
+  archive: boolean
+  onArchive: (archive: boolean) => void
+  keepHint?: string
   busy: boolean
+  /** An earlier attempt may have been carried out, so the answer can no longer change. */
+  locked?: boolean
+  /** Something still has to be sent first. */
+  blocked?: boolean
   error?: string
+  children?: ReactNode
+  finishLabel?: string
+  /** Offers a review first; it then takes the place of the main button. */
+  onReview?: () => void
+  reviewing?: boolean
   onClose: () => void
-  onFinish: (archive: boolean) => void
+  onFinish: () => void
 }) {
   const { t } = useTranslation()
-  const [archive, setArchive] = useState(false)
   return (
-    <Modal title={t('studio.finish')} onClose={onClose} busy={busy} className="reading-dialog">
-      <label className="reading-archive-option">
-        <input
-          type="checkbox"
-          checked={archive}
-          disabled={busy}
-          onChange={(event) => setArchive(event.target.checked)}
+    <Modal
+      title={title ?? t('studio.finish')}
+      onClose={onClose}
+      busy={busy}
+      maxWidth="max-w-lg"
+      footer={
+        <>
+          <button type="button" className="btn-ghost" disabled={busy || locked} onClick={onClose}>
+            {t('reading.return')}
+          </button>
+          <button
+            type="button"
+            className={onReview ? 'btn-secondary' : 'btn-primary'}
+            disabled={busy || blocked}
+            onClick={onFinish}
+          >
+            {finishLabel ?? t('reading.history.finishAction')}
+          </button>
+          {onReview && (
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={busy || blocked || locked}
+              onClick={onReview}
+            >
+              {t(reviewing ? 'chat.analyzing' : 'chat.reviewBeforeFinish')}
+            </button>
+          )}
+        </>
+      }
+    >
+      <div className="dialog-stack">
+        {children}
+        <ChoiceCards
+          label={t('practiceArchive.question')}
+          value={archive ? 'keep' : 'discard'}
+          disabled={busy || locked}
+          onChange={(value) => onArchive(value === 'keep')}
+          choices={[
+            {
+              value: 'keep',
+              icon: 'journal',
+              title: t('reading.history.keep'),
+              hint: keepHint ?? t('practiceArchive.keepHint'),
+            },
+            {
+              value: 'discard',
+              icon: 'delete',
+              title: t('practiceArchive.discard'),
+              hint: t('practiceArchive.discardHint'),
+            },
+          ]}
         />
-        <span>
-          <strong>{t('reading.history.keep')}</strong>
-          <small>{t('practiceArchive.keepHint')}</small>
-        </span>
-      </label>
-      {error && (
-        <p role="alert" className="reading-error">
-          {error}
-        </p>
-      )}
-      <div className="reading-exit-actions">
-        <button type="button" className="btn-ghost" disabled={busy} onClick={onClose}>
-          {t('reading.return')}
-        </button>
-        <button
-          type="button"
-          className="btn-primary"
-          disabled={busy}
-          onClick={() => onFinish(archive)}
-        >
-          {t('reading.history.finishAction')}
-        </button>
+        {error && <ErrorNotice>{error}</ErrorNotice>}
       </div>
     </Modal>
   )

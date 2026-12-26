@@ -5,6 +5,7 @@ import static com.lingua.ApiAssertions.read;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.http.HttpResponse;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -175,7 +176,9 @@ class ReadingTests {
 		assertThat(read(user.get("/reading/history"), "$.items[0].correct_count").toString()).isEqualTo("3");
 		assertThat(practiced()).isEqualTo(1);
 		String today = read(user.get("/stats/daily"), "$[-1].day");
-		assertThat(read(user.get("/stats/days/" + today), "$.practice_modes").toString()).isEqualTo("[\"reading\"]");
+		var day = user.get("/stats/days/" + today);
+		assertThat(read(day, "$.practices[*].mode").toString()).isEqualTo("[\"reading\"]");
+		assertThat(Instant.parse(read(day, "$.practices[0].practiced_at").toString())).isBefore(Instant.now());
 
 		user.post("/reading/history/" + runId + "/answer", "{\"index\": 3, \"option\": 2}");
 		assertThat(user.delete("/reading/history/" + runId).statusCode()).isEqualTo(204);
@@ -317,6 +320,19 @@ class ReadingTests {
 		assertThat(explained.statusCode()).as(explained.body()).isEqualTo(200);
 		assertThat(read(explained, "$.term").toString()).isEqualTo("mare");
 		assertThat(ai.lastInput("reading_explain")).contains("\"start\":%d".formatted(codePoints(passage, "mare")));
+	}
+
+	@Test
+	void aWordComesWithTwoWrongMeaningsToGuessBetween() throws Exception {
+		String passage = BrowserReadings.text(40);
+		var explained = user.post("/reading/explain", selection(passage, "sorella"));
+		assertThat(read(explained, "$.other_meanings").toString()).isEqualTo("[\"anne\",\"komşu\"]");
+
+		ai.answer("reading_explain", request -> BrowserReadings.analysis("word", true, "mare", "deniz", "noun",
+				"Marco va al mare con sua sorella.", "", "Deniz ", "göl"));
+		var repeated = user.post("/reading/explain", selection(passage, "mare"));
+		assertThat(read(repeated, "$.other_meanings").toString()).as("one of them is the right meaning")
+			.isEqualTo("[]");
 	}
 
 	@Test

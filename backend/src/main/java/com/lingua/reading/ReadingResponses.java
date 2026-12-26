@@ -53,8 +53,17 @@ public final class ReadingResponses {
 	record Checked(Result result) {
 	}
 
-	/** {@code token} is null when the candidate cannot or need not be collected. */
-	public record CandidateView(@JsonUnwrapped Candidate candidate, String token, Long existingId) {
+	/**
+	 * {@code token} is null when the candidate cannot or need not be collected; {@code otherMeanings}
+	 * are the wrong answers of the guessing step and may be empty.
+	 */
+	public record CandidateView(@JsonUnwrapped Candidate candidate, String token, Long existingId,
+			List<String> otherMeanings) {
+
+		CandidateView(Candidate candidate, String token, Long existingId) {
+			this(candidate, token, existingId, List.of());
+		}
+
 	}
 
 	record Saved(String kind, Long id) {

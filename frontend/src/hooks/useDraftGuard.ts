@@ -2,7 +2,8 @@ import { createContext, useContext, useLayoutEffect, useState } from 'react'
 
 export const DraftContext = createContext<{
   setDirty: (dirty: boolean) => void
-  leave: (action: () => void) => void
+  /** `closing`: the dialog itself closes, so the question can also be answered by saving. */
+  leave: (action: () => void, closing?: boolean) => void
 }>({ setDirty: () => {}, leave: (action) => action() })
 
 // Compare with the mounted record, including programmatic AI edits.

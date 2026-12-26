@@ -1,10 +1,10 @@
-import { Fragment, useEffect, useLayoutEffect, useRef } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ContextLesson, LessonFeedback } from '../api/learningPath'
 import type { LessonAct } from './NotebookLesson'
 import { SpeakButton } from './SpeakButton'
-import { useConfirm } from '../hooks/useConfirm'
 import { useLessonDraft } from '../hooks/useLessonDraft'
+import { langNameWithin } from '../lib/langName'
 import { focusStudy } from '../lib/studyFocus'
 import { NavigationIcon } from './NavigationIcon'
 
@@ -46,14 +46,16 @@ export function LessonExercise({
   langCode,
   busyAction,
   act,
+  hint,
 }: {
   lesson: ContextLesson
   langCode: string
   busyAction: string | null
   act: LessonAct
+  /** Only where the left page is out of sight. */
+  hint?: ReactNode
 }) {
-  const { t } = useTranslation()
-  const confirm = useConfirm()
+  const { t, i18n } = useTranslation()
   const { draft, setDraft } = useLessonDraft()
   const { answer, order } = draft
   const { exercise, stage, feedback } = lesson
@@ -67,7 +69,10 @@ export function LessonExercise({
   const busy = !!busyAction
   const canEdit = !busyAction || busyAction === 'help'
   const stageComplete = (lesson.progress?.[stage - 1] ?? 0) >= 5
-  const correct = result?.verdict === 'correct' || result?.verdict === 'valid_alternative'
+  // The studied word or structure is right and only something small beside it is not.
+  const focusRight = result?.verdict === 'focus_correct'
+  const correct =
+    result?.verdict === 'correct' || result?.verdict === 'valid_alternative' || focusRight
   const hasNote = correct && !!feedback?.issues?.length
   useEffect(() => {
     if (result || exercise?.revealed) focusStudy(resultRef.current)
@@ -75,7 +80,7 @@ export function LessonExercise({
   useLayoutEffect(() => {
     if (input.current) {
       input.current.style.height = 'auto'
-      input.current.style.height = `${Math.max(64, Math.min(240, input.current.scrollHeight))}px`
+      input.current.style.height = `${input.current.scrollHeight}px`
     }
   }, [answer])
   useLayoutEffect(() => {
@@ -104,16 +109,19 @@ export function LessonExercise({
       )?.focus({ preventScroll: true })
     setDraft((current) => ({ ...current, order: current.order.filter((i) => i !== index) }))
   }
-  async function restart() {
-    if (
-      await confirm({
-        title: t('reliability.restart'),
-        message: t('reliability.restartConfirm'),
-        danger: true,
-      })
-    )
-      await act('restart')
-  }
+  const resultTitle = t(
+    focusRight
+      ? lesson.content.kind === 'topic'
+        ? 'studyFlow.topicRight'
+        : 'studyFlow.wordRight'
+      : correct
+        ? hasNote
+          ? 'lessonNotebook.acceptedNote'
+          : 'studyFlow.correctTitle'
+        : 'studyFlow.incorrectTitle',
+  )
+  // Right words need no second version; a mistake or a slip is shown beside its correction.
+  const reference = correct && !focusRight ? feedback?.corrected : feedback?.expected
   const continueLabel = !correct
     ? 'studyFlow.newQuestion'
     : stageComplete
@@ -123,29 +131,12 @@ export function LessonExercise({
       : 'studyFlow.continue'
   return (
     <>
-      <section
-        data-study-prompt
-        className="study-translation"
-        tabIndex={-1}
-        aria-label={t('studyFlow.translatePrompt')}
-      >
-        <span className="study-builder-heading">{t('studyFlow.translatePrompt')}</span>
-        <p data-study-source className="study-exercise-prompt">
-          {exercise.translation}
-        </p>
-      </section>
       {result ? (
         <>
           <section
             ref={resultRef}
             tabIndex={-1}
-            aria-label={t(
-              correct
-                ? hasNote
-                  ? 'lessonNotebook.acceptedNote'
-                  : 'studyFlow.correctTitle'
-                : 'studyFlow.incorrectTitle',
-            )}
+            aria-label={resultTitle}
             className={`study-result ${correct ? 'is-correct' : 'is-incorrect'}`}
           >
             <div className="study-result-heading" role="status">
@@ -161,16 +152,10 @@ export function LessonExercise({
                 </svg>
               )}
               <div>
-                <h2>
-                  {t(
-                    correct
-                      ? hasNote
-                        ? 'lessonNotebook.acceptedNote'
-                        : 'studyFlow.correctTitle'
-                      : 'studyFlow.incorrectTitle',
-                  )}
-                </h2>
-                {correct && <p>{t('studyFlow.correctHint')}</p>}
+                <h2>{resultTitle}</h2>
+                {correct && (
+                  <p>{t(focusRight ? 'studyFlow.focusRightHint' : 'studyFlow.correctHint')}</p>
+                )}
               </div>
             </div>
             <span className="study-builder-heading">
@@ -196,10 +181,14 @@ export function LessonExercise({
               </p>
             )}
             <FeedbackDetails feedback={feedback} langCode={langCode} />
-            {(!correct && feedback?.expected) || (correct && feedback?.corrected) ? (
+            {reference ? (
               <div className="study-result-reference">
                 <span className="study-builder-heading">
-                  {t(correct ? 'lessonNotebook.polishedAnswer' : 'lessonNotebook.naturalAnswer')}
+                  {t(
+                    correct && !focusRight
+                      ? 'lessonNotebook.polishedAnswer'
+                      : 'lessonNotebook.naturalAnswer',
+                  )}
                 </span>
                 <p
                   data-lesson-sentence
@@ -207,13 +196,9 @@ export function LessonExercise({
                   lang={langCode}
                   dir="auto"
                 >
-                  {correct ? feedback?.corrected : feedback?.expected}
+                  {reference}
                 </p>
-                <SpeakButton
-                  text={(correct ? feedback?.corrected : feedback?.expected) ?? ''}
-                  langCode={langCode}
-                  variant="lesson"
-                />
+                <SpeakButton text={reference} langCode={langCode} variant="lesson" />
               </div>
             ) : (
               correct && (
@@ -305,11 +290,11 @@ export function LessonExercise({
               </div>
             </>
           ) : (
-            <label className={`study-writing ${answer.trim() ? 'has-answer' : ''}`}>
+            <label className="study-writing">
               <span className="study-builder-heading">{t('studyFlow.yourSentence')}</span>
               <textarea
                 ref={input}
-                className="study-writing-input"
+                className="study-writing-input ruled"
                 lang={langCode}
                 name="sentence"
                 placeholder={t('studyFlow.writePlaceholder')}
@@ -331,48 +316,56 @@ export function LessonExercise({
               <p>{feedback.explanation || t('lessonNotebook.uncertainHint')}</p>
             </aside>
           )}
-          {lesson.retry && (
+          {feedback?.verdict === 'other_language' && (
+            <aside className="study-feedback" role="status">
+              <strong>
+                {t('studyFlow.writeInLanguage', {
+                  language: langNameWithin(t, langCode, i18n.language),
+                })}
+              </strong>
+              <p>{t('studyFlow.writeInLanguageHint')}</p>
+            </aside>
+          )}
+          {lesson.retry && feedback?.verdict !== 'other_language' && (
             <aside className="study-feedback" role="status">
               <p>{lesson.retry.hint || t(`lessonNotebook.retryHint.${lesson.retry.kind}`)}</p>
             </aside>
           )}
-          {exercise.hint && (
-            <aside className="study-hint" role="status">
-              <h2>{t('studyFlow.structureHint')}</h2>
-              <p>{exercise.hint}</p>
-              {!!exercise.hint_steps?.length && (
-                <ol>
-                  {exercise.hint_steps.map((step, index) => (
-                    <li key={index}>{step}</li>
-                  ))}
-                </ol>
-              )}
-              {exercise.hint_note && <p className="lesson-quiet-note">{exercise.hint_note}</p>}
-            </aside>
-          )}
+          {hint}
         </>
       )}
-      <footer className={`lesson-footer ${!result && !exercise.revealed ? 'is-answering' : ''}`}>
-        {result ? (
+      <footer className="book-actions lesson-footer">
+        {result || exercise.revealed ? (
           <button
             className="btn-primary study-continue"
             disabled={busy}
-            onClick={() => void act('next')}
+            onClick={() => void act(result ? 'next' : 'replace')}
           >
-            {t(busyAction === 'next' ? 'lessonNotebook.nextPending' : continueLabel)}
-            <NavigationIcon name="forward" />
-          </button>
-        ) : exercise.revealed ? (
-          <button
-            className="btn-primary study-continue"
-            disabled={busy}
-            onClick={() => void act('replace')}
-          >
-            {t(busyAction === 'replace' ? 'lessonNotebook.nextPending' : 'studyFlow.newQuestion')}
+            {t(
+              busyAction === 'next' || busyAction === 'replace'
+                ? 'lessonNotebook.nextPending'
+                : result
+                  ? continueLabel
+                  : 'studyFlow.newQuestion',
+            )}
             <NavigationIcon name="forward" />
           </button>
         ) : (
-          <div className="path-actions lesson-answer-actions">
+          <>
+            <button
+              className="btn-secondary"
+              disabled={busy || stageComplete || !!exercise.hint}
+              onClick={() => void act('help')}
+            >
+              {t(busyAction === 'help' ? 'lessonNotebook.hintPending' : 'studyFlow.hint')}
+            </button>
+            <button
+              className="btn-ghost"
+              disabled={busy || stageComplete}
+              onClick={() => void act('reveal')}
+            >
+              {t(busyAction === 'reveal' ? 'lessonNotebook.revealPending' : 'studyFlow.reveal')}
+            </button>
             <button
               ref={checkButton}
               className="btn-primary"
@@ -391,32 +384,7 @@ export function LessonExercise({
                     : 'lessonNotebook.check',
               )}
             </button>
-            <button
-              className="btn-secondary"
-              disabled={busy || stageComplete || !!exercise.hint}
-              onClick={() => void act('help')}
-            >
-              {t(busyAction === 'help' ? 'lessonNotebook.hintPending' : 'studyFlow.hint')}
-            </button>
-            <button
-              className="btn-ghost"
-              disabled={busy || stageComplete}
-              onClick={() => void act('reveal')}
-            >
-              {t(busyAction === 'reveal' ? 'lessonNotebook.revealPending' : 'studyFlow.reveal')}
-            </button>
-          </div>
-        )}
-        {!lesson.completed && (
-          <button
-            type="button"
-            className="lesson-restart"
-            disabled={busy}
-            onClick={() => void restart()}
-          >
-            <NavigationIcon name="repeat" />
-            {t('reliability.restart')}
-          </button>
+          </>
         )}
       </footer>
     </>

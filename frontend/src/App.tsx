@@ -2,9 +2,9 @@ import { lazy, Suspense, useState } from 'react'
 import './learning-path.css'
 import './notebook-spread.css'
 import { useTranslation } from 'react-i18next'
-import { Link, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { WorkspaceLayout } from './components/WorkspaceLayout'
-import { SignOutButton } from './components/SignOutButton'
+import { AccountMenu } from './components/AccountMenu'
 import { UiLangDropdown } from './components/UiLangDropdown'
 import { NotebookShell } from './components/NotebookShell'
 import { CreateNotebookDialog } from './components/CreateNotebookDialog'
@@ -13,7 +13,6 @@ import { useNotebookNavigation } from './hooks/useNotebookNavigation'
 import { usePageTitle } from './hooks/usePageTitle'
 import { useOperationNotification } from './hooks/useOperationNotification'
 import { StartPage } from './pages/StartPage'
-import { NavigationIcon } from './components/NavigationIcon'
 
 const TodayPage = lazy(() =>
   import('./pages/TodayPage').then((module) => ({ default: module.TodayPage })),
@@ -25,6 +24,9 @@ const ContextVocabularyPage = lazy(() =>
   })),
 )
 
+const LessonHistoryPage = lazy(() =>
+  import('./pages/LessonHistoryPage').then((module) => ({ default: module.LessonHistoryPage })),
+)
 const ContextTopicPage = lazy(() =>
   import('./pages/ContextTopicPage').then((module) => ({ default: module.ContextTopicPage })),
 )
@@ -97,30 +99,7 @@ function NotebookLayout({
         actions={
           <>
             <UiLangDropdown />
-            <Link
-              className="library-settings nav-control"
-              to="/settings"
-              state={
-                pathname === '/settings'
-                  ? location.state
-                  : {
-                      settingsOrigin: {
-                        key: location.key,
-                        url: pathname + location.search + location.hash,
-                      },
-                    }
-              }
-              replace={pathname === '/settings'}
-              aria-label={t('studio.settings')}
-              title={t('studio.settings')}
-              aria-current={pathname === '/settings' ? 'page' : undefined}
-            >
-              <span className="nav-control-icon">
-                <NavigationIcon name="settings" />
-              </span>
-              <span className="nav-control-label">{t('studio.settings')}</span>
-            </Link>
-            <SignOutButton />
+            <AccountMenu />
           </>
         }
       />
@@ -178,6 +157,8 @@ function App() {
           <Route path="study" element={<PracticeHubPage />} />
           <Route path="study/vocabulary" element={<ContextVocabularyPage />} />
           <Route path="study/topics" element={<ContextTopicPage />} />
+          <Route path="study/vocabulary/history" element={<LessonHistoryPage kind="word" />} />
+          <Route path="study/topics/history" element={<LessonHistoryPage kind="topic" />} />
           <Route path="stats" element={<StatsPage />} />
           <Route
             path="study/shadowing"

@@ -4,10 +4,9 @@ import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { readingApi, type ReadingCandidate, type ReadingSelection } from '../api/reading'
 import { ApiError } from '../api/client'
-import { Modal } from './Modal'
+import { ExplanationDialog } from './ExplanationDialog'
 import { ReadingCollection } from './ReadingCollection'
 import { useNotebookSaveNotification } from '../hooks/useNotebookSaveNotification'
-import { NavigationIcon } from './NavigationIcon'
 import '../reading.css'
 
 /** What a selected text belongs to: its identity for the cache, and how the server explains it. */
@@ -245,93 +244,24 @@ export function TextLexicon({
         </button>
       )}
       {selected && (
-        <Modal
-          title={t('reading.explain')}
-          onClose={close}
-          busy={saving}
-          className="reading-dialog lexicon-dialog"
-          maxWidth="max-w-xl"
-          footer={
-            candidate?.reliable && !candidate.existing_id && candidate.token ? (
-              <div className="lexicon-dialog-actions">
-                <button
-                  className="btn-primary"
-                  disabled={saving || busy}
-                  onClick={() => void collect()}
-                >
-                  {saving && <span className="lexicon-spinner" aria-hidden="true" />}
-                  {t(saving ? 'reading.preparingEntry' : 'reading.collect')}
-                </button>
-              </div>
-            ) : undefined
+        <ExplanationDialog
+          selection={selected.selection}
+          candidate={candidate}
+          targetCode={target}
+          analyzing={busy}
+          error={error}
+          collect={
+            candidate?.reliable && !candidate.existing_id && candidate.token
+              ? {
+                  label: t(saving ? 'reading.preparingEntry' : 'reading.collect'),
+                  busy: saving,
+                  onClick: () => void collect(),
+                }
+              : undefined
           }
-        >
-          <div className="lexicon-selection">
-            <blockquote className="reading-selected-quote" lang={target} dir="auto">
-              {selected.selection}
-            </blockquote>
-            {candidate?.reliable && candidate.level && (
-              <span className="lexicon-level">{candidate.level}</span>
-            )}
-          </div>
-          {busy && (
-            <div className="lexicon-loading" role="status">
-              <span className="lexicon-spinner" aria-hidden="true" />
-              <p>{t('reading.analyzing')}</p>
-            </div>
-          )}
-          {error && (
-            <div className="lexicon-notice is-error" role="alert">
-              <span className="lexicon-notice-icon">
-                <NavigationIcon name="info" />
-              </span>
-              <div>
-                <p>{error}</p>
-                {!candidate && (
-                  <button
-                    className="btn-secondary"
-                    disabled={saving || busy}
-                    onClick={() => void explain(selected)}
-                  >
-                    <NavigationIcon name="repeat" />
-                    {t('insights.retry')}
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-          {candidate && (
-            <>
-              <p className="lexicon-explanation">{candidate.explanation}</p>
-              {candidate.reliable && (
-                <section className="reading-candidate lexicon-entry-preview">
-                  {candidate.term.toLocaleLowerCase() !==
-                    selected.selection.toLocaleLowerCase() && (
-                    <h3 lang={target} dir="auto">
-                      {candidate.term}
-                    </h3>
-                  )}
-                  <p className="lexicon-meaning">{candidate.meaning}</p>
-                  {candidate.usage && <p className="lexicon-usage">{candidate.usage}</p>}
-                  {candidate.example && (
-                    <div className="lexicon-example">
-                      <blockquote lang={target} dir="auto">
-                        {candidate.example}
-                      </blockquote>
-                      <p>{candidate.translation}</p>
-                    </div>
-                  )}
-                </section>
-              )}
-              {candidate.existing_id && (
-                <p className="lexicon-existing" role="status">
-                  <NavigationIcon name="notebooks" />
-                  {t('reading.existing')}
-                </p>
-              )}
-            </>
-          )}
-        </Modal>
+          onRetry={() => void explain(selected)}
+          onClose={close}
+        />
       )}
       {items.length > 0 && (
         <ReadingCollection

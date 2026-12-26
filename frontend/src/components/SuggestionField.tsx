@@ -1,5 +1,6 @@
 import { useId, type InputHTMLAttributes, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ErrorNotice } from './ErrorNotice'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../api/client'
 
@@ -60,13 +61,12 @@ export function SuggestionField({
         </button>
       )}
       {!!error && (
-        <div className="studio-error" role="alert">
+        <ErrorNotice
+          onRetry={busy ? undefined : onSuggest}
+          action={<Link to="/settings">{t('studio.settings')}</Link>}
+        >
           {t(`studio.errors.${code}`, { defaultValue: t('studio.errors.provider_unavailable') })}
-          <button type="button" className="btn-secondary" disabled={busy} onClick={onSuggest}>
-            {t('insights.retry')}
-          </button>{' '}
-          <Link to="/settings">{t('studio.settings')}</Link>
-        </div>
+        </ErrorNotice>
       )}
     </div>
   )

@@ -168,11 +168,7 @@ function AgendaSection({
           </span>
         </div>
         {total > 0 && (
-          <Link
-            className="today-show-all"
-            to={review ? studyUrl(base, group) : `${studyUrl(base, group)}&filter=due`}
-            state={{ from: 'today' }}
-          >
+          <Link className="today-show-all" to={studyUrl(base, group)} state={{ from: 'today' }}>
             {t('todayAgenda.showAll')}
           </Link>
         )}

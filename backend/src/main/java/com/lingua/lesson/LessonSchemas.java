@@ -22,9 +22,10 @@ final class LessonSchemas {
 
 	/** Checks and issues come first, so the verdict follows from them. */
 	static final Map<String, Object> JUDGEMENT = object("checks",
-			object("meaning", oneOf("complete", "incomplete", "different", "uncertain"), "grammar",
+			object("language", oneOf("target", "other"), "meaning",
+					oneOf("complete", "incomplete", "different", "uncertain"), "grammar",
 					oneOf("correct", "minor_error", "incorrect", "uncertain"), "focus",
-					oneOf("met", "missing", "uncertain")),
+					oneOf("met", "missing", "uncertain"), "mistake", oneOf("none", "small", "serious")),
 			"issues",
 			list(object("kind", oneOf("meaning", "grammar", "spelling", "focus"), "severity", oneOf("note", "error"),
 					"original", TEXT, "replacement", TEXT, "explanation", TEXT), 0, 3),

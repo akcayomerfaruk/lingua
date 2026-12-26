@@ -33,6 +33,14 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
           cancelLabel={pending.options.cancelLabel}
           onConfirm={() => close(true)}
           onCancel={() => close(false)}
+          entry={pending.options.entry}
+          onSave={
+            pending.options.onSave &&
+            (() => {
+              close(false)
+              pending.options.onSave?.()
+            })
+          }
         >
           <p>{pending.options.message}</p>
         </ConfirmationDialog>

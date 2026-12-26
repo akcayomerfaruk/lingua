@@ -15,6 +15,7 @@ import { ApiError } from '../api/client'
 import { practiceApi, discardUnopenedPractice, hasLivePractice } from '../api/practice'
 import { useLanguageId } from '../hooks/useCurrentCourse'
 import '../reading.css'
+import { ErrorNotice } from '../components/ErrorNotice'
 
 export function SoundPracticePage({ mode }: { mode: 'shadowing' | 'pronunciation' }) {
   const { sessionId } = useParams(),
@@ -90,10 +91,7 @@ function SoundSession({ mode }: { mode: 'shadowing' | 'pronunciation' }) {
       return (
         <div className="learning-path">
           <StudyBackControl to={archived ? history : base} />
-          <p role="alert">{t('studio.error')}</p>
-          <button className="btn-secondary" onClick={() => void session.refetch()}>
-            {t('insights.retry')}
-          </button>
+          <ErrorNotice onRetry={() => void session.refetch()}>{t('studio.error')}</ErrorNotice>
         </div>
       )
     if (!session.data) return <p role="status">{t('common.loading')}</p>
@@ -140,7 +138,7 @@ function SoundSession({ mode }: { mode: 'shadowing' | 'pronunciation' }) {
               <label className="reading-own-paper">
                 <span className="reading-own-heading">{t('path.soundText')}</span>
                 <textarea
-                  className="reading-own-text"
+                  className="reading-own-text ruled"
                   rows={5}
                   maxLength={3000}
                   value={text}
@@ -181,11 +179,7 @@ function SoundSession({ mode }: { mode: 'shadowing' | 'pronunciation' }) {
                 label: t(`sound.focus.${value}`),
               }))}
             />
-            {error && (
-              <p role="alert" className="studio-error">
-                {error}
-              </p>
-            )}
+            {error && <ErrorNotice>{error}</ErrorNotice>}
             <footer className="study-setup-actions">
               <p className="studio-note">{t(`sound.focusHint.${focus}`)}</p>
               <button

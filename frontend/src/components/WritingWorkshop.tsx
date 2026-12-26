@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Feedback, PracticeSession } from '../api/practice'
 import '../writing.css'
+import { ReviewChange, ReviewHighlights, ReviewMore } from './ReviewNotes'
 
 function RequirementRows({ feedback, target }: { feedback: Feedback; target?: string }) {
   const { t } = useTranslation()
@@ -29,275 +30,246 @@ function RequirementRows({ feedback, target }: { feedback: Feedback; target?: st
   )
 }
 
-export function WritingWorkshop({
+/** The left page: the task, and after a review the corrections, in sight while the text is edited. */
+export function WritingTask({
   session,
-  text,
   busy,
-  saved,
+  stale,
   target,
-  onEdit,
-  onEvaluate,
   onGenerate,
-  onHint,
 }: {
   session: PracticeSession
-  text: string
   busy: boolean
-  saved: boolean
+  stale: boolean
   target?: string
-  onEdit: (value: string) => void
-  onEvaluate: () => void
   onGenerate: () => void
-  onHint: () => void
 }) {
   const { t } = useTranslation()
-  const resultHeading = useRef<HTMLHeadingElement>(null)
-  const { assignment, feedback, versions } = session.state
-  const active = session.status === 'active'
-  const count = text.trim() ? text.trim().split(/\s+/).length : 0
-  const [taskOpen, setTaskOpen] = useState(() => window.matchMedia('(min-width: 56.25rem)').matches)
-  const signature = JSON.stringify(versions.at(-1))
-  const previousReview = useRef(signature)
-  useEffect(() => {
-    if (previousReview.current !== signature) {
-      previousReview.current = signature
-      resultHeading.current?.focus({ preventScroll: true })
-      resultHeading.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
-    }
-  }, [signature])
-  const stale = !!feedback && text !== versions.at(-1)?.text
+  const { assignment, feedback } = session.state
+  const [taskOpen, setTaskOpen] = useState(() => window.matchMedia('(min-width: 60rem)').matches)
   return (
-    <div className="writing-workshop">
-      <aside className="writing-task">
-        {assignment ? (
-          <details open={taskOpen} onToggle={(event) => setTaskOpen(event.currentTarget.open)}>
-            <summary>{t('writingReview.task')}</summary>
-            <p className="writing-task-prompt">{assignment.prompt}</p>
-            {!!assignment.requirements?.length && (
-              <div className="writing-requirements">
-                <h3>{t('writingReview.expectations')}</h3>
-                <ul>
-                  {assignment.requirements.map((row) => (
-                    <li key={row}>{row}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {(assignment.audience || assignment.purpose) && (
-              <dl>
-                {assignment.audience && (
-                  <>
-                    <dt>{t('writingReview.audience')}</dt>
-                    <dd>{assignment.audience}</dd>
-                  </>
-                )}
-                {assignment.purpose && (
-                  <>
-                    <dt>{t('writingReview.purpose')}</dt>
-                    <dd>{assignment.purpose}</dd>
-                  </>
-                )}
-              </dl>
-            )}
-            {!!assignment.guiding_questions?.length && (
-              <details>
-                <summary>{t('writingReview.guidingQuestions')}</summary>
-                <ul>
-                  {assignment.guiding_questions.map((question) => (
-                    <li key={question}>{question}</li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          </details>
-        ) : (
-          <>
-            <h2>{t('writingReview.freeWriting')}</h2>
-            <p>{t('writingReview.freeHint')}</p>
-            {active && (
-              <button className="btn-secondary" disabled={busy} onClick={onGenerate}>
-                {t('journey.writingPrompt')}
-              </button>
-            )}
-          </>
-        )}
-        {active && (
-          <button
-            className="btn-secondary spread-action writing-hint-button"
-            disabled={busy}
-            onClick={onHint}
-          >
-            {t('studio.hint')}
-          </button>
-        )}
-        {session.state.hint && (
-          <aside className="studio-hint" role="status">
-            {session.state.hint}
-          </aside>
-        )}
-      </aside>
-      <div className="writing-main">
-        <div className="writing-draft-sheet">
-          <label className="studio-editor-label">
-            {t('studio.yourWriting')}
-            <textarea
-              className="studio-editor"
-              lang={target}
-              dir="auto"
-              rows={7}
-              maxLength={20000}
-              value={text}
-              disabled={!active || busy}
-              onChange={(event) => onEdit(event.target.value)}
-              placeholder={t('studio.writePlaceholder')}
-            />
-          </label>
-          <div className="studio-editor-status">
-            <span role="status">
-              {t(saved ? 'writingReview.sessionSaved' : 'studio.draftLocal')}
-            </span>
-            <span>
-              {t('writingReview.wordCount', { count })}
-              {assignment?.min_words != null &&
-                ` / ${assignment.min_words}–${assignment.max_words}`}
-            </span>
-          </div>
-          {active && (
-            <div className="writing-evaluate-actions">
-              {count < 5 && <p className="studio-note">{t('writingReview.startHint')}</p>}
-              <button
-                className="btn-primary spread-action"
-                disabled={busy || !text.trim() || (!!feedback && !stale)}
-                onClick={onEvaluate}
-              >
-                {t(busy ? 'common.loading' : 'studio.evaluate')}
-              </button>
+    <div className="writing-task">
+      {assignment ? (
+        <details open={taskOpen} onToggle={(event) => setTaskOpen(event.currentTarget.open)}>
+          <summary>{t('writingReview.task')}</summary>
+          <p className="writing-task-prompt">{assignment.prompt}</p>
+          {!!assignment.requirements?.length && (
+            <div className="writing-requirements">
+              <h3>{t('writingReview.expectations')}</h3>
+              <ul>
+                {assignment.requirements.map((row) => (
+                  <li key={row}>{row}</li>
+                ))}
+              </ul>
             </div>
           )}
-        </div>
-        {feedback && (
-          <section
-            className="studio-feedback writing-review"
-            aria-labelledby="writing-review-title"
-          >
-            <h2 ref={resultHeading} tabIndex={-1} id="writing-review-title">
-              {t('writingReview.reviewTitle')}
-            </h2>
-            {stale && (
-              <p role="status" className="writing-stale">
-                {t('writingReview.stale')}
-              </p>
-            )}
-            <p className="writing-task-status" role="status" aria-live="polite">
-              {feedback.task_status ? t(`writingReview.${feedback.task_status}`) : feedback.summary}
-            </p>
-            {feedback.task_status && feedback.editorially_reviewed && feedback.summary && (
-              <p>{feedback.summary}</p>
-            )}
-            {!!feedback.strengths.length && (
-              <div className="writing-strengths">
-                <h3>{t('studio.strengths')}</h3>
-                <ul>
-                  {feedback.strengths.map((value) => (
-                    <li key={value}>{value}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {!!feedback.corrections?.length && (
-              <div className="writing-corrections">
-                <h3>{t('writingReview.nextEdits')}</h3>
-                {feedback.corrections.map((correction, index) => (
-                  <article key={index}>
-                    <span className="writing-correction-kind">
-                      {t(`writingReview.${correction.kind}`)}
-                    </span>
-                    <div className="writing-correction-pair">
-                      <div>
-                        <small>{t('writingReview.original')}</small>
-                        <blockquote lang={target} dir="auto">
-                          {correction.quote}
-                        </blockquote>
-                      </div>
-                      <div>
-                        <small>{t('writingReview.replacement')}</small>
-                        <p lang={target} dir="auto">
-                          {correction.suggestion}
-                        </p>
-                      </div>
-                    </div>
-                    <p>{correction.explanation}</p>
-                  </article>
+          {(assignment.audience || assignment.purpose) && (
+            <dl>
+              {assignment.audience && (
+                <>
+                  <dt>{t('writingReview.audience')}</dt>
+                  <dd>{assignment.audience}</dd>
+                </>
+              )}
+              {assignment.purpose && (
+                <>
+                  <dt>{t('writingReview.purpose')}</dt>
+                  <dd>{assignment.purpose}</dd>
+                </>
+              )}
+            </dl>
+          )}
+          {!!assignment.guiding_questions?.length && (
+            <details>
+              <summary>{t('writingReview.guidingQuestions')}</summary>
+              <ul>
+                {assignment.guiding_questions.map((question) => (
+                  <li key={question}>{question}</li>
                 ))}
-              </div>
-            )}
-            {!!feedback.improvements.length && (
-              <div>
-                <h3>{t('studio.improvements')}</h3>
-                <ul>
-                  {feedback.improvements.slice(0, 3).map((value) => (
-                    <li key={value}>{value}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {!!feedback.requirements?.length && (
-              <details className="writing-requirement-details">
-                <summary>{t('writingReview.taskDetails')}</summary>
-                <RequirementRows feedback={feedback} target={target} />
-              </details>
-            )}
-            {feedback.revision_withheld && (
-              <p className="studio-note">{t('writingReview.revisionWithheld')}</p>
-            )}
-            {feedback.revision_needs_review && (
-              <p role="status" className="studio-note">
-                {t('writingReview.revisionWarning')}
-              </p>
-            )}
-            {feedback.revision && (
-              <details>
-                <summary>{t('studio.suggestedRevision')}</summary>
-                <p className="studio-passage" lang={target} dir="auto">
-                  {feedback.revision}
-                </p>
-              </details>
-            )}
-            <small>{t('studio.feedbackNotice')}</small>
-          </section>
-        )}
-        {!!versions.length && (
-          <details className="writing-review-history">
-            <summary>
-              {t('writingReview.history')} ({versions.length})
-            </summary>
-            <p className="studio-note">{t('writingReview.historyHint')}</p>
-            {versions.map((version, index) => (
-              <details key={index}>
-                <summary>
-                  {t('writingReview.reviewNumber', {
-                    number:
-                      (session.state.evaluation_count ?? versions.length) -
-                      versions.length +
-                      index +
-                      1,
-                  })}
-                </summary>
-                <p className="studio-passage" lang={target} dir="auto">
-                  {version.text}
-                </p>
-                <p>
-                  {version.feedback.summary ||
-                    (version.feedback.task_status
-                      ? t(`writingReview.${version.feedback.task_status}`)
-                      : '')}
-                </p>
-                <RequirementRows feedback={version.feedback} target={target} />
-              </details>
-            ))}
-          </details>
-        )}
-      </div>
+              </ul>
+            </details>
+          )}
+        </details>
+      ) : (
+        <>
+          <h2>{t('writingReview.freeWriting')}</h2>
+          <p>{t('writingReview.freeHint')}</p>
+          {session.status === 'active' && (
+            <button className="btn-secondary" disabled={busy} onClick={onGenerate}>
+              {t('journey.writingPrompt')}
+            </button>
+          )}
+        </>
+      )}
+      {feedback && (stale || !!feedback.corrections?.length) && (
+        <section className="writing-fixes">
+          <h2>{t('writingReview.nextEdits')}</h2>
+          {stale && (
+            <p role="status" className="review-stale">
+              {t('writingReview.stale')}
+            </p>
+          )}
+          {feedback.corrections?.map((correction, index) => (
+            <ReviewChange
+              key={index}
+              quote={correction.quote}
+              suggestion={correction.suggestion}
+              lang={target}
+            />
+          ))}
+        </section>
+      )}
     </div>
+  )
+}
+
+/** The reviewed text; the passages that have a correction are marked. */
+export function ReviewedText({
+  text,
+  feedback,
+  target,
+}: {
+  text: string
+  feedback: Feedback
+  target?: string
+}) {
+  const parts: { text: string; marked: boolean }[] = [{ text, marked: false }]
+  for (const { quote } of feedback.corrections ?? []) {
+    if (!quote) continue
+    const index = parts.findIndex((part) => !part.marked && part.text.includes(quote))
+    if (index < 0) continue
+    const [before, ...rest] = parts[index].text.split(quote)
+    parts.splice(
+      index,
+      1,
+      { text: before, marked: false },
+      { text: quote, marked: true },
+      { text: rest.join(quote), marked: false },
+    )
+  }
+  return (
+    <p className="writing-reviewed-text" lang={target} dir="auto">
+      {parts.map((part, index) =>
+        part.marked ? <mark key={index}>{part.text}</mark> : <span key={index}>{part.text}</span>,
+      )}
+    </p>
+  )
+}
+
+export function WritingReview({
+  session,
+  feedback,
+  stale,
+  target,
+}: {
+  session: PracticeSession
+  feedback: Feedback
+  stale: boolean
+  target?: string
+}) {
+  const { t } = useTranslation()
+  const { versions } = session.state
+  const heading = useRef<HTMLHeadingElement>(null)
+  const signature = JSON.stringify(versions.at(-1))
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true })
+    heading.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+  }, [signature])
+  return (
+    <section className="studio-feedback writing-review" aria-labelledby="writing-review-title">
+      <h2 ref={heading} tabIndex={-1} id="writing-review-title">
+        {t('writingReview.reviewTitle')}
+      </h2>
+      {stale && (
+        <p role="status" className="review-stale">
+          {t('writingReview.stale')}
+        </p>
+      )}
+      <p className="writing-task-status" role="status" aria-live="polite">
+        {feedback.task_status ? t(`writingReview.${feedback.task_status}`) : feedback.summary}
+      </p>
+      {feedback.task_status && feedback.editorially_reviewed && feedback.summary && (
+        <p>{feedback.summary}</p>
+      )}
+      <ReviewHighlights good={feedback.strengths[0]} next={feedback.improvements[0]} />
+      {!!feedback.corrections?.length && (
+        <div className="review-corrections writing-corrections">
+          <h3>{t('writingReview.nextEdits')}</h3>
+          {feedback.corrections.map((correction, index) => (
+            <article key={index}>
+              <ReviewChange
+                quote={correction.quote}
+                suggestion={correction.suggestion}
+                lang={target}
+              />
+              <p>{correction.explanation}</p>
+              <small>{t(`writingReview.${correction.kind}`)}</small>
+            </article>
+          ))}
+        </div>
+      )}
+      <ReviewMore
+        strengths={feedback.strengths.slice(1)}
+        improvements={feedback.improvements.slice(1, 3)}
+      />
+      {!!feedback.requirements?.length && (
+        <details className="writing-requirement-details">
+          <summary>{t('writingReview.taskDetails')}</summary>
+          <RequirementRows feedback={feedback} target={target} />
+        </details>
+      )}
+      {feedback.revision_withheld && (
+        <p className="studio-note">{t('writingReview.revisionWithheld')}</p>
+      )}
+      {feedback.revision_needs_review && (
+        <p role="status" className="studio-note">
+          {t('writingReview.revisionWarning')}
+        </p>
+      )}
+      {feedback.revision && (
+        <details>
+          <summary>{t('studio.suggestedRevision')}</summary>
+          <p className="writing-version-text" lang={target} dir="auto">
+            {feedback.revision}
+          </p>
+        </details>
+      )}
+      {!!versions.length && (
+        <details className="writing-review-history">
+          <summary>
+            {t('writingReview.history')} ({versions.length})
+          </summary>
+          <p className="studio-note">{t('writingReview.historyHint')}</p>
+          <ol className="timeline">
+            {versions.map((version, index) => (
+              <li key={index} className={index === versions.length - 1 ? 'is-current' : undefined}>
+                <details>
+                  <summary>
+                    {t('writingReview.reviewNumber', {
+                      number:
+                        (session.state.evaluation_count ?? versions.length) -
+                        versions.length +
+                        index +
+                        1,
+                    })}
+                  </summary>
+                  <p className="writing-version-text" lang={target} dir="auto">
+                    {version.text}
+                  </p>
+                  <p>
+                    {version.feedback.task_status &&
+                    (!version.feedback.editorially_reviewed || !version.feedback.summary)
+                      ? t(`writingReview.${version.feedback.task_status}`)
+                      : version.feedback.summary}
+                  </p>
+                  <RequirementRows feedback={version.feedback} target={target} />
+                </details>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+      <small>{t('studio.feedbackNotice')}</small>
+    </section>
   )
 }

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { ReadingQuestion } from '../api/reading'
 import { NavigationIcon } from './NavigationIcon'
+import { ErrorNotice } from './ErrorNotice'
 
 export type StudyAnswer = {
   selected: number
@@ -31,24 +32,50 @@ export function StudyQuestions({
   targetCode?: string
   disabled?: boolean
   onChoose: (index: number, option: number) => void
-  checkAnswer: (index: number) => void
+  checkAnswer: (index: number) => Promise<void>
   showEvidence: (index: number, quote: string) => void
 }) {
   const { t } = useTranslation()
   if (!questions.length) return null
   const complete = results.filter(Boolean).length === questions.length
+  const open = questions.flatMap((_, index) =>
+    answers[index] != null && !results[index] ? [index] : [],
+  )
+  const answered = questions.filter((_, index) => (answers[index] ?? results[index]) != null).length
+  const pending = Object.values(checks).some((check) => check.pending)
+  async function checkAll() {
+    for (const index of open) await checkAnswer(index)
+  }
   return (
-    <section id={id} className="reading-questions">
-      <header>
-        <h2>{t('reading.questions')}</h2>
-      </header>
+    <section id={id} className="reading-questions" aria-label={t('reading.questions')}>
+      {complete && (
+        <div className="reading-score" role="status">
+          <strong>
+            {t('reading.scoreSummary', {
+              count: results.filter((result) => result?.correct).length,
+              total: questions.length,
+            })}
+          </strong>
+          <ol>
+            {results.map((result, index) => (
+              <li
+                key={index}
+                className={result?.correct ? 'is-correct' : 'is-wrong'}
+                aria-label={`${index + 1}. ${t(result?.correct ? 'reading.verdictCorrect' : 'reading.verdictWrong')}`}
+              >
+                <span aria-hidden="true">{result?.correct ? '✓' : '×'}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
       {questions.map((q, index) => {
         const result = results[index]
         const check = checks[index]
         return (
           <fieldset key={index} className="reading-question" aria-busy={check?.pending}>
             <legend lang={targetCode}>
-              <span>{String(index + 1).padStart(2, '0')}</span>
+              <span>{index + 1}.</span>
               {q.question}
             </legend>
             {q.options.map((option, i) => {
@@ -108,51 +135,31 @@ export function StudyQuestions({
                 )}
               </div>
             ) : (
-              <div className="reading-check-row">
-                <button
-                  type="button"
-                  className="btn-primary"
-                  disabled={disabled || check?.pending || answers[index] == null}
-                  onClick={() => void checkAnswer(index)}
-                >
-                  {t(
-                    check?.pending
-                      ? 'common.loading'
-                      : check?.error
-                        ? 'insights.retry'
-                        : 'reading.checkQuestion',
-                  )}
-                </button>
-                {check?.error && (
-                  <p className="reading-error" role="alert">
-                    {check.error}
-                  </p>
-                )}
-              </div>
+              check?.error && <ErrorNotice>{check.error}</ErrorNotice>
             )}
           </fieldset>
         )
       })}
-      {complete && (
-        <div className="reading-score" role="status">
-          <strong>
-            {t('reading.scoreSummary', {
-              count: results.filter((result) => result?.correct).length,
-              total: questions.length,
-            })}
-          </strong>
-          <ol>
-            {results.map((result, index) => (
-              <li
-                key={index}
-                className={result?.correct ? 'is-correct' : 'is-wrong'}
-                aria-label={`${index + 1}. ${t(result?.correct ? 'reading.verdictCorrect' : 'reading.verdictWrong')}`}
-              >
-                <span aria-hidden="true">{result?.correct ? '✓' : '×'}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
+      {!complete && (
+        <footer className="book-actions">
+          <span className="book-kicker">
+            {t('reading.answeredCount', { count: answered, total: questions.length })}
+          </span>
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={disabled || pending || !open.length}
+            onClick={() => void checkAll()}
+          >
+            {t(
+              pending
+                ? 'common.loading'
+                : open.some((index) => checks[index]?.error)
+                  ? 'insights.retry'
+                  : 'reading.checkAnswers',
+            )}
+          </button>
+        </footer>
       )}
     </section>
   )

@@ -1,5 +1,6 @@
 package com.lingua.suggestion;
 
+import com.lingua.ai.AiRequest;
 import com.lingua.ai.FakeAi;
 
 /** Fixed suggestion answers for the browser tests of the frontend. */
@@ -9,9 +10,11 @@ public final class BrowserSuggestions {
 	}
 
 	public static void answerWith(FakeAi ai) {
+		// "arancya" and "Pasato" stand for misspelled input.
 		ai.answer("suggest_senses", request -> """
-				{"senses": [{"part_of_speech": "noun", "meanings": {"tr": "portakal"}},
-				            {"part_of_speech": "adjective", "meanings": {"tr": "turuncu"}}]}""");
+				{"corrected_term": "%s",
+				 "senses": [{"part_of_speech": "noun", "meanings": {"tr": "portakal"}},
+				            {"part_of_speech": "adjective", "meanings": {"tr": "turuncu"}}]}""".formatted(asked(request, "arancya") ? "arancia" : ""));
 		ai.answer("suggest_details", request -> """
 				{"part_of_speech": "noun", "phonetic": "/aˈrantʃa/", "phonetic_native": "a-RAN-ça",
 				 "pronunciation_note_native": "Vurgu ikinci hecede", "level": "A1",
@@ -21,8 +24,12 @@ public final class BrowserSuggestions {
 		ai.answer("review_pronunciation", request -> """
 				{"phonetic": "/aˈrantʃa/", "phonetic_native": "a-RAN-ça",
 				 "pronunciation_note_native": "Vurgu ikinci hecede, ç sesiyle.", "reliable": true}""");
-		ai.answer("suggest_topic",
-				request -> "{\"description\": \"Geçmişte biten olaylar için kullanılır.\", \"level\": \"A2\"}");
+		ai.answer("suggest_topic", request -> "{\"corrected_title\": \"" + (asked(request, "Pasato") ? "Passato prossimo" : "")
+				+ "\", \"description\": \"Geçmişte biten olaylar için kullanılır.\", \"level\": \"A2\"}");
+	}
+
+	private static boolean asked(AiRequest<?> request, String text) {
+		return request.input().toString().contains(text);
 	}
 
 }

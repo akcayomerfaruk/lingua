@@ -22,11 +22,12 @@
       .notebook-clear-filters,
       .notebook-active-filter,
       .entry-edit,
-      .entry-expand
+      .reading-selection-mode > button,
+      .import-choice > button,
+      .account-switch > button
     ) {
     min-height: 44px;
   }
-
   :root:root
     :is(
       .btn-icon,
@@ -36,7 +37,6 @@
       .entry-audio .speech-control,
       .speech-control:not(.entry-speak-icon),
       .lesson-audio button,
-      .reading-remove,
       .entry-label-color-trigger,
       .notebook-player-tools button
     ) {
@@ -67,6 +67,23 @@
     position: absolute;
     inset: -9px 0;
   }
+  /* A link inside a line of small text. */
+  :root:root .practice-foot a {
+    position: relative;
+  }
+  :root:root .practice-foot a::before {
+    content: '';
+    position: absolute;
+    inset: -14px -6px;
+  }
+  :root:root .label-color-dot {
+    position: relative;
+  }
+  :root:root .label-color-dot::before {
+    content: '';
+    position: absolute;
+    inset: -6px -3px;
+  }
   /* Keeps the touch areas of the card menu and the status below it apart. */
   :root:root .notebook-list > .notebook-entry-card {
     row-gap: 8px;
@@ -75,13 +92,5 @@
     content: '';
     position: absolute;
     inset: -8px 0;
-  }
-  :root:root :is(.studio-model, .chat-model) a {
-    position: relative;
-  }
-  :root:root :is(.studio-model, .chat-model) a::before {
-    content: '';
-    position: absolute;
-    inset: -14px -6px;
   }
 }

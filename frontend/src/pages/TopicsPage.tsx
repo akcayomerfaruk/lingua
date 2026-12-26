@@ -1,6 +1,7 @@
 import { NotebookMessage } from '../components/NotebookMessage'
 import { EntryRowActions, EntryStatusMenu } from '../components/EntryRowActions'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
+import { EntryStudyLink } from '../components/EntryStudyLink'
 import { TopicNotebookDetail } from '../components/NotebookDetail'
 import { useLabels } from '../hooks/useLabels'
 import { topicsApi, type TopicInput } from '../api/topics'
@@ -39,6 +40,8 @@ import {
   useUpdateTopic,
 } from '../hooks/useTopics'
 import type { Label, Topic, TopicStatus, WordLevel } from '../types'
+import { EntrySaveError } from '../components/EntrySaveError'
+import { ErrorNotice } from '../components/ErrorNotice'
 
 const ALL_STATUSES: TopicStatus[] = ['new', 'learning', 'reviewing', 'learned']
 const TOPIC_LEVELS: WordLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
@@ -221,7 +224,7 @@ export function TopicsPage() {
 
   function selectTopic(topic: Topic) {
     setSelectedTopicId(topic.id)
-    if (!window.matchMedia('(min-width: 68.75rem)').matches) setPreviewOpen(true)
+    if (!window.matchMedia('(min-width: 60rem)').matches) setPreviewOpen(true)
   }
 
   function submitEdit(values: TopicInput) {
@@ -264,6 +267,7 @@ export function TopicsPage() {
     const ok = await confirm({
       message: t('topics.deleteConfirm', { name: topic.title }),
       kind: 'delete',
+      entry: { title: topic.title, detail: topic.description },
     })
     if (ok) deleteTopic.mutate(topic.id, { onSuccess: () => setPreviewOpen(false) })
   }
@@ -330,25 +334,11 @@ export function TopicsPage() {
         addLabel={t('topics.add')}
       />
       {(updateTopic.isError || deleteTopic.isError || saveStatus.isError) && (
-        <p role="alert" className="text-rose-600">
-          {t('desk.saveError')}
-        </p>
+        <ErrorNotice>{t('desk.saveError')}</ErrorNotice>
       )}
-      {navigationError && (
-        <p role="alert" className="text-sm text-rose-700">
-          {t('desk.loadError')}
-        </p>
-      )}
-      {transferError && (
-        <p role="alert" className="text-sm text-rose-700">
-          {t('library.exportError')}
-        </p>
-      )}
-      {importTopics.isError && (
-        <p role="alert" className="text-sm text-rose-700">
-          {t('desk.loadError')}
-        </p>
-      )}
+      {navigationError && <ErrorNotice>{t('desk.loadError')}</ErrorNotice>}
+      {transferError && <ErrorNotice>{t('library.exportError')}</ErrorNotice>}
+      {importTopics.isError && <ErrorNotice>{t('desk.loadError')}</ErrorNotice>}
       {isLoading ? (
         <PageSkeleton label={t('common.loading')} />
       ) : isError ? (
@@ -358,8 +348,8 @@ export function TopicsPage() {
           </button>
         </NotebookMessage>
       ) : (
-        <div className="notebook-columns">
-          <section className="min-w-0 space-y-4" aria-label={t('nav.topics')}>
+        <div className="open-book is-even library-book">
+          <section className="book-side is-plain" aria-label={t('nav.topics')}>
             <div className="notebook-list-toolbar">
               <SearchField
                 value={searchInput}
@@ -448,16 +438,12 @@ export function TopicsPage() {
               />
             )}
           </section>
-          <aside
-            className="notebook-page notebook-side notebook-detail-panel"
-            aria-label={t('topics.entry')}
-          >
+          <aside className="book-page notebook-detail-panel" aria-label={t('topics.entry')}>
             {selectedTopic ? (
               <TopicNotebookDetail
                 key={selectedTopic.id}
                 topic={selectedTopic}
                 onEdit={() => openEdit(selectedTopic)}
-                onExpand={() => setPreviewOpen(true)}
               />
             ) : (
               <p className="py-8 text-sm text-slate-500">{t('topics.selectHint')}</p>
@@ -479,11 +465,14 @@ export function TopicsPage() {
 
       {(editTopicObj || (previewOpen && selectedTopic)) && (
         <EntryDialog
+          key={editTopicObj ? 'edit' : 'preview'}
+          form={Boolean(editTopicObj)}
+          entryTitle={!editTopicObj}
           title={
             editTopicObj ? t('topics.editTitle') : (selectedTopic?.title ?? t('editor.viewTopic'))
           }
           subtitle={!editTopicObj ? `${globalIndex + 1} / ${total}` : undefined}
-          eyebrow={editTopicObj ? undefined : t('topics.eyebrow')}
+          eyebrow={editTopicObj ? undefined : t('topics.entry')}
           entryKey={editTopicObj?.id ?? selectedTopic?.id}
           busy={updateTopic.isPending}
           onClose={() => {
@@ -520,32 +509,53 @@ export function TopicsPage() {
                 </button>
                 <button
                   type="button"
-                  className="btn-primary"
+                  className="btn-ghost"
                   onClick={() => openEdit(selectedTopic!)}
                 >
                   {t('common.edit')}
                 </button>
+                <EntryStudyLink
+                  kind="topic"
+                  id={selectedTopic!.id}
+                  title={selectedTopic!.title}
+                  status={selectedTopic!.status}
+                  nextReview={selectedTopic!.next_review_date}
+                />
               </>
             )
           }
         >
           {editTopicObj ? (
-            <TopicForm
-              key={`${editTopicObj.id}-${editTopicObj.version}`}
-              formId="topic-edit-form"
-              courseId={languageId}
-              initial={editTopicObj}
-              saveError={updateTopic.error}
-              onReload={() => void reloadEdited()}
-              onSubmit={submitEdit}
-            />
+            <>
+              <EntrySaveError
+                error={updateTopic.error}
+                mine={{
+                  title: updateTopic.variables?.data.title ?? '',
+                  detail: updateTopic.variables?.data.description,
+                }}
+                loadSaved={() =>
+                  topicsApi.get(languageId, editTopicObj.id).then((topic) => ({
+                    title: topic.title,
+                    detail: topic.description,
+                    version: topic.version,
+                  }))
+                }
+                onKeepMine={(version) =>
+                  submitEdit({ ...(updateTopic.variables!.data as TopicInput), version })
+                }
+                onReload={() => void reloadEdited()}
+              />
+              <TopicForm
+                key={`${editTopicObj.id}-${editTopicObj.version}`}
+                formId="topic-edit-form"
+                courseId={languageId}
+                initial={editTopicObj}
+                onSubmit={submitEdit}
+              />
+            </>
           ) : (
             <div className="entry-reader">
-              <TopicNotebookDetail
-                key={selectedTopic!.id}
-                topic={selectedTopic!}
-                showCaption={false}
-              />
+              <TopicNotebookDetail key={selectedTopic!.id} topic={selectedTopic!} />
             </div>
           )}
         </EntryDialog>

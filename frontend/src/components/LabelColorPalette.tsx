@@ -44,7 +44,7 @@ export function LabelColorPalette({
             className={
               arc
                 ? 'entry-label-color-swatch'
-                : `h-8 w-8 rounded-full transition motion-reduce:transition-none ${value === color ? 'ring-2 ring-slate-800 ring-offset-1' : 'hover:scale-110'}`
+                : `label-color-dot h-8 w-8 rounded-full transition motion-reduce:transition-none ${value === color ? 'ring-2 ring-slate-800 ring-offset-1' : 'hover:scale-110'}`
             }
             aria-label={t(`labels.colors.${name}`)}
             aria-pressed={value === color}

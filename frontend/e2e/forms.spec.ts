@@ -376,7 +376,11 @@ test('word study extends search to the right-aligned filters and shares the add 
   page,
   nb,
 }) => {
-  await nb.addWord('picker filter sample', 'örnek', { part_of_speech: 'noun', level: 'B2' })
+  const word = await nb.addWord('picker filter sample', 'örnek', {
+    part_of_speech: 'noun',
+    level: 'B2',
+  })
+  await nb.startLearning('words', word.id)
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto(`${nb.base}/study/vocabulary?mode=learn&q=picker+filter+sample`)
   const search = page.getByRole('searchbox', { name: en.words.searchPlaceholder })
@@ -389,8 +393,8 @@ test('word study extends search to the right-aligned filters and shares the add 
   const partBox = (await part.boundingBox())!
   const gridBox = (await grid.boundingBox())!
   expect(Math.abs(searchBox.x - gridBox.x)).toBeLessThanOrEqual(1)
-  expect(Math.abs(levelBox.x - searchBox.x - searchBox.width - 24)).toBeLessThanOrEqual(1)
-  expect(partBox.x + partBox.width).toBeLessThan(gridBox.x + gridBox.width)
+  expect(Math.abs(levelBox.x - searchBox.x - searchBox.width - 16)).toBeLessThanOrEqual(1)
+  expect(partBox.x + partBox.width).toBeLessThanOrEqual(gridBox.x + gridBox.width + 1)
   await level.focus()
   await level.press('ArrowDown')
   await expect(page.getByRole('listbox', { name: en.words.fields.level })).toBeVisible()
@@ -407,7 +411,7 @@ test('word study extends search to the right-aligned filters and shares the add 
   await page.getByRole('button', { name: en.todayAgenda.repeat, exact: true }).click()
   await expect(level).toContainText('B2')
   await expect(part).toContainText(en.words.partsOfSpeech.noun)
-  await expect(page.getByRole('button', { name: en.studySelection.reviewedToday })).toBeVisible()
+  await expect(page.getByRole('link', { name: en.lessonHistory.words })).toBeVisible()
   await page.setViewportSize({ width: 390, height: 844 })
   expect((await level.boundingBox())!.y).toBeGreaterThan((await search.boundingBox())!.y)
   await part.click()
@@ -428,6 +432,8 @@ test('word study extends search to the right-aligned filters and shares the add 
   await confirm.getByRole('button', { name: en.library.wordKeepEditing }).click()
   await expect(form.locator('input').first()).toHaveValue('Unsaved word')
   await page.keyboard.press('Escape')
+  await expect(confirm.getByRole('radio', { name: en.common.save })).toBeChecked()
+  await confirm.getByRole('radio', { name: en.library.wordDiscard }).check()
   await confirm.getByRole('button', { name: en.library.wordDiscard }).click()
   await expect(form).toHaveCount(0)
 })
@@ -632,4 +638,24 @@ test('a missing field is explained in the app language beside the field', async 
   const box = (await message.boundingBox())!
   expect(box.x).toBeCloseTo(field.x, 0)
   expect(box.y).toBeGreaterThan(field.y + field.height)
+  // A click elsewhere is enough to be rid of it.
+  await dialog.getByRole('heading').first().click()
+  await expect(message).toHaveCount(0)
+})
+
+test('a field filled by a suggestion no longer asks to be filled', async ({ page, nb }) => {
+  await page.route('**/topics/suggest', (route) =>
+    route.fulfill({
+      json: { corrected_title: '', description: 'Filled in', level: 'A2', model: 'test' },
+    }),
+  )
+  await page.goto(`${nb.base}/topics`)
+  await page.locator('.notebook-heading .notebook-add-button').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.locator('[name=title]').fill('Tenses')
+  await dialog.getByRole('button', { name: en.common.add, exact: true }).click()
+  await expect(page.locator('.field-message')).toHaveText(en.fieldMessage.required)
+  await dialog.getByRole('button', { name: en.library.wordSuggestion, exact: true }).click()
+  await expect(dialog.locator('[name=description]')).toHaveValue('Filled in')
+  await expect(page.locator('.field-message')).toHaveCount(0)
 })

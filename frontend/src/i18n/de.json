@@ -3,7 +3,6 @@
     "interfaceLanguage": "Sprache",
     "footer": "In deinem Tempo, jeden Tag ein wenig.",
     "words": "Meine Wörter",
-    "eyebrow": "Wörterheft",
     "entry": "Wortseite",
     "selectHint": "Wähle ein Wort, um seine Seite zu öffnen.",
     "native": "Muttersprache: {{language}}"
@@ -68,14 +67,14 @@
     "pagination": "Themenseiten",
     "resetConfirm": "Dadurch wird der Wiederholungsfortschritt des Themas zurückgesetzt. Auf \"{{status}}\" ändern?",
     "deleteConfirm": "Das Thema „{{name}}“ löschen?",
-    "eyebrow": "Themenheft",
     "importTitle": "Themen importieren",
     "importHint": "Wähle eine CSV- oder TXT-Datei. Spalten: title, description, level, labels. Exportiere ein Beispiel. Labels bleiben erhalten; vorhandene Titel werden übersprungen, neue Themen sind nicht begonnen.",
     "importSummary": "{{n}} neue Themen · {{skipped}} vorhandene oder doppelte Titel übersprungen",
     "importSuccess": "{{n}} Themen hinzugefügt.",
     "importConfirm": "{{n}} Themen importieren",
     "importError": "Datei konnte nicht gelesen werden. Prüfe Kopfzeile, Titel, A1–C2-Niveaus und JSON-Labelliste.",
-    "exportConfirm": "{{n}} Themen mit den aktuellen Filtern exportieren?"
+    "exportConfirm": "{{n}} Themen mit den aktuellen Filtern exportieren?",
+    "fixTitle": "Titel korrigieren"
   },
   "words": {
     "searchPlaceholder": "Wörter suchen…",
@@ -98,7 +97,6 @@
     "suggestSenseUnknownPos": "Wort",
     "import": "Importieren",
     "importTitle": "Wörter importieren",
-    "importChooseFile": "Datei auswählen",
     "importDropHint": "CSV- oder TXT-Datei hierher ziehen oder klicken zum Auswählen",
     "importLabelName": "Label-Name",
     "importSummaryNew": "{{n}} neue Wörter",
@@ -161,7 +159,10 @@
       "status": "Status",
       "part_of_speech": "Art",
       "label": "Label"
-    }
+    },
+    "useSense": "Diese Bedeutung verwenden",
+    "didYouMean": "Meintest du das?",
+    "keepMine": "Meinen Text behalten"
   },
   "labels": {
     "colors": {
@@ -185,7 +186,9 @@
     "deleteConfirm": "Das Label „{{name}}“ löschen? Es wird überall entfernt, wo es verwendet wird.",
     "all": "Alle",
     "filterByLabel": "Nach Label filtern",
-    "new": "Neues Label"
+    "new": "Neues Label",
+    "entries": "Einträge mit diesem Label",
+    "noEntries": "Noch kein Eintrag hat dieses Label."
   },
   "backend": {
     "offline": "Offline"
@@ -195,11 +198,13 @@
     "targetEqualsNative": "Zielsprache und Muttersprache dürfen nicht gleich sein.",
     "importReplaceWordNotFound": "Zu ersetzendes Wort wurde nicht gefunden.",
     "entryChanged": "Dieser Eintrag wurde an anderer Stelle geändert, deshalb wurden deine Änderungen nicht gespeichert. Beim Laden der aktuellen Version geht deine Eingabe hier verloren.",
-    "loadLatest": "Aktuelle Version laden",
     "notebookDeletionPending": "Dasselbe Heft wird gerade gelöscht. Mach das Löschen rückgängig oder warte einige Sekunden.",
     "importUnknownWordType": "Unbekannte Wortart.",
     "importWordChanged": "Dieses Wort wurde an anderer Stelle geändert. Öffne die Datei erneut.",
-    "importLessonInProgress": "Zu diesem Wort gibt es eine unvollendete Lektion. Bearbeite es auf seiner eigenen Seite."
+    "importLessonInProgress": "Zu diesem Wort gibt es eine unvollendete Lektion. Bearbeite es auf seiner eigenen Seite.",
+    "yourVersion": "Deine Version",
+    "savedVersion": "Gespeicherte Version",
+    "keepChosen": "Gewählte behalten"
   },
   "common": {
     "notSelected": "Nicht ausgewählt",
@@ -271,7 +276,10 @@
     "collection": "In deinem Notizbuch",
     "wordEntry": "Wort",
     "topicEntry": "Thema",
-    "unavailableEntries": "Frühere Einträge ohne verfügbare Details: {{n}}. Deine Aktivitätszahl bleibt erhalten."
+    "unavailableEntries": "Frühere Einträge ohne verfügbare Details: {{n}}. Deine Aktivitätszahl bleibt erhalten.",
+    "didLearn": "Gelernt",
+    "didReview": "Wiederholt",
+    "didPractice": "Geübt"
   },
   "usability": {
     "searchTopics": "Thema suchen…",
@@ -331,7 +339,6 @@
     "prepareAudio": "Audio erstellen",
     "reloadAudio": "Aufnahme laden",
     "speed": "Geschwindigkeit",
-    "transcript": "Transkript anzeigen",
     "you": "Du",
     "correction": "Vorschlag ansehen",
     "yourWriting": "Dein Text",
@@ -347,8 +354,6 @@
     "versions": "Frühere Fassungen",
     "hint": "Ich komme nicht weiter",
     "finish": "Sitzung abschließen",
-    "continueWith": "Hier weiterüben",
-    "optional": "Optional: Text für eine andere Übung übernehmen.",
     "chooseModel": "Modell wählen",
     "settingsSaved": "Gespeichert",
     "liveError": "Mikrofonberechtigung und Live-Modell prüfen.",
@@ -398,7 +403,21 @@
         "shadowing": "Höre das Beispiel und sprich gleichzeitig mit, um den Rhythmus zu üben.",
         "pronunciation": "Höre das Beispiel, nimm deine Stimme auf und vergleiche."
       }
-    }
+    },
+    "carry": "In anderer Übung fortsetzen",
+    "carryQuestion": "Wohin soll dieser Text mitkommen?",
+    "carryHints": {
+      "writing": "Schreib einen Text zum selben Thema",
+      "chat": "Schreib Nachrichten zum selben Thema",
+      "speaking": "Sprich laut darüber"
+    },
+    "openReview": "Auswertung öffnen",
+    "backTo": {
+      "writing": "Zurück zum Text",
+      "chat": "Zurück zum Chat",
+      "speaking": "Zurück zum Gespräch"
+    },
+    "allNotes": "Alle Notizen"
   },
   "journey": {
     "format": "Textart",
@@ -428,13 +447,13 @@
     "next": "Nächster Eintrag",
     "basics": "Grundangaben",
     "classification": "Einordnung",
-    "examples": "Beispiel und Übersetzung"
+    "examples": "Beispiel und Übersetzung",
+    "inNotebook": "In deinem Heft"
   },
   "path": {
     "error": "Das hat gerade nicht geklappt. Deine Arbeit bleibt erhalten. Versuche es erneut.",
     "chooseWord": "Wähle ein Wort",
     "soundText": "Text zum Üben",
-    "yourVoice": "Deine Stimme",
     "record": "Aufnahme starten",
     "stop": "Aufnahme stoppen",
     "take": "Aufnahme {{n}}",
@@ -472,7 +491,12 @@
     "answerRevealed": "Antwort",
     "continue": "Nächster Satz",
     "nextStage": "Weiter zum Schreiben",
-    "finishStage": "Abschnitt abschließen"
+    "finishStage": "Abschnitt abschließen",
+    "wordRight": "Du hast das Wort richtig verwendet",
+    "topicRight": "Du hast das Thema richtig angewendet",
+    "focusRightHint": "Der Satz braucht eine kleine Korrektur; er zählt für deinen Fortschritt.",
+    "writeInLanguage": "Schreib deinen Satz auf {{language}}.",
+    "writeInLanguageHint": "Diese Antwort wurde nicht gezählt. Dein Text steht noch hier; ändere ihn und prüfe erneut."
   },
   "quickAdd": {
     "more": "Weitere Felder",
@@ -480,7 +504,6 @@
     "firstWord": "Erstes Wort hinzufügen",
     "firstTopic": "Erstes Thema hinzufügen",
     "backToday": "Zurück zu Heute",
-    "pending": "Ausstehend ({{count}})",
     "moreWord": "Wortart, Niveau, Labels, Beispiel",
     "moreTopic": "Niveau, Labels"
   },
@@ -503,17 +526,14 @@
     "none_learning": "Zurzeit lernst du nichts Neues."
   },
   "studySelection": {
-    "learnedToday": "Heute gelernt",
-    "reviewedToday": "Heute wiederholt",
-    "noLearningToday": "Du hast heute noch keine Wörter gelernt.",
-    "noReviewsToday": "Du hast heute noch keine Wörter wiederholt.",
-    "noTopicLearningToday": "Du hast heute noch kein Thema gelernt.",
-    "noTopicReviewsToday": "Du hast heute noch kein Thema wiederholt.",
     "allLevels": "Alle Niveaus",
     "allParts": "Alle Wortarten",
     "noDueWords": "Keine Wörter zur Wiederholung fällig.",
-    "emptyLearn": "Keine Einträge zum Lernen.",
-    "emptyReview": "Keine Einträge in der Wiederholungsphase."
+    "emptyReview": "Keine Einträge in der Wiederholungsphase.",
+    "notStartedWords_one": "{{count}} Wort noch nicht begonnen",
+    "notStartedWords_other": "{{count}} Wörter noch nicht begonnen",
+    "notStartedTopics_one": "{{count}} Thema noch nicht begonnen",
+    "notStartedTopics_other": "{{count}} Themen noch nicht begonnen"
   },
   "reading": {
     "history": {
@@ -544,7 +564,6 @@
     "collectForReading": "Sammeln",
     "collecting": "Wird gesammelt…",
     "savingHistory": "Wird im Leseverlauf gespeichert…",
-    "checkQuestion": "Antwort prüfen",
     "verdictCorrect": "Richtig",
     "verdictWrong": "Falsch",
     "locateEvidence": "Im Text zeigen",
@@ -571,8 +590,6 @@
     "preparing": "Text wird erstellt…",
     "tooShort": "Gib mindestens 30 Wörter ein, damit Fragen erstellt werden können.",
     "wordCount": "{{count}} Wörter",
-    "showQuestions": "Fragen anzeigen",
-    "hideQuestions": "Fragen ausblenden",
     "preparingQuestions": "Fragen werden erstellt…",
     "questions": "Fragen",
     "explain": "Erklären",
@@ -662,7 +679,13 @@
     "entryTitle": "Wort oder Thementitel",
     "editHint": "Wenn du Wort oder Bedeutung änderst, werden die zugehörigen Details neu vorbereitet.",
     "yourAnswer": "Deine Antwort",
-    "correctAnswer": "Richtige Antwort"
+    "correctAnswer": "Richtige Antwort",
+    "checkAnswers": "Antworten prüfen",
+    "answeredCount": "{{count}} / {{total}} beantwortet",
+    "guess": "Was bedeutet es wohl?",
+    "showMeaning": "Direkt zeigen",
+    "guessRight": "Richtig geraten.",
+    "guessWrong": "Deine Vermutung: {{meaning}}"
   },
   "practiceArchive": {
     "messageCount_one": "{{count}} Nachricht",
@@ -672,12 +695,15 @@
     "empty": "Noch keine gespeicherten Übungen",
     "emptyHint": "Wähle beim Abschließen einer Übung „Zum Verlauf hinzufügen“.",
     "keepHint": "Die Übung sowie vorbereitete Audios und hinzugefügte Aufnahmen werden in diesem Heft gespeichert.",
-    "deleteConfirm": "„{{title}}“ und den Inhalt löschen?"
+    "deleteConfirm": "„{{title}}“ und den Inhalt löschen?",
+    "question": "Diese Übung behalten?",
+    "discard": "Ohne Speichern beenden",
+    "discardHint": "Der Inhalt wird gelöscht; nur der Abschluss bleibt vermerkt.",
+    "reopen": "Wieder öffnen"
   },
   "listening": {
     "duration": "Hördauer",
     "paste": "Text, den du hören möchtest",
-    "hideTranscript": "Transkript ausblenden",
     "history": "Hörverlauf",
     "search": "Übungstitel suchen…",
     "sort": "Sortierung",
@@ -701,7 +727,9 @@
       "audio": "Audio wird vorbereitet…"
     },
     "saveError": "Der Fortschritt konnte nicht gespeichert werden. Versuche es vor dem Verlassen erneut.",
-    "topicRequired": "Gib ein Thema ein oder lass die KI wählen."
+    "topicRequired": "Gib ein Thema ein oder lass die KI wählen.",
+    "transcript": "Text",
+    "transcriptLater": "Text und Fragen erscheinen, wenn du sie öffnest."
   },
   "reliability": {
     "editTitle": "Laufende Übung",
@@ -718,7 +746,11 @@
     "practiced": "Weitere Übungen",
     "discardDraft": "Ungespeicherte Änderungen verwerfen?",
     "unsaved": "Du hast ungespeicherte Änderungen. Möchtest du gehen und den Entwurf verwerfen?",
-    "receiptHint": "Eine Bestätigung ohne Text oder Audio wird 24 Stunden aufbewahrt, damit ein Abschluss nicht doppelt gezählt wird."
+    "receiptHint": "Eine Bestätigung ohne Text oder Audio wird 24 Stunden aufbewahrt, damit ein Abschluss nicht doppelt gezählt wird.",
+    "keepProgressHint": "Deine richtigen Antworten zählen weiter.",
+    "resetProgressHint": "Die Übung beginnt von vorn.",
+    "saveHint": "Was du geschrieben hast, bleibt im Heft.",
+    "discardHint": "Was du geschrieben hast, wird gelöscht."
   },
   "writingReview": {
     "expectations": "Was enthalten sein soll",
@@ -816,7 +848,8 @@
     "changeFile": "Andere Datei wählen",
     "ambiguousTerm": "Für dieses Wort gibt es mehrere Einträge. Es wird übersprungen, damit kein falscher Eintrag ersetzt wird.",
     "importPartialError": "Der Import konnte nicht abgeschlossen werden. Hinzugefügte Einträge bleiben erhalten; vorhandene Titel werden beim nächsten Versuch übersprungen.",
-    "restoreSuggestion": "Meinen Text wiederherstellen"
+    "restoreSuggestion": "Meinen Text wiederherstellen",
+    "file": "Datei"
   },
   "lessonNotebook": {
     "steps": "Lernschritte",
@@ -825,11 +858,8 @@
     "usage": "Verwendung",
     "watchFor": "Darauf achten",
     "examples": "In Sätzen",
-    "independent": "Selbstständig richtig",
-    "writingAttempts": "Schriftliche Antworten",
-    "mistakes": "Falsche Antworten",
+    "mistakes": "Falsche Versuche",
     "answersViewed": "Angezeigte Antworten",
-    "support": "Genutzte Hilfen",
     "acceptedNote": "Richtig, mit einem kleinen Hinweis",
     "polishedAnswer": "Korrigierte Schreibweise",
     "naturalAnswer": "Eine natürliche Antwort",
@@ -876,7 +906,10 @@
       "provider_busy": "Der KI-Dienst ist ausgelastet. Versuche es gleich noch einmal.",
       "provider_timeout": "Der KI-Dienst hat zu lange gebraucht. Du kannst es erneut versuchen.",
       "daily_ai_limit": "Deine KI-Anfragen für heute sind aufgebraucht. Morgen kannst du weitermachen."
-    }
+    },
+    "sentencesWritten": "Du hast 5 Sätze in {{count}} Versuchen geschrieben.",
+    "writtenAtOnce": "Beim ersten Versuch ohne Hinweis geschrieben: {{count}}",
+    "wholeLesson": "In der ganzen Lektion"
   },
   "chat": {
     "partner": "Dein KI-Gesprächspartner",
@@ -961,7 +994,9 @@
       "pending": "Transkript wird gespeichert…",
       "failed": "Synchronisierung fehlgeschlagen",
       "live": "Wird transkribiert…"
-    }
+    },
+    "editLabel": "Was hast du gesagt?",
+    "tapWord": "Tippe auf das falsche Wort; deine Eingabe ersetzt es."
   },
   "sound": {
     "shadowingIntro": "Höre zu, folge dem Rhythmus und wiederhole in deinem Tempo.",
@@ -989,7 +1024,6 @@
     "hideText": "Text ausblenden",
     "lookupHint": "Markiere ein Wort oder einen Ausdruck, um die Bedeutung zu sehen und ihn ins Heft aufzunehmen.",
     "emptyReference": "Bereite einen kurzen Text mit Beispielaudio vor, wenn du bereit bist.",
-    "loadAgain": "Beispiel erneut laden",
     "unsavedPart": "Für diesen Abschnitt ist kein Audio gespeichert. Starte damit eine neue Übung.",
     "referenceAudio": "Beispielaudio: {{part}}",
     "yourAudio": "Deine Aufnahme: {{part}}",
@@ -1015,7 +1049,6 @@
     "recordAgain": "Erneut aufnehmen",
     "retryTakes": "Aufnahmen neu laden",
     "noTakes": "Noch keine Aufnahmen für diesen Abschnitt.",
-    "compareReference": "Beispiel anhören",
     "reviewTake": "Aufnahme prüfen",
     "feedbackScope": "KI-Hinweise zu dieser Aufnahme, keine zertifizierte Aussprachebewertung.",
     "reviewStatus": {
@@ -1063,7 +1096,12 @@
       "sound_audio_limit": "Das Audiolimit dieser Übung ist erreicht. Nutze vorbereitete Abschnitte oder starte eine neue Übung."
     },
     "previousPart": "Vorheriger Abschnitt",
-    "nextPart": "Nächster Abschnitt"
+    "nextPart": "Nächster Abschnitt",
+    "playBoth": "Beide nacheinander abspielen",
+    "takes": "Deine Aufnahmen",
+    "sample": "Vorlage",
+    "you": "Du",
+    "guide": "So funktioniert es"
   },
   "audioPlayer": {
     "play": "Audio abspielen",
@@ -1097,11 +1135,24 @@
     "invalidCredentials": "E-Mail oder Passwort ist falsch.",
     "emailTaken": "Diese E-Mail ist bereits registriert.",
     "invalidInput": "Prüfe deine E-Mail und dein Passwort.",
-    "failed": "Das hat nicht geklappt. Prüfe die Verbindung und versuche es erneut."
+    "failed": "Das hat nicht geklappt. Prüfe die Verbindung und versuche es erneut.",
+    "menu": "Konto"
   },
   "fieldMessage": {
     "required": "Fülle dieses Feld aus.",
     "tooShort": "Gib mindestens {{count}} Zeichen ein.",
     "email": "Gib eine gültige E-Mail-Adresse ein."
+  },
+  "lessonHistory": {
+    "words": "Wortverlauf",
+    "topics": "Themenverlauf",
+    "searchWords": "Wörter suchen…",
+    "searchTopics": "Themen suchen…",
+    "reviewed": "Wiederholt",
+    "empty": "Noch keine beendete Lektion",
+    "emptyHint": "Jede beendete Lektion erscheint hier mit deinen Sätzen.",
+    "openWord": "Wort öffnen",
+    "openTopic": "Thema öffnen",
+    "sentences": "Deine Sätze"
   }
 }

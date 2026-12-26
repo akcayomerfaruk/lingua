@@ -27,6 +27,8 @@ export interface TopicImportResult {
 }
 
 export interface TopicSuggestion {
+  /** Set if the title has a spelling mistake. */
+  corrected_title?: string | null
   description: string
   level: WordLevel
   model: string
@@ -116,7 +118,7 @@ export const topicsApi = {
     pageSize: number,
     search: string,
     mode: string,
-    { level, status }: { level?: WordLevel; status?: TopicStatus },
+    { level }: { level?: WordLevel },
   ) => {
     const params = new URLSearchParams({
       page: String(number),
@@ -126,7 +128,7 @@ export const topicsApi = {
     })
     if (level) params.set('level', level)
     if (mode === 'review') params.set('due', 'true')
-    else for (const value of status ? [status] : ['new', 'learning']) params.append('status', value)
+    else params.set('status', 'learning')
     const result = await api.get<ServerPage<ServerTopic>>(`${path(courseId)}?${params}`)
     return { ...result, items: result.items.map((topic) => toTopic(courseId, topic)) }
   },

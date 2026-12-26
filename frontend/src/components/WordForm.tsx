@@ -1,12 +1,11 @@
-import { NavigationIcon } from './NavigationIcon'
+import { EntryPreview } from './EntryPreview'
+import { SensePicker } from './SensePicker'
 import { NotebookChevron } from './NotebookChevron'
 import { EntryLabelPicker } from './EntryLabelPicker'
 import { useDraftGuard } from '../hooks/useDraftGuard'
 import { SuggestionField } from './SuggestionField'
 import { applySuggestion, restoreValues, type AppliedSuggestion } from '../lib/suggestedValues'
-import { useContext, useEffect, useRef, useState } from 'react'
-import { StudyModeContext } from '../hooks/useStudyMode'
-import { createPortal } from 'react-dom'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { wordsApi, type WordInput } from '../api/words'
 import { langName } from '../lib/langName'
@@ -191,8 +190,11 @@ export function WordForm({
   useDraftGuard({ scalars, meanings, labelIds: [...labelIds].sort((a, b) => a - b), startLearning })
   const [suggesting, setSuggesting] = useState(false)
   const [aiError, setAiError] = useState<unknown>(null)
-  // Kelimenin >1 yaygin anlami varsa secim paneli icin bekleyen liste.
-  const [senseChoices, setSenseChoices] = useState<NormalizedSuggestion[] | null>(null)
+  // Kelimenin >1 yaygin anlami varsa ya da yazimi yanlissa secim paneli icin bekleyen liste.
+  const [senseChoices, setSenseChoices] = useState<{
+    correction: string | null
+    senses: NormalizedSuggestion[]
+  } | null>(null)
   const [applied, setApplied] = useState<AppliedSuggestion>()
 
   function setScalar(name: ScalarField, value: string) {
@@ -226,11 +228,15 @@ export function WordForm({
     setMeanings(Object.fromEntries(meaningLangs.map(({ id }) => [id, values[meaningKey(id)]])))
   }
 
-  function fill(s: NormalizedSuggestion) {
+  function fill(s: NormalizedSuggestion, term: string) {
     const next = applySuggestion(
       // Words are kept in lower case.
-      { ...formValues(), term: scalars.term.toLowerCase() },
       {
+        ...formValues(),
+        term: scalars.term.trim().toLowerCase() === term ? term : scalars.term,
+      },
+      {
+        term,
         phonetic: s.phonetic,
         phonetic_native: s.phonetic_native,
         pronunciation_note_native: formatText(s.pronunciation_note_native, true),
@@ -253,32 +259,35 @@ export function WordForm({
   }
 
   // Fetch the details for the chosen sense before applying the suggestion.
-  async function chooseSense(s: NormalizedSuggestion) {
+  async function chooseSense(s: NormalizedSuggestion, term: string) {
     const revision = editRevision.current
     setSenseChoices(null)
     setSuggesting(true)
     setAiError(null)
     try {
       const details = await wordsApi.suggestDetails(courseId, {
-        term: scalars.term.trim(),
+        term,
         part_of_speech: s.part_of_speech,
         meaning: s.meaningsById[nativeLang.id] || Object.values(s.meaningsById)[0] || '',
       })
       if (revision !== editRevision.current) return
-      fill({
-        ...s,
-        part_of_speech: details.part_of_speech ?? s.part_of_speech,
-        phonetic: details.phonetic ?? undefined,
-        phonetic_native: details.phonetic_native ?? undefined,
-        pronunciation_note_native: details.pronunciation_note_native ?? undefined,
-        level: details.level ?? undefined,
-        definition_target: details.definition_target ?? undefined,
-        example_sentence: details.example_sentence ?? undefined,
-        example_translation: details.example_translation ?? undefined,
-        synonyms: details.synonyms ?? undefined,
-        antonyms: details.antonyms ?? undefined,
-        word_family: details.word_family ?? undefined,
-      })
+      fill(
+        {
+          ...s,
+          part_of_speech: details.part_of_speech ?? s.part_of_speech,
+          phonetic: details.phonetic ?? undefined,
+          phonetic_native: details.phonetic_native ?? undefined,
+          pronunciation_note_native: details.pronunciation_note_native ?? undefined,
+          level: details.level ?? undefined,
+          definition_target: details.definition_target ?? undefined,
+          example_sentence: details.example_sentence ?? undefined,
+          example_translation: details.example_translation ?? undefined,
+          synonyms: details.synonyms ?? undefined,
+          antonyms: details.antonyms ?? undefined,
+          word_family: details.word_family ?? undefined,
+        },
+        term.toLowerCase(),
+      )
     } catch (e) {
       setAiError(e)
     } finally {
@@ -307,10 +316,11 @@ export function WordForm({
         part_of_speech: sense.part_of_speech ?? undefined,
         meaningsById: sense.meanings ?? {},
       }))
-      if (senses.length === 1) {
-        await chooseSense(senses[0])
-      } else if (senses.length > 1) {
-        setSenseChoices(senses)
+      const correction = ai.corrected_term ?? null
+      if (senses.length === 1 && !correction) {
+        await chooseSense(senses[0], term)
+      } else if (senses.length) {
+        setSenseChoices({ correction, senses })
         setSuggesting(false)
       } else {
         throw new Error('No AI senses')
@@ -320,16 +330,6 @@ export function WordForm({
       setAiError(e)
     }
     setSuggesting(false)
-  }
-
-  // Secim panelinde gosterilecek kisa etiket: "tur — anlam/tanim ozeti".
-  function sensePreview(s: NormalizedSuggestion): { pos: string; gloss: string } {
-    const pos = s.part_of_speech
-      ? t(`words.partsOfSpeech.${s.part_of_speech}`, { defaultValue: s.part_of_speech })
-      : t('words.suggestSenseUnknownPos')
-    const gloss =
-      s.meaningsById[nativeLang.id] ?? Object.values(s.meaningsById)[0] ?? s.definition_target ?? ''
-    return { pos, gloss }
   }
 
   function submit(e: React.FormEvent) {
@@ -606,17 +606,38 @@ export function WordForm({
   return (
     <>
       {bare ? (
-        <form
-          onChangeCapture={() => {
-            editRevision.current += 1
-            setSenseChoices(null)
-          }}
-          id={formId}
-          onSubmit={submit}
-          className="entry-form"
-        >
-          {inner}
-        </form>
+        <div className="entry-form-layout">
+          <form
+            onChangeCapture={() => {
+              editRevision.current += 1
+              setSenseChoices(null)
+            }}
+            id={formId}
+            onSubmit={submit}
+            className="entry-form"
+          >
+            {inner}
+          </form>
+          <EntryPreview
+            title={scalars.term}
+            emptyTitle={t('words.fields.term')}
+            lang={targetLang.code}
+            phonetic={[scalars.phonetic, scalars.phonetic_native].filter(Boolean).join(' · ')}
+            text={meanings[nativeLang.id] ?? ''}
+            emptyText={t('words.meaningIn', { lang: nativeDisplay })}
+            textLang={nativeLang.code}
+            level={scalars.level}
+            type={
+              scalars.part_of_speech &&
+              t(`words.partsOfSpeech.${scalars.part_of_speech}`, {
+                defaultValue: scalars.part_of_speech,
+              })
+            }
+            scope="word"
+            courseId={courseId}
+            labelIds={labelIds}
+          />
+        </div>
       ) : (
         <form
           onChangeCapture={() => {
@@ -631,95 +652,26 @@ export function WordForm({
         </form>
       )}
       {senseChoices && (
-        <SensePickerOverlay
-          term={scalars.term}
-          senses={senseChoices}
-          preview={sensePreview}
+        <SensePicker
+          term={scalars.term.trim()}
+          correction={senseChoices.correction}
+          lang={targetLang?.code}
+          senses={senseChoices.senses.map((sense) => ({
+            meaning:
+              sense.meaningsById[nativeLang.id] ??
+              Object.values(sense.meaningsById)[0] ??
+              scalars.term,
+            part: sense.part_of_speech,
+          }))}
           onClose={() => setSenseChoices(null)}
-          onChoose={chooseSense}
+          onChoose={(index) =>
+            void chooseSense(
+              senseChoices.senses[index],
+              senseChoices.correction ?? scalars.term.trim(),
+            )
+          }
         />
       )}
     </>
-  )
-}
-
-// Kelimenin birden fazla yaygin anlami varsa: odaklanmis, karartilmis, animasyonlu
-// bir katmanda secim sunar (Modal.tsx'teki animate-overlay/animate-panel deseniyle
-// tutarli). WordForm zaten bir Modal icinde acilabildigi icin bu ayri bir portal'a
-// render olur (portal-icinde-portal calisir, en son render eden ustte kalir).
-function SensePickerOverlay({
-  term,
-  senses,
-  preview,
-  onClose,
-  onChoose,
-}: {
-  term: string
-  senses: NormalizedSuggestion[]
-  preview: (s: NormalizedSuggestion) => { pos: string; gloss: string }
-  onClose: () => void
-  onChoose: (s: NormalizedSuggestion) => void
-}) {
-  const { t } = useTranslation()
-  const studyMode = useContext(StudyModeContext)
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
-  return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-6">
-      <div
-        className="animate-overlay absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
-        onClick={onClose}
-      />
-      <div
-        role="dialog"
-        data-study-mode={studyMode}
-        aria-modal="true"
-        className="animate-panel relative z-10 w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-sage-900/10"
-      >
-        <div className="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4">
-          <div>
-            <h2 className="text-base font-semibold tracking-tight text-slate-900">
-              {t('words.suggestPickSense')}
-            </h2>
-            <p className="mt-0.5 text-sm text-slate-400">{term}</p>
-          </div>
-          <button onClick={onClose} className="btn-icon -mr-1.5" aria-label={t('common.close')}>
-            ✕
-          </button>
-        </div>
-        <ul className="max-h-[60vh] space-y-1.5 overflow-y-auto p-3">
-          {senses.map((s, i) => {
-            const { pos, gloss } = preview(s)
-            return (
-              <li key={i} style={{ animationDelay: `${i * 35}ms` }} className="animate-panel">
-                <button
-                  type="button"
-                  onClick={() => onChoose(s)}
-                  className="group flex w-full items-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-left transition hover:border-sage-300 hover:bg-sage-50 active:scale-[0.98]"
-                >
-                  <span className="rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-500 group-hover:bg-sage-100 group-hover:text-sage-700">
-                    {pos}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-sm text-slate-700">
-                    {gloss || term}
-                  </span>
-                  <span className="shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-sage-500">
-                    <NavigationIcon name="forward" />
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      </div>
-    </div>,
-    document.body,
   )
 }

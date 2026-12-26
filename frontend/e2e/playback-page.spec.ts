@@ -126,19 +126,13 @@ test('word speech plays directly at normal and half speed across list, details, 
   await mobileReader.getByRole('button', { name: en.common.close, exact: true }).click()
   await expect(mobileReader).toHaveCount(0)
   await page.setViewportSize({ width: 1440, height: 920 })
-  await expect(
-    preview.locator('.entry-detail-group>h3, .entry-form-disclosure>summary'),
-  ).toHaveText([
-    en.editor.basics,
-    en.editor.classification,
-    en.editor.examples,
+  await expect(preview.locator('.entry-form-disclosure > summary')).toHaveText([
     en.detail.pronunciation,
     en.library.wordRelations,
   ])
-  await expect(preview.locator('.entry-detail-group').first()).toContainText(
-    'An example for a playback test.',
-  )
-  await preview.getByRole('button', { name: en.detail.expand, exact: true }).click()
+  await expect(preview).toContainText('An example for a playback test.')
+  await page.locator('.entry-row-tools button').first().click()
+  await page.getByRole('button', { name: en.detail.expand, exact: true }).click()
   const reader = page.getByRole('dialog', { name: text, exact: true })
   await reader.getByText(en.detail.pronunciation, { exact: true }).click()
   await reader.getByRole('button', { name: `${en.words.speakSlow}: ${text}`, exact: true }).click()
@@ -184,11 +178,12 @@ test('word speech plays directly at normal and half speed across list, details, 
               detail: 'Ses örneği',
               part_of_speech: 'noun',
               level: 'A1',
+              studied_at: `${day}T09:00:00Z`,
             },
           ],
         },
         reviewed: { entries: [] },
-        practice_modes: [],
+        practices: [],
       },
     }),
   )

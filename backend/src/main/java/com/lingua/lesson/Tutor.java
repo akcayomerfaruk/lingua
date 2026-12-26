@@ -47,6 +47,9 @@ class Tutor {
 					.generate(userId, new AiRequest<>("judge_answer", model, LessonPrompts.JUDGE, input,
 							LessonSchemas.JUDGEMENT, Judgement.class, TIMEOUT))
 					.withSpellingPolicy();
+				if (judgement.inOtherLanguage()) {
+					return Judgement.otherLanguage();
+				}
 				if (judgement.consistent()) {
 					problems = criticises(judgement)
 							? review(userId, model, notebook, lesson, exercise, answer, judgement) : List.of();

@@ -83,7 +83,10 @@ final class ReadingPrompts {
 			the same information in both. For topics, leave part_of_speech empty and all meanings values empty; use \
 			meaning as a short native summary of the rule, not an inaccurate equivalent tense name in another \
 			language. level is A1, A2, B1, B2, C1 or C2 for reliable entries and empty otherwise. For unreliable \
-			results set reason to unsupported_kind or insufficient_context; otherwise reason is empty.
+			results set reason to unsupported_kind or insufficient_context; otherwise reason is empty. For a \
+			reliable word or phrase, other_meanings holds exactly two short wrong meanings in the native language, \
+			for a guessing step: the same form and length as meaning, plausible in this sentence for somebody who \
+			does not know the word, yet clearly false for it. Leave it empty for topics and unreliable results.
 			input.requested_notebook is topics, vocabulary or auto. Vocabulary allows BOTH word and phrase. Topics \
 			explain the grammar demonstrated by the selection; derive a concise grammar title rather than rejecting \
 			a sentence for not being a title. When it is auto:\s""" + SENTENCE_FOCUS + """

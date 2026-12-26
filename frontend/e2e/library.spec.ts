@@ -1,6 +1,15 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import { addWord, createNotebook, editRow, inOtherTab, register, row, signIn } from './helpers'
+import {
+  accountMenu,
+  addWord,
+  createNotebook,
+  editRow,
+  inOtherTab,
+  register,
+  row,
+  signIn,
+} from './helpers'
 
 test('accounts: wrong password, sign out, session end and return to the same page', async ({
   page,
@@ -26,21 +35,24 @@ test('accounts: wrong password, sign out, session end and return to the same pag
   await expect(page).toHaveURL(new RegExp(`/languages/notebook-${id}/topics$`))
   await expect(page.locator('.notebook-add-button').first()).toBeVisible()
 
-  await page.getByRole('button', { name: 'Sign out' }).click()
+  await (await accountMenu(page)).getByRole('button', { name: 'Sign out' }).click()
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password', { exact: true }).fill('not the password')
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('alert')).toHaveText('The email or password is incorrect.')
   await signIn(page, email)
-  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  await expect(page.locator('.account-trigger')).toBeVisible()
 })
 
 test('all study areas are offered', async ({ page }) => {
   await register(page)
   const id = await createNotebook(page, 'German', 'English')
   await expect(page.locator('.desk-nav-item')).toHaveCount(5)
-  await expect(page.getByRole('link', { name: 'Settings' })).toHaveCount(1)
+  const account = await accountMenu(page)
+  await expect(account.getByRole('link', { name: 'Settings' })).toHaveCount(1)
+  await expect(account.getByRole('button', { name: 'Türkçe' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
   for (const path of ['/study', '/study/unknown']) {
     await page.goto(`/languages/notebook-${id}${path}`)
     await expect(page).toHaveURL(new RegExp(`/languages/notebook-${id}/study$`))
@@ -116,6 +128,8 @@ test('words: edit, conflict, status, search, undo and CSV', async ({ page }) => 
   await expect(meaning).toHaveValue('köpek')
   await meaning.fill('it')
   await dialog.getByRole('button', { name: 'Save' }).click()
+  // The form shows the entry while it is written; the saved one stands without a form.
+  await expect(dialog.locator('form')).toHaveCount(0)
   await expect(dialog.locator('.entry-meaning').first()).toHaveText('it')
   await page.keyboard.press('Escape')
 
@@ -133,10 +147,14 @@ test('words: edit, conflict, status, search, undo and CSV', async ({ page }) => 
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog.getByRole('alert')).toContainText('changed somewhere else')
   await expect(meaning).toHaveValue('pisi')
-  await dialog.getByRole('button', { name: 'Load current version' }).click()
+  const versions = dialog.locator('.choice-card')
+  await expect(versions).toHaveText([/gatto · pisi/, /gatto · erkek kedi/])
+  await versions.last().click()
+  await dialog.getByRole('button', { name: 'Keep the chosen one' }).click()
   await expect(meaning).toHaveValue('erkek kedi')
   await meaning.fill('pisi')
   await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog.locator('form')).toHaveCount(0)
   await expect(dialog.locator('.entry-meaning').first()).toHaveText('pisi')
   await page.keyboard.press('Escape')
 
@@ -161,9 +179,14 @@ test('words: edit, conflict, status, search, undo and CSV', async ({ page }) => 
   ].join('\r\n')
   await page.locator('.notebook-more > button').click()
   await page.getByRole('button', { name: /^Import/ }).click()
+  // Before a file there is nothing to preview or to confirm.
+  await expect(dialog.locator('.modal-footer button')).toHaveText(['Download template', 'Cancel'])
+  await expect(dialog.locator('.modal-footer .btn-primary')).toHaveCount(0)
+  const narrow = (await dialog.boundingBox())!.width
   await dialog
     .locator('input[type=file]')
     .setInputFiles({ name: 'animals.csv', mimeType: 'text/csv', buffer: Buffer.from(changed) })
+  await expect.poll(async () => (await dialog.boundingBox())!.width).toBeGreaterThan(narrow)
   await dialog
     .getByRole('button', { name: /Replace/ })
     .first()
@@ -224,10 +247,9 @@ test('topics and labels: add, conflict, status, import and label order', async (
   await dialog.locator('[name=description]').fill('My text')
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog.getByRole('alert')).toContainText('changed somewhere else')
-  await dialog.getByRole('button', { name: 'Load current version' }).click()
-  await expect(dialog.locator('[name=description]')).toHaveValue('Changed elsewhere')
-  await dialog.locator('[name=description]').fill('My text')
-  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog.locator('.choice-card').last()).toContainText('Changed elsewhere')
+  await expect(dialog.getByRole('radio', { name: 'What you wrote' })).toBeChecked()
+  await dialog.getByRole('button', { name: 'Keep the chosen one' }).click()
   await expect(dialog.locator('.entry-topic-description')).toHaveText('My text')
   await page.keyboard.press('Escape')
   await expect(row(page, 'Passé composé')).toContainText('My text')
@@ -244,7 +266,7 @@ test('topics and labels: add, conflict, status, import and label order', async (
   await page.keyboard.press('Escape')
 
   await page.goto(`/languages/notebook-${id}/labels?scope=topic`)
-  const labels = page.locator('#main-content li')
+  const labels = page.locator('.label-list > li')
   await expect(labels).toHaveCount(2)
   await expect(labels.first()).toContainText('Basics')
   await page.getByRole('button', { name: /order.*Basics/i }).focus()
@@ -254,7 +276,7 @@ test('topics and labels: add, conflict, status, import and label order', async (
   await expect(progress).toContainText('moved over')
   const start = (await progress.textContent())!
   await expect(async () => {
-    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowDown')
     await expect(progress).not.toHaveText(start, { timeout: 500 })
   }).toPass({ timeout: 10000 })
   await page.keyboard.press('Space')
@@ -265,8 +287,10 @@ test('topics and labels: add, conflict, status, import and label order', async (
       ),
     )
     .toEqual(['Nouns', 'Basics'])
-  await page.getByTitle('Edit').first().click()
-  await dialog.locator('input.input').fill('Noun')
-  await dialog.getByRole('button', { name: 'Save' }).click()
-  await expect(labels.first()).toContainText('Noun')
+  await labels.first().locator('.label-row').click()
+  const form = page.getByRole('form', { name: 'Nouns' })
+  await expect(form).toContainText('Articles')
+  await form.locator('input.input').fill('Noun')
+  await form.getByRole('button', { name: 'Save' }).click()
+  await expect(labels.first()).toHaveText(/Noun$/)
 })

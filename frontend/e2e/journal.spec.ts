@@ -15,7 +15,7 @@ test('study journal keeps daily details first, a wide chart and all periods visi
         day: route.request().url().split('/').at(-1),
         learned: { entries: [] },
         reviewed: { entries: [] },
-        practice_modes: [],
+        practices: [],
       },
     }),
   )
@@ -28,7 +28,6 @@ test('study journal keeps daily details first, a wide chart and all periods visi
   const today = bars.last()
   const previous = bars.nth(5)
   await expect(today).toHaveAttribute('aria-pressed', 'true')
-  await expect(today).toHaveCSS('background-color', 'rgba(227, 235, 221, 0.72)')
   await expect(today).toHaveAttribute('tabindex', '0')
   await expect(previous).toHaveAttribute('tabindex', '-1')
   await today.focus()
@@ -81,20 +80,20 @@ test('study journal keeps daily details first, a wide chart and all periods visi
     await page
       .getByRole('button', { name: tr.insights.days.replace('{{n}}', String(days)), exact: true })
       .click()
+    // The period: its numbers on the left page, the chart on the right one, the notebook below.
     const chartBox = (await chart.boundingBox())!
-    const progressBox = (await progress.boundingBox())!
-    expect(chartBox.width).toBeGreaterThan(progressBox.width)
-    expect(chartBox.x + chartBox.width).toBeLessThanOrEqual(progressBox.x)
-    expect(Math.abs(chartBox.y - progressBox.y)).toBeLessThan(2)
-    expect(chartBox.height).toBeCloseTo(progressBox.height, 0)
+    const overviewBox = (await page.locator('.insights-overview').boundingBox())!
+    const periodBox = (await page.locator('.journal-period').boundingBox())!
+    expect(overviewBox.x + overviewBox.width).toBeLessThanOrEqual(chartBox.x)
+    expect(chartBox.width).toBeGreaterThan(overviewBox.width)
     expect(chartBox.height).toBeCloseTo(chartRect.height, 0)
+    expect((await progress.boundingBox())!.y).toBeGreaterThan(periodBox.y + periodBox.height)
     expect((await page.locator('.insights-day').boundingBox())!.height).toBeCloseTo(
       calendarHeight,
       0,
     )
     const detailsBox = (await page.locator('.insights-lower').boundingBox())!
-    expect(chartBox.y - detailsBox.y - detailsBox.height).toBeGreaterThanOrEqual(20)
-    expect(chartBox.y - detailsBox.y - detailsBox.height).toBeLessThanOrEqual(30)
+    expect(periodBox.y - detailsBox.y - detailsBox.height).toBeCloseTo(28, 0)
     await expect(bars).toHaveCount(days)
     await expect(chart.locator('.insights-bar-pair i')).toHaveCount(0)
     await expect(chart.locator('.insights-chart-scale span')).toHaveText(['1', '0'])
@@ -119,8 +118,7 @@ test('study journal keeps daily details first, a wide chart and all periods visi
       expect(labeledDays.every((day) => day?.endsWith('-01'))).toBeTruthy()
     }
     const range = (await page.locator('.insights-segments').boundingBox())!
-    const toolbar = (await page.locator('.insights-toolbar').boundingBox())!
-    expect(Math.abs(range.x + range.width - toolbar.x - toolbar.width)).toBeLessThan(2)
+    expect(Math.abs(range.x + range.width - chartBox.x - chartBox.width)).toBeLessThan(2)
   }
   await expect(page.locator('.insights-metrics strong').first()).toHaveCSS(
     'font-variant-numeric',
@@ -398,16 +396,8 @@ test('today opens matching study lists and shares a safe quick-add panel on desk
       .locator(`[aria-labelledby="today-${group}"]`)
       .getByRole('link', { name: en.todayAgenda.showAll })
       .click()
-    await expect(page).toHaveURL(url + `/study/${route}?mode=learn&filter=due`)
+    await expect(page).toHaveURL(url + `/study/${route}?mode=learn`)
     await expect(page.locator('.study-picker-fiche')).toHaveCount(total)
-    const pending = page.getByRole('button', {
-      name: en.quickAdd.pending.replace('{{count}}', String(total)),
-    })
-    await expect(pending).toBeVisible()
-    await page.reload()
-    await expect(pending).toHaveAttribute('aria-pressed', 'true')
-    await pending.click()
-    await expect(page.locator('.study-picker-fiche')).toHaveCount(total + 1)
     await page.getByRole('link', { name: en.quickAdd.backToday, exact: true }).click()
     await expect(page).toHaveURL(url + '/today')
   }
@@ -485,12 +475,20 @@ test('notebook overview pages and agenda links share the responsive layout', asy
   const path = nb.base
   const label = await nb.post(`${nb.api}/labels?scope=topic`, { name: 'b' })
   for (let i = 0; i < 16; i++) {
-    await nb.addWord(`Test word ${i}`, 'Anlam', {
+    const word = await nb.addWord(`Test word ${i}`, 'Anlam', {
       level: 'A2',
       part_of_speech: 'noun',
       phonetic: '/wɜːd/',
     })
-    await nb.addTopic(`Test topic ${i}`, 'Örnek açıklama.', { level: 'B2', label_ids: [label.id] })
+    const topic = await nb.addTopic(`Test topic ${i}`, 'Örnek açıklama.', {
+      level: 'B2',
+      label_ids: [label.id],
+    })
+    // The study lists show only what is being learned.
+    if (i === 0) {
+      await nb.startLearning('words', word.id)
+      await nb.startLearning('topics', topic.id)
+    }
   }
   await page.addInitScript(() => {
     localStorage.setItem('lingua.uiLang', 'tr')
@@ -607,7 +605,7 @@ test('notebook overview pages and agenda links share the responsive layout', asy
     expect(await noOverflow()).toBeTruthy()
     await expect(
       page.locator('.today-agenda-section[aria-labelledby="today-word_learning"] .today-show-all'),
-    ).toHaveAttribute('href', `${path}/study/vocabulary?mode=learn&filter=due`)
+    ).toHaveAttribute('href', `${path}/study/vocabulary?mode=learn`)
     await expect(
       page.locator('.today-agenda-section[aria-labelledby="today-topic_review"] .today-show-all'),
     ).toHaveAttribute('href', `${path}/study/topics?mode=review`)
@@ -683,17 +681,10 @@ test('notebook overview pages and agenda links share the responsive layout', asy
         expect(await search.evaluate(searchDesign)).toBe(studyDesign.get(route)!.search)
         const cards = page.locator('.notebook-list > li')
         const row = cards.first()
-        expect(await row.evaluate(cardDesign)).toBe(studyDesign.get(route)!.card)
         const first = (await row.boundingBox())!
         const second = (await cards.nth(1).boundingBox())!
         expect(first.width).toBeCloseTo(second.width, 0)
-        if (width === 1440) {
-          expect(first.y).toBeCloseTo(second.y, 0)
-          expect(first.height).toBeCloseTo(second.height, 0)
-          expect(second.x).toBeGreaterThan(first.x + first.width)
-        } else {
-          expect(second.y).toBeGreaterThan(first.y + first.height)
-        }
+        expect(second.y).toBeGreaterThanOrEqual(first.y + first.height)
         await expect(row.locator('.entry-status-control')).toBeVisible()
         await expect(row.locator('.entry-row-tools button')).toHaveCount(1)
         await row.locator('.entry-row-tools button[aria-expanded]').click()
@@ -706,7 +697,7 @@ test('notebook overview pages and agenda links share the responsive layout', asy
           await expect(row.getByText('Anlam', { exact: true })).toBeVisible()
           await expect(row.getByRole('button', { name: /^Seslendir:/ })).toBeVisible()
         }
-        const panel = page.locator('.notebook-detail-panel')
+        const panel = page.locator('.notebook-detail-panel > .entry-detail')
         if (width === 1440) {
           await expect(panel).toHaveCSS('position', 'sticky')
           await expect(panel).toHaveCSS('overflow-y', 'auto')
@@ -718,7 +709,7 @@ test('notebook overview pages and agenda links share the responsive layout', asy
           await page.evaluate(() => window.scrollTo(0, 0))
           await page.setViewportSize(full)
         } else await expect(panel).toBeHidden()
-      } else {
+      } else if (route === 'study') {
         const titles = page.locator('.notebook-section-title')
         await expect(titles.first()).toHaveCSS(
           'font-size',
@@ -844,6 +835,30 @@ test('study pages share the same Back position and history search layout', async
       },
     }),
   )
+  const lesson = {
+    id: 42,
+    entry_id: 7,
+    name: 'Sample entry',
+    level: 'A2',
+    mode: 'learn',
+    occurred_at: '2026-11-23T16:00:00Z',
+  }
+  await page.route('**/lessons/history?*', (route) =>
+    route.fulfill({ json: { page: 1, page_size: 10, total: 1, items: [lesson] } }),
+  )
+  await page.route('**/lessons/history/42', (route) =>
+    route.fulfill({
+      json: {
+        ...lesson,
+        recall_correct: 5,
+        recall_attempts: 5,
+        mistakes: 0,
+        hints_used: 0,
+        answers_revealed: 0,
+        sentences: [],
+      },
+    }),
+  )
 
   const back = page.getByRole('link', { name: en.common.back, exact: true })
   for (const width of [1920, 390, 320]) {
@@ -887,20 +902,15 @@ test('study pages share the same Back position and history search layout', async
         const row = page.locator('.study-search-row')
         const search = (await row.getByRole('searchbox').boundingBox())!
         const filter = (await row.getByRole('combobox').boundingBox())!
-        const activity = (await row.locator('.study-activity-filters').boundingBox())!
         const bounds = (await row.boundingBox())!
         if (width === 1920) {
-          expect(Math.abs(filter.x - search.x - search.width - 24)).toBeLessThanOrEqual(1)
-          expect(
-            Math.abs(activity.x + activity.width - bounds.x - bounds.width),
-          ).toBeLessThanOrEqual(1)
+          expect(Math.abs(filter.x - search.x - search.width - 16)).toBeLessThanOrEqual(1)
+          expect(Math.abs(filter.x + filter.width - bounds.x - bounds.width)).toBeLessThanOrEqual(1)
         } else {
           expect(Math.abs(search.width - bounds.width)).toBeLessThanOrEqual(1)
           expect(filter.y).toBeGreaterThan(search.y + search.height)
-          expect(activity.y).toBeGreaterThan(filter.y + filter.height)
         }
       }
-      if (!historyModes.includes(mode)) continue
       if (mode === 'reading' && width !== 320)
         await page.screenshot({
           path: `../output/playwright/reading-preparation-${width === 1920 ? 'desktop' : 'mobile'}.png`,
@@ -912,7 +922,7 @@ test('study pages share the same Back position and history search layout', async
       await page.locator(`a[href="${historyUrl}"]`).click()
       await expect(back).toHaveAttribute('href', modeUrl)
       const historyBack = (await back.boundingBox())!
-      const history = (await page.locator('.reading-history-page').boundingBox())!
+      const history = (await page.locator('.history-page').boundingBox())!
       const historyMain = (await page.locator('#main-content').boundingBox())!
       expect(history.x + history.width, mode).toBeCloseTo(
         historyMain.x + historyMain.width - gutter,
@@ -921,30 +931,26 @@ test('study pages share the same Back position and history search layout', async
       expect(Math.abs(historyBack.x - expected.x), mode).toBeLessThanOrEqual(1)
       expect(Math.abs(historyBack.y - expected.y), mode).toBeLessThanOrEqual(1)
 
-      const row = page.locator('.study-history-search-row')
+      const row = page.locator('.history-tools')
       const search = row.getByRole('searchbox')
       await expect(search).toBeVisible()
-      if (width === 1920)
-        await expect(page.locator('.study-history-day h2 time').first()).toHaveCSS(
-          'color',
-          studyAccents[mode],
-        )
+      await expect(page.locator('.timeline > .is-current')).toHaveCount(1)
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
         mode,
       ).toBeLessThanOrEqual(width)
       const searchBox = (await search.boundingBox())!
       const rowBox = (await row.boundingBox())!
-      const options = row.locator('.study-search-options')
-      const optionBox = (await options.boundingBox())!
-      expect(Math.abs(optionBox.x + optionBox.width - rowBox.x - rowBox.width)).toBeLessThanOrEqual(
-        1,
-      )
-      if (width === 1920) {
-        expect(Math.abs(optionBox.x - searchBox.x - searchBox.width - 24)).toBeLessThanOrEqual(1)
-      } else {
-        expect(optionBox.y).toBeGreaterThan(searchBox.y + searchBox.height)
-      }
+      const orderBox = (await row.getByRole('combobox').boundingBox())!
+      expect(Math.abs(orderBox.x + orderBox.width - rowBox.x - rowBox.width)).toBeLessThanOrEqual(1)
+      expect(orderBox.x).toBeGreaterThanOrEqual(searchBox.x + searchBox.width)
+      const record = page.locator('.history-record')
+      if (width === 1920)
+        await expect(record.locator('.study-history-open')).toHaveCSS(
+          'background-color',
+          studyAccents[mode],
+        )
+      else await expect(record).toBeHidden()
       if (mode === 'reading' && width !== 320)
         await page.screenshot({
           path: `../output/playwright/study-history-${width === 1920 ? 'desktop' : 'mobile'}.png`,

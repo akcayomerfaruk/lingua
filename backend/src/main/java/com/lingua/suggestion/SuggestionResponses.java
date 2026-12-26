@@ -14,13 +14,15 @@ final class SuggestionResponses {
 	private SuggestionResponses() {
 	}
 
-	record Senses(List<Sense> senses, String model, String source) {
+	/** {@code correctedTerm} is null if the word was spelled right; otherwise the senses are its own. */
+	record Senses(String correctedTerm, List<Sense> senses, String model, String source) {
 	}
 
 	record Details(@JsonUnwrapped WordDetails details, String model, String source) {
 	}
 
-	record Topic(String description, String level, String model) {
+	/** {@code correctedTitle} is null if the title has no spelling mistake. */
+	record Topic(String correctedTitle, String description, String level, String model) {
 	}
 
 }

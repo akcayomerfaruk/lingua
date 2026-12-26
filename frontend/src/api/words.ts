@@ -77,6 +77,8 @@ export interface WordSense {
 export interface WordSuggestResponse {
   // Kelimenin en yaygin anlamlari (en fazla 5), kullanicinin secmesi icin.
   senses: WordSense[]
+  /** The right spelling of a misspelled word; the senses are then its own. */
+  corrected_term?: string | null
   model?: string | null
   source?: 'gemini' | 'cache' | string | null
 }
@@ -272,6 +274,7 @@ export const wordsApi = {
   suggest: async (courseId: number, term: string): Promise<WordSuggestResponse> => {
     const result = await api.post<{
       senses: { part_of_speech: string | null; meanings: Record<string, string> }[]
+      corrected_term?: string | null
       model: string
       source: string
     }>(`${path(courseId)}/suggest`, { term })

@@ -12,10 +12,6 @@
   .btn-icon {
     @apply cursor-pointer rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 disabled:cursor-default;
   }
-
-  .btn-icon-danger {
-    @apply cursor-pointer rounded-lg p-1.5 text-slate-500 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-default;
-  }
 }
 
 /* Main actions of a page or dialog. */
@@ -127,12 +123,6 @@
     padding: 6px 9px 6px 6px;
     font-size: var(--text-xs);
   }
-  .library-settings {
-    padding: 6px;
-  }
-  .library-settings .nav-control-label {
-    display: none;
-  }
 }
 
 /* Quiet return navigation shares the notebook controls' icon and palette. */
@@ -176,8 +166,8 @@
 
 /* Confirmation dialogs. */
 .confirmation-actions > button {
-  min-height: 38px;
-  padding: 8px 18px;
+  min-height: 44px;
+  padding: 8px 20px;
   white-space: nowrap;
   border-radius: 999px;
   font-size: var(--text-sm);

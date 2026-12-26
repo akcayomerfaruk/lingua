@@ -1,4 +1,5 @@
-import { en, expect, test } from './notebook'
+import { openRecord } from './helpers'
+import { en, expect, test, keepRecord, chooseSpeed } from './notebook'
 import { installVoiceHarness, voiceEvent, voiceSamples } from './voiceHarness'
 
 // Sound, mute, reconnecting and stopping. The microphone and the provider are played by the harness.
@@ -51,12 +52,13 @@ test('voice keeps one transcript, separates utterances, mutes, drains, corrects 
   await expect(page.locator('.chat-review')).toContainText(en.speaking.textOnly)
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
+  await page.getByRole('button', { name: en.studio.backTo.speaking, exact: true }).click()
   const voiceControls = (await page.locator('.voice-controls').boundingBox())!
   const transcript = (await page.getByRole('log').boundingBox())!
   expect(voiceControls.y + voiceControls.height).toBeLessThanOrEqual(transcript.y)
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.getByRole('button', { name: en.speaking.finish, exact: true }).click()
-  await page.getByRole('dialog').getByRole('checkbox').check()
+  await keepRecord(page).check()
   const finishIds: string[] = []
   await page.route('**/practice/*/actions', async (route) => {
     const body = route.request().postDataJSON()
@@ -73,14 +75,14 @@ test('voice keeps one transcript, separates utterances, mutes, drains, corrects 
   })
   await page.getByRole('button', { name: en.reading.history.finishAction, exact: true }).click()
   await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible()
-  await expect(page.getByRole('dialog').getByRole('checkbox')).toBeDisabled()
+  await expect(keepRecord(page)).toBeDisabled()
   await page.getByRole('button', { name: en.reading.history.finishAction, exact: true }).click()
   expect(finishIds).toHaveLength(2)
   expect(finishIds[0]).toBe(finishIds[1])
   await expect(page).toHaveURL(/\/speaking\/history$/)
-  const archived = page.getByRole('link', { name: 'Deniz günü', exact: true })
+  const archived = page.locator('.study-history-entry').filter({ hasText: 'Deniz günü' })
   await expect(archived.locator('.study-history-meta')).toContainText('You spoke for 1 sec')
-  await archived.click()
+  await openRecord(page)
   await expect(page.locator('.voice-controls')).toHaveCount(0)
   await expect(page.locator('.chat-review')).toBeVisible()
 })
@@ -123,13 +125,12 @@ test('live playback locks a reply rate, schedules chunks without gaps and mutes 
   await page.goto(`${nb.base}/study/speaking`)
   await page.getByRole('button', { name: en.studio.start.speaking, exact: true }).click()
   const output = page.getByRole('group', { name: en.audioPlayer.liveOutput, exact: true })
-  await expect(output.locator('.notebook-speed-buttons button')).toHaveCount(7)
-  await output.getByRole('button', { name: '2×', exact: true }).click()
+  await chooseSpeed(output, '2')
   await page.getByRole('button', { name: en.speaking.start, exact: true }).click()
   await expect(page.locator('.voice-status')).toContainText(en.speaking.phases.listening)
   const audio = btoa(String.fromCharCode(...new Uint8Array(4800))) // .1 s at 24 kHz
   await voiceEvent(page, { modelTurn: { parts: [{ inlineData: { data: audio } }] } })
-  await output.getByRole('button', { name: '0.5×', exact: true }).click()
+  await chooseSpeed(output, '0.5')
   await voiceEvent(page, {
     modelTurn: { parts: [{ inlineData: { data: audio } }] },
     turnComplete: true,

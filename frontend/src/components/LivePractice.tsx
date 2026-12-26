@@ -9,6 +9,7 @@ import {
 } from '../lib/liveConversation'
 import { PlaybackRates, PlayerIcon } from './PlaybackControls'
 import { NavigationIcon } from './NavigationIcon'
+import { ErrorNotice } from './ErrorNotice'
 
 export function LivePractice({
   nextSequence,
@@ -62,95 +63,93 @@ export function LivePractice({
   const connecting = ['connecting', 'reconnecting', 'stopping'].includes(view.phase)
   return (
     <div className="voice-controls">
-      <div className="voice-session-actions">
-        <div className="voice-status" role="status">
-          <span
-            className={`voice-indicator phase-${view.phase}`}
-            aria-hidden="true"
-            style={{ transform: `scale(${1 + view.level * 0.4})` }}
-          />
-          {t(`speaking.phases.${view.phase}`)}
-        </div>
-        <div className="voice-buttons">
-          {stopped ? (
+      <div className="voice-status" role="status">
+        <span
+          className={`voice-indicator phase-${view.phase}`}
+          aria-hidden="true"
+          style={{ '--voice-level': view.level } as React.CSSProperties}
+        >
+          <NavigationIcon name="microphone" />
+        </span>
+        {t(`speaking.phases.${view.phase}`)}
+      </div>
+      <div className="voice-buttons">
+        {stopped ? (
+          <button
+            className="btn-primary spread-action"
+            disabled={disabled}
+            onClick={() => void controllerRef.current?.start()}
+          >
+            <NavigationIcon name="microphone" />
+            {t(view.phase === 'error' ? 'insights.retry' : 'speaking.start')}
+          </button>
+        ) : (
+          <>
             <button
-              className="btn-primary spread-action"
-              disabled={disabled}
-              onClick={() => void controllerRef.current?.start()}
+              className="btn-secondary spread-action"
+              disabled={connecting}
+              aria-pressed={view.muted}
+              onClick={() =>
+                view.muted ? controllerRef.current?.resume() : controllerRef.current?.pause()
+              }
             >
-              <NavigationIcon name="microphone" />
-              {t(view.phase === 'error' ? 'insights.retry' : 'speaking.start')}
+              {t(view.muted ? 'speaking.unmute' : 'speaking.mute')}
             </button>
-          ) : (
-            <>
-              <button
-                className="btn-secondary spread-action"
-                disabled={connecting}
-                aria-pressed={view.muted}
-                onClick={() =>
-                  view.muted ? controllerRef.current?.resume() : controllerRef.current?.pause()
-                }
-              >
-                {t(view.muted ? 'speaking.unmute' : 'speaking.mute')}
-              </button>
-              <button
-                className="btn-secondary spread-action"
-                disabled={connecting || view.phase !== 'speaking'}
-                onClick={() => controllerRef.current?.interrupt()}
-              >
-                {t('speaking.interrupt')}
-              </button>
-              <button
-                className="btn-ghost spread-action"
-                disabled={view.phase === 'stopping'}
-                onClick={() => void controllerRef.current?.stop()}
-              >
-                {t('speaking.pauseCall')}
-              </button>
-            </>
-          )}
-        </div>
+            <button
+              className="btn-secondary spread-action"
+              disabled={connecting || view.phase !== 'speaking'}
+              onClick={() => controllerRef.current?.interrupt()}
+            >
+              {t('speaking.interrupt')}
+            </button>
+            <button
+              className="btn-ghost spread-action"
+              disabled={view.phase === 'stopping'}
+              onClick={() => void controllerRef.current?.stop()}
+            >
+              {t('speaking.pauseCall')}
+            </button>
+          </>
+        )}
       </div>
       <div
         className="voice-output-player notebook-player"
         role="group"
         aria-label={t('audioPlayer.liveOutput')}
       >
-        <PlaybackRates
-          speed={speed}
-          disabled={disabled || connecting}
-          onChange={(rate) => {
-            setSpeed(rate)
-            playback.current.speed = rate
-            controllerRef.current?.setPlaybackRate(rate)
-          }}
-        />
-        <div className="voice-output-footer">
-          <p className="sound-help">{t('audioPlayer.liveHint')}</p>
-          <div className="notebook-player-tools">
-            <button
-              type="button"
-              aria-label={t(outputMuted ? 'audioPlayer.unmute' : 'audioPlayer.mute')}
-              aria-pressed={outputMuted}
-              onClick={() => {
-                const muted = !outputMuted
-                setOutputMuted(muted)
-                playback.current.outputMuted = muted
-                controllerRef.current?.muteOutput(muted)
-              }}
-            >
-              <PlayerIcon name={outputMuted ? 'muted' : 'volume'} />
-            </button>
-          </div>
+        <div className="notebook-player-tools">
+          <button
+            type="button"
+            aria-label={t(outputMuted ? 'audioPlayer.unmute' : 'audioPlayer.mute')}
+            aria-pressed={outputMuted}
+            onClick={() => {
+              const muted = !outputMuted
+              setOutputMuted(muted)
+              playback.current.outputMuted = muted
+              controllerRef.current?.muteOutput(muted)
+            }}
+          >
+            <PlayerIcon name={outputMuted ? 'muted' : 'volume'} />
+          </button>
+          <PlaybackRates
+            speed={speed}
+            disabled={disabled || connecting}
+            onChange={(rate) => {
+              setSpeed(rate)
+              playback.current.speed = rate
+              controllerRef.current?.setPlaybackRate(rate)
+            }}
+          />
         </div>
+        <p className="sound-help">{t('audioPlayer.liveHint')}</p>
       </div>
       {view.error && (
-        <p role="alert" className="reading-error">
+        <ErrorNotice>
           {t(`speaking.errors.${view.error}`, {
             defaultValue: t(`studio.errors.${view.error}`, { defaultValue: t('studio.liveError') }),
           })}{' '}
           <Link to="/settings">{t('studio.settings')}</Link>
-        </p>
+        </ErrorNotice>
       )}
     </div>
   )

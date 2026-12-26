@@ -10,7 +10,9 @@ import com.lingua.lesson.Judgement.Focus;
 import com.lingua.lesson.Judgement.Grammar;
 import com.lingua.lesson.Judgement.Issue;
 import com.lingua.lesson.Judgement.IssueKind;
+import com.lingua.lesson.Judgement.Language;
 import com.lingua.lesson.Judgement.Meaning;
+import com.lingua.lesson.Judgement.Mistake;
 import com.lingua.lesson.Judgement.Severity;
 import com.lingua.lesson.Judgement.Verdict;
 
@@ -18,19 +20,19 @@ import org.junit.jupiter.api.Test;
 
 class JudgementTests {
 
-	private static final Checks GOOD = new Checks(Meaning.COMPLETE, Grammar.CORRECT, Focus.MET);
+	private static final Checks GOOD = checks(Meaning.COMPLETE, Grammar.CORRECT, Focus.MET, Mistake.NONE);
 
 	@Test
 	void verdictMustFollowFromChecksAndIssues() {
 		assertThat(judgement(GOOD, Verdict.VALID_ALTERNATIVE, "").consistent()).isTrue();
 		assertThat(judgement(GOOD, Verdict.TRY_AGAIN, "").consistent()).isFalse();
-		var incomplete = new Checks(Meaning.INCOMPLETE, Grammar.CORRECT, Focus.MET);
+		var incomplete = checks(Meaning.INCOMPLETE, Grammar.CORRECT, Focus.MET, Mistake.NONE);
 		assertThat(judgement(incomplete, Verdict.VALID_ALTERNATIVE, "").consistent()).isFalse();
 		assertThat(judgement(incomplete, Verdict.TRY_AGAIN, "x", issue(IssueKind.MEANING, Severity.ERROR)).consistent())
 			.isTrue();
 		assertThat(judgement(GOOD, Verdict.TRY_AGAIN, "x", issue(IssueKind.GRAMMAR, Severity.ERROR)).consistent())
 			.isFalse();
-		var unsure = new Checks(Meaning.UNCERTAIN, Grammar.CORRECT, Focus.MET);
+		var unsure = checks(Meaning.UNCERTAIN, Grammar.CORRECT, Focus.MET, Mistake.NONE);
 		assertThat(judgement(unsure, Verdict.CORRECT, "").consistent()).isFalse();
 		assertThat(judgement(unsure, Verdict.UNCERTAIN, "").consistent()).isTrue();
 	}
@@ -39,13 +41,13 @@ class JudgementTests {
 	void missingPartsAreInconsistent() {
 		assertThat(judgement(null, Verdict.CORRECT, "").consistent()).isFalse();
 		assertThat(judgement(GOOD, null, "").withSpellingPolicy().consistent()).isFalse();
-		assertThat(judgement(new Checks(null, Grammar.CORRECT, Focus.MET), Verdict.CORRECT, "").consistent()).isFalse();
+		assertThat(judgement(checks(null, Grammar.CORRECT, Focus.MET, Mistake.NONE), Verdict.CORRECT, "").consistent()).isFalse();
 		assertThat(judgement(GOOD, Verdict.CORRECT, "x", issue(null, Severity.NOTE)).consistent()).isFalse();
 	}
 
 	@Test
 	void harmlessSpellingSlipIsAccepted() {
-		var slip = new Checks(Meaning.COMPLETE, Grammar.MINOR_ERROR, Focus.MET);
+		var slip = checks(Meaning.COMPLETE, Grammar.MINOR_ERROR, Focus.MET, Mistake.NONE);
 		var strict = judgement(slip, Verdict.TRY_AGAIN, "Il gatto dorme.", issue(IssueKind.SPELLING, Severity.ERROR));
 
 		var fair = strict.withSpellingPolicy();
@@ -54,9 +56,31 @@ class JudgementTests {
 		assertThat(fair.issues()).extracting(Issue::severity).containsExactly(Severity.NOTE);
 		assertThat(fair.consistent()).isTrue();
 
-		var wrongWord = judgement(new Checks(Meaning.DIFFERENT, Grammar.CORRECT, Focus.MET), Verdict.TRY_AGAIN, "x",
+		var wrongWord = judgement(checks(Meaning.DIFFERENT, Grammar.CORRECT, Focus.MET, Mistake.NONE), Verdict.TRY_AGAIN, "x",
 				issue(IssueKind.SPELLING, Severity.ERROR));
 		assertThat(wrongWord.withSpellingPolicy().verdict()).isEqualTo(Verdict.TRY_AGAIN);
+	}
+
+	@Test
+	void onlyASmallMistakeBesideTheStudiedWordIsForgiven() {
+		var order = issue(IssueKind.GRAMMAR, Severity.ERROR);
+		var forgiven = judgement(checks(Meaning.COMPLETE, Grammar.INCORRECT, Focus.MET, Mistake.SMALL),
+				Verdict.TRY_AGAIN, "x", order).forgivingSmallMistake();
+		assertThat(forgiven.verdict()).isEqualTo(Verdict.FOCUS_CORRECT);
+		assertThat(forgiven.verdict().accepted()).isTrue();
+		assertThat(forgiven.issues()).as("the correction is still shown").containsExactly(order);
+
+		for (Checks checks : List.of(checks(Meaning.COMPLETE, Grammar.INCORRECT, Focus.MET, Mistake.SERIOUS),
+				checks(Meaning.COMPLETE, Grammar.INCORRECT, Focus.MET, null),
+				checks(Meaning.COMPLETE, Grammar.INCORRECT, Focus.MISSING, Mistake.SMALL),
+				checks(Meaning.DIFFERENT, Grammar.CORRECT, Focus.MET, Mistake.SMALL))) {
+			assertThat(judgement(checks, Verdict.TRY_AGAIN, "x", order).forgivingSmallMistake().verdict())
+				.as(checks.toString()).isEqualTo(Verdict.TRY_AGAIN);
+		}
+	}
+
+	private static Checks checks(Meaning meaning, Grammar grammar, Focus focus, Mistake mistake) {
+		return new Checks(Language.TARGET, meaning, grammar, focus, mistake);
 	}
 
 	private static Judgement judgement(Checks checks, Verdict verdict, String corrected, Issue... issues) {

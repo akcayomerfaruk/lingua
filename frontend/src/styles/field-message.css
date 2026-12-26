@@ -12,10 +12,16 @@
   background: var(--color-white);
   box-shadow: var(--shadow-raised);
   color: var(--spread-clay-dark);
-  font-size: var(--text-sm);
-  line-height: 1.4;
+  font: 400 var(--text-sm)/1.4 var(--font-sans);
   pointer-events: none;
   animation: field-message-in 0.18s ease-out;
+  transition:
+    opacity 0.18s ease-in,
+    transform 0.18s ease-in;
+}
+.field-message.is-leaving {
+  opacity: 0;
+  transform: translateY(-4px);
 }
 .field-message > svg {
   flex-shrink: 0;
@@ -34,5 +40,8 @@
 @media (prefers-reduced-motion: reduce) {
   .field-message {
     animation: none;
+  }
+  .field-message.is-leaving {
+    transform: none;
   }
 }

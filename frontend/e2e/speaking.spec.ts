@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { installVoiceHarness, voiceEvent, voiceSamples } from './voiceHarness'
-import { createNotebook, inOtherTab, register, select } from './helpers'
+import { createNotebook, inOtherTab, register, select, carryTo, openRecord } from './helpers'
+import { keepRecord } from './notebook'
 
 // The microphone and the provider are played by the harness; the token and the transcript are the server's.
 
@@ -64,7 +65,7 @@ test('a conversation is transcribed, corrected, analysed and kept with its durat
   await page.getByRole('button', { name: 'Analyze conversation' }).click()
   await expect(page.locator('.chat-review')).toContainText('Kısa ve anlaşılır bir sohbet.')
   await page.getByRole('button', { name: 'Finish conversation' }).click()
-  await page.getByRole('dialog').getByRole('checkbox').check()
+  await keepRecord(page).check()
   await page.getByRole('dialog').locator('.btn-primary').click()
   await expect(page).toHaveURL(/\/speaking\/history$/)
   await expect(page.locator('.study-history-entry')).toContainText('Deniz günü')
@@ -76,7 +77,7 @@ test('a conversation is transcribed, corrected, analysed and kept with its durat
   )
   expect(days.at(-1)?.practiced).toBe(1)
 
-  await page.locator('.study-history-entry').click()
+  await openRecord(page)
   await expect(page.locator('.voice-controls')).toHaveCount(0)
   await expect(page.locator('.chat-review')).toBeVisible()
 })
@@ -138,8 +139,7 @@ test('a chat continues as a live conversation', async ({ page }) => {
   await page.getByLabel('Your message').fill('Ieri sono andato al mare')
   await page.getByRole('button', { name: 'Send', exact: true }).click()
   await expect(page.locator('.chat-message').last()).toContainText('Con chi sei andato?')
-  await page.getByText('Take this a little further').click()
-  await page.getByRole('button', { name: 'Speaking' }).click()
+  await carryTo(page, 'Speaking')
   await page.getByRole('dialog').locator('.confirmation-accept').click()
   await expect(page).toHaveURL(/\/study\/speaking\/-\d+$/)
   await page.getByText('Ieri sono andato al mare').first().waitFor({ state: 'attached' })

@@ -1,5 +1,8 @@
-.study-page-heading.reading-history-header {
+.study-page-heading {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 14px 22px;
   margin: clamp(18px, 2.5vw, 30px) 0 clamp(18px, 2.2vw, 28px);
   padding: clamp(14px, 2.15vw, 27px);
@@ -50,41 +53,57 @@
   background: var(--color-sage-50);
   color: var(--study-page-ink);
 }
-/* Heading, tabs and the sheet below them are one card. */
+/* Setting up a practice: its name on the left page, the tabs and choices on the right one. */
 .study-tabbed {
-  min-width: 0;
   margin-top: clamp(18px, 2.5vw, 30px);
 }
-.study-tabbed > .study-page-heading.reading-history-header {
+.study-tabbed > .study-page-heading {
+  flex-flow: column nowrap;
+  align-items: stretch;
+  gap: 18px;
   margin: 0;
-  padding-bottom: 0;
-  border: 1px solid var(--color-slate-200);
-  border-bottom: 0;
-  border-radius: var(--spread-radius) var(--spread-radius) 0 0;
+  padding: var(--book-pad);
+  border-radius: var(--book-radius) var(--book-radius) 0 0;
 }
-.study-tabbed > section.studio-paper,
-.study-tabbed > section.reading-setup {
-  border-top: 0;
-  border-radius: 0 0 var(--spread-radius) var(--spread-radius);
+.study-tabbed > .study-page-heading > .study-page-heading-copy {
+  flex: none;
+}
+.study-tabbed > .study-page-heading > .spread-action {
+  align-self: flex-start;
+}
+.study-tabbed > section:is(.studio-paper, .reading-setup) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--book-pad);
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.study-tabbed > .study-tabs + section:is(.studio-paper, .reading-setup) {
+  padding-top: 22px;
+}
+.study-tabbed > section > fieldset {
+  flex: 1;
+  align-content: start;
 }
 .study-tabs {
   position: relative;
-  isolation: isolate;
   display: flex;
-  flex: 1 0 100%;
   gap: 4px;
   min-width: 0;
-  margin-top: 6px;
+  margin-inline: var(--book-pad);
+  padding-top: 8px;
+  border-bottom: 1px solid var(--color-slate-200);
 }
 .study-tabs-indicator {
   position: absolute;
-  z-index: -1;
   left: var(--tab-left, 0);
-  bottom: 0;
+  bottom: -1px;
   width: var(--tab-width, 0);
-  height: 100%;
-  border-radius: var(--radius-box) var(--radius-box) 0 0;
-  background: var(--color-white);
+  height: 2px;
+  border-radius: 1px;
+  background: var(--study-page-ink, var(--color-sage-700));
   visibility: hidden;
 }
 .study-tabs[data-indicator-ready] > .study-tabs-indicator {
@@ -98,13 +117,12 @@
 .study-tabs > button {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
   min-height: 48px;
-  padding: 8px 22px;
-  border-radius: var(--radius-box) var(--radius-box) 0 0;
-  color: var(--color-slate-700);
-  font-size: var(--text-base);
+  padding: 8px 14px;
+  color: var(--color-slate-600);
+  font-size: var(--text-sm);
   font-weight: 500;
   line-height: 1.3;
   text-align: start;
@@ -128,11 +146,49 @@
   outline: 2px solid var(--color-sage-600);
   outline-offset: -4px;
 }
+@media (min-width: 60rem) {
+  .study-tabbed {
+    grid-template-rows: minmax(0, auto) 1fr;
+  }
+  .study-tabbed > .study-page-heading {
+    grid-row: 1 / span 2;
+    border-radius: var(--book-radius) 0 0 var(--book-radius);
+  }
+  .study-tabbed > .study-page-heading .study-page-heading-copy {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .study-tabbed > .study-tabs {
+    grid-column: 2;
+  }
+  .study-tabbed > section:is(.studio-paper, .reading-setup) {
+    grid-column: 2;
+  }
+  /* The tabs and what they open are one page, so the fold runs along both. */
+  .study-tabbed::before {
+    content: '';
+    grid-area: 1 / 2 / span 2;
+    border-inline-start: 1px solid var(--color-slate-200);
+    border-radius: 0 var(--book-radius) var(--book-radius) 0;
+    background: var(--book-spine);
+    pointer-events: none;
+  }
+  /* Named, because the fold already takes both rows. */
+  .study-tabbed > .study-tabs {
+    grid-row: 1;
+  }
+  .study-tabbed > .study-tabs + * {
+    grid-row: 2;
+  }
+  .study-tabbed > .study-page-heading + section {
+    grid-row: 1 / span 2;
+  }
+}
 @media (max-width: 40rem) {
   .study-tabs > button {
-    padding-inline: 12px;
-    gap: 8px;
-    font-size: var(--text-sm);
+    flex: 1;
+    justify-content: center;
+    padding-inline: 8px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -143,21 +199,6 @@
 }
 .study-preparation .studio-paper {
   border-radius: var(--spread-radius);
-}
-.studio-session-meta {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-.studio-session-heading > p {
-  margin-bottom: 6px;
-  color: var(--study-page-ink, var(--color-sage-700));
-  font-size: var(--text-sm);
-}
-.studio-session-heading .session-title {
-  margin: 0;
-  font-size: var(--text-page);
 }
 /* One line under the title; the details open below it. */
 .session-notice {
@@ -184,8 +225,8 @@
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
-  padding-top: 16px;
-  border-top: 1px solid var(--color-slate-200);
+  margin-top: auto;
+  padding-top: 12px;
 }
 .study-setup-actions .studio-note {
   flex: 1 1 28ch;
@@ -198,10 +239,5 @@
   }
   .study-page-heading .notebook-description {
     font-size: var(--text-sm);
-  }
-  .study-setup-actions {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 9px;
   }
 }

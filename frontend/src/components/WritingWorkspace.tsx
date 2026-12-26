@@ -2,14 +2,18 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { ErrorNotice } from './ErrorNotice'
 import { aiSettingsApi } from '../api/aiModels'
 import type { PracticeSession } from '../api/practice'
+import { useWideScreen } from '../hooks/useWideScreen'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
 import { usePracticeSession } from '../hooks/usePracticeSession'
+import { NavigationIcon } from './NavigationIcon'
+import { PracticeBook, PracticeCarry, PracticeFoot, PracticeHead } from './PracticeBook'
 import { PracticeFinishDialog } from './PracticeFinishDialog'
 import { StudyBackControl } from './StudyBackControl'
 import { TransientNotice } from './TransientNotice'
-import { WritingWorkshop } from './WritingWorkshop'
+import { ReviewedText, WritingReview, WritingTask } from './WritingWorkshop'
 
 /** A writing in progress or in the archive; the draft is saved while typing. */
 export function WritingWorkspace({
@@ -36,6 +40,13 @@ export function WritingWorkspace({
     enabled: active,
   })
   const [finishOpen, setFinishOpen] = useState(false)
+  const [archive, setArchive] = useState(false)
+  // A finished writing opens at its review, unless the text was changed afterwards.
+  const [reviewing, setReviewing] = useState(
+    initial.status !== 'active' &&
+      !!initial.state.feedback &&
+      initial.state.draft === initial.state.versions.at(-1)?.text,
+  )
   const retry = useRef<(() => void) | null>(null)
   const [canRetry, setCanRetry] = useState(false)
   useEffect(
@@ -83,6 +94,7 @@ export function WritingWorkspace({
       await saveDraft()
       await act(name, { ...extra, request_id: practice.requestId(name) })
       markSaved()
+      if (name === 'evaluate') setReviewing(true)
     })
   }
   async function carry(mode: 'chat' | 'speaking') {
@@ -97,109 +109,183 @@ export function WritingWorkspace({
       })
     })
   }
+  const wide = useWideScreen()
+  const hint = state.hint && (
+    <p className="book-hint studio-hint" role="status">
+      {state.hint}
+    </p>
+  )
+  const feedback = state.feedback
+  const stale = !!feedback && text !== state.versions.at(-1)?.text
+  const count = text.trim() ? text.trim().split(/\s+/).length : 0
+  const openFinish = () => {
+    setError('')
+    setFinishOpen(true)
+  }
   return (
-    <div className="studio-workspace writing-workspace" data-study-mode="writing">
-      <div className="studio-topline">
-        <StudyBackControl to={state.saved_to_history ? practice.historyUrl : practice.base} />
-        <div className="studio-session-meta">
-          {state.level && <span className="session-status notebook-entry-chip">{state.level}</span>}
-          <span className="session-status" data-active={active}>
-            {t(active ? 'studio.active' : 'studio.completed')}
-          </span>
-        </div>
-      </div>
-      <header className="studio-session-heading">
-        <p>{t('studio.modes.writing')}</p>
-        <h1
-          className="desk-title session-title"
-          lang={state.assignment?.title || state.material?.title ? target : undefined}
-          dir="auto"
-        >
-          {state.history_title ||
-            state.assignment?.title ||
-            state.material?.title ||
-            state.topic ||
-            t('studio.blankPage')}
-        </h1>
-        {state.words.length > 0 && (
-          <div className="studio-vocabulary">
-            {state.words.map((w, i) => (
-              <span key={i}>{w}</span>
-            ))}
-          </div>
-        )}
-      </header>
+    <div className="writing-workspace" data-study-mode="writing">
+      <StudyBackControl to={state.saved_to_history ? practice.historyUrl : practice.base} />
       {session.id < 0 && (
         <TransientNotice active={active} allowLeave={() => practice.leaving.current} />
       )}
       {error && !finishOpen && (
-        <div className="studio-error" role="alert">
-          {error}{' '}
-          {canRetry && (
-            <button className="btn-secondary" disabled={busy} onClick={() => retry.current?.()}>
-              {t('insights.retry')}
-            </button>
-          )}{' '}
-          <Link to="/settings">{t('studio.settings')}</Link>
-        </div>
+        <ErrorNotice
+          onRetry={canRetry && !busy ? () => retry.current?.() : undefined}
+          action={<Link to="/settings">{t('studio.settings')}</Link>}
+        >
+          {error}
+        </ErrorNotice>
       )}
       {finishOpen && (
         <PracticeFinishDialog
+          archive={archive}
+          onArchive={setArchive}
           busy={busy}
           error={error}
           onClose={() => setFinishOpen(false)}
-          onFinish={(archive) => attempt('finish', () => practice.finish(archive, { text }))}
+          onFinish={() => attempt('finish', () => practice.finish(archive, { text }))}
         />
       )}
-      <div className="studio-paper">
-        <WritingWorkshop
-          session={session}
-          text={text}
-          busy={busy}
-          saved={saved}
-          target={target}
-          onEdit={edit}
-          onEvaluate={() => submit('evaluate', { text })}
-          onGenerate={() => submit('generate')}
-          onHint={() => submit('hint')}
-        />
-      </div>
-      <div className="studio-actions">
-        {active && (
-          <button
-            className="btn-secondary"
-            disabled={busy}
-            onClick={() => {
-              setError('')
-              setFinishOpen(true)
-            }}
-          >
-            {t('studio.finish')}
-          </button>
-        )}
-      </div>
-      <section className="studio-carry">
-        <h2>{t('studio.continueWith')}</h2>
-        <p>{t('studio.optional')}</p>
-        <div className="studio-actions">
-          {(['chat', 'speaking'] as const).map((mode) => (
-            <button
-              className="btn-secondary"
-              key={mode}
-              disabled={busy}
-              onClick={() => void carry(mode)}
-            >
-              {t(`studio.modes.${mode}`)}
+      <PracticeBook
+        label={t(reviewing ? 'writingReview.reviewTitle' : 'studio.modes.writing')}
+        head={
+          <PracticeHead
+            mode="writing"
+            title={
+              state.history_title ||
+              state.assignment?.title ||
+              state.material?.title ||
+              state.topic ||
+              t('studio.blankPage')
+            }
+            lang={state.assignment?.title || state.material?.title ? target : undefined}
+            level={state.level}
+            active={active}
+            words={state.words}
+          />
+        }
+        side={
+          <>
+            <WritingTask
+              session={session}
+              busy={busy}
+              stale={stale}
+              target={target}
+              onGenerate={() => submit('generate')}
+            />
+            {wide && hint}
+          </>
+        }
+        sideActions={
+          active && (
+            <button className="btn-secondary" disabled={busy} onClick={openFinish}>
+              {t('studio.finish')}
             </button>
-          ))}
-        </div>
-      </section>
-      {active && settings.data && (
-        <p className="studio-model">
-          {t('studio.selectedModel')} · {state.active_model || settings.data.text.models[0]} ·{' '}
-          <Link to="/settings">{t('studio.settings')}</Link>
-        </p>
-      )}
+          )
+        }
+        work={
+          <>
+            <label className="writing-sheet">
+              <span className="book-kicker">{t('studio.yourWriting')}</span>
+              <textarea
+                className="studio-editor ruled"
+                lang={target}
+                dir="auto"
+                rows={9}
+                maxLength={20000}
+                value={text}
+                disabled={!active || busy}
+                onChange={(event) => edit(event.target.value)}
+                placeholder={t('studio.writePlaceholder')}
+              />
+            </label>
+            <div className="writing-status">
+              <span role="status">
+                {t(saved ? 'writingReview.sessionSaved' : 'studio.draftLocal')}
+              </span>
+              <span>
+                {t('writingReview.wordCount', { count })}
+                {state.assignment?.min_words != null &&
+                  ` / ${state.assignment.min_words}–${state.assignment.max_words}`}
+              </span>
+            </div>
+            {active && count < 5 && <p className="studio-note">{t('writingReview.startHint')}</p>}
+            {!wide && hint}
+            <div className="book-actions">
+              {active && (
+                <button
+                  className="btn-secondary writing-hint-button"
+                  disabled={busy}
+                  onClick={() => submit('hint')}
+                >
+                  <NavigationIcon name="hint" />
+                  {t('studio.hint')}
+                </button>
+              )}
+              {feedback && (
+                <button
+                  className={active && stale ? 'btn-secondary' : 'btn-primary'}
+                  onClick={() => setReviewing(true)}
+                >
+                  {t('studio.openReview')}
+                </button>
+              )}
+              {active && (!feedback || stale) && (
+                <button
+                  className="btn-primary"
+                  disabled={busy || !text.trim()}
+                  onClick={() => submit('evaluate', { text })}
+                >
+                  {t(busy ? 'common.loading' : 'studio.evaluate')}
+                </button>
+              )}
+            </div>
+          </>
+        }
+        reviewing={reviewing}
+        text={
+          feedback && (
+            <ReviewedText
+              text={state.versions.at(-1)?.text ?? text}
+              feedback={feedback}
+              target={target}
+            />
+          )
+        }
+        review={
+          feedback && (
+            <>
+              <WritingReview session={session} feedback={feedback} stale={stale} target={target} />
+              <div className="book-actions">
+                <button className="btn-secondary" onClick={() => setReviewing(false)}>
+                  {t('studio.backTo.writing')}
+                </button>
+                {active && (
+                  <button className="btn-primary" disabled={busy} onClick={openFinish}>
+                    {t('studio.finish')}
+                  </button>
+                )}
+              </div>
+            </>
+          )
+        }
+      />
+      <PracticeFoot
+        action={
+          <PracticeCarry
+            modes={['chat', 'speaking']}
+            disabled={busy}
+            onCarry={(mode) => void carry(mode)}
+          />
+        }
+      >
+        {active && settings.data && (
+          <p>
+            {t('studio.selectedModel')} · {state.active_model || settings.data.text.models[0]} ·{' '}
+            <Link to="/settings">{t('studio.settings')}</Link>
+          </p>
+        )}
+      </PracticeFoot>
     </div>
   )
 }

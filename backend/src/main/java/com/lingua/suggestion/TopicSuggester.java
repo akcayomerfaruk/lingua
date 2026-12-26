@@ -34,14 +34,15 @@ class TopicSuggester {
 		this.preferences = preferences;
 	}
 
-	private record Answer(String description, String level) {
+	private record Answer(String correctedTitle, String description, String level) {
 	}
 
 	SuggestionResponses.Topic suggest(Long userId, Long notebookId, SuggestionRequests.Topic request) {
 		NotebookInfo notebook = notebooks.require(userId, notebookId);
 		String model = preferences.modelFor(userId, null);
 		Map<String, Object> input = new LinkedHashMap<>();
-		input.put("title", request.title().strip());
+		String title = request.title().strip();
+		input.put("title", title);
 		input.put("existing_description", request.description() == null ? "" : request.description().strip());
 		input.put("existing_level", request.level() == null ? "" : request.level());
 		input.put("target_language", Languages.name(notebook.targetLanguage()));
@@ -53,7 +54,8 @@ class TopicSuggester {
 		if (description.length() < 10 || description.length() > 1500 || !LEVELS.contains(answer.level())) {
 			throw AiException.invalidResponse();
 		}
-		return new SuggestionResponses.Topic(description, answer.level(), model);
+		return new SuggestionResponses.Topic(Spelling.correction(title, answer.correctedTitle()), description,
+				answer.level(), model);
 	}
 
 }

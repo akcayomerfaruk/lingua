@@ -99,8 +99,10 @@ export function NotebookShell({
           )}
         </div>
         {base && <NotebookTabs base={base} section={section} />}
-        <div className="masthead-actions">{actions}</div>
-        <BackendStatus />
+        <div className="masthead-actions">
+          <BackendStatus />
+          {actions}
+        </div>
       </div>
     </header>
   )

@@ -23,6 +23,20 @@
   box-shadow: var(--shadow-dialog);
   outline: none;
 }
+/* Adding and editing open in the middle: the fields on the left, the entry itself on the right. */
+@media (min-width: 40.0625rem) {
+  .entry-dialog-form {
+    inset: 0;
+    width: min(920px, calc(100% - 48px));
+    height: fit-content;
+    max-height: calc(100dvh - 48px);
+    margin: auto;
+    border-radius: var(--radius-card);
+  }
+  .entry-dialog-form.entry-dialog-compact {
+    width: min(680px, calc(100% - 48px));
+  }
+}
 /* A form lies on a slightly darker sheet, so that its white fields stand out. */
 .entry-dialog:has(.entry-form) {
   --dialog-surface: color-mix(in srgb, var(--color-paper) 55%, var(--color-white));
@@ -93,7 +107,7 @@
 .entry-dialog-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
   flex-shrink: 0;
   padding: 12px 28px 16px;
@@ -120,6 +134,7 @@
   width: 100%;
 }
 .entry-dialog-delete {
+  margin-inline-end: auto;
   cursor: pointer;
   color: var(--color-slate-500);
   font-size: var(--text-xs);
@@ -231,6 +246,35 @@
   height: 17px;
   accent-color: var(--color-sage-600);
 }
+/* What was typed and how it is spelled. */
+.spelling-correction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  color: var(--color-slate-600);
+  font: 400 var(--text-xl)/1.4 var(--font-serif);
+  overflow-wrap: anywhere;
+}
+.spelling-correction > del {
+  color: var(--color-sand-700);
+  text-decoration-color: var(--color-sand-300);
+}
+.spelling-correction > ins {
+  color: var(--color-sage-700);
+  text-decoration: none;
+}
+.spelling-offer {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 14px 18px;
+  border-radius: var(--radius-box);
+  background: var(--spread-sage);
+}
+.spelling-offer > .btn-ghost {
+  background: var(--color-white);
+}
 .entry-restore {
   margin-top: 8px;
   color: var(--color-sage-600);
@@ -245,47 +289,6 @@
 .entry-restore:focus-visible {
   outline: 2px solid var(--color-sage-600);
   outline-offset: 3px;
-}
-.entry-reader .entry-detail-title {
-  font-size: var(--text-title);
-  line-height: 1.2;
-  margin-top: 0;
-}
-.entry-reader .entry-identity {
-  padding-bottom: 24px;
-}
-.entry-reader .entry-facts {
-  margin-top: 20px;
-}
-.entry-reader .entry-progress {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 10px 18px;
-  border: 1px solid var(--color-slate-200);
-  border-radius: var(--radius-control);
-  background: var(--color-slate-50);
-  padding: 16px 18px;
-}
-.entry-reader .entry-review-date {
-  grid-column: 1/-1;
-  margin: 0;
-}
-.entry-reader .entry-detail-content {
-  gap: 28px;
-  padding-top: 28px;
-}
-.entry-reader .entry-section p {
-  font-size: var(--text-sm);
-}
-.entry-reader .entry-section-primary .entry-meaning {
-  font-size: var(--text-xl);
-}
-.entry-reader .entry-section-primary .entry-topic-description {
-  font-size: var(--text-base);
-  line-height: 1.9;
-}
-.entry-reader .entry-example {
-  font-size: var(--text-lg);
 }
 @media (max-width: 40rem) {
   .entry-dialog {
@@ -319,11 +322,5 @@
   .entry-dialog-icon {
     width: 32px;
     height: 36px;
-  }
-  .entry-reader .entry-detail-title {
-    font-size: var(--text-title);
-  }
-  .entry-reader .entry-progress {
-    grid-template-columns: 1fr;
   }
 }

@@ -53,18 +53,19 @@ class WordSuggester {
 		this.pronunciation = pronunciation;
 	}
 
-	private record SensesAnswer(List<Sense> senses) {
+	/** {@code correctedTerm} is null once cleaned if the word was spelled right. */
+	private record SensesAnswer(String correctedTerm, List<Sense> senses) {
 	}
 
 	SuggestionResponses.Senses senses(Long userId, Long notebookId, SuggestionRequests.Senses request) {
 		NotebookInfo notebook = notebooks.require(userId, notebookId);
 		String model = preferences.modelFor(userId, null);
 		String term = request.term().strip();
-		String key = SuggestionCache.key("senses", SuggestionCache.PROMPT_VERSION, model,
+		String key = SuggestionCache.key("senses", SuggestionCache.SENSES_VERSION, model,
 				SuggestionCache.normalize(term), languages(notebook));
-		var cached = cache.<List<Sense>>find(userId, key, cache.listOf(Sense.class));
-		if (cached.isPresent() && !cached.get().isEmpty()) {
-			return new SuggestionResponses.Senses(cached.get(), model, SuggestionResponses.CACHE);
+		var cached = cache.<SensesAnswer>find(userId, key, cache.type(SensesAnswer.class));
+		if (cached.isPresent()) {
+			return response(cached.get(), model, SuggestionResponses.CACHE);
 		}
 
 		List<String> meaningLanguages = Stream
@@ -79,12 +80,17 @@ class WordSuggester {
 		SensesAnswer answer = ai.generate(userId, new AiRequest<>("suggest_senses", model, SuggestionPrompts.SENSES,
 				input, SuggestionSchemas.senses(meaningLanguages), SensesAnswer.class, SENSES_TIMEOUT));
 
-		List<Sense> senses = clean(answer.senses(), notebook);
-		if (senses.isEmpty()) {
+		SensesAnswer cleaned = new SensesAnswer(Spelling.correction(term, answer.correctedTerm()),
+				clean(answer.senses(), notebook));
+		if (cleaned.senses().isEmpty()) {
 			throw AiException.invalidResponse();
 		}
-		cache.save(userId, key, senses);
-		return new SuggestionResponses.Senses(senses, model, SuggestionResponses.AI);
+		cache.save(userId, key, cleaned);
+		return response(cleaned, model, SuggestionResponses.AI);
+	}
+
+	private static SuggestionResponses.Senses response(SensesAnswer answer, String model, String source) {
+		return new SuggestionResponses.Senses(answer.correctedTerm(), answer.senses(), model, source);
 	}
 
 	SuggestionResponses.Details details(Long userId, Long notebookId, SuggestionRequests.Details request) {
@@ -93,7 +99,7 @@ class WordSuggester {
 		String term = request.term().strip();
 		String meaning = request.meaning().strip();
 		String requestedType = PartsOfSpeech.normalize(request.partOfSpeech());
-		String key = SuggestionCache.key("details", SuggestionCache.PROMPT_VERSION, model,
+		String key = SuggestionCache.key("details", SuggestionCache.DETAILS_VERSION, model,
 				SuggestionCache.normalize(term), languages(notebook), requestedType == null ? "" : requestedType,
 				SuggestionCache.normalize(meaning));
 		var cached = cache.<WordDetails>find(userId, key, cache.type(WordDetails.class));

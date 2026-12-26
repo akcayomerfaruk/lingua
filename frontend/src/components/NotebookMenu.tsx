@@ -9,6 +9,7 @@ export function NotebookMenu({
   triggerClass = 'btn-ghost',
   label,
   busy,
+  disabled,
   status,
   chevron = <NotebookChevron />,
   className = '',
@@ -21,6 +22,7 @@ export function NotebookMenu({
   /** Accessible name, when the visible text is not enough. */
   label?: string
   busy?: boolean
+  disabled?: boolean
   status?: string
   chevron?: ReactNode
   className?: string
@@ -38,6 +40,7 @@ export function NotebookMenu({
         aria-controls={open ? id : undefined}
         aria-label={label}
         aria-busy={busy}
+        disabled={disabled}
         data-status={status}
         onClick={() => setOpen((value) => !value)}
       >

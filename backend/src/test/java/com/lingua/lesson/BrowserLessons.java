@@ -49,8 +49,11 @@ public class BrowserLessons {
 				}
 				return lessons.lesson(6);
 			});
-			ai.answer("judge_answer",
-					request -> read(request, "$.answer").contains("unclear") ? UNCERTAIN : WRONG);
+			ai.answer("judge_answer", request -> {
+				String answer = read(request, "$.answer");
+				return answer.contains("unclear") ? UNCERTAIN
+						: answer.contains("bu bir") ? OTHER_LANGUAGE : answer.contains("small slip") ? SMALL_MISTAKE : WRONG;
+			});
 			ai.answer("review_judgement", request -> "{\"valid\": true, \"issues\": []}");
 			ai.answer("write_hint",
 					request -> "{\"text\": \"Start with the verb\", \"steps\": [\"Verb\", \"Noun\"], \"note\": \"\"}");
@@ -63,6 +66,19 @@ public class BrowserLessons {
 			             "explanation": "The colour is missing"}],
 			 "verdict": "try_again", "explanation": "Black is missing", "corrected": "Il gatto nero",
 			 "retry_hint": "Think of the colour"}""";
+
+	private static final String SMALL_MISTAKE = """
+			{"checks": {"language": "target", "meaning": "complete", "grammar": "incorrect", "focus": "met",
+			            "mistake": "small"},
+			 "issues": [{"kind": "grammar", "severity": "error", "original": "slip small", "replacement": "small slip",
+			             "explanation": "The order is wrong"}],
+			 "verdict": "try_again", "explanation": "", "corrected": "Il gatto dorme",
+			 "retry_hint": "Look at the order"}""";
+
+	private static final String OTHER_LANGUAGE = """
+			{"checks": {"language": "other", "meaning": "uncertain", "grammar": "uncertain", "focus": "uncertain",
+			            "mistake": "none"},
+			 "issues": [], "verdict": "uncertain", "explanation": "", "corrected": "", "retry_hint": ""}""";
 
 	private static final String UNCERTAIN = """
 			{"checks": {"meaning": "uncertain", "grammar": "uncertain", "focus": "uncertain"}, "issues": [],

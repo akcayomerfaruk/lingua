@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { createNotebook, inOtherTab, register, row, select } from './helpers'
+import { createNotebook, inOtherTab, openRecord, register, row, select } from './helpers'
 
 // The test server finds one mistake, "ho andato", and always answers "Che bello il mare! Con chi sei andato?".
 
@@ -43,17 +43,23 @@ test('a writing gets a task and feedback, and is kept in the history', async ({ 
   await expect(review.locator('.writing-corrections')).toContainText('sono andato')
   await review.getByText('Review task requirements').click()
   await expect(review).toContainText('13 words · Target 10–40')
-  await expect(page.locator('.studio-carry').getByRole('button')).toHaveText(['Chat', 'Speaking'])
+  await page.getByRole('button', { name: 'Continue in another practice' }).click()
+  await expect(page.getByRole('dialog').getByRole('radio')).toHaveCount(2)
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
 
   await page.getByRole('button', { name: 'Finish this session' }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByText('Add to history', { exact: true }).click()
+  await dialog.getByRole('radio', { name: 'Add to history' }).check()
   await dialog.getByRole('button', { name: 'Finish', exact: true }).click()
   await expect(page).toHaveURL(/\/study\/writing\/history$/)
   await expect(page.locator('.study-history-entry')).toContainText('13 words')
   expect(await practiced(page, id)).toBe(1)
 
-  await page.locator('.study-history-entry').click()
+  await openRecord(page)
+  // A reviewed text opens on its review: the text on the left page, the notes on the right one.
+  await expect(page.locator('.book-side')).toContainText(TEXT)
+  await expect(review).toContainText('Task requirements met')
+  await page.getByRole('button', { name: 'Back to your text' }).click()
   await expect(page.getByRole('textbox', { name: 'Your writing' })).toHaveValue(TEXT)
   await expect(page.getByRole('textbox', { name: 'Your writing' })).toBeDisabled()
   await page.goBack()
@@ -72,12 +78,15 @@ test('a chat answers with notes, is analysed and finished without keeping it', a
 
   await page.getByRole('button', { name: 'Analyze conversation' }).click()
   await expect(page.locator('.chat-review')).toContainText('Kısa ve anlaşılır bir sohbet.')
+  await page.getByRole('button', { name: 'Back to the chat' }).click()
   await say(page, 'Con mia sorella')
+  await page.getByRole('button', { name: 'Open review' }).click()
   await expect(page.locator('.chat-review')).toContainText(
     'New messages are not included in this review.',
   )
-  await page.getByText('Take this a little further').click()
-  await expect(page.getByRole('button', { name: 'Speaking' })).toBeVisible()
+  await page.getByRole('button', { name: 'Continue in another practice' }).click()
+  await expect(page.getByRole('radio', { name: 'Speaking' })).toBeVisible()
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
 
   await page.getByRole('button', { name: 'Finish conversation' }).click()
   await page

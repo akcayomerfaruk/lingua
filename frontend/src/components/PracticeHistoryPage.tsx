@@ -1,6 +1,6 @@
 import { NotebookMessage } from './NotebookMessage'
 import { useEffect, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
@@ -10,16 +10,13 @@ import {
   type PracticeHistory,
   type PracticeHistoryQuery,
 } from '../api/practice'
-import SearchField from './SearchField'
+import { HistoryBook, HistoryPager } from './HistoryBook'
 import { PageSizeSelect } from './PageSizeSelect'
 import { ConfirmationDialog } from './ConfirmationDialog'
-import { NavigationIcon } from './NavigationIcon'
-import { StudyBackControl } from './StudyBackControl'
-import { StudyPageHeading } from './StudyPageHeading'
-import { StudyHistoryDays, StudyHistorySort } from './StudyHistoryDays'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
 import { formatPlaybackTime } from '../lib/playback'
 import { LIST_START } from '../lib/scrollHistory'
+import { ErrorNotice } from './ErrorNotice'
 
 function historyTimestamp(row: PracticeHistory) {
   const date = row.created_at || row.updated_at
@@ -127,188 +124,176 @@ export function PracticeHistoryPage({
     }
   }
   const currentPage = history.data?.page ?? page
-  const pagination = (pages > 1 || (!listening && page > 1)) && (
-    <nav aria-label={heading} className={listening ? 'reading-history-pagination' : undefined}>
-      <button
-        type="button"
-        className="btn-icon pager-arrow"
-        disabled={currentPage <= 1}
-        onClick={() => change({ page: currentPage - 1 })}
-        aria-label={t('words.previousPage')}
-      >
-        <NavigationIcon name="previous" />
+  const stale = history.isPlaceholderData || search !== debouncedSearch
+  const message = history.isError ? (
+    <NotebookMessage art="error" role="alert" inset text={t('studio.error')}>
+      <button className="btn-secondary" onClick={() => void history.refetch()}>
+        {t('insights.retry')}
       </button>
-      <span>
-        {currentPage} / {pages}
-      </span>
-      <button
-        type="button"
-        className="btn-icon pager-arrow"
-        disabled={currentPage >= pages}
-        onClick={() => change({ page: currentPage + 1 })}
-        aria-label={t('words.nextPage')}
-      >
-        <NavigationIcon name="next" />
-      </button>
-    </nav>
+    </NotebookMessage>
+  ) : history.isPending ? (
+    <p role="status">{t('common.loading')}</p>
+  ) : !total && !filtered ? (
+    <NotebookMessage
+      art="history"
+      inset
+      title={t(listening ? 'listening.empty' : 'practiceArchive.empty')}
+      text={t(listening ? 'listening.emptyHint' : 'practiceArchive.emptyHint')}
+    />
+  ) : !total ? (
+    <NotebookMessage art="search" inset title={t('listening.noMatches')} />
+  ) : undefined
+  function metric(row: PracticeHistory) {
+    if (listening)
+      return row.audio_duration_seconds == null
+        ? undefined
+        : formatPlaybackTime(row.audio_duration_seconds)
+    if (row.word_count != null) return t('reading.wordCount', { count: row.word_count })
+    if (row.message_count != null)
+      return t('practiceArchive.messageCount', { count: row.message_count })
+    if (row.speaking_duration_ms != null)
+      return t('practiceArchive.spokenFor', {
+        duration: formatSpokenDuration(row.speaking_duration_ms, i18n.resolvedLanguage),
+      })
+    return undefined
+  }
+  const pager = (
+    <HistoryPager
+      label={heading}
+      page={currentPage}
+      pages={pages}
+      onPage={(value) => change({ page: value })}
+    />
   )
   return (
-    <div className="reading-page reading-history-page" data-study-mode={mode}>
-      <StudyBackControl to={base} />
-      <StudyPageHeading title={heading} icon="journal" />
-      <section
-        className="reading-history-paper"
-        data-list-start
-        tabIndex={-1}
-        aria-label={heading}
-        aria-busy={history.isFetching}
-      >
-        {showTools && (
-          <div className="study-search-row study-history-search-row">
-            <SearchField
-              value={search}
-              maxLength={100}
-              onChange={(e) => change({ q: e.target.value, page: 1 })}
-              placeholder={searchLabel}
-              aria-label={searchLabel}
-            />
-            <StudyHistorySort value={sort} onChange={(value) => change({ sort: value, page: 1 })} />
-          </div>
+    <>
+      <HistoryBook
+        mode={mode}
+        heading={heading}
+        backTo={base}
+        busy={history.isFetching}
+        tools={
+          showTools && {
+            search,
+            searchLabel,
+            maxLength: 100,
+            onSearch: (value) => change({ q: value, page: 1 }),
+            order: sort,
+            onOrder: (value) => change({ sort: value, page: 1 }),
+          }
+        }
+        message={message}
+        records={(history.data?.items ?? []).map((row) => {
+          const next = historyParams()
+          return {
+            id: String(row.id),
+            title: row.title || titleFallback,
+            lang: row.title ? target : undefined,
+            timestamp: historyTimestamp(row),
+            metric: metric(row),
+            level: row.level,
+            href: `${base}/${row.id}${next.size ? '?' + next : ''}`,
+          }
+        })}
+        disabled={stale}
+        deleteLabel={(record) => t('listening.deleteNamed', { title: record.title })}
+        onDelete={(record) => {
+          setError('')
+          setRemoving(history.data?.items.find((row) => String(row.id) === record.id) ?? null)
+        }}
+        preview={(record) => (
+          <PracticePreview courseId={courseId} id={record.id} mode={mode} lang={target} />
         )}
-        {history.isError ? (
-          <NotebookMessage art="error" role="alert" inset text={t('studio.error')}>
-            <button className="btn-secondary" onClick={() => void history.refetch()}>
-              {t('insights.retry')}
-            </button>
-          </NotebookMessage>
-        ) : history.isPending ? (
-          <p role="status">{t('common.loading')}</p>
-        ) : !total && !filtered ? (
-          <NotebookMessage
-            art="history"
-            inset
-            title={t(listening ? 'listening.empty' : 'practiceArchive.empty')}
-            text={t(listening ? 'listening.emptyHint' : 'practiceArchive.emptyHint')}
-          />
-        ) : !total ? (
-          <NotebookMessage art="search" inset title={t('listening.noMatches')} />
-        ) : (
-          <>
-            <StudyHistoryDays
-              items={history.data.items}
-              locale={i18n.resolvedLanguage}
-              timestamp={historyTimestamp}
-              renderEntry={(row) => {
-                const title = row.title || titleFallback
-                const titleId = `practice-history-title-${row.id}`
-                const next = historyParams()
-                let metric: string | undefined
-                if (listening && row.audio_duration_seconds != null)
-                  metric = formatPlaybackTime(row.audio_duration_seconds)
-                else if (row.word_count != null && !listening)
-                  metric = t('reading.wordCount', { count: row.word_count })
-                else if (row.message_count != null)
-                  metric = t('practiceArchive.messageCount', { count: row.message_count })
-                else if (row.speaking_duration_ms != null) {
-                  metric = t('practiceArchive.spokenFor', {
-                    duration: formatSpokenDuration(row.speaking_duration_ms, i18n.resolvedLanguage),
-                  })
-                }
-                return (
-                  <li key={row.id}>
-                    <Link
-                      className="study-history-entry"
-                      to={`${base}/${row.id}${next.size ? '?' + next : ''}`}
-                      aria-labelledby={titleId}
-                      aria-disabled={
-                        history.isPlaceholderData || search !== debouncedSearch || undefined
-                      }
-                      onClick={(event) => {
-                        if (history.isPlaceholderData || search !== debouncedSearch)
-                          event.preventDefault()
-                      }}
-                    >
-                      <div className="study-history-copy">
-                        <h3 id={titleId} lang={row.title ? target : undefined} dir="auto">
-                          {title}
-                        </h3>
-                        <div className="study-history-meta">
-                          {metric && <span>{metric}</span>}
-                          {row.level && (
-                            <span
-                              className={
-                                listening ? 'lesson-level reading-history-level' : 'lesson-level'
-                              }
-                              aria-label={`${t('reading.level')} ${row.level}`}
-                            >
-                              {row.level}
-                            </span>
-                          )}
-                        </div>
-                        {(mode === 'chat' || mode === 'speaking') &&
-                          row.excerpt &&
-                          row.excerpt !== title && (
-                            <p className="listening-history-excerpt" lang={target} dir="auto">
-                              {row.excerpt}
-                            </p>
-                          )}
-                      </div>
-                    </Link>
-                    <button
-                      type="button"
-                      className="study-history-delete"
-                      disabled={history.isPlaceholderData || search !== debouncedSearch}
-                      onClick={() => {
-                        setError('')
-                        setRemoving(row)
-                      }}
-                      aria-label={t('listening.deleteNamed', { title })}
-                    >
-                      {t('listening.delete')}
-                    </button>
-                  </li>
-                )
-              }}
-            />
-            {listening ? (
-              pagination
-            ) : (
-              <footer className="listening-history-footer">
-                <span>{t('listening.count', { count: total })}</span>
-                <div>
-                  <PageSizeSelect
-                    value={pageSize}
-                    sizes={[5, 10, 25]}
-                    label={t('words.perPage')}
-                    onChange={(value) => change({ size: value, page: 1 })}
-                  />
-                  {pagination}
-                </div>
-              </footer>
-            )}
-          </>
-        )}
-        {removing && (
-          <ConfirmationDialog
-            title={t('listening.delete')}
-            kind="delete"
-            busy={busy}
-            onCancel={() => setRemoving(null)}
-            onConfirm={() => void remove()}
+        footer={
+          listening ? (
+            pager
+          ) : (
+            <footer className="history-footer">
+              <span>{t('listening.count', { count: total })}</span>
+              <div>
+                <PageSizeSelect
+                  value={pageSize}
+                  sizes={[5, 10, 25]}
+                  label={t('words.perPage')}
+                  onChange={(value) => change({ size: value, page: 1 })}
+                />
+                {pager}
+              </div>
+            </footer>
+          )
+        }
+      />
+      {removing && (
+        <ConfirmationDialog
+          title={t('listening.delete')}
+          kind="delete"
+          entry={{ title: removing.title || titleFallback, detail: metric(removing) }}
+          busy={busy}
+          onCancel={() => setRemoving(null)}
+          onConfirm={() => void remove()}
+        >
+          <p>
+            {t(listening ? 'listening.deleteConfirm' : 'practiceArchive.deleteConfirm', {
+              title: removing.title || titleFallback,
+            })}
+          </p>
+          {error && <ErrorNotice>{error}</ErrorNotice>}
+        </ConfirmationDialog>
+      )}
+    </>
+  )
+}
+
+/** The beginning of a record. A listening keeps its text until it is opened. */
+function PracticePreview({
+  courseId,
+  id,
+  mode,
+  lang,
+}: {
+  courseId: number
+  id: string
+  mode: 'listening' | ArchivedPracticeMode
+  lang?: string
+}) {
+  const { t } = useTranslation()
+  const session = useQuery({
+    queryKey: practiceKey(courseId, id, mode),
+    queryFn: () => practiceApi.get(courseId, Number(id), mode),
+  })
+  if (session.isPending) return <p role="status">{t('common.loading')}</p>
+  if (!session.data) return null
+  const { state } = session.data
+  if (mode === 'listening') {
+    const results = (state.results ?? []).filter(Boolean)
+    return (
+      <p>
+        {results.length
+          ? t('reading.scoreSummary', {
+              count: results.filter((result) => result.correct).length,
+              total: state.material?.questions.length ?? results.length,
+            })
+          : t('listening.transcriptLater')}
+      </p>
+    )
+  }
+  if (mode === 'chat' || mode === 'speaking')
+    return (
+      <div className="history-messages" lang={lang}>
+        {state.messages.slice(0, 4).map((message, index) => (
+          <p
+            key={message.id ?? index}
+            className={message.role === 'user' ? 'is-user' : undefined}
+            dir="auto"
           >
-            <p>
-              {t(listening ? 'listening.deleteConfirm' : 'practiceArchive.deleteConfirm', {
-                title: removing.title || titleFallback,
-              })}
-            </p>
-            {error && (
-              <p className="studio-error" role="alert">
-                {error}
-              </p>
-            )}
-          </ConfirmationDialog>
-        )}
-      </section>
-    </div>
+            {message.text}
+          </p>
+        ))}
+      </div>
+    )
+  return (
+    <p className="history-text" lang={lang} dir="auto">
+      {mode === 'writing' ? state.draft : state.material?.passage || state.input_material}
+    </p>
   )
 }

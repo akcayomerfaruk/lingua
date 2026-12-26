@@ -9,7 +9,6 @@ import { useTranslation } from 'react-i18next'
 import { Modal } from '../components/Modal'
 import { ReadingNotebookSources } from '../components/ReadingNotebookSources'
 import { StudyQuestions, type QuestionChecks } from '../components/StudyQuestions'
-import { StudyDisclosure } from '../components/StudyDisclosure'
 import { OwnPassageFields, PassageSettings } from '../components/PassageEntry'
 import { NavigationIcon } from '../components/NavigationIcon'
 import { BackControl } from '../components/BackControl'
@@ -18,6 +17,8 @@ import { useCurrentCourse } from '../hooks/useCurrentCourse'
 import { ApiError } from '../api/client'
 import { readingApi, type ArchivedReading, type ReadingResult } from '../api/reading'
 import '../reading.css'
+import { ErrorNotice } from '../components/ErrorNotice'
+import { Preparing } from '../components/Preparing'
 
 const lengths = ['tiny', 'short', 'medium', 'long', 'extended']
 type ReadingPreparation = {
@@ -72,7 +73,6 @@ export function ReadingPage({
   const [answers, setAnswers] = useState<(number | null)[]>(archive?.selections ?? [])
   const [liveResults, setLiveResults] = useState<(ReadingResult | null)[]>([])
   const results = archive?.results ?? liveResults
-  const [showQuestions, setShowQuestions] = useState(false)
   const [preparation, setPreparation] = useState<ReadingPreparation | null>(null)
   const [checks, setChecks] = useState<QuestionChecks>({})
   const [evidence, setEvidence] = useState<{ index: number; quote: string } | null>(null)
@@ -117,7 +117,6 @@ export function ReadingPage({
     setAnswers([])
     setLiveResults([])
     setChecks({})
-    setShowQuestions(false)
     setEvidence(null)
     reset()
     setReturnPending(false)
@@ -280,33 +279,20 @@ export function ReadingPage({
       {preparation ? (
         <>
           <StudyPageHeading title={t('studio.modes.reading')} icon="reading" />
-          <section className="reading-setup">
-            {error ? (
-              <>
-                <p role="alert" className="reading-error">
-                  {error}
-                </p>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => void start(preparation)}
-                >
-                  {t('insights.retry')}
-                </button>
-              </>
-            ) : (
-              <p role="status" className="lexicon-loading">
-                <span className="lexicon-spinner" aria-hidden="true" />
-                {t(
-                  preparation.questionToken
-                    ? 'reading.savingHistory'
-                    : preparation.text
-                      ? 'reading.preparingQuestions'
-                      : 'reading.preparing',
-                )}
-              </p>
-            )}
-          </section>
+          {error ? (
+            <ErrorNotice onRetry={() => void start(preparation)}>{error}</ErrorNotice>
+          ) : (
+            <Preparing
+              art="topics"
+              text={t(
+                preparation.questionToken
+                  ? 'reading.savingHistory'
+                  : preparation.text
+                    ? 'reading.preparingQuestions'
+                    : 'reading.preparing',
+              )}
+            />
+          )}
         </>
       ) : !material ? (
         <div className="study-tabbed">
@@ -401,11 +387,7 @@ export function ReadingPage({
                 </>
               )}
             </fieldset>
-            {error && (
-              <p role="alert" className="reading-error">
-                {error}
-              </p>
-            )}
+            {error && <ErrorNotice>{error}</ErrorNotice>}
             <footer className="reading-setup-footer">
               <button
                 className="btn-primary spread-action"
@@ -419,69 +401,63 @@ export function ReadingPage({
           </section>
         </div>
       ) : (
-        <>
-          <div className="reading-toolbar">
-            {archive && (
-              <time dateTime={archive.finished_at}>
-                {new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: 'medium' }).format(
-                  new Date(archive.finished_at),
-                )}
-              </time>
-            )}
-            {collection.button}
-          </div>
-          <article className="reading-paper reading-session">
-            <header className="reading-session-title">
-              <span className="study-page-icon">
-                <NavigationIcon name="reading" />
-              </span>
-              <h1
-                className="session-title"
-                lang={material.level ? targetCode : undefined}
-                dir="auto"
-              >
-                {material.title}
-              </h1>
-              {material.level && (
-                <span
-                  className="reading-paper-level session-status notebook-entry-chip"
-                  aria-label={`${t('reading.level')} ${material.level}`}
+        <div className="open-book is-even reading-book">
+          <article className="book-side is-plain">
+            <div className="book-follow">
+              <header className="reading-session-title">
+                <p className="book-kicker">
+                  {material.level && (
+                    <span
+                      className="reading-paper-level session-status notebook-entry-chip"
+                      aria-label={`${t('reading.level')} ${material.level}`}
+                    >
+                      {material.level}
+                    </span>
+                  )}
+                  <span>{t('reading.wordCount', { count: wordCount })}</span>
+                  {archive && (
+                    <time dateTime={archive.finished_at}>
+                      {new Intl.DateTimeFormat(i18n.resolvedLanguage, {
+                        dateStyle: 'medium',
+                      }).format(new Date(archive.finished_at))}
+                    </time>
+                  )}
+                </p>
+                <h1
+                  className="session-title"
+                  lang={material.level ? targetCode : undefined}
+                  dir="auto"
                 >
-                  {material.level}
-                </span>
-              )}
-            </header>
-            <div
-              className="reading-passage"
-              lang={targetCode}
-              dir="auto"
-              ref={passageRef}
-              tabIndex={0}
-            >
-              {renderStudyPassage(material.passage, evidence?.quote)}
-            </div>
-            {evidence && (
-              <button
-                type="button"
-                className="btn-secondary reading-evidence-return"
-                onClick={() => returnToQuestion(evidence.index)}
+                  {material.title}
+                </h1>
+              </header>
+              <div
+                className="reading-passage"
+                lang={targetCode}
+                dir="auto"
+                ref={passageRef}
+                tabIndex={0}
               >
-                <NavigationIcon name="down" />
-                {t('reading.backToQuestion')}
-              </button>
-            )}
-            <footer>{t('reading.wordCount', { count: wordCount })}</footer>
+                {renderStudyPassage(material.passage, evidence?.quote)}
+              </div>
+              {evidence && (
+                <button
+                  type="button"
+                  className="btn-secondary reading-evidence-return"
+                  onClick={() => returnToQuestion(evidence.index)}
+                >
+                  <NavigationIcon name="down" />
+                  {t('reading.backToQuestion')}
+                </button>
+              )}
+            </div>
           </article>
-          {questions.length > 0 && (
-            <StudyDisclosure
-              id="reading-question-panel"
-              open={showQuestions}
-              label={t(showQuestions ? 'reading.hideQuestions' : 'reading.showQuestions')}
-              onToggle={() => {
-                setShowQuestions(!showQuestions)
-                setEvidence(null)
-              }}
-            >
+          <section className="book-page">
+            <div className="book-follow">
+              <div className="book-heading">
+                <h2>{t('reading.questions')}</h2>
+                {collection.button}
+              </div>
               <StudyQuestions
                 id="reading-questions"
                 questions={questions}
@@ -494,9 +470,9 @@ export function ReadingPage({
                 checkAnswer={checkAnswer}
                 showEvidence={showEvidence}
               />
-            </StudyDisclosure>
-          )}
-        </>
+            </div>
+          </section>
+        </div>
       )}
       {collection.controls}
       {(blocker.state === 'blocked' || returnPending) && (
@@ -515,11 +491,7 @@ export function ReadingPage({
               ? t('reading.unsavedHint', { count: count })
               : t(material ? 'reliability.leaveHint' : 'reliability.unsaved')}
           </p>
-          {saveError && (
-            <p role="alert" className="reading-error">
-              {saveError}
-            </p>
-          )}
+          {saveError && <ErrorNotice>{saveError}</ErrorNotice>}
           <div className="reading-exit-actions">
             {count > 0 && (
               <button

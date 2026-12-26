@@ -1,15 +1,12 @@
 import { NotebookMessage } from '../components/NotebookMessage'
 import { useDeferredValue, useState } from 'react'
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { keepPreviousData, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { readingApi, type ReadingHistoryItem } from '../api/reading'
+import { readingApi } from '../api/reading'
 import { ApiError } from '../api/client'
+import { HistoryBook, HistoryPager, type HistoryRecord } from '../components/HistoryBook'
 import { StudyBackControl } from '../components/StudyBackControl'
-import { StudyPageHeading } from '../components/StudyPageHeading'
-import { NavigationIcon } from '../components/NavigationIcon'
-import SearchField from '../components/SearchField'
-import { StudyHistoryDays, StudyHistorySort } from '../components/StudyHistoryDays'
 import { useConfirm } from '../hooks/useConfirm'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
 import { useOperationNotification } from '../hooks/useOperationNotification'
@@ -37,6 +34,14 @@ export function ReadingHistoryPage({ courseId }: { courseId: number }) {
   return <ReadingHistoryList courseId={courseId} base={base} />
 }
 
+const readingQuery = (courseId: number, id: string) =>
+  queryOptions({
+    queryKey: ['reading-archive', courseId, id],
+    queryFn: ({ signal }) => readingApi.openHistory(courseId, id, signal),
+    enabled: courseId > 0,
+    retry: false,
+  })
+
 function ReadingFromHistory({
   courseId,
   id,
@@ -47,12 +52,7 @@ function ReadingFromHistory({
   historyUrl: string
 }) {
   const { t } = useTranslation()
-  const reading = useQuery({
-    queryKey: ['reading-archive', courseId, id],
-    queryFn: ({ signal }) => readingApi.openHistory(courseId, id, signal),
-    enabled: courseId > 0,
-    retry: false,
-  })
+  const reading = useQuery(readingQuery(courseId, id))
   if (reading.data)
     return <ReadingPage courseId={courseId} archive={reading.data} historyUrl={historyUrl} />
   const error = reading.error
@@ -82,7 +82,7 @@ function ReadingFromHistory({
 }
 
 function ReadingHistoryList({ courseId, base }: { courseId: number; base: string }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const target = useCurrentCourse()?.target_language.code
   const [params, setParams] = useSearchParams()
   const qc = useQueryClient()
@@ -102,18 +102,19 @@ function ReadingHistoryList({ courseId, base }: { courseId: number; base: string
     placeholderData: keepPreviousData,
   })
 
-  async function remove(item: ReadingHistoryItem) {
+  async function remove(item: HistoryRecord) {
     if (removing) return
     const accepted = await confirm({
       title: t('reading.history.deleteTitle'),
       message: t('reading.history.deleteHint', { title: item.title }),
+      entry: { title: item.title, detail: item.metric },
       kind: 'delete',
     })
     if (!accepted) return
     setRemoving(true)
     try {
-      await readingApi.deleteHistory(courseId, item.run_id)
-      qc.removeQueries({ queryKey: ['reading-archive', courseId, item.run_id] })
+      await readingApi.deleteHistory(courseId, item.id)
+      qc.removeQueries({ queryKey: ['reading-archive', courseId, item.id] })
       await qc.invalidateQueries({ queryKey: key })
     } catch {
       notify(t('reading.history.deleteError'), 'error')
@@ -142,117 +143,86 @@ function ReadingHistoryList({ courseId, base }: { courseId: number; base: string
   const pages = history.data?.total_pages ?? 1
   const showSearch = Boolean(search || deferred || items.length || history.isPlaceholderData)
   const emptyHistory = history.isSuccess && !showSearch
+  const message = history.isError ? (
+    <NotebookMessage art="error" role="alert" inset text={t('reading.history.loadError')}>
+      <button type="button" className="btn-secondary" onClick={() => void history.refetch()}>
+        {t('insights.retry')}
+      </button>
+    </NotebookMessage>
+  ) : history.isPending || history.isPlaceholderData ? (
+    <p className="reading-history-empty" role="status">
+      {t('common.loading')}
+    </p>
+  ) : emptyHistory ? (
+    <NotebookMessage
+      art="history"
+      inset
+      title={t('reading.history.empty')}
+      text={t('reading.history.emptyHint')}
+    />
+  ) : items.length === 0 ? (
+    <NotebookMessage art="search" inset title={t('reading.history.noMatches')} />
+  ) : undefined
   return (
-    <div className="reading-page reading-history-page" data-study-mode="reading">
-      <StudyBackControl to={base} />
-      <StudyPageHeading title={t('reading.history.title')} icon="journal" />
-      <section
-        className="reading-history-paper"
-        data-list-start
-        tabIndex={-1}
-        aria-busy={history.isFetching || search !== deferred}
-      >
-        {showSearch && (
-          <div className="study-search-row study-history-search-row">
-            <SearchField
-              maxLength={200}
-              value={search}
-              aria-label={t('reading.history.search')}
-              placeholder={t('reading.history.search')}
-              onChange={(event) => changeList('q', event.target.value)}
-            />
-            <StudyHistorySort value={sort} onChange={(order) => changeList('sort', order)} />
-          </div>
-        )}
-        {history.isError ? (
-          <NotebookMessage art="error" role="alert" inset text={t('reading.history.loadError')}>
-            <button type="button" className="btn-secondary" onClick={() => void history.refetch()}>
-              {t('insights.retry')}
-            </button>
-          </NotebookMessage>
-        ) : history.isPending || history.isPlaceholderData ? (
-          <p className="reading-history-empty" role="status">
-            {t('common.loading')}
-          </p>
-        ) : emptyHistory ? (
-          <NotebookMessage
-            art="history"
-            inset
-            title={t('reading.history.empty')}
-            text={t('reading.history.emptyHint')}
-          />
-        ) : items.length === 0 ? (
-          <NotebookMessage art="search" inset title={t('reading.history.noMatches')} />
-        ) : (
-          <StudyHistoryDays
-            items={items}
-            locale={i18n.resolvedLanguage}
-            timestamp={(item) => item.finished_at}
-            renderEntry={(item) => {
-              const next = new URLSearchParams(params)
-              next.set('reading', item.run_id)
-              const href = `${base}/history?${next}`
-              const titleId = `reading-history-title-${item.run_id}`
-              return (
-                <li key={item.run_id}>
-                  <Link className="study-history-entry" to={href} aria-labelledby={titleId}>
-                    <div className="study-history-copy">
-                      <h3 id={titleId} lang={target} dir="auto">
-                        {item.title}
-                      </h3>
-                      <div className="study-history-meta">
-                        <span>{t('reading.wordCount', { count: item.word_count })}</span>
-                        {item.level && (
-                          <span
-                            className="lesson-level reading-history-level"
-                            aria-label={`${t('reading.level')} ${item.level}`}
-                          >
-                            {item.level}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </Link>
-                  <button
-                    className="study-history-delete"
-                    type="button"
-                    disabled={removing}
-                    onClick={() => void remove(item)}
-                    aria-label={t('reading.history.deleteNamed', { title: item.title })}
-                  >
-                    {t('common.delete')}
-                  </button>
-                </li>
-              )
-            }}
-          />
-        )}
-        {!history.isPlaceholderData && pages > 1 && (
-          <nav className="reading-history-pagination" aria-label={t('reading.history.title')}>
-            <button
-              type="button"
-              className="btn-icon pager-arrow"
-              disabled={visiblePage <= 1}
-              onClick={() => goToPage(visiblePage - 1)}
-              aria-label={t('words.previousPage')}
-            >
-              <NavigationIcon name="previous" />
-            </button>
-            <span>
-              {visiblePage} / {pages}
-            </span>
-            <button
-              type="button"
-              className="btn-icon pager-arrow"
-              disabled={visiblePage >= pages}
-              onClick={() => goToPage(visiblePage + 1)}
-              aria-label={t('words.nextPage')}
-            >
-              <NavigationIcon name="next" />
-            </button>
-          </nav>
-        )}
-      </section>
-    </div>
+    <HistoryBook
+      mode="reading"
+      heading={t('reading.history.title')}
+      backTo={base}
+      busy={history.isFetching || search !== deferred}
+      tools={
+        showSearch && {
+          search,
+          searchLabel: t('reading.history.search'),
+          maxLength: 200,
+          onSearch: (value) => changeList('q', value),
+          order: sort,
+          onOrder: (order) => changeList('sort', order),
+        }
+      }
+      message={message}
+      records={items.map((item) => {
+        const next = new URLSearchParams(params)
+        next.set('reading', item.run_id)
+        return {
+          id: item.run_id,
+          title: item.title,
+          lang: target,
+          timestamp: item.finished_at,
+          metric: t('reading.wordCount', { count: item.word_count }),
+          level: item.level,
+          result:
+            item.correct_count === null
+              ? undefined
+              : t('reading.scoreSummary', {
+                  count: item.correct_count,
+                  total: item.question_count,
+                }),
+          href: `${base}/history?${next}`,
+        }
+      })}
+      disabled={removing}
+      deleteLabel={(record) => t('reading.history.deleteNamed', { title: record.title })}
+      onDelete={(record) => void remove(record)}
+      preview={(record) => <ReadingPreview courseId={courseId} id={record.id} lang={target} />}
+      footer={
+        <HistoryPager
+          label={t('reading.history.title')}
+          page={visiblePage}
+          pages={pages}
+          onPage={goToPage}
+        />
+      }
+    />
+  )
+}
+
+function ReadingPreview({ courseId, id, lang }: { courseId: number; id: string; lang?: string }) {
+  const { t } = useTranslation()
+  const reading = useQuery(readingQuery(courseId, id))
+  if (reading.isPending) return <p role="status">{t('common.loading')}</p>
+  return (
+    <p className="history-text" lang={lang} dir="auto">
+      {reading.data?.passage}
+    </p>
   )
 }

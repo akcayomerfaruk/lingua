@@ -5,6 +5,7 @@ import { useNotebookPopover } from '../hooks/useNotebookPopover'
 import { LabelColorPalette } from './LabelColorPalette'
 import { NavigationIcon } from './NavigationIcon'
 import { labelColor, LABEL_COLOR_OPTIONS, LABEL_PALETTE } from './labelColors'
+import { ErrorNotice } from './ErrorNotice'
 
 export function EntryLabelPicker({
   courseId,
@@ -227,18 +228,9 @@ export function EntryLabelPicker({
         </div>
       )}
       {labels.isError && (
-        <p role="alert">
-          {t('desk.loadError')}{' '}
-          <button type="button" onClick={() => void labels.refetch()}>
-            {t('insights.retry')}
-          </button>
-        </p>
+        <ErrorNotice onRetry={() => void labels.refetch()}>{t('desk.loadError')}</ErrorNotice>
       )}
-      {create.isError && (
-        <p role="alert" className="text-rose-700">
-          {t('desk.saveError')}
-        </p>
-      )}
+      {create.isError && <ErrorNotice>{t('desk.saveError')}</ErrorNotice>}
     </fieldset>
   )
 }

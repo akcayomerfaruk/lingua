@@ -24,8 +24,10 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 class SuggestionCache {
 
-	/** Part of every key; raise it when a prompt changes, so older answers are no longer used. */
-	static final String PROMPT_VERSION = "java-word-suggest-v1";
+	/** Part of the keys; raise one when its prompt changes, so older answers are no longer used. */
+	static final String SENSES_VERSION = "java-word-suggest-v2";
+
+	static final String DETAILS_VERSION = "java-word-suggest-v1";
 
 	private final JdbcClient jdbc;
 
@@ -88,10 +90,6 @@ class SuggestionCache {
 		catch (JacksonException ex) {
 			return Optional.empty();
 		}
-	}
-
-	JavaType listOf(Class<?> type) {
-		return json.getTypeFactory().constructCollectionType(List.class, type);
 	}
 
 	JavaType type(Class<?> type) {

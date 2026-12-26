@@ -7,14 +7,6 @@
 [data-list-start]:focus-visible {
   outline: none;
 }
-@media (min-width: 68.75rem) {
-  .notebook-columns {
-    grid-template-columns: minmax(0, 1fr) 350px;
-  }
-  .notebook-side {
-    display: block;
-  }
-}
 @media (max-width: 37.5rem) {
   .notebook-heading {
     align-items: flex-start;

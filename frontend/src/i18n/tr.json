@@ -3,7 +3,6 @@
     "interfaceLanguage": "Dil",
     "footer": "Kendi hızında, her gün biraz.",
     "words": "Kelimelerim",
-    "eyebrow": "Kelime defteri",
     "entry": "Kelimenin sayfası",
     "selectHint": "Bir kelime seç, sayfasını aç.",
     "native": "Ana dil: {{language}}"
@@ -68,14 +67,14 @@
     "pagination": "Konu sayfaları",
     "resetConfirm": "Bu konunun tekrar ilerlemesi sıfırlanacak. \"{{status}}\" olarak değiştirilsin mi?",
     "deleteConfirm": "“{{name}}” konusu silinsin mi?",
-    "eyebrow": "Konu defteri",
     "importTitle": "Konu içe aktar",
     "importHint": "CSV veya TXT dosyası seç. Sütun düzeni: title, description, level, labels. Örnek için dışa aktar. Etiketler korunur; mevcut başlıklar atlanır, yeni konular Başlanmadı olarak eklenir.",
     "importSummary": "{{n}} yeni konu · {{skipped}} mevcut veya yinelenen başlık atlandı",
     "importSuccess": "{{n}} konu eklendi.",
     "importConfirm": "{{n}} konuyu içe aktar",
     "importError": "Dosya okunamadı. Başlıkları, konu adlarını, A1–C2 seviyelerini ve JSON etiket listesini kontrol et.",
-    "exportConfirm": "Filtrelere uyan {{n}} konuyu dışa aktarmak istiyor musun?"
+    "exportConfirm": "Filtrelere uyan {{n}} konuyu dışa aktarmak istiyor musun?",
+    "fixTitle": "Başlığı düzelt"
   },
   "words": {
     "searchPlaceholder": "Kelime ara…",
@@ -98,7 +97,6 @@
     "suggestSenseUnknownPos": "kelime",
     "import": "İçe aktar",
     "importTitle": "Kelime içe aktar",
-    "importChooseFile": "Dosya seç",
     "importDropHint": "Bir CSV veya TXT dosyasını buraya sürükle ya da seçmek için tıkla",
     "importLabelName": "Etiket adı",
     "importSummaryNew": "{{n}} yeni kelime",
@@ -161,7 +159,10 @@
       "status": "Durum",
       "part_of_speech": "Tür",
       "label": "Etiket"
-    }
+    },
+    "useSense": "Bu anlamı kullan",
+    "didYouMean": "Şunu mu demek istedin?",
+    "keepMine": "Yazdığımı koru"
   },
   "labels": {
     "colors": {
@@ -185,7 +186,9 @@
     "deleteConfirm": "“{{name}}” etiketi silinsin mi? Kullanıldığı bütün kayıtlardan kaldırılır.",
     "all": "Tümü",
     "filterByLabel": "Etikete göre filtrele",
-    "new": "Yeni etiket"
+    "new": "Yeni etiket",
+    "entries": "Bu etiketteki kayıtlar",
+    "noEntries": "Bu etikette henüz kayıt yok."
   },
   "backend": {
     "offline": "Bağlantı yok"
@@ -195,11 +198,13 @@
     "targetEqualsNative": "Hedef ve ana dil aynı olamaz.",
     "importReplaceWordNotFound": "Değiştirilecek kelime bulunamadı.",
     "entryChanged": "Bu kayıt başka bir yerde değiştirildiği için değişikliklerin kaydedilmedi. Güncel halini yüklersen burada yazdıkların silinir.",
-    "loadLatest": "Güncel halini yükle",
     "notebookDeletionPending": "Aynı defter şu anda siliniyor. Silmeyi geri al ya da birkaç saniye bekle.",
     "importUnknownWordType": "Bilinmeyen kelime türü.",
     "importWordChanged": "Bu kelime başka bir yerde değiştirildi. Dosyayı yeniden aç.",
-    "importLessonInProgress": "Bu kelimenin yarım kalmış bir dersi var. Kelimeyi kendi sayfasından düzenle."
+    "importLessonInProgress": "Bu kelimenin yarım kalmış bir dersi var. Kelimeyi kendi sayfasından düzenle.",
+    "yourVersion": "Senin yazdığın",
+    "savedVersion": "Kayıtlı olan",
+    "keepChosen": "Seçileni koru"
   },
   "common": {
     "notSelected": "Seçilmedi",
@@ -271,7 +276,10 @@
     "collection": "Defterinde",
     "wordEntry": "Kelime",
     "topicEntry": "Konu",
-    "unavailableEntries": "{{n}} geçmiş kaydın ayrıntıları artık erişilebilir değil. Çalışma sayısı korunuyor."
+    "unavailableEntries": "{{n}} geçmiş kaydın ayrıntıları artık erişilebilir değil. Çalışma sayısı korunuyor.",
+    "didLearn": "Öğrenildi",
+    "didReview": "Tekrar edildi",
+    "didPractice": "Çalışıldı"
   },
   "usability": {
     "searchTopics": "Konu ara…",
@@ -331,7 +339,6 @@
     "prepareAudio": "Sesi hazırla",
     "reloadAudio": "Kayıtlı sesi yükle",
     "speed": "Dinleme hızı",
-    "transcript": "Metni göster",
     "you": "Sen",
     "correction": "Öneriyi gör",
     "yourWriting": "Yazın",
@@ -347,8 +354,6 @@
     "versions": "Önceki sürümler",
     "hint": "Takıldım",
     "finish": "Çalışmayı tamamla",
-    "continueWith": "Buradan devam etmek istersen",
-    "optional": "İsteğe bağlı: bu metni başka bir çalışmaya taşı.",
     "chooseModel": "Model seç",
     "settingsSaved": "Kaydedildi",
     "liveError": "Mikrofon iznini ve Live model ayarlarını kontrol edip tekrar dene.",
@@ -398,7 +403,21 @@
         "shadowing": "Örnek sesi dinle ve eş zamanlı tekrar ederek ritmini çalış.",
         "pronunciation": "Örneği dinle, kendi sesini kaydet ve karşılaştır."
       }
-    }
+    },
+    "carry": "Başka çalışmaya taşı",
+    "carryQuestion": "Bu metinle nereye geçelim?",
+    "carryHints": {
+      "writing": "Aynı konuda bir metin yaz",
+      "chat": "Aynı konuda mesajlaş",
+      "speaking": "Aynı konuda sesli konuş"
+    },
+    "openReview": "Değerlendirmeyi aç",
+    "backTo": {
+      "writing": "Yazıya dön",
+      "chat": "Sohbete dön",
+      "speaking": "Konuşmaya dön"
+    },
+    "allNotes": "Tüm notlar"
   },
   "journey": {
     "format": "Yazı türü",
@@ -428,13 +447,13 @@
     "next": "Sonraki kayıt",
     "basics": "Temel bilgiler",
     "classification": "Sınıflandırma",
-    "examples": "Örnek ve çeviri"
+    "examples": "Örnek ve çeviri",
+    "inNotebook": "Defterinde"
   },
   "path": {
     "error": "Şu an tamamlanamadı. Çalışman korunuyor; yeniden deneyebilirsin.",
     "chooseWord": "Bir kelime seç",
     "soundText": "Çalışmak istediğin metin",
-    "yourVoice": "Kendi sesin",
     "record": "Kaydı başlat",
     "stop": "Kaydı durdur",
     "take": "Kayıt {{n}}",
@@ -472,7 +491,12 @@
     "answerRevealed": "Cevap",
     "continue": "Sonraki cümle",
     "nextStage": "Cümle kurmaya geç",
-    "finishStage": "Bölümü tamamla"
+    "finishStage": "Bölümü tamamla",
+    "wordRight": "Kelimeyi doğru kullandın",
+    "topicRight": "Konuyu doğru uyguladın",
+    "focusRightHint": "Cümlede küçük bir düzeltme var, ilerlemene sayıldı.",
+    "writeInLanguage": "Cümleni {{language}} yaz.",
+    "writeInLanguageHint": "Bu cevap sayılmadı. Yazdığın duruyor, düzenleyip yeniden kontrol edebilirsin."
   },
   "quickAdd": {
     "more": "Daha fazla alan",
@@ -480,7 +504,6 @@
     "firstWord": "İlk kelimeni ekle",
     "firstTopic": "İlk konunu ekle",
     "backToday": "Bugün’e dön",
-    "pending": "Bekleyenler ({{count}})",
     "moreWord": "Tür, seviye, etiket, örnek",
     "moreTopic": "Seviye, etiket"
   },
@@ -503,17 +526,14 @@
     "none_learning": "Şu anda öğrenilen kayıt yok."
   },
   "studySelection": {
-    "learnedToday": "Bugün öğrenilenler",
-    "reviewedToday": "Bugün tekrar edilenler",
-    "noLearningToday": "Bugün henüz kelime öğrenmedin.",
-    "noReviewsToday": "Bugün henüz kelime tekrar etmedin.",
-    "noTopicLearningToday": "Bugün henüz konu öğrenmedin.",
-    "noTopicReviewsToday": "Bugün henüz konu tekrar etmedin.",
     "allLevels": "Tüm seviyeler",
     "allParts": "Tüm kelime türleri",
     "noDueWords": "Tekrar zamanı gelen kelime yok.",
-    "emptyLearn": "Öğrenilecek kayıt yok.",
-    "emptyReview": "Tekrar ediliyor durumunda kayıt yok."
+    "emptyReview": "Tekrar ediliyor durumunda kayıt yok.",
+    "notStartedWords_one": "Başlamadığın {{count}} kelime var",
+    "notStartedWords_other": "Başlamadığın {{count}} kelime var",
+    "notStartedTopics_one": "Başlamadığın {{count}} konu var",
+    "notStartedTopics_other": "Başlamadığın {{count}} konu var"
   },
   "reading": {
     "history": {
@@ -544,7 +564,6 @@
     "collectForReading": "Topla",
     "collecting": "Toplanıyor…",
     "savingHistory": "Okuma geçmişe kaydediliyor…",
-    "checkQuestion": "Kontrol et",
     "verdictCorrect": "Doğru",
     "verdictWrong": "Yanlış",
     "locateEvidence": "Metinde göster",
@@ -571,8 +590,6 @@
     "preparing": "Metin hazırlanıyor…",
     "tooShort": "Soruların hazırlanabilmesi için en az 30 kelimelik bir metin gir.",
     "wordCount": "{{count}} kelime",
-    "showQuestions": "Soruları göster",
-    "hideQuestions": "Soruları gizle",
     "preparingQuestions": "Sorular hazırlanıyor…",
     "questions": "Sorular",
     "explain": "Açıkla",
@@ -662,7 +679,13 @@
     "entryTitle": "Kelime veya konu başlığı",
     "editHint": "Kelime veya anlam değişirse ilgili ayrıntılar yeniden hazırlanır.",
     "yourAnswer": "Senin cevabın",
-    "correctAnswer": "Doğru cevap"
+    "correctAnswer": "Doğru cevap",
+    "checkAnswers": "Cevapları kontrol et",
+    "answeredCount": "{{count}} / {{total}} cevaplandı",
+    "guess": "Sence anlamı ne?",
+    "showMeaning": "Doğrudan göster",
+    "guessRight": "Doğru tahmin ettin.",
+    "guessWrong": "Senin tahminin: {{meaning}}"
   },
   "practiceArchive": {
     "messageCount_one": "{{count}} mesaj",
@@ -672,12 +695,15 @@
     "empty": "Henüz kayıtlı çalışma yok",
     "emptyHint": "Bir çalışmayı bitirirken “Geçmişe ekle” seçeneğini işaretle.",
     "keepHint": "Çalışmanın içeriği ve varsa hazırlanmış ses veya eklediğin kayıtlar bu defterde saklanır.",
-    "deleteConfirm": "“{{title}}” çalışması ve içeriği silinsin mi?"
+    "deleteConfirm": "“{{title}}” çalışması ve içeriği silinsin mi?",
+    "question": "Çalışman saklansın mı?",
+    "discard": "Saklamadan bitir",
+    "discardHint": "İçerik silinir, yalnız tamamladığın bilgisi kalır.",
+    "reopen": "Yeniden aç"
   },
   "listening": {
     "duration": "Dinleme süresi",
     "paste": "Dinlemek istediğin metin",
-    "hideTranscript": "Metni gizle",
     "history": "Dinleme geçmişi",
     "search": "Çalışma başlığında ara…",
     "sort": "Sıralama",
@@ -701,7 +727,9 @@
       "audio": "Ses hazırlanıyor…"
     },
     "saveError": "İlerlemen kaydedilemedi. Ayrılmadan önce yeniden dene.",
-    "topicRequired": "Bir konu yaz veya YZ seçsin."
+    "topicRequired": "Bir konu yaz veya YZ seçsin.",
+    "transcript": "Metin",
+    "transcriptLater": "Metin ve sorular çalışmayı açınca görünür."
   },
   "reliability": {
     "editTitle": "Devam eden çalışma",
@@ -718,7 +746,11 @@
     "practiced": "Diğer çalışmalar",
     "discardDraft": "Kaydedilmemiş değişiklikler silinsin mi?",
     "unsaved": "Kaydedilmemiş değişikliklerin var. Taslağı bırakarak çıkmak istiyor musun?",
-    "receiptHint": "Tamamlamanın iki kez sayılmasını önlemek için içerik içermeyen bir onay kaydı 24 saat tutulur."
+    "receiptHint": "Tamamlamanın iki kez sayılmasını önlemek için içerik içermeyen bir onay kaydı 24 saat tutulur.",
+    "keepProgressHint": "Doğru cevapların sayılmaya devam eder.",
+    "resetProgressHint": "Çalışma baştan başlar.",
+    "saveHint": "Yazdıkların defterinde kalır.",
+    "discardHint": "Yazdıkların silinir."
   },
   "writingReview": {
     "expectations": "Beklenenler",
@@ -816,7 +848,8 @@
     "changeFile": "Başka dosya seç",
     "ambiguousTerm": "Bu kelimeden birden fazla kayıt var. Yanlış kaydı değiştirmemek için atlanır.",
     "importPartialError": "Aktarım tamamlanamadı. Eklenen kayıtlar korundu; yeniden denediğinde mevcut başlıklar atlanır.",
-    "restoreSuggestion": "Önceki hâline dön"
+    "restoreSuggestion": "Önceki hâline dön",
+    "file": "Dosya"
   },
   "lessonNotebook": {
     "steps": "Çalışma adımları",
@@ -825,11 +858,8 @@
     "usage": "Kullanım",
     "watchFor": "Dikkat et",
     "examples": "Cümleler içinde",
-    "independent": "Bağımsız doğru",
-    "writingAttempts": "Yazma yanıtı",
-    "mistakes": "Yanlış yanıt",
+    "mistakes": "Yanlış deneme",
     "answersViewed": "Gösterilen cevap",
-    "support": "Destek kullanımı",
     "acceptedNote": "Doğru, küçük bir notla",
     "polishedAnswer": "Düzeltilmiş yazım",
     "naturalAnswer": "Doğal bir karşılık",
@@ -876,7 +906,10 @@
       "provider_busy": "AI servisi şu an yoğun. Birazdan tekrar dene.",
       "provider_timeout": "AI servisi zamanında yanıt vermedi. Tekrar deneyebilirsin.",
       "daily_ai_limit": "Bugünkü AI isteklerin bitti. Yarın devam edebilirsin."
-    }
+    },
+    "sentencesWritten": "5 cümleyi {{count}} denemede yazdın.",
+    "writtenAtOnce": "İlk denemede ve ipucusuz yazdığın: {{count}}",
+    "wholeLesson": "Bütün derste"
   },
   "chat": {
     "partner": "YZ sohbet arkadaşın",
@@ -961,7 +994,9 @@
       "pending": "Döküm kaydediliyor…",
       "failed": "Eşitleme başarısız",
       "live": "Döküme aktarılıyor…"
-    }
+    },
+    "editLabel": "Ne demiştin?",
+    "tapWord": "Yanlış kelimeye dokun; yazdığın onun yerine geçer."
   },
   "sound": {
     "shadowingIntro": "Dinle, ritmi takip et ve kendi hızında tekrarla.",
@@ -989,7 +1024,6 @@
     "hideText": "Metni gizle",
     "lookupHint": "Anlamını görmek ve defterine eklemek için kelime veya ifade seç.",
     "emptyReference": "Hazır olduğunda kısa metni ve örnek sesini hazırla.",
-    "loadAgain": "Örneği yeniden yükle",
     "unsavedPart": "Bu parça için kayıtlı ses yok. Hazırlamak için bu metinle yeni çalışma aç.",
     "referenceAudio": "Örnek ses: {{part}}",
     "yourAudio": "Kendi kaydın: {{part}}",
@@ -1015,7 +1049,6 @@
     "recordAgain": "Yeniden kaydet",
     "retryTakes": "Kayıtları yeniden yükle",
     "noTakes": "Bu parça için henüz kayıt yok.",
-    "compareReference": "Örneği dinle",
     "reviewTake": "Kaydı incele",
     "feedbackScope": "Bu ses kaydına dayanan YZ önerisidir; resmî telaffuz puanı değildir.",
     "reviewStatus": {
@@ -1063,7 +1096,12 @@
       "sound_audio_limit": "Bu çalışmanın ses sınırına ulaşıldı. Hazır parçalarla devam et veya yeni çalışma aç."
     },
     "previousPart": "Önceki parça",
-    "nextPart": "Sonraki parça"
+    "nextPart": "Sonraki parça",
+    "playBoth": "İkisini art arda çal",
+    "takes": "Denemelerin",
+    "sample": "Örnek",
+    "you": "Sen",
+    "guide": "Nasıl çalışılır?"
   },
   "audioPlayer": {
     "play": "Sesi oynat",
@@ -1097,11 +1135,24 @@
     "invalidCredentials": "E-posta veya parola yanlış.",
     "emailTaken": "Bu e-posta zaten kayıtlı.",
     "invalidInput": "E-postanı ve parolanı kontrol et.",
-    "failed": "İşlem tamamlanamadı. Bağlantını kontrol edip tekrar dene."
+    "failed": "İşlem tamamlanamadı. Bağlantını kontrol edip tekrar dene.",
+    "menu": "Hesap"
   },
   "fieldMessage": {
     "required": "Bu alanı doldur.",
     "tooShort": "En az {{count}} karakter yaz.",
     "email": "Geçerli bir e-posta adresi yaz."
+  },
+  "lessonHistory": {
+    "words": "Kelime geçmişi",
+    "topics": "Konu geçmişi",
+    "searchWords": "Kelime ara…",
+    "searchTopics": "Konu ara…",
+    "reviewed": "Tekrar edildi",
+    "empty": "Henüz bitirdiğin ders yok",
+    "emptyHint": "Bitirdiğin her ders, yazdığın cümlelerle birlikte burada görünür.",
+    "openWord": "Kelimeyi aç",
+    "openTopic": "Konuyu aç",
+    "sentences": "Yazdığın cümleler"
   }
 }

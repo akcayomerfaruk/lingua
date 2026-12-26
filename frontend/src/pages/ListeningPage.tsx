@@ -21,6 +21,8 @@ import { TextSourceTabs } from '../components/StudyTabs'
 import { StudyPageHeading } from '../components/StudyPageHeading'
 import { TransientNotice } from '../components/TransientNotice'
 import { formatPlaybackTime } from '../lib/playback'
+import { ErrorNotice } from '../components/ErrorNotice'
+import { Preparing } from '../components/Preparing'
 
 type DurationCheck = NonNullable<PracticeSession['state']['listening_duration_check']>
 const durations = [
@@ -48,16 +50,9 @@ function ListeningPreparation({
   return (
     <section className="reading-setup listening-preparation">
       <h2>{t('studio.materialTitle')}</h2>
-      {error && (
-        <p role="alert" className="reading-error">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNotice>{error}</ErrorNotice>}
       {stage ? (
-        <p role="status" className="lexicon-loading">
-          <span className="lexicon-spinner" aria-hidden="true" />
-          {t(`listening.preparing.${stage}`)}
-        </p>
+        <Preparing art="history" text={t(`listening.preparing.${stage}`)} />
       ) : durationCheck ? (
         <>
           <p role="status">
@@ -319,11 +314,7 @@ export function ListeningSetup({ courseId, base }: { courseId: number; base: str
                 </>
               )}
             </fieldset>
-            {error && (
-              <p role="alert" className="reading-error">
-                {error}
-              </p>
-            )}
+            {error && <ErrorNotice>{error}</ErrorNotice>}
             <footer className="reading-setup-footer">
               <button
                 type="button"

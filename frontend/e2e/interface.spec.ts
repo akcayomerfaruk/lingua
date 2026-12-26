@@ -1,3 +1,4 @@
+import { accountMenu, changeLanguage } from './helpers'
 import type { Page } from '@playwright/test'
 import { en, expect, test } from './notebook'
 
@@ -11,14 +12,18 @@ test('signing out asks before unsaved text is lost', async ({ page, nb }) => {
   await page.locator('.notebook-add-button').first().click()
   const form = page.getByRole('dialog')
   await form.locator('input').first().fill('unsaved')
-  // The dialog covers the header; the button is still reachable from the keyboard of an assistive tool.
-  const signOut = page
-    .locator('.masthead-actions')
-    .getByRole('button', { name: en.account.signOut, includeHidden: true })
-  await signOut.evaluate((button: HTMLElement) => button.click())
+  // The dialog covers the header; the menu is still reachable from the keyboard of an assistive tool.
+  const signOut = async () => {
+    await page.locator('.account-trigger').evaluate((button: HTMLElement) => button.click())
+    await page
+      .locator('.account-menu')
+      .getByRole('button', { name: en.account.signOut, includeHidden: true })
+      .evaluate((button: HTMLElement) => button.click())
+  }
+  await signOut()
   await page.getByRole('button', { name: en.library.wordKeepEditing, exact: true }).click()
   await expect(form.locator('input').first()).toHaveValue('unsaved')
-  await signOut.evaluate((button: HTMLElement) => button.click())
+  await signOut()
   await page.getByRole('button', { name: en.library.wordDiscard, exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
 })
@@ -124,7 +129,7 @@ test('study opens at new material when nothing is due, and keeps a chosen tab', 
   page,
   nb,
 }) => {
-  await nb.addWord('journey', 'yolculuk')
+  await nb.startLearning('words', (await nb.addWord('journey', 'yolculuk')).id)
   await page.goto(`${nb.base}/study/vocabulary`)
   await expect(page.locator('.study-picker-fiche')).toContainText('journey')
   await page.goto(`${nb.base}/study/vocabulary?mode=review`)
@@ -184,7 +189,8 @@ test('a filter names itself, leaves with one tap, and a slow status change shows
 })
 
 test('a lesson can be started without scrolling to its end', async ({ page, nb }) => {
-  await nb.addWord('counterrevolutionaries', 'karşı devrimciler')
+  const word = await nb.addWord('counterrevolutionaries', 'karşı devrimciler')
+  await nb.startLearning('words', word.id)
   for (const [width, height] of [
     [1440, 800],
     [390, 780],
@@ -216,16 +222,109 @@ test('a lesson can be started without scrolling to its end', async ({ page, nb }
   }
 })
 
-test('on a phone signing out is in the settings, away from the settings button', async ({
+test('the account menu stays open while the page behind it finishes loading', async ({
   page,
   nb,
 }) => {
+  await page.goto(nb.base + '/today')
+  await expect(
+    page.locator('#main-content [data-notebook-ready], .today-start').first(),
+  ).toBeVisible()
+  // Hold the lazily loaded page back until the menu is open.
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/words?*', async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.locator('.desk-nav-item[href$="/words"]').click()
+  const menu = await accountMenu(page)
+  await expect(menu).toBeVisible()
+  release()
+  await expect(page.getByRole('heading', { level: 1, name: en.nav.words })).toBeVisible()
+  await page.waitForTimeout(300)
+  await expect(menu).toBeVisible()
+  await menu.getByRole('link', { name: en.studio.settings }).click()
+  await expect(page).toHaveURL(/\/settings$/)
+  await expect(page.locator('#main-content')).toBeFocused()
+})
+
+test('the interface language stands beside the account menu', async ({ page, nb }) => {
+  await page.goto(`${nb.base}/words`)
+  const language = page.locator('.ui-language-trigger')
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 800 })
+    await expect(language).toBeVisible()
+    const [left, right] = [
+      (await language.boundingBox())!,
+      (await page.locator('.account-trigger').boundingBox())!,
+    ]
+    expect(left.x + left.width).toBeLessThanOrEqual(right.x)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+  await changeLanguage(page, 'Türkçe')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'tr')
+  await changeLanguage(page, 'English')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+})
+
+test('ruled paper looks the same while it is written on', async ({ page, nb }) => {
+  for (const area of ['reading', 'listening', 'shadowing', 'pronunciation']) {
+    await page.goto(`${nb.base}/study/${area}`)
+    // Two fields of one row stand on the same line.
+    if (area === 'pronunciation') {
+      const [level, topic] = [
+        (await page.locator('.studio-menu-grid .reading-select-trigger').boundingBox())!,
+        (await page.locator('.sound-target input').boundingBox())!,
+      ]
+      expect(topic.y).toBeCloseTo(level.y, 0)
+    }
+    await page.getByRole('button', { name: en.studio.input.own, exact: true }).click()
+    const paper = page.locator('textarea.ruled')
+    await paper.fill('A line to read.')
+    const look = () =>
+      paper.evaluate((element) => {
+        const { outlineStyle, boxShadow, backgroundImage, lineHeight } = getComputedStyle(element)
+        const { borderColor } = getComputedStyle(element.parentElement!)
+        return [outlineStyle, boxShadow, backgroundImage, lineHeight, borderColor]
+      })
+    await page.getByRole('heading', { level: 1 }).click()
+    const resting = await look()
+    expect(resting[3]).toBe('38.4px')
+    await paper.click()
+    await expect(paper).toBeFocused()
+    expect(await look()).toEqual(resting)
+  }
+})
+
+test('a notification fades away and the next one takes its place', async ({ page, nb }) => {
+  await page.goto(`${nb.base}/words`)
+  for (const term of ['uno', 'due']) {
+    await page.locator('.notebook-heading .notebook-add-button').click()
+    const dialog = page.getByRole('dialog')
+    await dialog.locator('[data-quick-add-first]').fill(term)
+    await dialog.locator('form input[required]').nth(1).fill('sayı')
+    await dialog.locator('button[type=submit]').click()
+    await expect(dialog).toBeHidden()
+  }
+  const items = page.locator('.fading-item')
+  await expect(items.first()).toBeVisible()
+  await expect(page.locator('.fading-item.is-leaving').first()).toHaveAttribute('inert', '', {
+    timeout: 10_000,
+  })
+  await expect(items).toHaveCount(0, { timeout: 10_000 })
+})
+
+test('on a phone the account menu holds the settings and signing out', async ({ page, nb }) => {
   await page.setViewportSize({ width: 390, height: 780 })
   await page.goto(`${nb.base}/words`)
   await expect(page.locator('.notebook-add-button').first()).toBeVisible()
   await expect(page.getByRole('button', { name: en.account.signOut })).toHaveCount(0)
-  await page.getByRole('link', { name: en.studio.settings }).click()
-  await page.getByRole('button', { name: en.account.signOut }).click()
+  const menu = await accountMenu(page)
+  await expect(menu).toContainText('@example.com')
+  await expect(menu.getByRole('link', { name: en.studio.settings })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
+  await menu.getByRole('button', { name: en.account.signOut }).click()
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
 })
 
@@ -396,8 +495,8 @@ test('the top bar stays in sight and the selected tab joins its sheet', async ({
   await tabs.getByRole('button', { name: en.studio.input.own, exact: true }).click()
   const place = (selector: string) =>
     tabs.locator(selector).evaluate((element) => {
-      const { x, width, bottom } = element.getBoundingClientRect()
-      return [x, width, bottom].map(Math.round)
+      const { x, width } = element.getBoundingClientRect()
+      return [x, width].map(Math.round)
     })
   await expect
     .poll(() => place('.study-tabs-indicator'))
@@ -410,7 +509,7 @@ test('the top bar stays in sight and the selected tab joins its sheet', async ({
   await expect(page.locator('.notebook-masthead')).toHaveCSS('border-bottom-width', '0px')
 })
 
-test('a refused sign-in is explained in the same message without moving the form', async ({
+test('a refused sign-in is explained in the same message and does not block the form', async ({
   page,
 }) => {
   await page.context().clearCookies()

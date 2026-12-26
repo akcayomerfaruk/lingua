@@ -12,14 +12,17 @@ import type { DragEndEvent, Modifier } from '@dnd-kit/core'
 import {
   SortableContext,
   arrayMove,
-  rectSortingStrategy,
   sortableKeyboardCoordinates,
   useSortable,
+  verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { topicsApi } from '../api/topics'
+import { wordsApi } from '../api/words'
 import { useConfirm } from '../hooks/useConfirm'
 import { NavigationIcon } from '../components/NavigationIcon'
 import { NotebookPageHeading } from '../components/NotebookPageHeading'
@@ -28,7 +31,7 @@ import { LabelBadge } from '../components/LabelBadge'
 import { LabelColorPalette } from '../components/LabelColorPalette'
 import { LABEL_PALETTE } from '../components/labelColors'
 import { LoadingState } from '../components/LoadingBar'
-import { EntryDialog } from '../components/EntryDialog'
+import { EntryDialog, EntryFormActions } from '../components/EntryDialog'
 import { useDraftGuard } from '../hooks/useDraftGuard'
 import { useLanguageId } from '../hooks/useCurrentCourse'
 import {
@@ -39,6 +42,7 @@ import {
   useUpdateLabel,
 } from '../hooks/useLabels'
 import type { Label } from '../types'
+import { ErrorNotice } from '../components/ErrorNotice'
 
 export function LabelsPage() {
   const { t } = useTranslation()
@@ -61,7 +65,8 @@ export function LabelsPage() {
   const deleteLabel = useDeleteLabel(languageId, scope)
 
   const [addOpen, setAddOpen] = useState(false)
-  const [editingLabel, setEditingLabel] = useState<Label | null>(null)
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [editDirty, setEditDirty] = useState(false)
   const [name, setName] = useState('')
   const [color, setColor] = useState<string>(LABEL_PALETTE[0])
   const [activeId, setActiveId] = useState<number | null>(null)
@@ -128,30 +133,31 @@ export function LabelsPage() {
     )
   }
 
-  function saveEdit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!editingLabel || !name.trim()) return
+  const selected = localList.find((label) => label.id === selectedId) ?? localList[0]
+
+  function saveEdit(label: Label, data: { name: string; color: string }) {
     updateLabel.mutate(
-      { labelId: editingLabel.id, data: { name: name.trim(), color } },
+      { labelId: label.id, data },
       {
-        onSuccess: (updated) => {
-          setLocalList((prev) => prev.map((l) => (l.id === updated.id ? updated : l)))
-          setEditingLabel(null)
-        },
+        onSuccess: (updated) =>
+          setLocalList((prev) => prev.map((l) => (l.id === updated.id ? updated : l))),
       },
     )
   }
 
-  function openEdit(label: Label) {
-    setEditingLabel(label)
-    setName(label.name)
-    setColor(label.color ?? LABEL_PALETTE[0])
+  async function select(label: Label) {
+    if (label.id === selected?.id) return
+    if (editDirty && !(await confirm({ kind: 'leave', message: t('reliability.discardDraft') })))
+      return
+    setEditDirty(false)
+    setSelectedId(label.id)
   }
 
   async function remove({ id, name }: Label) {
     const ok = await confirm({
       message: t('labels.deleteConfirm', { name }),
       kind: 'delete',
+      entry: { title: name },
     })
     if (ok) deleteLabel.mutate(id)
   }
@@ -183,11 +189,7 @@ export function LabelsPage() {
       {(createLabel.isError ||
         updateLabel.isError ||
         reorderLabels.isError ||
-        deleteLabel.isError) && (
-        <p role="alert" className="text-rose-700">
-          {t('desk.saveError')}
-        </p>
-      )}
+        deleteLabel.isError) && <ErrorNotice>{t('desk.saveError')}</ErrorNotice>}
 
       {isLoading ? (
         <LoadingState label={t('common.loading')} />
@@ -211,103 +213,258 @@ export function LabelsPage() {
           onDragEnd={handleDragEnd}
           onDragCancel={() => setActiveId(null)}
         >
-          <SortableContext items={localList.map((l) => l.id)} strategy={rectSortingStrategy}>
-            <ul
-              ref={sortingArea}
-              className="isolate grid grid-cols-1 gap-3 overflow-clip -mx-1.5 p-1.5 min-[420px]:grid-cols-2 md:grid-cols-4"
-            >
-              {localList.map((label) => (
-                <SortableLabelCard
-                  key={label.id}
-                  label={label}
-                  onEdit={() => openEdit(label)}
-                  onDelete={() => remove(label)}
-                  t={t}
-                />
-              ))}
-            </ul>
-          </SortableContext>
+          <div className="open-book label-book">
+            <section className="book-side is-plain" aria-label={t('nav.labels')}>
+              <SortableContext
+                items={localList.map((l) => l.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                <ul ref={sortingArea} className="label-list">
+                  {localList.map((label) => (
+                    <SortableLabelRow
+                      key={label.id}
+                      label={label}
+                      selected={label.id === selected?.id}
+                      onSelect={() => void select(label)}
+                      t={t}
+                    />
+                  ))}
+                </ul>
+              </SortableContext>
+            </section>
+            {selected && (
+              <LabelPage
+                key={`${selected.id}:${selected.name}:${selected.color}`}
+                label={selected}
+                scope={scope}
+                languageId={languageId}
+                listPath={listPath}
+                busy={updateLabel.isPending}
+                onDirty={setEditDirty}
+                onSave={(data) => saveEdit(selected, data)}
+                onDelete={() => void remove(selected)}
+              />
+            )}
+          </div>
         </DndContext>
       )}
 
       {addOpen && (
         <EntryDialog
           compact
+          form
           title={t('labels.addTitle')}
           busy={createLabel.isPending}
           onClose={() => setAddOpen(false)}
+          footer={
+            <EntryFormActions
+              formId="label-add-form"
+              submitting={createLabel.isPending}
+              submitLabel={t('common.add')}
+              submittingLabel={t('common.adding')}
+              onCancel={() => setAddOpen(false)}
+            />
+          }
         >
           <LabelDraft name={name} color={color} />
-          <form onSubmit={create} className="space-y-4">
-            <label className="block">
-              <span className="field-label">{t('labels.namePlaceholder')}</span>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                aria-label={t('labels.namePlaceholder')}
-                required
-                maxLength={100}
-                placeholder={t('labels.namePlaceholder')}
-                className="input"
+          <div className="entry-form-layout">
+            <form id="label-add-form" onSubmit={create} className="entry-form space-y-4">
+              <LabelFields
+                name={name}
+                color={color}
+                onName={setName}
+                onColor={setColor}
                 autoFocus
               />
-            </label>
-            <div>
-              <span className="field-label">{t('labels.color')}</span>
-              <LabelColorPalette value={color} onChange={setColor} />
-            </div>
-            <button type="submit" disabled={createLabel.isPending} className="btn-primary w-full">
-              {t('labels.add')}
-            </button>
-          </form>
-        </EntryDialog>
-      )}
-
-      {editingLabel && (
-        <EntryDialog
-          compact
-          title={t('common.edit')}
-          busy={updateLabel.isPending}
-          onClose={() => setEditingLabel(null)}
-        >
-          <LabelDraft name={name} color={color} />
-          <form onSubmit={saveEdit} className="space-y-4">
-            <label className="block">
-              <span className="field-label">{t('labels.namePlaceholder')}</span>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                aria-label={t('labels.namePlaceholder')}
-                required
-                maxLength={100}
-                placeholder={t('labels.namePlaceholder')}
-                className="input"
-                autoFocus
-              />
-            </label>
-            <div>
-              <span className="field-label">{t('labels.color')}</span>
-              <LabelColorPalette value={color} onChange={setColor} />
-            </div>
-            <button type="submit" disabled={updateLabel.isPending} className="btn-primary w-full">
-              {t('common.save')}
-            </button>
-          </form>
+            </form>
+            <aside className="entry-preview" aria-hidden="true">
+              <p className="book-kicker">{t('editor.inNotebook')}</p>
+              <div className="entry-card">
+                <div className="entry-chips">
+                  <LabelBadge
+                    label={
+                      { id: 0, name: name.trim() || t('labels.namePlaceholder'), color } as Label
+                    }
+                  />
+                </div>
+              </div>
+            </aside>
+          </div>
         </EntryDialog>
       )}
     </div>
   )
 }
 
-function SortableLabelCard({
+function LabelFields({
+  name,
+  color,
+  onName,
+  onColor,
+  autoFocus,
+}: {
+  name: string
+  color: string
+  onName: (name: string) => void
+  onColor: (color: string) => void
+  autoFocus?: boolean
+}) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <label className="block">
+        <span className="field-label">{t('labels.namePlaceholder')}</span>
+        <input
+          value={name}
+          onChange={(e) => onName(e.target.value)}
+          aria-label={t('labels.namePlaceholder')}
+          required
+          maxLength={100}
+          className="input"
+          autoFocus={autoFocus}
+        />
+      </label>
+      <div>
+        <span className="field-label">{t('labels.color')}</span>
+        <LabelColorPalette value={color} onChange={onColor} />
+      </div>
+    </>
+  )
+}
+
+/** The right page: the label's name and colour, and what it holds. */
+function LabelPage({
   label,
-  onEdit,
+  scope,
+  languageId,
+  listPath,
+  busy,
+  onDirty,
+  onSave,
   onDelete,
+}: {
+  label: Label
+  scope: 'word' | 'topic'
+  languageId: number
+  listPath: string
+  busy: boolean
+  onDirty: (dirty: boolean) => void
+  onSave: (data: { name: string; color: string }) => void
+  onDelete: () => void
+}) {
+  const { t } = useTranslation()
+  const saved = { name: label.name, color: label.color ?? LABEL_PALETTE[0] }
+  const [draft, setDraft] = useState(saved)
+  const dirty = draft.name !== saved.name || draft.color !== saved.color
+  const entries = useQuery({
+    queryKey: ['languages', languageId, 'label-entries', scope, label.id],
+    queryFn: async () => {
+      if (scope === 'word') {
+        const page = await wordsApi.page(languageId, {
+          page: 1,
+          page_size: 10,
+          sort: 'created_desc',
+          label_ids: [label.id],
+        })
+        return {
+          total: page.total,
+          items: page.items.map((word) => ({
+            id: word.id,
+            title: word.term,
+            detail: word.primary_meaning,
+            level: word.level,
+          })),
+        }
+      }
+      const page = await topicsApi.queryPage(languageId, {
+        page: 1,
+        pageSize: 10,
+        search: '',
+        statuses: [],
+        levels: [],
+        labelIds: [label.id],
+        sort: 'created_desc',
+      })
+      return {
+        total: page.total,
+        items: page.items.map((topic) => ({
+          id: topic.id,
+          title: topic.title,
+          detail: topic.description,
+          level: topic.level,
+        })),
+      }
+    },
+  })
+  function change(next: typeof draft) {
+    setDraft(next)
+    onDirty(next.name !== saved.name || next.color !== saved.color)
+  }
+  return (
+    <form
+      className="book-page"
+      aria-label={label.name}
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (draft.name.trim()) onSave({ name: draft.name.trim(), color: draft.color })
+      }}
+    >
+      <LabelFields
+        name={draft.name}
+        color={draft.color}
+        onName={(name) => change({ ...draft, name })}
+        onColor={(color) => change({ ...draft, color })}
+      />
+      <section className="label-entries" aria-label={t('labels.entries')}>
+        <h2 className="book-kicker">
+          {t('labels.entries')}
+          {entries.data ? ` (${entries.data.total})` : ''}
+        </h2>
+        {entries.isError ? (
+          <ErrorNotice>{t('desk.loadError')}</ErrorNotice>
+        ) : entries.data?.total === 0 ? (
+          <p className="entry-empty">{t('labels.noEntries')}</p>
+        ) : (
+          <>
+            <ul>
+              {entries.data?.items.map((entry) => (
+                <li key={entry.id}>
+                  <strong dir="auto">{entry.title}</strong>
+                  <span dir="auto">{entry.detail}</span>
+                  {entry.level && <span className="entry-chip">{entry.level}</span>}
+                </li>
+              ))}
+            </ul>
+            {(entries.data?.total ?? 0) > 10 && (
+              <Link className="today-show-all" to={`${listPath}?label=${label.id}`}>
+                {t('todayAgenda.showAll')}
+              </Link>
+            )}
+          </>
+        )}
+      </section>
+      <div className="book-actions">
+        <button type="button" className="btn-ghost" onClick={onDelete}>
+          <NavigationIcon name="delete" />
+          {t('common.delete')}
+        </button>
+        <button type="submit" className="btn-primary" disabled={busy || !dirty}>
+          {t(busy ? 'common.saving' : 'common.save')}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+function SortableLabelRow({
+  label,
+  selected,
+  onSelect,
   t,
 }: {
   label: Label
-  onEdit: () => void
-  onDelete: () => void
+  selected: boolean
+  onSelect: () => void
   t: (key: string) => string
 }) {
   const {
@@ -328,7 +485,7 @@ function SortableLabelCard({
     <li
       ref={setNodeRef}
       style={style}
-      className={`card group flex items-center justify-between gap-2 p-3 transition-[border-color,box-shadow] ${isDragging ? 'z-10 border-sage-400 shadow-lg' : 'hover:border-slate-300'}`}
+      className={`${selected ? 'is-selected' : ''}${isDragging ? ' is-dragging' : ''}`}
     >
       <button
         ref={setActivatorNodeRef}
@@ -339,29 +496,9 @@ function SortableLabelCard({
       >
         <NavigationIcon name="grip" />
       </button>
-      <div className="flex-1 min-w-0">
+      <button type="button" className="label-row" aria-pressed={selected} onClick={onSelect}>
         <LabelBadge label={label} />
-      </div>
-      <div className="flex shrink-0 gap-1 transition">
-        <button
-          type="button"
-          onClick={onEdit}
-          className="btn-icon"
-          title={t('common.edit')}
-          aria-label={`${t('common.edit')}: ${label.name}`}
-        >
-          <NavigationIcon name="edit" />
-        </button>
-        <button
-          type="button"
-          onClick={onDelete}
-          className="btn-icon btn-icon-danger"
-          title={t('common.delete')}
-          aria-label={`${t('common.delete')}: ${label.name}`}
-        >
-          <NavigationIcon name="delete" />
-        </button>
-      </div>
+      </button>
     </li>
   )
 }

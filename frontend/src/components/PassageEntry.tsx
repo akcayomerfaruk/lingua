@@ -47,7 +47,7 @@ export function OwnPassageFields({
       <label className="reading-own-paper">
         <span className="reading-own-heading">{t('reading.ownTitleLabel')}</span>
         <input
-          className="reading-own-title"
+          className="reading-own-title ruled"
           maxLength={200}
           value={title}
           onChange={(event) => onTitle(event.target.value)}
@@ -57,7 +57,7 @@ export function OwnPassageFields({
       <label className="reading-own-paper">
         <span className="reading-own-heading">{label}</span>
         <textarea
-          className="reading-own-text"
+          className="reading-own-text ruled"
           rows={9}
           maxLength={15000}
           value={text}

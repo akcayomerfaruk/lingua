@@ -4,8 +4,8 @@ import { useSlidingIndicator } from '../hooks/useSlidingIndicator'
 import type { StudyMode } from '../lib/studyMode'
 import { NavigationIcon } from './NavigationIcon'
 
-/** Tabs at the foot of a study page's coloured heading; the chosen one joins the sheet below. */
-function StudyTabs<T extends string>({
+/** Tabs at the top of the right page; a line marks the chosen one. */
+export function StudyTabs<T extends string>({
   label,
   value,
   options,
@@ -15,7 +15,11 @@ function StudyTabs<T extends string>({
 }: {
   label: string
   value: T | null
-  options: { value: T; label: string; icon: ComponentProps<typeof NavigationIcon>['name'] }[]
+  options: {
+    value: T
+    label: string
+    icon?: ComponentProps<typeof NavigationIcon>['name']
+  }[]
   onChange: (value: T) => void
   disabled?: boolean
   controls?: string
@@ -33,7 +37,7 @@ function StudyTabs<T extends string>({
           disabled={disabled}
           onClick={() => onChange(option.value)}
         >
-          <NavigationIcon name={option.icon} />
+          {option.icon && <NavigationIcon name={option.icon} />}
           <span>{option.label}</span>
         </button>
       ))}

@@ -13,6 +13,7 @@ import { NavigationIcon } from '../components/NavigationIcon'
 import { QuickAddPanel, type QuickAddKind } from '../components/QuickAddPanel'
 import '@fontsource/inter/latin-600.css'
 import '@fontsource/inter/latin-ext-600.css'
+import { ErrorNotice } from '../components/ErrorNotice'
 
 export function TodayPage() {
   const { t } = useTranslation()
@@ -31,7 +32,7 @@ export function TodayPage() {
       {query.isLoading ? (
         <LoadingState label={t('common.loading')} />
       ) : query.isError ? (
-        <p role="alert">{t('desk.loadError')}</p>
+        <ErrorNotice>{t('desk.loadError')}</ErrorNotice>
       ) : (
         <section className="notebook-page desk-welcome">
           <span className="notebook-bookmark" aria-hidden="true" />
@@ -81,6 +82,7 @@ function DeskCourse({ course }: { course: Language }) {
     ) ?? []
   const learned = week.reduce((n, d) => n + d.learned, 0)
   const reviewed = week.reduce((n, d) => n + d.reviewed, 0)
+  const busiest = Math.max(1, ...week.map((d) => d.learned + d.reviewed + d.practiced))
   const activeDays = week.filter((d) => d.learned + d.reviewed + d.practiced > 0).length
   return (
     <>
@@ -140,31 +142,27 @@ function DeskCourse({ course }: { course: Language }) {
               const row = week.find(
                 (d) => new Date(`${d.day}T00:00:00`).getTime() === date.getTime(),
               )
-              const active = (row?.learned ?? 0) + (row?.reviewed ?? 0) + (row?.practiced ?? 0) > 0
+              const amount = row ? row.learned + row.reviewed + row.practiced : 0
               const iso = localDayKey(date)
               return (
                 <div key={iso} className={i === 6 ? 'is-today' : undefined}>
+                  <span
+                    className="today-week-column"
+                    role="img"
+                    aria-label={daySummary(t, date.toLocaleDateString(i18n.language), row)}
+                  >
+                    {amount > 0 && <i style={{ height: `${(amount / busiest) * 100}%` }} />}
+                  </span>
                   <time dateTime={iso} aria-current={i === 6 ? 'date' : undefined}>
                     {date.toLocaleDateString(i18n.language, { weekday: 'short' })}
                   </time>
-                  <strong
-                    className={active ? 'is-active' : ''}
-                    aria-label={daySummary(t, date.toLocaleDateString(i18n.language), row)}
-                  >
-                    {active ? '✓' : '·'}
-                  </strong>
                 </div>
               )
             })}
           </div>
         )}
         {stats.isError && (
-          <div role="alert">
-            <p>{t('desk.loadError')}</p>
-            <button className="today-show-all" onClick={() => void stats.refetch()}>
-              {t('insights.retry')}
-            </button>
-          </div>
+          <ErrorNotice onRetry={() => void stats.refetch()}>{t('desk.loadError')}</ErrorNotice>
         )}
       </section>
     </>

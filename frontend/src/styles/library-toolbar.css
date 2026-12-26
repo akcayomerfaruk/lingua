@@ -36,42 +36,9 @@
 .desk-cover-open {
   height: 100%;
 }
-.today-week-strip {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 12px;
-  padding-top: 22px;
-}
-.today-week-strip > div {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  font-size: var(--text-xs);
-  color: var(--color-slate-500);
-}
-.today-week-strip strong {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--color-slate-200);
-  border-radius: 50%;
-  font-size: var(--text-xs);
-  font-weight: 400;
-  color: var(--color-sage-300);
-}
-.today-week-strip strong.is-active {
-  background: var(--color-sage-100);
-  color: var(--color-sage-600);
-  border-color: var(--color-sage-300);
-}
 @media (max-width: 33.75rem) {
   .library-toolbar {
     gap: 12px;
-  }
-  .today-week-strip {
-    gap: 4px;
   }
   .notebook-library-header > div:last-child {
     flex-wrap: wrap;

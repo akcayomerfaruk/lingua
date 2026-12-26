@@ -1,7 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { PLAYBACK_RATES } from '../lib/playback'
+import { MenuOption, NotebookMenu } from './NotebookMenu'
 import '../listening-player.css'
 
+/** The speed stays readable on the button; the choices open in a menu. */
 export function PlaybackRates({
   speed,
   onChange,
@@ -14,28 +16,30 @@ export function PlaybackRates({
   const { t, i18n } = useTranslation(),
     format = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 2 })
   return (
-    <div className="notebook-speed-row">
-      <span>
-        {t('studio.speed')}
-        {!PLAYBACK_RATES.some((rate) => rate === speed) && ` · ${format.format(speed)}×`}
-      </span>
-      <div className="notebook-speed-buttons" role="group" aria-label={t('studio.speed')}>
-        {PLAYBACK_RATES.map((rate) => (
-          <button
+    <NotebookMenu
+      className="notebook-speed"
+      triggerClass="notebook-speed-button"
+      trigger={`${format.format(speed)}×`}
+      label={`${t('studio.speed')}: ${format.format(speed)}×`}
+      panelClass="is-compact notebook-speed-buttons"
+      panelLabel={t('studio.speed')}
+      disabled={disabled}
+    >
+      {(close) =>
+        PLAYBACK_RATES.map((rate) => (
+          <MenuOption
             key={rate}
-            type="button"
-            aria-pressed={speed === rate}
-            disabled={disabled}
-            onClick={(event) => {
-              event.stopPropagation()
+            selected={speed === rate}
+            onSelect={() => {
               onChange(rate)
+              close()
             }}
           >
             {format.format(rate)}×
-          </button>
-        ))}
-      </div>
-    </div>
+          </MenuOption>
+        ))
+      }
+    </NotebookMenu>
   )
 }
 

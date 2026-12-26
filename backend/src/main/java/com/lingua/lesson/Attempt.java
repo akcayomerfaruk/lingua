@@ -65,20 +65,25 @@ record Attempt(Stage stage, int arranged, int written, int mistakes, int hints, 
 
 	Attempt answer(String answer, Judgement judgement, Exercise exercise) {
 		if (judgement.verdict() == Judgement.Verdict.UNCERTAIN) {
-			return at(stage, question.withUnclearAnswer());
+			return at(stage, question.withUncountedAnswer(Question.Uncounted.UNCLEAR));
 		}
-		boolean right = judgement.verdict().accepted();
+		if (judgement.verdict() == Judgement.Verdict.OTHER_LANGUAGE) {
+			return at(stage, question.withUncountedAnswer(Question.Uncounted.OTHER_LANGUAGE));
+		}
 		boolean writing = stage == Stage.WRITE;
 		boolean firstTry = question.retry() == null;
+		// The first try leaves the chance to find even a small mistake.
+		Judgement decision = firstTry ? judgement : judgement.forgivingSmallMistake();
+		boolean right = decision.verdict().accepted();
 		Question answered;
-		if (right) {
+		if (right && decision == judgement) {
 			answered = question.withResult(new Question.Result(answer, judgement, ""));
 		}
-		else if (firstTry) {
+		else if (!right && firstTry) {
 			answered = question.withRetry(retry(judgement, exercise));
 		}
 		else {
-			answered = question.withResult(new Question.Result(answer, judgement,
+			answered = question.withResult(new Question.Result(answer, decision,
 					judgement.corrected().isEmpty() ? exercise.sentence() : judgement.corrected()));
 		}
 		return new Attempt(stage, arranged + (right && !writing ? 1 : 0), written + (right && writing ? 1 : 0),

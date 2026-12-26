@@ -66,17 +66,19 @@ class StatsService {
 	DayDetail day(Long userId, Long notebookId, LocalDate day) {
 		NotebookInfo notebook = notebooks.require(userId, notebookId);
 		return new DayDetail(day, group(notebook, day, "LEARN"), group(notebook, day, "REVIEW"),
-				practiceModes(notebook.id(), day));
+				practices(notebook.id(), day));
 	}
 
-	/** What was practised on that day, such as "reading", in the order it was first done. */
-	private List<String> practiceModes(Long notebookId, LocalDate day) {
+	/** Every practice of that day, in the order it was done. */
+	private List<DayDetail.Practice> practices(Long notebookId, LocalDate day) {
 		return jdbc.sql("""
-				select lower(mode) as mode from practice_records where notebook_id = :notebookId and study_day = :day
-				group by mode order by min(occurred_at)""")
+				select lower(mode) as mode, occurred_at from practice_records
+				where notebook_id = :notebookId and study_day = :day
+				order by occurred_at, event_key""")
 			.param("notebookId", notebookId)
 			.param("day", day)
-			.query(String.class)
+			.query((rs, row) -> new DayDetail.Practice(rs.getString("mode"),
+					rs.getTimestamp("occurred_at").toInstant()))
 			.list();
 	}
 

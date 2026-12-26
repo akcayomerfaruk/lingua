@@ -1,8 +1,10 @@
 package com.lingua.reading;
 
 import java.time.Duration;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -123,9 +125,23 @@ public class SelectionExplainer {
 				text(analysis.description()), analysis.example().strip(), analysis.translation().strip(), meanings,
 				text(analysis.usage()), "", null, false, false);
 		Long existing = collector.existing(userId, notebook, candidate);
-		return existing != null ? new ReadingResponses.CandidateView(candidate, null, existing)
-				: new ReadingResponses.CandidateView(candidate,
-						receipts.seal(userId, notebookId, Receipts.CANDIDATE, candidate), null);
+		String token = existing != null ? null
+				: receipts.seal(userId, notebookId, Receipts.CANDIDATE, candidate);
+		return new ReadingResponses.CandidateView(candidate, token, existing, otherMeanings(analysis));
+	}
+
+	/** Both wrong meanings, or none: they only make a choice when they differ from the right one and each other. */
+	private static List<String> otherMeanings(Drafts.Analysis analysis) {
+		if (Candidate.TOPIC.equals(analysis.kind()) || analysis.otherMeanings() == null) {
+			return List.of();
+		}
+		Set<String> seen = new HashSet<>(Set.of(text(analysis.meaning()).toLowerCase(Locale.ROOT)));
+		List<String> wrong = analysis.otherMeanings()
+			.stream()
+			.map(SelectionExplainer::text)
+			.filter(value -> !value.isEmpty() && seen.add(value.toLowerCase(Locale.ROOT)))
+			.toList();
+		return wrong.size() == 2 ? wrong : List.of();
 	}
 
 	/**
@@ -182,7 +198,7 @@ public class SelectionExplainer {
 		return new Drafts.Analysis(fields.get("explanation"), analysis.kind(), analysis.reliable(), analysis.term(),
 				fields.get("meaning"), analysis.partOfSpeech(), analysis.level(), fields.get("description"),
 				analysis.example(), fields.get("translation"), analysis.meanings(), fields.get("usage"),
-				analysis.reason());
+				analysis.reason(), analysis.otherMeanings());
 	}
 
 	private static String kind(Drafts.Analysis analysis, String requested) {

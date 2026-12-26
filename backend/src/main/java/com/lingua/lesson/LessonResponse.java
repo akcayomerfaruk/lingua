@@ -22,7 +22,7 @@ record LessonResponse(Long id, EntryKind kind, Long entryId, Long version, UUID 
 
 	/** {@code id} changes with every new question; {@code revealed} is null until the user gives up. */
 	record ExerciseView(UUID id, String translation, List<String> tokens, Hint hint, String revealed,
-			Question.Retry retry, boolean unclear, Question.Result result) {
+			Question.Retry retry, Question.Uncounted uncounted, Question.Result result) {
 	}
 
 	static LessonResponse of(Lesson lesson, EntryContent.Content entry) {
@@ -44,7 +44,7 @@ record LessonResponse(Long id, EntryKind kind, Long entryId, Long version, UUID 
 		}
 		Exercise exercise = lesson.currentExercise();
 		return new ExerciseView(question.id(), exercise.translation(), question.tokens(), question.hint(),
-				question.revealed() ? exercise.sentence() : null, question.retry(), question.unclear(),
+				question.revealed() ? exercise.sentence() : null, question.retry(), question.uncounted(),
 				question.result());
 	}
 

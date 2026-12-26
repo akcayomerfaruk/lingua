@@ -1,0 +1,185 @@
+/* What writing, chat, speaking and the sound practices share; see PracticeBook. */
+.practice-head {
+  display: grid;
+  gap: 8px;
+}
+.practice-head > .book-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+.practice-head > .book-kicker > span + span::before {
+  content: '· ';
+}
+.practice-head > .session-title {
+  margin: 0;
+  font-size: var(--text-page);
+}
+.practice-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.practice-words > li {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-white) 65%, transparent);
+  color: var(--color-slate-700);
+  font-size: var(--text-xs);
+}
+.practice-book .is-plain .practice-head > .session-title {
+  font-size: var(--text-title);
+}
+.practice-book .book-side:not(.is-plain) :is(.btn-secondary, .notebook-player) {
+  background: var(--color-white);
+}
+.practice-book .book-actions > :is(.btn-primary, .btn-secondary) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.practice-book .book-actions svg {
+  flex-shrink: 0;
+}
+.practice-book details > summary {
+  padding-block: 6px;
+  color: var(--study-page-ink, var(--color-sage-700));
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.practice-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-top: 14px;
+  color: var(--color-slate-500);
+  font-size: var(--text-xs);
+  line-height: 1.7;
+}
+.practice-foot > div {
+  flex: 1 1 24ch;
+  min-width: 0;
+  padding-block: 8px;
+}
+.practice-foot summary {
+  cursor: pointer;
+}
+.practice-foot > :is(.btn-ghost, .btn-secondary) {
+  color: var(--study-page-ink, var(--color-sage-700));
+}
+
+/* Notes about a text: one praise, one next step, the corrections, and the rest on request. */
+.studio-feedback,
+.chat-review {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--color-slate-700);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+:is(.studio-feedback, .chat-review) > h2 {
+  margin: 0;
+  color: var(--color-slate-800);
+  font: 400 var(--text-title)/1.25 var(--font-serif);
+}
+:is(.studio-feedback, .chat-review) > h2:focus:not(:focus-visible) {
+  outline: none;
+}
+:is(.studio-feedback, .chat-review) h3 {
+  margin: 0;
+  color: var(--color-slate-800);
+  font: 600 var(--text-sm)/1.6 var(--font-sans);
+}
+:is(.studio-feedback, .chat-review) small {
+  color: var(--color-slate-500);
+  font-size: var(--text-xs);
+}
+.review-highlights {
+  display: grid;
+  gap: 8px;
+}
+.review-highlights > li {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-box);
+  background: var(--color-paper);
+  list-style: none;
+}
+.review-highlights > .is-good {
+  background: var(--color-sage-50);
+}
+.review-highlights > li > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--color-sage-600);
+}
+.review-highlights strong {
+  display: block;
+  color: var(--color-slate-500);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+.review-corrections {
+  display: grid;
+}
+.review-corrections > article {
+  padding-block: 12px;
+  border-bottom: 1px solid var(--color-slate-200);
+}
+.review-corrections > article:last-child {
+  border-bottom: 0;
+}
+.review-change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  color: var(--color-slate-600);
+  font: 400 var(--text-lg)/1.6 var(--font-serif);
+}
+.review-change > q {
+  quotes: none;
+  text-decoration: underline;
+  text-decoration-color: var(--color-sand-500);
+  text-underline-offset: 4px;
+}
+.review-change > svg {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  color: var(--color-slate-400);
+}
+.review-change > ins {
+  color: var(--color-slate-800);
+  font-weight: 500;
+  text-decoration: none;
+}
+.writing-fixes > .review-change {
+  font-size: var(--text-base);
+}
+.review-more > div + div {
+  margin-top: 12px;
+}
+.review-more ul {
+  padding-inline-start: 18px;
+  list-style: disc;
+}
+.review-stale {
+  padding: 10px 14px;
+  border-radius: var(--radius-box);
+  background: color-mix(in srgb, var(--color-white) 65%, transparent);
+  color: var(--color-slate-700);
+}
+.book-page .review-stale {
+  background: var(--color-sand-50);
+}

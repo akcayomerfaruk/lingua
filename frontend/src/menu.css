@@ -62,6 +62,25 @@
   outline-offset: -2px;
 }
 
+/* What belongs together in a longer menu. */
+.menu-group > h3 {
+  padding: 6px 12px 4px;
+  color: var(--color-slate-600);
+  font: 400 var(--text-xs)/1.5 var(--font-sans);
+}
+* + .menu-group,
+.menu-option.is-danger {
+  position: relative;
+  margin-top: 13px;
+}
+* + .menu-group::before,
+.menu-option.is-danger::before {
+  content: '';
+  position: absolute;
+  inset: -7px 6px auto;
+  border-top: 1px solid var(--color-slate-200);
+}
+
 /* lib/menuPlacement.ts picks the side and the height. */
 .notebook-popover {
   position: absolute;

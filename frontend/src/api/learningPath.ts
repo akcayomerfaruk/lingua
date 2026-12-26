@@ -126,7 +126,8 @@ interface ServerLesson {
     hint: { text: string; steps: string[]; note: string } | null
     revealed: string | null
     retry: ContextLesson['retry']
-    unclear: boolean
+    /** Why the last answer changed nothing. */
+    uncounted: 'unclear' | 'other_language' | null
     result: { answer: string; judgement: Judgement; expected: string } | null
   } | null
 }
@@ -160,8 +161,11 @@ function toLesson(lesson: ServerLesson): ContextLesson {
     },
     feedback: result
       ? { ...result.judgement, expected: result.expected }
-      : exercise?.unclear
-        ? { verdict: 'uncertain', explanation: '' }
+      : exercise?.uncounted
+        ? {
+            verdict: exercise.uncounted === 'unclear' ? 'uncertain' : exercise.uncounted,
+            explanation: '',
+          }
         : null,
     exercise: exercise && {
       question_id: exercise.id,

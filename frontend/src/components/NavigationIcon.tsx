@@ -9,6 +9,8 @@ export function NavigationIcon({
     | 'settings'
     | 'plus'
     | 'sign-out'
+    | 'account'
+    | 'offline'
     | 'forward'
     | 'down'
     | 'previous'
@@ -34,6 +36,7 @@ export function NavigationIcon({
     | 'grip'
     | 'prepare'
     | 'own-text'
+    | 'hint'
 }) {
   return (
     <svg
@@ -48,6 +51,9 @@ export function NavigationIcon({
       aria-hidden="true"
     >
       {name === 'plus' && <path d="M12 5v14M5 12h14" />}
+      {name === 'hint' && (
+        <path d="M9.5 17h5M10 20h4M12 4a5.5 5.5 0 0 0-3.4 9.8c.6.5.9 1.1.9 1.8V17h5v-1.4c0-.7.3-1.3.9-1.8A5.5 5.5 0 0 0 12 4Z" />
+      )}
       {name === 'check' && <path d="m5 12 4 4 10-10" />}
       {name === 'today' && (
         <>
@@ -137,6 +143,15 @@ export function NavigationIcon({
         </>
       )}
       {name === 'sign-out' && <path d="M10 4H5v16h5M15 8l4 4-4 4m4-4H10" />}
+      {name === 'account' && (
+        <>
+          <circle cx="12" cy="8.5" r="3.8" />
+          <path d="M4.5 20c.8-3.8 3.7-5.7 7.5-5.7s6.7 1.9 7.5 5.7" />
+        </>
+      )}
+      {name === 'offline' && (
+        <path d="M4 4l16 16M8.6 11.2a6.5 6.5 0 0 0-2.4 1.6m9.3-1.4c.9.4 1.7.9 2.3 1.6M4.9 8.2C4.2 8.6 3.5 9.1 3 9.7m8-2.9c3.8-.3 7.3 1 10 3.7M10 16.6a3 3 0 0 1 4 0" />
+      )}
       {name === 'back' && <path d="M19 12H5m6-6-6 6 6 6" />}
       {name === 'notebooks' && (
         <>

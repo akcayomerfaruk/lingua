@@ -30,8 +30,19 @@ export async function register(page: Page): Promise<string> {
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
   await page.getByRole('button', { name: 'Create account' }).click()
-  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  await expect(page.locator('.account-trigger')).toBeVisible()
   return email
+}
+
+/** Opens the menu with the settings and signing out. */
+export async function accountMenu(page: Page) {
+  await page.locator('.account-trigger').click()
+  return page.locator('.account-menu .menu-panel')
+}
+
+export async function changeLanguage(page: Page, name: string) {
+  await page.locator('.ui-language-trigger').click()
+  await page.locator('.ui-language .menu-panel').getByRole('button', { name, exact: true }).click()
 }
 
 export async function signIn(page: Page, email: string) {
@@ -94,4 +105,20 @@ export async function select(container: Locator, text: string) {
     }
     throw new Error(`"${wanted}" is not on the page`)
   }, text)
+}
+
+/** Opens the record chosen in a history. On a phone it is chosen first and stands in a dialog. */
+export async function openRecord(page: Page) {
+  const entry = page.locator('.study-history-entry').first()
+  await expect(entry).toBeVisible()
+  if (await page.locator('.history-record').isHidden()) await entry.click()
+  await page.locator('.study-history-open').filter({ visible: true }).click()
+}
+
+/** Takes the text of a practice to another one. */
+export async function carryTo(page: Page, mode: string) {
+  await page.locator('.practice-carry').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('radio', { name: mode, exact: true }).check()
+  await dialog.locator('.modal-footer .btn-primary').click()
 }

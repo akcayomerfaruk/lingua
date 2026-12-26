@@ -7,6 +7,7 @@ import java.net.http.HttpResponse;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -190,6 +191,55 @@ class LessonPlayTests {
 	}
 
 	@Test
+	void aSmallMistakeBesideTheStudiedWordDoesNotHoldTheLessonUp() throws Exception {
+		ai.answer("judge_answer", request -> """
+				{"checks": {"language": "target", "meaning": "complete", "grammar": "incorrect", "focus": "met",
+				            "mistake": "small"},
+				 "issues": [{"kind": "grammar", "severity": "error", "original": "a b", "replacement": "b a",
+				             "explanation": "Sıra yanlış"}],
+				 "verdict": "try_again", "explanation": "", "corrected": "Il gatto nero", "retry_hint": "Sıraya bak"}""");
+		var question = act(open(), "next");
+
+		var first = answer(question, wrongOrder(question));
+		assertThat(this.<Integer>json(first, "$.progress.arranged")).isZero();
+		var second = answer(first, wrongOrder(first));
+
+		assertThat(this.<String>json(second, "$.exercise.result.judgement.verdict")).isEqualTo("focus_correct");
+		assertThat(this.<String>json(second, "$.exercise.result.expected")).isEqualTo("Il gatto nero");
+		assertThat(this.<Map<String, Object>>json(second, "$.progress")).containsEntry("arranged", 1)
+			.containsEntry("mistakes", 1);
+		assertThat(ai.operations()).as("the next question is one of the prepared ones")
+			.doesNotContain("write_one_arrange");
+		assertThat(this.<Integer>json(act(second, "next"), "$.progress.arranged")).isEqualTo(1);
+	}
+
+	@Test
+	void anAnswerInTheNativeLanguageIsNeverRight() throws Exception {
+		// Whatever the judge says about the meaning, the language comes first.
+		ai.answer("judge_answer", request -> """
+				{"checks": {"language": "other", "meaning": "complete", "grammar": "correct", "focus": "met",
+				            "mistake": "none"},
+				 "issues": [], "verdict": "correct", "explanation": "", "corrected": "", "retry_hint": ""}""");
+		var question = act(open(), "next");
+		for (int i = 0; i < 5; i++) {
+			question = act(answerRight(question), "next");
+		}
+		int calls = ai.operations().size();
+
+		var copied = answer(question, " " + this.<String>json(question, "$.exercise.translation").toLowerCase(Locale.ROOT) + " ! ");
+		assertThat(this.<String>json(copied, "$.exercise.uncounted")).isEqualTo("other_language");
+		assertThat(ai.operations()).as("a copy is recognised without the AI").hasSize(calls);
+
+		var reworded = answer(copied, "Bu bir kedi cümlesi");
+		assertThat(this.<String>json(reworded, "$.exercise.uncounted")).isEqualTo("other_language");
+		assertThat(ai.operations()).hasSize(calls + 1).endsWith("judge_answer");
+		assertThat(this.<Map<String, Object>>json(reworded, "$.progress")).containsEntry("written", 0)
+			.containsEntry("mistakes", 0)
+			.containsEntry("recall_attempts", 0);
+		assertThat(this.<Integer>json(answerRight(reworded), "$.progress.written")).isEqualTo(1);
+	}
+
+	@Test
 	void validAlternativeIsAccepted() throws Exception {
 		ai.answer("judge_answer", request -> ALTERNATIVE);
 		var question = act(open(), "next");
@@ -223,7 +273,7 @@ class LessonPlayTests {
 
 		var answered = answer(question, wrongOrder(question));
 
-		assertThat(this.<Boolean>json(answered, "$.exercise.unclear")).isTrue();
+		assertThat(this.<String>json(answered, "$.exercise.uncounted")).isEqualTo("unclear");
 		assertThat(this.<Integer>json(answered, "$.progress.mistakes")).isZero();
 		assertThat(this.<Integer>json(answerRight(answered), "$.progress.arranged")).isEqualTo(1);
 	}
@@ -348,6 +398,84 @@ class LessonPlayTests {
 
 		assertThat(reload(lesson).body()).isEqualTo(lesson.body());
 		assertThat(this.<String>json(act(lesson, "next"), "$.stage")).isEqualTo("arrange");
+	}
+
+	@Test
+	void questionsAnsweredBeforeThisVersionCanStillBeOpened() throws Exception {
+		var question = act(open(), "next");
+		question = answer(question, wrongOrder(question));
+		jdbc.sql("""
+				update lessons set attempt = jsonb_set(attempt #- '{question,uncounted}', '{question,unclear}', 'false')
+				where id = ?""").param(this.<Integer>json(question, "$.id")).update();
+
+		assertThat(reload(question).body()).isEqualTo(question.body());
+	}
+
+	@Test
+	void finishedLessonsAreListedWithWhatWasWritten() throws Exception {
+		var lesson = act(open(), "next");
+		for (int i = 0; i < 5; i++) {
+			lesson = act(answerRight(lesson), "next");
+		}
+		String asked = json(lesson, "$.exercise.translation");
+		lesson = answer(act(lesson, "hint"), "yanlış cevap");
+		assertThat(historyIds("?kind=word")).as("not finished yet").isEmpty();
+		var revealed = act(act(answerRight(lesson), "next"), "reveal");
+		finish(act(revealed, "next"));
+
+		assertThat(this.<Map<String, Object>>json(user.get("/lessons/history?kind=word"), "$.items[0]"))
+			.containsEntry("name", "gatto")
+			.containsEntry("entry_id", word)
+			.containsEntry("mode", "learn")
+			.containsEntry("occurred_at", "2026-03-10T10:00:00Z");
+		int record = historyIds("?kind=word").getFirst();
+		var detail = user.get("/lessons/history/" + record);
+		assertThat(this.<Map<String, Object>>json(detail, "$")).containsEntry("name", "gatto")
+			.containsEntry("recall_correct", 4)
+			.containsEntry("recall_attempts", 6)
+			.containsEntry("mistakes", 1)
+			.containsEntry("hints_used", 1)
+			.containsEntry("answers_revealed", 1);
+		assertThat(this.<List<Object>>json(detail, "$.sentences")).as("only the writing part").hasSize(6);
+		assertThat(this.<Map<String, Object>>json(detail, "$.sentences[0]"))
+			.isEqualTo(Map.of("translation", asked, "answer", "yanlış cevap", "accepted", false, "correction",
+					"Il gatto nero", "explanation", "Siyah eksik"));
+		assertThat(this.<Map<String, Object>>json(detail, "$.sentences[1]")).containsEntry("accepted", true)
+			.containsEntry("correction", "");
+
+		assertThat(historyIds("?kind=topic")).isEmpty();
+		assertThat(historyIds("?kind=word&search=GATT")).containsExactly(record);
+		assertThat(historyIds("?kind=word&search=cane")).isEmpty();
+		assertError(user.get("/lessons/history?kind=word&sort=random"), 400, "bad_request");
+
+		var stranger = EntryClient.withNewNotebook(port);
+		assertThat(this.<Integer>json(stranger.get("/lessons/history?kind=word"), "$.total")).isZero();
+		assertError(stranger.get("/lessons/history/" + record), 404, "lesson_not_found");
+		assertThat(stranger.browser.get(user.notebook + "/lessons/history?kind=word").statusCode()).isEqualTo(404);
+		assertThat(stranger.browser.get(user.notebook + "/lessons/history/" + record).statusCode()).isEqualTo(404);
+
+		assertThat(user.delete("/words/" + word).statusCode()).isEqualTo(204);
+		assertThat(historyIds("?kind=word")).isEmpty();
+		assertError(user.get("/lessons/history/" + record), 404, "lesson_not_found");
+	}
+
+	@Test
+	void historyIsPagedInBothOrders() throws Exception {
+		var lesson = finish(act(open(), "next"));
+		clock.set(Instant.parse("2026-03-11T10:00:00Z"));
+		finish(act(act(lesson, "restart"), "next"));
+
+		List<Integer> newest = historyIds("?kind=word");
+		assertThat(newest).hasSize(2);
+		assertThat(historyIds("?kind=word&sort=oldest")).isEqualTo(newest.reversed());
+		assertThat(historyIds("?kind=word&page_size=1&page=2")).containsExactly(newest.getLast());
+		assertThat(this.<Integer>json(user.get("/lessons/history?kind=word&page_size=1&page=9"), "$.page"))
+			.as("a page past the last").isEqualTo(2);
+		assertThat(this.<String>json(user.get("/lessons/history?kind=word"), "$.items[0].mode")).isEqualTo("review");
+	}
+
+	private List<Integer> historyIds(String query) throws Exception {
+		return json(user.get("/lessons/history" + query), "$.items[*].id");
 	}
 
 	private HttpResponse<String> open() throws Exception {

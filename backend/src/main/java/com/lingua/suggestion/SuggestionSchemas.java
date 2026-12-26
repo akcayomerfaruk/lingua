@@ -23,12 +23,12 @@ final class SuggestionSchemas {
 	static final Map<String, Object> PRONUNCIATION = object("phonetic", TEXT, "phonetic_native", TEXT,
 			"pronunciation_note_native", TEXT, "reliable", Map.of("type", "boolean"));
 
-	static final Map<String, Object> TOPIC = object("description", TEXT, "level", LEVEL);
+	static final Map<String, Object> TOPIC = object("corrected_title", TEXT, "description", TEXT, "level", LEVEL);
 
 	private SuggestionSchemas() {
 	}
 
-	/** Every sense has a meaning for each of the given languages. */
+	/** The spelling comes first, so the senses follow from it. Each has a meaning for every given language. */
 	static Map<String, Object> senses(List<String> meaningLanguages) {
 		Object[] meanings = new Object[meaningLanguages.size() * 2];
 		for (int i = 0; i < meaningLanguages.size(); i++) {
@@ -36,7 +36,7 @@ final class SuggestionSchemas {
 			meanings[2 * i + 1] = TEXT;
 		}
 		Map<String, Object> sense = object("part_of_speech", PART_OF_SPEECH, "meanings", object(meanings));
-		return object("senses",
+		return object("corrected_term", TEXT, "senses",
 				Map.of("type", "array", "items", sense, "minItems", 1, "maxItems", SuggestionPrompts.MAX_SENSES));
 	}
 

@@ -2,16 +2,17 @@ import { useId, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { wordsApi, type WordInput } from '../api/words'
-import type { TopicInput } from '../api/topics'
+import { topicsApi, type TopicInput } from '../api/topics'
 import { useCreateWord } from '../hooks/useWords'
 import { useCreateTopic } from '../hooks/useTopics'
 import { useOperationNotification } from '../hooks/useOperationNotification'
 import type { Language } from '../types'
-import { EntryDialog } from './EntryDialog'
+import { EntryDialog, EntryFormActions } from './EntryDialog'
 import { TopicForm } from './TopicForm'
 import { WordForm } from './WordForm'
 import { NavigationIcon } from './NavigationIcon'
 import '../quick-add.css'
+import { ErrorNotice } from './ErrorNotice'
 
 export type QuickAddKind = 'word' | 'topic'
 
@@ -50,11 +51,14 @@ export function QuickAddPanel({
   course,
   onClose,
   onCreated,
+  startLearning = false,
 }: {
   kind: QuickAddKind
   course: Language
   onClose: () => void
   onCreated?: (title: string) => void
+  /** On the study pages a new entry belongs among those being learned. */
+  startLearning?: boolean
 }) {
   const { t } = useTranslation()
   const formId = useId()
@@ -91,21 +95,26 @@ export function QuickAddPanel({
     }
   }
 
-  function saveWord(input: WordInput, startLearning: boolean) {
+  async function begin(setStatus: () => Promise<unknown>) {
+    try {
+      await setStatus()
+    } catch {
+      notify(t('desk.saveError'), 'warning')
+    }
+  }
+
+  function saveWord(input: WordInput, chosen: boolean) {
     void save(async () => {
-      const word = await createWord.mutateAsync(input)
-      if (startLearning) {
-        try {
-          await wordsApi.setStatus(course.id, word.id, 'learning')
-        } catch {
-          notify(t('desk.saveError'), 'warning')
-        }
-      }
+      const { id } = await createWord.mutateAsync(input)
+      if (startLearning || chosen) await begin(() => wordsApi.setStatus(course.id, id, 'learning'))
     }, input.term)
   }
 
   function saveTopic(input: TopicInput) {
-    void save(() => createTopic.mutateAsync(input), input.title)
+    void save(async () => {
+      const { id } = await createTopic.mutateAsync(input)
+      if (startLearning) await begin(() => topicsApi.update(course.id, id, { status: 'learning' }))
+    }, input.title)
   }
 
   return (
@@ -124,28 +133,22 @@ export function QuickAddPanel({
           : undefined
       }
       footer={
-        <button
-          type="submit"
-          form={formId}
-          className="btn-primary quick-add-primary"
-          disabled={busy}
-        >
-          <NavigationIcon name="plus" />
-          {t(busy ? 'common.adding' : 'common.add')}
-        </button>
+        <EntryFormActions
+          formId={formId}
+          submitting={busy}
+          submitLabel={t('common.add')}
+          submittingLabel={t('common.adding')}
+          onCancel={onClose}
+        />
       }
     >
-      {error && (
-        <p role="alert" className="mb-3 text-rose-600">
-          {t('desk.saveError')}
-        </p>
-      )}
+      {error && <ErrorNotice>{t('desk.saveError')}</ErrorNotice>}
       {isWord ? (
         <WordForm
           quickAdd
           bare
           hideActions
-          showStartLearning
+          showStartLearning={!startLearning}
           formId={formId}
           courseId={course.id}
           nativeLang={course.native_language}

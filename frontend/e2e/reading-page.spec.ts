@@ -1,3 +1,4 @@
+import { openRecord } from './helpers'
 import { en, expect, test } from './notebook'
 
 // The reading pages. The test server finds the evidence in the first 20 characters of a text.
@@ -30,17 +31,19 @@ test('a short reading stays in setup without generating questions', async ({ pag
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
   const title = page.getByRole('textbox', { name: en.reading.ownTitleLabel, exact: true })
   const text = page.getByRole('textbox', { name: en.reading.paste, exact: true })
-  await title.focus()
-  await expect(title.locator('..')).toHaveCSS('border-top-color', 'rgb(86, 120, 140)')
-  await text.focus()
-  await expect(text.locator('..')).toHaveCSS('border-top-color', 'rgb(86, 120, 140)')
+  // Ruled paper keeps its colours while it is written on.
+  for (const field of [title, text]) {
+    await expect(field).not.toBeFocused()
+    const edge = () => field.locator('..').evaluate((el) => getComputedStyle(el).borderTopColor)
+    const resting = await edge()
+    await field.focus()
+    await expect(field).toHaveCSS('outline-style', 'none')
+    expect(await edge()).toBe(resting)
+  }
   await text.fill('A short private text.')
   await page.getByRole('button', { name: en.reading.start, exact: false }).click()
   await expect(page.locator('.reading-passage')).toHaveCount(0)
   await expect(page.getByRole('alert')).toHaveText(en.reading.tooShort)
-  await expect(
-    page.getByRole('button', { name: en.reading.showQuestions, exact: true }),
-  ).toHaveCount(0)
   await expect(text).toHaveValue('A short private text.')
   expect(generated).toEqual([])
 })
@@ -159,36 +162,25 @@ test('reading history saves an exact passage and supports search, reopening and 
   await saving
   expect(questionRequests).toBe(1)
   await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
-  await expect(page.getByRole('heading', { name: en.reading.questions, exact: true })).toBeHidden()
+  await expect(page.getByRole('heading', { name: en.reading.questions, exact: true })).toBeVisible()
   await page.getByRole('button', { name: en.common.back, exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(
     page.getByRole('textbox', { name: en.reading.ownTitleLabel, exact: true }),
   ).toHaveValue(title)
   await page.getByRole('link', { name: en.reading.history.title, exact: true }).click()
-  const open = page.getByRole('link', { name: title, exact: true })
-  await open.click()
-  const passageCard = page.locator('article.reading-paper')
-  const questionCard = page.locator('article.reading-paper + .study-disclosure')
-  const questionPanel = page.locator('#reading-question-panel')
-  const showQuestions = questionCard.getByRole('button', {
-    name: en.reading.showQuestions,
-    exact: true,
-  })
-  await expect(page.locator('.study-disclosure')).toHaveCount(1)
-  await expect(passageCard.locator('.reading-passage')).toBeVisible()
-  await expect(
-    passageCard.getByRole('button', { name: en.reading.showQuestions, exact: true }),
-  ).toHaveCount(0)
-  await expect(showQuestions).toHaveAttribute('aria-expanded', 'false')
-  await expect(questionPanel).toHaveAttribute('inert', '')
-  await expect(questionPanel).toHaveCSS('transition-duration', '0.24s, 0.2s, 0s')
-  await showQuestions.click()
-  await expect(questionPanel.locator('.reading-questions')).toHaveCSS('border-top-width', '0px')
+  const entry = page.locator('.study-history-entry').filter({ hasText: title })
+  await expect(page.locator('.history-record')).toContainText(firstLine)
+  await openRecord(page)
+  const sheet = (await page.locator('.reading-passage').boundingBox())!
+  const side = (await page.locator('.reading-questions').boundingBox())!
+  expect(sheet.x + sheet.width).toBeLessThanOrEqual(side.x)
+  const check = page.getByRole('button', { name: en.reading.checkAnswers, exact: true })
+  await expect(check).toBeDisabled()
   const questions = page.locator('.reading-question')
   const first = questions.first()
   await first.getByRole('radio').nth(1).check()
-  await first.getByRole('button', { name: en.reading.checkQuestion, exact: true }).click()
+  await check.click()
   await expect(first.getByRole('status')).toContainText(en.reading.verdictWrong)
   await expect(questions.nth(1).getByRole('radio').first()).toBeEnabled()
   await expect(page.locator('.reading-score')).toHaveCount(0)
@@ -196,19 +188,10 @@ test('reading history saves an exact passage and supports search, reopening and 
   await expect(page.locator('.reading-passage mark')).toHaveText(firstLine.slice(0, 20))
   await page.getByRole('button', { name: en.reading.backToQuestion, exact: true }).click()
   await expect(first.locator('.reading-question-feedback')).toBeFocused()
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect(questionPanel).toHaveCSS('transition-property', 'none')
-  await questionCard.getByRole('button', { name: en.reading.hideQuestions, exact: true }).click()
-  await expect(first).toBeHidden()
-  await expect(passageCard.locator('.reading-passage')).toBeVisible()
-  await showQuestions.click()
-  await expect(first.getByRole('status')).toContainText(en.reading.verdictWrong)
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.getByRole('link', { name: en.common.back, exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page).toHaveURL(/\/history$/)
-  await expect(open).toBeVisible()
-  const row = page.getByRole('listitem').filter({ has: open })
+  await expect(entry).toBeVisible()
   const searchLine = await search.evaluate((input) => getComputedStyle(input).borderBottomColor)
   await search.focus()
   await expect(search).toBeFocused()
@@ -216,15 +199,10 @@ test('reading history saves an exact passage and supports search, reopening and 
   await expect(search).toHaveCSS('box-shadow', 'none')
   await expect(search).toHaveCSS('border-bottom-width', '1px')
   await expect(search).toHaveCSS('border-bottom-color', searchLine)
-  const rowBackground = await row.evaluate((element) => getComputedStyle(element).backgroundColor)
   await page.keyboard.press('Tab')
   await expect(page.getByRole('combobox', { name: new RegExp(en.listening.sort) })).toBeFocused()
   await page.keyboard.press('Tab')
-  await expect(open).toBeFocused()
-  await expect(row).not.toHaveCSS('background-color', rowBackground)
-  await search.focus()
-  await open.hover()
-  await expect(row).not.toHaveCSS('background-color', rowBackground)
+  await expect(entry).toBeFocused()
 
   await search.fill('unmatched')
   await expect(
@@ -232,51 +210,46 @@ test('reading history saves an exact passage and supports search, reopening and 
   ).toBeVisible()
   await search.clear()
   await expect(search).toBeFocused()
-  await expect(open).toBeVisible()
+  await expect(entry).toBeVisible()
   await search.fill('LAKE')
-  await open.click()
+  await openRecord(page)
   await expect(page.locator('.reading-passage')).toBeVisible()
   expect(await page.locator('.reading-passage').textContent()).toBe(passage)
-  await page.getByRole('button', { name: en.reading.showQuestions, exact: true }).click()
   await expect(first.getByRole('status')).toContainText(en.reading.verdictWrong)
   await page.reload()
   await expect(page.locator('.reading-passage')).toBeVisible()
   expect(await page.locator('.reading-passage').textContent()).toBe(passage)
-  await page.getByRole('button', { name: en.reading.showQuestions, exact: true }).click()
   await expect(first.getByRole('status')).toContainText(en.reading.verdictWrong)
-  for (const [index, option] of [
-    [1, 0],
-    [2, 0],
-    [3, 0],
-  ]) {
-    const question = questions.nth(index)
-    await question.getByRole('radio').nth(option).check()
-    await question.getByRole('button', { name: en.reading.checkQuestion, exact: true }).click()
-    await expect(question.getByRole('status')).toContainText(en.reading.verdictCorrect)
-  }
+  for (const index of [1, 2, 3]) await questions.nth(index).getByRole('radio').first().check()
+  await check.click()
+  for (const index of [1, 2, 3])
+    await expect(questions.nth(index).getByRole('status')).toContainText(en.reading.verdictCorrect)
   await expect(page.locator('.reading-score')).toContainText('3 / 4 correct')
   await expect(page.locator('.reading-score li')).toHaveCount(4)
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.getByRole('link', { name: en.common.back, exact: true }).click()
   await expect(search).toHaveValue('LAKE')
-  await expect(row).not.toContainText('3 / 4')
+  await expect(entry).toContainText('3 / 4')
 
   await page.setViewportSize({ width: 390, height: 840 })
-  await expect(open).toBeVisible()
+  await expect(entry).toBeVisible()
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
     ),
   ).toBeTruthy()
-  await page.getByRole('button', { name: new RegExp(en.common.delete, 'i') }).click()
+  const remove = page.getByRole('dialog', { name: title }).locator('.study-history-delete')
+  await entry.click()
+  await remove.click()
   await expect(
     page.getByRole('heading', { name: en.reading.history.deleteTitle, exact: true }),
   ).toBeVisible()
   await page.getByRole('button', { name: en.common.cancel, exact: true }).click()
-  await expect(open).toBeVisible()
-  await page.getByRole('button', { name: new RegExp(en.common.delete, 'i') }).click()
+  await expect(entry).toBeVisible()
+  await entry.click()
+  await remove.click()
   await page.getByRole('button', { name: en.common.delete, exact: true }).click()
-  await expect(open).toHaveCount(0)
+  await expect(entry).toHaveCount(0)
   const history = await nb.get(`${nb.api}/reading/history`)
   expect(history.items).toEqual([])
   await search.clear()
@@ -355,11 +328,7 @@ test('reading groups collected words and topics and shows both in the top notice
   await expect(
     collection.getByRole('heading', { name: `${en.reading.destinations.topic} 1` }),
   ).toBeVisible()
-  const entries = collection.locator('.reading-record-groups li')
-  await expect(entries).toHaveCount(2)
-  for (const entry of await entries.all()) {
-    await expect(entry).toHaveCSS('border-bottom-width', '0px')
-  }
+  await expect(collection.locator('.collected-entries > .entry-card')).toHaveCount(2)
   await expect(collection.getByRole('button', { name: en.common.edit })).toHaveCount(0)
   await collection.getByRole('button', { name: en.reading.saveNotebook, exact: true }).click()
   const toast = page.locator('.operation-notification-card')
@@ -383,7 +352,7 @@ test('reading groups collected words and topics and shows both in the top notice
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
 })
 
-test('reading history groups dates and changes order with the sort control', async ({
+test('reading history groups its records by month and changes order with the sort control', async ({
   page,
   nb,
 }) => {
@@ -400,7 +369,7 @@ test('reading history groups dates and changes order with the sort control', asy
       ...entry,
       run_id: 'c',
       title: 'An Afternoon at the Library',
-      finished_at: '2026-11-21T15:00:00Z',
+      finished_at: '2026-10-21T15:00:00Z',
     },
   ]
   await page.route('**/reading/history?*', (route) => {
@@ -411,24 +380,22 @@ test('reading history groups dates and changes order with the sort control', asy
   })
   await page.setViewportSize({ width: 1440, height: 920 })
   await page.goto(`${nb.base}/study/reading/history`)
-  const groups = page.locator('.study-history-day')
+  const months = page.locator('.history-month')
   const sort = page.getByRole('combobox', { name: new RegExp(en.listening.sort) })
-  await expect(groups).toHaveCount(2)
-  await expect(groups.first().getByRole('listitem')).toHaveCount(2)
-  await expect(groups.last().getByRole('listitem')).toHaveCount(1)
+  await expect(months).toHaveCount(2)
+  await expect(months.first().getByRole('listitem')).toHaveCount(2)
+  await expect(months.last().getByRole('listitem')).toHaveCount(1)
   await sort.click()
   await page.getByRole('option', { name: en.listening.oldest, exact: true }).click()
   await expect(page).toHaveURL(/\?sort=oldest$/)
-  await expect(groups.first().getByRole('heading', { level: 3 })).toHaveText(
-    'An Afternoon at the Library',
-  )
+  await expect(months.first().getByRole('listitem')).toContainText('An Afternoon at the Library')
   await page.setViewportSize({ width: 390, height: 840 })
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
     ),
   ).toBeTruthy()
-  const day = (await groups.first().getByRole('heading', { level: 2 }).boundingBox())!
-  const title = (await groups.first().getByRole('heading', { level: 3 }).first().boundingBox())!
-  expect(day.y + day.height).toBeLessThan(title.y)
+  const month = (await months.first().getByRole('heading', { level: 2 }).boundingBox())!
+  const row = (await months.first().locator('.study-history-entry').boundingBox())!
+  expect(month.y + month.height).toBeLessThan(row.y)
 })

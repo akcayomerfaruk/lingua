@@ -107,15 +107,13 @@ export function Modal({
         aria-labelledby={title ? titleId : undefined}
         aria-modal="true"
         aria-busy={busy || undefined}
-        className={`relative z-10 flex max-h-full w-full flex-col ${maxWidth} animate-panel overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/10 ${className}`}
+        className={`relative z-10 flex max-h-full w-full flex-col ${maxWidth} animate-panel modal-panel ${className}`}
       >
         {title && (
-          <div className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-100 px-6 py-4">
+          <div className="modal-header">
             <div>
-              <h2 id={titleId} className="text-lg font-semibold tracking-tight text-slate-900">
-                {title}
-              </h2>
-              {subtitle && <p className="mt-1 text-sm text-slate-600">{subtitle}</p>}
+              <h2 id={titleId}>{title}</h2>
+              {subtitle && <p>{subtitle}</p>}
             </div>
             <button
               type="button"
@@ -138,7 +136,7 @@ export function Modal({
             </button>
           </div>
         )}
-        <div className="modal-body min-h-0 overflow-y-auto p-6">{children}</div>
+        <div className="modal-body">{children}</div>
         {footer && <footer className="modal-footer">{footer}</footer>}
       </div>
     </div>,

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { learningPathApi, lessonErrorCode, type ContextLesson } from '../api/learningPath'
@@ -18,16 +18,18 @@ import { StudyModeTabs } from './StudyTabs'
 import { ListPagination, type ListPageSize } from './ListPagination'
 import { LoadingBar, LoadingState } from './LoadingBar'
 import { QuickAddButton, QuickAddPanel } from './QuickAddPanel'
-import { FilterChip } from './NotebookListControls'
 import { useWordCounts } from '../hooks/useWords'
 import { useTopicCounts } from '../hooks/useTopics'
 import { NavigationIcon } from './NavigationIcon'
 import SearchField from './SearchField'
 import { ReadingSelect } from './ReadingSelect'
-import { useDailyActivity } from '../hooks/useStats'
 import { localDayKey } from '../lib/localDayKey'
 import { PARTS_OF_SPEECH, WORD_LEVELS } from '../lib/wordOptions'
 import type { DayEntry } from '../types'
+import { ErrorNotice } from './ErrorNotice'
+import { Preparing } from './Preparing'
+import { SenseCards, type Sense } from './SensePicker'
+import { SpellingCorrection } from './SpellingCorrection'
 
 type Kind = 'word' | 'topic'
 type Entry = Pick<DayEntry, 'id' | 'title' | 'detail' | 'part'> & { level: string | null }
@@ -45,7 +47,7 @@ export function ContextStudyPage({ kind }: { kind: Kind }) {
 }
 
 function StudyWorkspace({ kind }: { kind: Kind }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const location = useLocation()
   const id = useLanguageId()
   const course = useCurrentCourse()
@@ -56,8 +58,6 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
   const chosenMode = studyMode(params.get('mode'))
   const [openedMode, setOpenedMode] = useState<StudyMode | null>(null)
   const mode = chosenMode ?? openedMode ?? 'review'
-  const todayFilter = params.get('filter') === 'today'
-  const pendingOnly = mode === 'learn' && params.get('filter') === 'due'
   const fromToday = (location.state as { from?: string } | null)?.from === 'today'
   const search = params.get('q') ?? ''
   const level = WORD_LEVELS.find((level) => level === params.get('level'))
@@ -91,14 +91,8 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
   const isWord = kind === 'word'
   const isLesson = lessonId > 0 || entryId > 0
   const day = localDayKey(new Date())
-  const pendingGroup = isWord ? 'word_learning' : 'topic_learning'
-  const pending = useQuery({
-    queryKey: ['languages', id, 'agenda', pendingGroup, day, 1, 1],
-    queryFn: () => learningPathApi.agenda(id, pendingGroup),
-    enabled: !isLesson && mode === 'learn',
-  })
   // Opened without a choice: reviews come first, but with none due the page starts at new material.
-  const resolvingMode = !isLesson && !chosenMode && !openedMode && !todayFilter
+  const resolvingMode = !isLesson && !chosenMode && !openedMode
   const reviewGroup = isWord ? 'word_review' : 'topic_review'
   const due = useQuery({
     queryKey: ['languages', id, 'agenda', reviewGroup, day, 1, 1],
@@ -110,7 +104,7 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
     setOpenedMode(due.data?.total === 0 ? 'learn' : 'review')
   const wordCounts = useWordCounts(isWord && !isLesson ? id : 0)
   const topicCounts = useTopicCounts(!isWord && !isLesson ? id : 0)
-  const notebookTotal = (isWord ? wordCounts : topicCounts).data?.total
+  const counts = (isWord ? wordCounts : topicCounts).data
   const reviewDay = mode === 'review' ? day : undefined
   const entries = useQuery({
     queryKey: [
@@ -124,7 +118,6 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
       pageSize,
       level,
       part,
-      pendingOnly,
       reviewDay,
     ],
     queryFn: async () => {
@@ -134,8 +127,7 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
           page_size: pageSize,
           search: debounced,
           sort: 'term_asc',
-          statuses:
-            mode === 'review' ? ['reviewing'] : pendingOnly ? ['learning'] : ['new', 'learning'],
+          statuses: [mode === 'review' ? 'reviewing' : 'learning'],
           due_only: mode === 'review',
           level,
           part_of_speech: part,
@@ -156,7 +148,6 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
       }
       const result = await topicsApi.page(id, page, pageSize, debounced, mode, {
         level,
-        status: pendingOnly ? 'learning' : undefined,
       })
       return {
         ...result,
@@ -171,60 +162,29 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
         ),
       }
     },
-    enabled: !isLesson && !todayFilter && !resolvingMode,
+    enabled: !isLesson && !resolvingMode,
     placeholderData: keepPreviousData,
   })
-  const activity = useDailyActivity(id, todayFilter && !isLesson ? day : '')
-  const history = activity.data
-  const activityKind = mode === 'review' ? 'reviewed' : 'learned'
-  const historyItems: Entry[] = history?.[`${activityKind}_${isWord ? 'words' : 'topics'}`] ?? []
-  const needle = debounced.trim().toLocaleLowerCase(i18n.language)
-  const matching = historyItems
-    .filter(
-      (entry) =>
-        (!level || entry.level === level) &&
-        (!part || entry.part === part) &&
-        (!needle ||
-          [entry.title, entry.detail].some((text) =>
-            text?.toLocaleLowerCase(i18n.language).includes(needle),
-          )),
-    )
-    .sort(
-      (left, right) => left.title.localeCompare(right.title, i18n.language) || left.id - right.id,
-    )
-  const data = todayFilter
-    ? {
-        items: matching.slice((page - 1) * pageSize, page * pageSize),
-        total: matching.length,
-        total_pages: Math.ceil(matching.length / pageSize),
-      }
-    : entries.data
-  const currentQuery = todayFilter ? activity : entries
-  const fetching = currentQuery.isFetching || search !== debounced
+  const data = entries.data
+  const fetching = entries.isFetching || search !== debounced
   const emptyMessage =
     search || level || part
       ? isWord
         ? 'words.noResults'
         : 'path.noTopicResults'
-      : todayFilter
+      : mode === 'learn'
         ? isWord
-          ? mode === 'review'
-            ? 'studySelection.noReviewsToday'
-            : 'studySelection.noLearningToday'
-          : mode === 'review'
-            ? 'studySelection.noTopicReviewsToday'
-            : 'studySelection.noTopicLearningToday'
-        : mode === 'learn'
-          ? 'studySelection.emptyLearn'
-          : isWord
-            ? 'studySelection.noDueWords'
-            : 'studySelection.emptyReview'
+          ? 'todayAgenda.empty_word_learning'
+          : 'todayAgenda.empty_topic_learning'
+        : isWord
+          ? 'studySelection.noDueWords'
+          : 'studySelection.emptyReview'
   const totalPages = data?.total_pages
   useEffect(() => {
     if (
       totalPages !== undefined &&
-      !currentQuery.isPending &&
-      !currentQuery.isPlaceholderData &&
+      !entries.isPending &&
+      !entries.isPlaceholderData &&
       page > Math.max(1, totalPages)
     ) {
       setParams(
@@ -242,8 +202,8 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
     }
   }, [
     totalPages,
-    currentQuery.isPending,
-    currentQuery.isPlaceholderData,
+    entries.isPending,
+    entries.isPlaceholderData,
     fetching,
     page,
     setParams,
@@ -347,7 +307,7 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
     setParams(new URLSearchParams(pickerUrl.split('?')[1]), { state: returnState })
   }
   function changeMode(value: StudyMode) {
-    update({ mode: value, page: null, filter: todayFilter ? 'today' : null })
+    update({ mode: value, page: null, filter: null })
   }
   function changePage(value: number) {
     focusPage.current = true
@@ -355,7 +315,7 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
     update({ page: value > 1 ? String(value) : null })
   }
   function onEntryCreated(term: string) {
-    if (mode === 'learn' && !pendingOnly && !todayFilter) savedTerm.current = term
+    if (mode === 'learn') savedTerm.current = term
   }
   function start(entry: Entry) {
     const next = new URLSearchParams(params)
@@ -383,14 +343,14 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
       {isLesson ? (
         <div className="study-lesson-content">
           {opening ? (
-            <section className="studio-paper lesson-preparing" role="status">
-              <h1 className="desk-title">
-                {(location.state as { studyTitle?: string } | null)?.studyTitle ||
-                  t(isWord ? 'studio.modes.words' : 'studio.modes.topics')}
-              </h1>
-              <p>{t('lessonNotebook.preparing')}</p>
-              <LoadingState label={t('lessonNotebook.preparing')} />
-            </section>
+            <Preparing
+              art={isWord ? 'words' : 'topics'}
+              title={
+                (location.state as { studyTitle?: string } | null)?.studyTitle ||
+                t(isWord ? 'studio.modes.words' : 'studio.modes.topics')
+              }
+              text={t('lessonNotebook.preparing')}
+            />
           ) : lesson ? (
             <NotebookLesson
               initial={lesson}
@@ -429,7 +389,12 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
                 disabled={resolvingMode}
               />
             }
-          />
+          >
+            <Link className="btn-secondary spread-action" to={`${location.pathname}/history`}>
+              <NavigationIcon name="journal" />
+              {t(isWord ? 'lessonHistory.words' : 'lessonHistory.topics')}
+            </Link>
+          </StudyPageHeading>
           {resolvingMode ? (
             <section className="studio-paper vocabulary-picker">
               <LoadingState label={t('common.loading')} />
@@ -488,40 +453,14 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
                     />
                   )}
                 </div>
-                <div className="study-activity-filters">
-                  {mode === 'learn' && (
-                    <FilterChip
-                      active={pendingOnly}
-                      onClick={() => update({ filter: pendingOnly ? null : 'due', page: null })}
-                    >
-                      {t('quickAdd.pending', {
-                        count:
-                          pending.data?.total ?? (pendingOnly ? (entries.data?.total ?? 0) : 0),
-                      })}
-                    </FilterChip>
-                  )}
-                  <FilterChip
-                    active={todayFilter}
-                    onClick={() => update({ filter: todayFilter ? null : 'today', page: null })}
-                  >
-                    {t(
-                      mode === 'review'
-                        ? 'studySelection.reviewedToday'
-                        : 'studySelection.learnedToday',
-                    )}
-                  </FilterChip>
-                </div>
               </div>
-              <LoadingBar
-                active={fetching && !currentQuery.isPending}
-                label={t('common.loading')}
-              />
+              <LoadingBar active={fetching && !entries.isPending} label={t('common.loading')} />
               <div ref={grid} tabIndex={-1} className="study-picker-grid" aria-busy={fetching}>
-                {currentQuery.isPending ? (
+                {entries.isPending ? (
                   <LoadingState label={t('common.loading')} />
-                ) : currentQuery.isError ? (
+                ) : entries.isError ? (
                   <NotebookMessage art="error" role="alert" inset text={t('path.error')}>
-                    <button className="btn-secondary" onClick={() => void currentQuery.refetch()}>
+                    <button className="btn-secondary" onClick={() => void entries.refetch()}>
                       {t('insights.retry')}
                     </button>
                   </NotebookMessage>
@@ -559,18 +498,12 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
                   ))
                 ) : (
                   <NotebookMessage
-                    art={
-                      search || level || part || todayFilter
-                        ? 'search'
-                        : isWord
-                          ? 'words'
-                          : 'topics'
-                    }
+                    art={search || level || part ? 'search' : isWord ? 'words' : 'topics'}
                     role="status"
                     inset
                     title={t(emptyMessage)}
                   >
-                    {notebookTotal === 0 && !todayFilter && !search && !level && !part && (
+                    {counts?.total === 0 && !search && !level && !part && (
                       <QuickAddButton
                         label={t(isWord ? 'quickAdd.firstWord' : 'quickAdd.firstTopic')}
                         onClick={() => setAddOpen(true)}
@@ -579,11 +512,23 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
                   </NotebookMessage>
                 )}
               </div>
+              {mode === 'learn' && !!counts?.new && (
+                <Link
+                  className="study-not-started"
+                  to={`${base}/${isWord ? 'words' : 'topics'}?status=new`}
+                >
+                  {t(
+                    isWord ? 'studySelection.notStartedWords' : 'studySelection.notStartedTopics',
+                    { count: counts.new },
+                  )}
+                  <NavigationIcon name="forward" />
+                </Link>
+              )}
               {!!data?.total && (
                 <ListPagination
                   kind={isWord ? 'words' : 'topics'}
                   page={page}
-                  shownPage={currentQuery.isPlaceholderData ? entries.data?.page : page}
+                  shownPage={entries.isPlaceholderData ? entries.data?.page : page}
                   pageSize={pageSize}
                   total={data.total}
                   totalPages={data.total_pages}
@@ -602,6 +547,7 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
           kind={kind}
           onClose={() => setAddOpen(false)}
           onCreated={onEntryCreated}
+          startLearning
         />
       )}
     </div>
@@ -668,7 +614,48 @@ function LessonSourceRepair({
   const [text, setText] = useState('')
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [suggesting, setSuggesting] = useState(false)
+  const [suggestError, setSuggestError] = useState('')
+  const [senses, setSenses] = useState<Sense[]>([])
+  const [correction, setCorrection] = useState<string | null>(null)
+  const formId = useId()
   const isWord = kind === 'word'
+  const entry = useQuery({
+    queryKey: ['languages', course.id, 'repair-entry', kind, entryId],
+    queryFn: () =>
+      isWord
+        ? wordsApi.get(course.id, entryId).then((word) => word.term)
+        : topicsApi.get(course.id, entryId).then((topic) => topic.title),
+  })
+  /** Only on request: it is an AI call. */
+  async function suggest() {
+    if (!entry.data || suggesting) return
+    setSuggesting(true)
+    setSuggestError('')
+    try {
+      if (isWord) {
+        const result = await wordsApi.suggest(course.id, entry.data)
+        const found = result.senses.flatMap((sense) => {
+          const meaning = sense.meanings?.[course.native_language.id]
+          return meaning ? [{ meaning, part: sense.part_of_speech ?? undefined }] : []
+        })
+        setSenses(found)
+        setCorrection(found.length ? (result.corrected_term ?? null) : null)
+        if (found.length) setText((current) => current.trim() || found[0].meaning)
+      } else {
+        const found = await topicsApi.suggest(course.id, { title: entry.data })
+        setCorrection(found.corrected_title ?? null)
+        setText(found.description)
+      }
+    } catch (error) {
+      const code = error instanceof ApiError ? error.code : undefined
+      setSuggestError(
+        t(`studio.errors.${code}`, { defaultValue: t('studio.errors.provider_unavailable') }),
+      )
+    } finally {
+      setSuggesting(false)
+    }
+  }
   const title = t(isWord ? 'lessonNotebook.addMeaning' : 'lessonNotebook.addDescription')
   async function save() {
     const value = text.trim()
@@ -680,13 +667,17 @@ function LessonSourceRepair({
         const word = await wordsApi.get(course.id, entryId)
         const meaning = { language_id: course.native_language.id, value }
         await wordsApi.update(course.id, entryId, {
+          ...(correction && { term: correction.toLowerCase() }),
           meanings: [
             ...word.meanings.filter((item) => item.language_id !== meaning.language_id),
             meaning,
           ],
         })
       } else {
-        await topicsApi.update(course.id, entryId, { description: value })
+        await topicsApi.update(course.id, entryId, {
+          ...(correction && { title: correction }),
+          description: value,
+        })
       }
       void qc.invalidateQueries({ queryKey: ['learning-path', course.id] })
       void qc.invalidateQueries({ queryKey: [isWord ? 'words' : 'topics'] })
@@ -698,13 +689,79 @@ function LessonSourceRepair({
     }
   }
   return (
-    <Modal title={title} onClose={onClose} busy={saving} inertBackground>
+    <Modal
+      title={title}
+      onClose={onClose}
+      busy={saving}
+      inertBackground
+      footer={
+        <>
+          <button type="button" className="btn-ghost" disabled={saving} onClick={onClose}>
+            {t('common.cancel')}
+          </button>
+          <button
+            type="submit"
+            form={formId}
+            className="btn-primary"
+            disabled={!text.trim() || saving}
+          >
+            {t(saving ? 'common.saving' : 'common.save')}
+          </button>
+        </>
+      }
+    >
       <form
+        id={formId}
+        className="dialog-stack"
         onSubmit={(event) => {
           event.preventDefault()
           void save()
         }}
       >
+        <div className="entry-card">
+          <div className="entry-card-heading">
+            <p className="entry-detail-title" lang={course.target_language.code} dir="auto">
+              {entry.data ?? '\u00a0'}
+            </p>
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={!entry.data || suggesting || saving}
+              aria-busy={suggesting}
+              onClick={() => void suggest()}
+            >
+              {t(suggesting ? 'common.loading' : 'library.wordSuggestion')}
+            </button>
+          </div>
+        </div>
+        {suggestError && <ErrorNotice>{suggestError}</ErrorNotice>}
+        {correction && entry.data && (
+          <section className="spelling-offer">
+            <h3 className="book-kicker">{t('words.didYouMean')}</h3>
+            <SpellingCorrection from={entry.data} to={correction} />
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={() => {
+                setCorrection(null)
+                if (isWord) {
+                  // They were the meanings of the other word.
+                  if (senses.some((sense) => sense.meaning === text)) setText('')
+                  setSenses([])
+                }
+              }}
+            >
+              {t('words.keepMine')}
+            </button>
+          </section>
+        )}
+        {senses.length > 1 && (
+          <SenseCards
+            senses={senses}
+            value={senses.findIndex((sense) => sense.meaning === text)}
+            onChange={(index) => setText(senses[index].meaning)}
+          />
+        )}
         <label>
           <span className="field-label">
             {isWord
@@ -723,18 +780,13 @@ function LessonSourceRepair({
               className="input"
               value={text}
               onChange={(event) => setText(event.target.value)}
-              rows={4}
+              rows={5}
               maxLength={4000}
               required
             />
           )}
         </label>
-        {failed && <p role="alert">{t('desk.saveError')}</p>}
-        <div className="path-actions justify-end">
-          <button type="submit" className="btn-primary" disabled={!text.trim() || saving}>
-            {t(saving ? 'common.saving' : 'common.save')}
-          </button>
-        </div>
+        {failed && <ErrorNotice>{t('desk.saveError')}</ErrorNotice>}
       </form>
     </Modal>
   )

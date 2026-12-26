@@ -1,4 +1,5 @@
-import { en, expect, test } from './notebook'
+import { openRecord } from './helpers'
+import { en, expect, test, keepRecord } from './notebook'
 
 test('chat keeps pending messages and the next draft, separates notes, reviews all messages and archives', async ({
   page,
@@ -40,13 +41,18 @@ test('chat keeps pending messages and the next draft, separates notes, reviews a
   await page.getByRole('button', { name: en.chat.analyze, exact: true }).click()
   await expect(page.locator('#chat-review-title')).toBeFocused()
   await expect(page.locator('.chat-stale')).toHaveCount(0)
-  await expect(editor).toHaveValue('My next draft must stay here.\n')
+  // The messages stay beside the notes about them.
   await page.getByRole('button', { name: en.chat.showMessage, exact: true }).click()
   await expect(page.locator('.chat-message.is-user').first()).toBeFocused()
+  const toChat = page.getByRole('button', { name: en.studio.backTo.chat, exact: true })
+  await toChat.click()
+  await expect(editor).toHaveValue('My next draft must stay here.\n')
   await editor.fill('I enjoy the fresh air and quiet paths.')
   await editor.press('Enter')
   await expect(page.locator('.chat-message.is-partner')).toHaveCount(2)
+  await page.getByRole('button', { name: en.studio.openReview, exact: true }).click()
   await expect(page.locator('.chat-stale')).toBeVisible()
+  await toChat.click()
   await page.setViewportSize({ width: 390, height: 844 })
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
@@ -60,27 +66,28 @@ test('chat keeps pending messages and the next draft, separates notes, reviews a
   await page.getByRole('button', { name: en.chat.finish, exact: true }).click()
   await expect(page.getByRole('dialog')).toContainText(en.chat.unsentHint)
   await page.getByRole('button', { name: en.chat.reviewBeforeFinish, exact: true }).click()
+  await expect(page.locator('#chat-review-title')).toBeVisible()
   await expect(page.locator('.chat-stale')).toHaveCount(0)
   const sid = Number(page.url().split('/').at(-1))
   const before = await nb.get(`${nb.api}/practice/${sid}`)
   expect(before.state.feedback.message_count).toBe(2)
   await page.getByRole('button', { name: en.chat.finish, exact: true }).click()
-  await page.getByRole('dialog').getByRole('checkbox').check()
+  await keepRecord(page).check()
   await page.getByRole('button', { name: en.reading.history.finishAction, exact: true }).click()
   await expect(page).toHaveURL(/\/chat\/history$/)
   const history = (await nb.get(`${nb.api}/practice/history-page?mode=chat`)).items
   const archive = history.find((x: { title: string }) => x.title === 'Deniz günü')
   expect(archive).toBeTruthy()
   expect(archive.message_count).toBe(4)
-  const row = page.getByRole('link', { name: 'Deniz günü', exact: true })
+  const row = page.locator('.study-history-entry').filter({ hasText: 'Deniz günü' })
   await expect(row.locator('.study-history-meta')).toContainText(
     en.practiceArchive.messageCount_other.replace('{{count}}', '4'),
   )
-  await row.click()
-  await expect(page.locator('#chat-composer')).toHaveCount(0)
+  await openRecord(page)
   await expect(page.locator('.chat-review')).toBeVisible()
-  await page.getByRole('button', { name: en.chat.analyze, exact: true }).click()
-  await expect(page.locator('#chat-review-title')).toBeFocused()
+  await toChat.click()
+  await expect(page.locator('#chat-composer')).toHaveCount(0)
+  await expect(page.locator('.chat-message')).toHaveCount(4)
 })
 
 test('chat retries the same message once and looks up a selected expression through the notebook flow', async ({

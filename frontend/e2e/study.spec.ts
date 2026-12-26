@@ -26,7 +26,7 @@ async function arrange(page: Page) {
 
 async function write(page: Page, sentence?: string) {
   await page.locator('.study-writing-input').fill(sentence ?? `Write gatto ${await number(page)}.`)
-  await page.locator('.lesson-answer-actions .btn-primary').click()
+  await page.locator('.lesson-footer .btn-primary').click()
 }
 
 async function finishLesson(page: Page) {
@@ -83,17 +83,37 @@ test('a word goes from today through a lesson into statistics and back as a revi
   await expect(page.getByRole('heading', { level: 1, name: 'gatto' })).toBeVisible()
   await expect(page.locator('.context-example')).toHaveCount(6)
   await finishLesson(page)
-  await expect(page.locator('.lesson-metrics dd').first()).toHaveText('5')
+  await expect(page.locator('.lesson-outcome')).toContainText(
+    'You wrote 5 sentences in 5 attempts.',
+  )
+  await expect(page.locator('.lesson-metrics dd')).toHaveText(['0', '0', '0'])
   await page.getByRole('button', { name: 'Back to word practice' }).click()
+
+  await page.getByRole('link', { name: 'Word history' }).click()
+  await expect(page).toHaveURL(/\/study\/vocabulary\/history$/)
+  await expect(page.locator('.study-history-entry')).toContainText('Learned')
+  await expect(page.locator('.lesson-written > li')).toHaveCount(5)
+  await expect(page.locator('.study-history-delete')).toHaveCount(0)
+  await page.getByRole('searchbox').fill('cane')
+  await expect(page.locator('.study-history-entry')).toHaveCount(0)
+  await page.getByRole('searchbox').fill('gat')
+  await page.getByRole('button', { name: 'Open word' }).click()
+  await expect(page.getByRole('dialog', { name: 'gatto', exact: true })).toContainText('kedi')
+  await page.keyboard.press('Escape')
 
   await openArea(page, 'today')
   await expect(page.locator('.today-start')).toContainText('Nothing is waiting today')
   await openArea(page, 'stats')
-  // Only the group with entries is shown, with one count.
-  await expect(page.locator('.insights-day h4')).toHaveCount(1)
-  await expect(page.locator('.journal-count')).toHaveText('1')
-  await expect(page.locator('.insights-legend > span')).toHaveCount(3)
-  await page.locator('.insights-word').filter({ hasText: 'kedi' }).click()
+  await expect(page.locator('.insights-day .timeline > li')).toHaveCount(1)
+  // One word is enough to tell the day from an empty one.
+  const today = page.locator('.insights-calendar-grid button.is-selected')
+  await expect(today).toHaveClass(/intensity-1/)
+  await expect(today).toHaveCSS('font-weight', '600')
+  await expect(page.locator('.insights-calendar-grid .intensity-0').first()).toHaveCSS(
+    'background-color',
+    'rgba(0, 0, 0, 0)',
+  )
+  await page.locator('.insights-word').filter({ hasText: 'gatto' }).click()
   await expect(page.getByRole('dialog', { name: 'gatto', exact: true })).toContainText('kedi')
   await page.keyboard.press('Escape')
 
@@ -116,8 +136,15 @@ test('mistakes, hints, shown answers and restart', async ({ page }) => {
   await page.getByRole('button', { name: 'Start exercises' }).click()
 
   await page.getByRole('button', { name: 'Hint', exact: true }).click()
-  await expect(page.locator('.study-hint')).toContainText('Start with the verb')
+  // On the left page, under the sentence to translate; on a phone near the buttons.
+  await expect(page.locator('.book-side .study-hint')).toContainText('Start with the verb')
+  await expect(page.locator('.study-hint ol')).toHaveCSS('list-style-type', 'decimal')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('.book-side .study-hint')).toHaveCount(0)
+  await expect(page.locator('.study-hint')).toBeVisible()
+  await page.setViewportSize({ width: 1280, height: 720 })
   await page.getByRole('button', { name: 'Show answer' }).click()
+  await expect(page.locator('.study-hint')).toHaveCount(0)
   await expect(page.locator('.study-result.is-revealed')).toContainText('Arrange gatto')
   const shown = await prompt(page).innerText()
   await next(page).click()
@@ -149,6 +176,38 @@ test('mistakes, hints, shown answers and restart', async ({ page }) => {
   await expect(page.locator('.lesson-step small').first()).toHaveText('0/5')
 })
 
+test('a small slip beside the word counts, another language does not', async ({ page }) => {
+  await register(page)
+  const id = await createNotebook(page, 'Italian', 'Turkish')
+  const word = await saveWord(page, id, 'gatto', 'kedi')
+  await page.goto(`/languages/notebook-${id}/study/vocabulary?mode=learn&word=${word.id}`)
+  await page.getByRole('button', { name: 'Start exercises' }).click()
+  for (let i = 0; i < 5; i++) {
+    await arrange(page)
+    await next(page).click()
+  }
+  const written = page.locator('.lesson-step small').last()
+
+  await number(page)
+  // The sentence to translate handed back, and other words of the same language.
+  for (const answer of [await prompt(page).innerText(), 'bu bir kedi']) {
+    await write(page, answer)
+    await expect(page.locator('.study-feedback')).toContainText('Write your sentence in Italian.')
+    await expect(page.locator('.study-writing-input')).toHaveValue(answer)
+    await expect(written).toHaveText('0/5')
+  }
+
+  await write(page, 'gatto with a small slip')
+  await expect(page.locator('.study-feedback')).toContainText('Look at the order')
+  await expect(written).toHaveText('0/5')
+  await write(page, 'gatto with a small slip')
+  const result = page.locator('.study-result.is-correct')
+  await expect(result).toContainText('You used the word correctly')
+  await expect(result.locator('.study-result-reference')).toContainText('Il gatto dorme')
+  await expect(written).toHaveText('1/5')
+  await expect(next(page)).toHaveText('Next sentence')
+})
+
 test('another model can be tried when the usual one has no quota', async ({ page }) => {
   await register(page)
   const id = await createNotebook(page, 'Italian', 'Turkish')
@@ -158,9 +217,10 @@ test('another model can be tried when the usual one has no quota', async ({ page
     'This model has reached its usage limit. Try later or choose another model.',
   )
   await page.getByRole('button', { name: 'Choose another model' }).click()
-  const models = page.getByRole('dialog').locator('.grid button')
-  await expect(models.filter({ hasText: 'gemini-3.8-flash' })).toHaveCount(0)
-  await models.first().click()
+  const models = page.getByRole('dialog').getByRole('radio')
+  await expect(models.first()).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'gemini-3.8-flash', exact: true })).toHaveCount(0)
+  await page.getByRole('dialog').getByRole('button', { name: 'Try again' }).click()
   await expect(page.getByRole('button', { name: 'Start exercises' })).toBeVisible()
 })
 
@@ -213,19 +273,35 @@ test('topics: picker, search and lesson', async ({ page }) => {
       label_ids: [],
     })
   }
+  const { items } = await inOtherTab(page, 'GET', `/api/notebooks/${id}/topics`)
+  for (const topic of items) {
+    await inOtherTab(page, 'PUT', `/api/notebooks/${id}/topics/${topic.id}/status`, {
+      status: 'learning',
+    })
+  }
+  await inOtherTab(page, 'POST', `/api/notebooks/${id}/topics`, {
+    title: 'Aggettivi',
+    description: 'Not started',
+    level: 'A2',
+    label_ids: [],
+  })
   await page.goto(`/languages/notebook-${id}/study`)
   await page.locator('.study-option').nth(1).click()
   const cards = page.locator('.study-picker-grid article')
   await page.getByRole('button', { name: 'Learn', exact: true }).click()
   await expect(cards).toHaveCount(2)
+  await page.getByRole('link', { name: '1 topic not started yet' }).click()
+  await expect(page.locator('.notebook-entry-card')).toHaveCount(1)
+  await expect(page.locator('.notebook-entry-card')).toContainText('Aggettivi')
+  await page.goBack()
   await page.getByRole('searchbox').fill('Verb')
   await expect(cards).toHaveCount(1)
   await cards.getByRole('button', { name: /Verbi/ }).click()
   await finishLesson(page)
   await page.getByRole('button', { name: 'Back to topic practice' }).click()
-  await page.goto(`/languages/notebook-${id}/study/topics?mode=learn&filter=today`)
-  await expect(cards).toHaveCount(1)
-  await expect(cards).toContainText('Verbi')
+  await page.getByRole('link', { name: 'Topic history' }).click()
+  await expect(page.locator('.study-history-entry')).toHaveCount(1)
+  await expect(page.locator('.study-history-entry')).toContainText('Verbi')
   await page.goto(`/languages/notebook-${id}/study/topics?mode=review`)
   await expect(cards).toHaveCount(0)
 })

@@ -12,12 +12,15 @@ import { TransientNotice } from './TransientNotice'
 import { StudyBackControl } from './StudyBackControl'
 import { ReadingSelect } from './ReadingSelect'
 import { ChatLexicon } from './ChatLexicon'
-import { Modal } from './Modal'
+import { PracticeFinishDialog } from './PracticeFinishDialog'
 import '../sound.css'
 import { AudioPlayer } from './AudioPlayer'
 import { ClipPlayer } from './ClipPlayer'
 import { NavigationIcon } from './NavigationIcon'
 import { PlayerIcon } from './PlaybackControls'
+import { PracticeBook, PracticeFoot, PracticeHead } from './PracticeBook'
+import { ReviewChange } from './ReviewNotes'
+import { ErrorNotice } from './ErrorNotice'
 
 type Pending = { blob: Blob; uid: string; segment: string; referenceId: string; url: string }
 export function SoundWorkspace({
@@ -57,6 +60,9 @@ export function SoundWorkspace({
   const loopTimer = useRef<ReturnType<typeof setTimeout> | null>(null),
     looping = useRef(false)
   const reviewFocus = useRef<number | null>(null)
+  /** The sample is playing first; the learner's own recording follows. */
+  const comparing = useRef(false)
+  const [takeId, setTakeId] = useState<number | null>(null)
   const started = useRef<{ segment: string; referenceId: string }>({
     segment: 'all',
     referenceId: '',
@@ -83,6 +89,7 @@ export function SoundWorkspace({
     if (loopTimer.current) clearTimeout(loopTimer.current)
     loopTimer.current = null
     looping.current = false
+    comparing.current = false
     root.current?.querySelectorAll('audio').forEach((a) => a.pause())
   }
   useEffect(() => {
@@ -207,6 +214,7 @@ export function SoundWorkspace({
       if (!mounted.current) return
       qc.setQueryData(['recordings', courseId, String(initial.id)], rows)
       clearPending()
+      setTakeId(null)
     })
   }
   async function takeAction(take: SoundTake, action: 'remove' | 'evaluate') {
@@ -276,7 +284,24 @@ export function SoundWorkspace({
       await practice.finish(archive)
     })
   }
+  function playBoth() {
+    const sample = reference.current
+    if (!sample) return
+    stopPlayback()
+    comparing.current = true
+    sample.currentTime = 0
+    void sample.play().catch(() => fail('playback_failed'))
+  }
   function ended() {
+    if (comparing.current) {
+      comparing.current = false
+      const own = root.current?.querySelector<HTMLAudioElement>('.sound-own audio')
+      if (own) {
+        own.currentTime = 0
+        void own.play().catch(() => fail('playback_failed'))
+      }
+      return
+    }
     setCycles((n) => n + 1)
     if (!repeat || capturing) return
     looping.current = true
@@ -294,122 +319,95 @@ export function SoundWorkspace({
     void recorder.current?.start()
   }
   const scopedTakes = (takes.data || []).filter((take) => (take.segment || 'all') === scope)
-  const referenceAction = (
+  const take = scopedTakes.find((row) => row.id === takeId) ?? scopedTakes[0]
+  const takeNumber = (row: SoundTake) =>
+    (takes.data?.length || 0) - (takes.data?.findIndex((other) => other.id === row.id) || 0)
+  const target = course?.target_language.code
+  const segments = sound?.segments ?? []
+  const prepareButton = (
     <button
-      className={`spread-action ${audio ? 'btn-ghost' : 'btn-primary'}`}
+      className="btn-primary"
       disabled={locked || (!active && !ready)}
       onClick={() => void prepare()}
     >
-      {t(audio ? 'sound.loadAgain' : ready ? 'studio.reloadAudio' : 'studio.prepareAudio')}
+      {t(ready ? 'studio.reloadAudio' : 'studio.prepareAudio')}
     </button>
   )
+  const recordButton =
+    capture.phase === 'recording' ? (
+      <button className="btn-primary" onClick={() => recorder.current?.stop()}>
+        <PlayerIcon name="stop" />
+        {t('path.stop')}
+      </button>
+    ) : capture.phase === 'requesting' ? (
+      <button className="btn-secondary book-main" onClick={() => recorder.current?.cancel()}>
+        {t('sound.cancelPermission')}
+      </button>
+    ) : (
+      <button
+        className="btn-primary"
+        disabled={
+          locked || !!pending || takes.isPending || takes.isError || (takes.data?.length || 0) >= 5
+        }
+        onClick={record}
+      >
+        <NavigationIcon name="microphone" />
+        {t('path.record')}
+      </button>
+    )
   return (
     <div ref={root} className="sound-workspace" onPlayCapture={exclusive}>
       <StudyBackControl to={active ? practice.base : practice.historyUrl} />
-      <header className="sound-heading">
-        <div>
-          <h1 className="session-title" dir="auto">
-            {session.state.history_title || t(`studio.modes.${mode}`)}
-          </h1>
-          <p className="notebook-description">
-            {t(mode === 'shadowing' ? 'sound.shadowingIntro' : 'sound.pronunciationIntro')}
-          </p>
-        </div>
-        <span className="session-status">
-          <NavigationIcon name={mode} />
-          {[session.state.level, t(`sound.focus.${session.state.sound_focus || 'rhythm'}`)]
-            .filter(Boolean)
-            .join(' · ')}
-        </span>
-      </header>
       {active && <TransientNotice active allowLeave={() => practice.leaving.current} />}
-      {!active && <p className="sound-storage-note">{t('sound.archived')}</p>}
+      {!active && <p className="sound-help">{t('sound.archived')}</p>}
       <div className="sound-announcements" aria-live="polite">
-        {error && (
-          <p className="studio-error" role="alert">
-            {error}
-          </p>
-        )}
+        {error && !finishOpen && <ErrorNotice>{error}</ErrorNotice>}
         {busy && (
           <p role="status" className="sound-status">
             {t(`sound.stages.${stage.split(':')[0]}`, { defaultValue: t('common.loading') })}
           </p>
         )}
       </div>
-      <section className="studio-paper sound-reference" aria-labelledby="sound-reference-heading">
-        <div className="sound-section-heading">
-          <h2 id="sound-reference-heading">
-            {referenceTitle && referenceTitle !== passage.slice(0, 80)
-              ? referenceTitle
-              : t('sound.reference')}
-          </h2>
-          {passage && (
-            <button
-              className="btn-ghost spread-action"
-              aria-pressed={hide}
-              onClick={() => setHide((v) => !v)}
-            >
-              {t(hide ? 'sound.showText' : 'sound.hideText')}
-            </button>
-          )}
-        </div>
-        {!!sound?.segments.length && (
-          <div className="sound-scopes" role="group" aria-label={t('sound.choosePart')}>
-            <button
-              className={scope === 'all' ? 'is-selected' : ''}
-              disabled={locked || !!pending}
-              aria-pressed={scope === 'all'}
-              onClick={() => select('all')}
-            >
-              {t('sound.whole')}
-            </button>
-            {sound.segments.map((s, i) => (
-              <button
-                key={s.id}
-                disabled={locked || !!pending}
-                className={scope === s.id ? 'is-selected' : ''}
-                aria-pressed={scope === s.id}
-                onClick={() => select(s.id)}
-              >
-                {t('sound.sentence', { n: i + 1 })}
-              </button>
-            ))}
-          </div>
-        )}
-        <div className="sound-playback">
-          <div className="sound-selected-heading">
-            <strong>{label}</strong>
-            {cycles > 0 && <span role="status">{t('sound.cycles', { count: cycles })}</span>}
-          </div>
-          {!audio && referenceAction}
-          {!active && !ready && <p className="sound-help">{t('sound.unsavedPart')}</p>}
-          {audio && (
-            <>
-              <AudioPlayer
-                key={audio}
-                src={audio}
-                audioRef={reference}
-                title={t('sound.referenceAudio', { part: label })}
-                speed={speed}
-                position={0}
-                onSpeed={setSpeed}
-                disabled={locked}
-                onReload={() => void prepare()}
-                loading={busy}
-                onEnded={ended}
-                onYield={() => {
-                  if (loopTimer.current) clearTimeout(loopTimer.current)
-                  looping.current = false
-                }}
-                onPause={() => {
-                  if (reference.current && !reference.current.ended && loopTimer.current) {
-                    clearTimeout(loopTimer.current)
-                    looping.current = false
-                  }
-                }}
-                onError={() => fail('playback_failed')}
-              />
-              <div className="sound-player-options">
+      <PracticeBook
+        label={t(`studio.modes.${mode}`)}
+        head={
+          <PracticeHead
+            mode={mode}
+            title={
+              session.state.history_title ||
+              (referenceTitle && referenceTitle !== passage.slice(0, 80) ? referenceTitle : '') ||
+              t(`studio.modes.${mode}`)
+            }
+            level={session.state.level}
+            focus={t(`sound.focus.${session.state.sound_focus || 'rhythm'}`)}
+            active={active}
+          />
+        }
+        side={
+          <>
+            {segments.length > 0 && (
+              <div className="sound-scopes" role="group" aria-label={t('sound.choosePart')}>
+                <button
+                  disabled={locked || !!pending}
+                  aria-pressed={scope === 'all'}
+                  onClick={() => select('all')}
+                >
+                  {t('sound.whole')}
+                </button>
+                {segments.map((s, i) => (
+                  <button
+                    key={s.id}
+                    disabled={locked || !!pending}
+                    aria-pressed={scope === s.id}
+                    onClick={() => select(s.id)}
+                  >
+                    {t('sound.sentence', { n: i + 1 })}
+                  </button>
+                ))}
+              </div>
+            )}
+            {audio && (
+              <div className="sound-loop">
                 <label className="sound-repeat">
                   <input
                     type="checkbox"
@@ -425,255 +423,76 @@ export function SoundWorkspace({
                   />
                   {t('sound.repeatPart')}
                 </label>
-                <ReadingSelect
-                  label={t('sound.pauseBetween')}
-                  value={String(gap)}
-                  onChange={(v) => setGap(Number(v))}
-                  options={[0, 2, 4, 6].map((v) => ({
-                    value: String(v),
-                    label: t('sound.seconds', { count: v }),
-                  }))}
-                />
-                <button className="btn-ghost" onClick={stopPlayback}>
-                  {t('sound.stopPlayback')}
-                </button>
-                {referenceAction}
-              </div>
-            </>
-          )}
-          {!!sound?.segments.length && (
-            <div className="path-actions">
-              <button
-                className="btn-ghost"
-                disabled={locked || !!pending || partIndex < 0}
-                onClick={() => select(partIndex === 0 ? 'all' : sound.segments[partIndex - 1].id)}
-              >
-                {t('sound.previousPart')}
-              </button>
-              <button
-                className="btn-ghost"
-                disabled={locked || !!pending || partIndex >= sound.segments.length - 1}
-                onClick={() => select(sound.segments[partIndex + 1].id)}
-              >
-                {t('sound.nextPart')}
-              </button>
-            </div>
-          )}
-        </div>
-        {passage ? (
-          <div className="sound-reference-text" hidden={hide}>
-            <div ref={textRoot} className="sound-passage">
-              <p
-                data-message-id={sound?.id}
-                data-message-revision="1"
-                lang={course?.target_language.code}
-                dir="auto"
-              >
-                {segment ? (
-                  <>
-                    {passage.slice(0, segment.start)}
-                    <mark>{passage.slice(segment.start, segment.end)}</mark>
-                    {passage.slice(segment.end)}
-                  </>
-                ) : (
-                  passage
+                {repeat && (
+                  <ReadingSelect
+                    label={t('sound.pauseBetween')}
+                    value={String(gap)}
+                    onChange={(v) => setGap(Number(v))}
+                    options={[0, 2, 4, 6].map((v) => ({
+                      value: String(v),
+                      label: t('sound.seconds', { count: v }),
+                    }))}
+                  />
                 )}
-              </p>
-            </div>
-            <p className="sound-help">{t('sound.lookupHint')}</p>
-          </div>
-        ) : (
-          <p className="sound-help">{t('sound.emptyReference')}</p>
-        )}
-        {sound?.focus_note && <p className="sound-focus-note">{sound.focus_note}</p>}
-        {mode === 'shadowing' && <p className="sound-help">{t('sound.shadowingGuide')}</p>}
-      </section>
-      {mode === 'pronunciation' && (
-        <section
-          className="studio-paper sound-recordings"
-          aria-labelledby="sound-recordings-heading"
-        >
-          <div className="sound-section-heading">
-            <h2 id="sound-recordings-heading">{t('path.yourVoice')}</h2>
-            <span>{t('sound.takeCount', { count: takes.data?.length || 0 })}</span>
-          </div>
-          <p className="sound-help">{t('sound.recordPrivacy')}</p>
-          {active && (
-            <>
-              <p className="sound-help">
-                {audio ? t('sound.recordFor', { part: label }) : t('sound.prepareFirst')}
-              </p>
-              <div
-                className="path-actions sound-recording-control"
-                data-recording={capture.phase === 'recording'}
-              >
-                {capture.phase === 'recording' ? (
-                  <button
-                    className="btn-primary spread-action"
-                    onClick={() => recorder.current?.stop()}
-                  >
-                    <PlayerIcon name="stop" />
-                    {t('path.stop')}
-                  </button>
-                ) : capture.phase === 'requesting' ? (
-                  <button
-                    className="btn-secondary spread-action"
-                    onClick={() => recorder.current?.cancel()}
-                  >
-                    {t('sound.cancelPermission')}
-                  </button>
-                ) : (
-                  <button
-                    className="btn-primary spread-action"
-                    disabled={
-                      locked ||
-                      !!pending ||
-                      !audio ||
-                      takes.isPending ||
-                      takes.isError ||
-                      (takes.data?.length || 0) >= 5
-                    }
-                    onClick={record}
-                  >
-                    <NavigationIcon name="microphone" />
-                    {t('path.record')}
-                  </button>
-                )}
-                <span role="status">
-                  {capture.phase !== 'idle' &&
-                    t(`sound.capture.${capture.phase}`, { seconds: capture.seconds })}
-                </span>
               </div>
-            </>
-          )}
-          {pending && (
-            <div className="sound-pending">
-              <h3>{t('sound.preview')}</h3>
-              <p>{t('sound.pendingHint')}</p>
-              <ClipPlayer src={pending.url} title={t('sound.preview')} disabled={locked} />
-              <div className="path-actions">
-                <button className="btn-primary" disabled={locked} onClick={() => void save()}>
-                  {t('sound.useTake')}
-                </button>
-                <button
-                  className="btn-ghost"
-                  disabled={locked}
-                  onClick={() => {
-                    stopPlayback()
-                    clearPending()
-                  }}
-                >
-                  {t('sound.recordAgain')}
-                </button>
-              </div>
-            </div>
-          )}
-          {takes.isError && (
-            <p role="alert">
-              <button className="btn-secondary" onClick={() => void takes.refetch()}>
-                {t('sound.retryTakes')}
-              </button>
-            </p>
-          )}
-          {!takes.isPending && !takes.isError && !scopedTakes.length && (
-            <p className="sound-empty">{t('sound.noTakes')}</p>
-          )}
-          {scopedTakes.map((take) => (
-            <article className="sound-take-card" key={take.client_id || take.id}>
-              <div className="sound-section-heading">
-                <h3>
-                  {t('path.take', {
-                    n:
-                      (takes.data?.length || 0) -
-                      (takes.data?.findIndex((r) => r.id === take.id) || 0),
-                  })}
-                </h3>
-                <span>
-                  {take.duration !== undefined &&
-                    t('sound.seconds', { count: Math.round(take.duration) })}
-                </span>
-              </div>
-              <ClipPlayer
-                src={`${takePath}/${take.id}`}
-                title={t('sound.yourAudio', { part: label })}
-                disabled={locked}
-                onError={() => fail('playback_failed')}
-              />
-              <div className="path-actions">
-                <button
-                  className="btn-secondary"
-                  disabled={locked || !audio}
-                  onClick={() => {
-                    stopPlayback()
-                    if (reference.current) {
-                      reference.current.currentTime = 0
-                      void reference.current.play().catch(() => fail('playback_failed'))
-                    }
-                  }}
-                >
-                  {t('sound.compareReference')}
-                </button>
-                {active && (
-                  <>
-                    {!take.analysis && (
-                      <button
-                        className="btn-secondary"
-                        disabled={locked || !!pending}
-                        onClick={() => void takeAction(take, 'evaluate')}
-                      >
-                        {t('sound.reviewTake')}
-                      </button>
-                    )}
-                    <button
-                      className="btn-ghost"
-                      disabled={locked}
-                      onClick={() => void takeAction(take, 'remove')}
-                    >
-                      {t('common.delete')}
+            )}
+            {mode === 'pronunciation' && (
+              <section className="sound-takes" aria-labelledby="sound-takes-heading">
+                <h2 id="sound-takes-heading">
+                  {t('sound.takes')}{' '}
+                  <span>{t('sound.takeCount', { count: takes.data?.length || 0 })}</span>
+                </h2>
+                {takes.isError ? (
+                  <p role="alert">
+                    <button className="btn-secondary" onClick={() => void takes.refetch()}>
+                      {t('sound.retryTakes')}
                     </button>
-                  </>
+                  </p>
+                ) : (
+                  !takes.isPending &&
+                  !scopedTakes.length && <p className="sound-help">{t('sound.noTakes')}</p>
                 )}
-              </div>
-              {take.silent && <p className="sound-help">{t('sound.errors.recording_silent')}</p>}
-              {take.analysis && (
-                <div className="sound-feedback">
-                  <p className="sound-help">{t('sound.feedbackScope')}</p>
-                  <h4 tabIndex={-1} data-review-id={take.id}>
-                    {t(`sound.reviewStatus.${take.analysis.status}`)}
-                  </h4>
-                  <p>{take.analysis.summary}</p>
-                  {take.analysis.observations.map((o, i) => (
-                    <div className="sound-observation" key={i}>
-                      <blockquote lang={course?.target_language.code}>{o.quote}</blockquote>
-                      <p>{o.explanation}</p>
-                      <p>{o.practice}</p>
-                    </div>
+                <ol className="timeline">
+                  {[...scopedTakes].reverse().map((row) => (
+                    <li
+                      key={row.client_id || row.id}
+                      className={!pending && row.id === take?.id ? 'is-current' : undefined}
+                    >
+                      <button
+                        className="sound-take"
+                        aria-pressed={!pending && row.id === take?.id}
+                        disabled={locked || !!pending}
+                        onClick={() => {
+                          stopPlayback()
+                          setTakeId(row.id)
+                        }}
+                      >
+                        <strong>{t('path.take', { n: takeNumber(row) })}</strong>
+                        <span>
+                          {row.analysis
+                            ? t(`sound.reviewStatus.${row.analysis.status}`)
+                            : row.duration !== undefined &&
+                              t('sound.seconds', { count: Math.round(row.duration) })}
+                        </span>
+                      </button>
+                    </li>
                   ))}
-                  <p className="sound-next">{take.analysis.next_step}</p>
-                  <details>
-                    <summary>{t('sound.heard')}</summary>
-                    <p lang={course?.target_language.code}>{take.analysis.transcript}</p>
-                    <small>{take.analysis.model}</small>
-                  </details>
-                </div>
-              )}
-            </article>
-          ))}
-          {active && <p className="sound-help">{t('sound.analysisPrivacy')}</p>}
-        </section>
-      )}
-      <div className="path-actions sound-bottom">
-        <button
-          className="btn-secondary"
-          disabled={locked || !passage}
-          onClick={() => void transfer()}
-        >
-          {t(mode === 'shadowing' ? 'sound.toPronunciation' : 'sound.toShadowing')}
-        </button>
-        {active && (
-          <>
+                </ol>
+              </section>
+            )}
+            {sound?.focus_note && <p className="sound-focus-note">{sound.focus_note}</p>}
+            {mode === 'shadowing' && (
+              <details>
+                <summary>{t('sound.guide')}</summary>
+                <p className="sound-help">{t('sound.shadowingGuide')}</p>
+              </details>
+            )}
+          </>
+        }
+        sideActions={
+          active && (
             <button
-              className="btn-primary"
+              className="btn-secondary"
               disabled={locked || !!pending}
               onClick={() => {
                 stopPlayback()
@@ -683,12 +502,249 @@ export function SoundWorkspace({
             >
               {t('studio.finish')}
             </button>
-            <Link className="btn-ghost" to={practice.historyUrl}>
+          )
+        }
+        work={
+          <>
+            <div className="book-heading">
+              <h2>{segment ? label : t('sound.reference')}</h2>
+              {passage && (
+                <button
+                  className="btn-ghost"
+                  aria-pressed={hide}
+                  onClick={() => setHide((v) => !v)}
+                >
+                  {t(hide ? 'sound.showText' : 'sound.hideText')}
+                </button>
+              )}
+            </div>
+            {passage ? (
+              <div className="sound-reference-text" hidden={hide}>
+                <div ref={textRoot} className="sound-passage" data-part={segment ? '' : undefined}>
+                  <p data-message-id={sound?.id} data-message-revision="1" lang={target} dir="auto">
+                    {segment ? (
+                      <>
+                        {passage.slice(0, segment.start)}
+                        <mark>{passage.slice(segment.start, segment.end)}</mark>
+                        {passage.slice(segment.end)}
+                      </>
+                    ) : (
+                      passage
+                    )}
+                  </p>
+                </div>
+                <p className="sound-help">{t('sound.lookupHint')}</p>
+              </div>
+            ) : (
+              <p className="sound-help">{t('sound.emptyReference')}</p>
+            )}
+            {!active && !ready && <p className="sound-help">{t('sound.unsavedPart')}</p>}
+            {audio && (
+              <div className="sound-row sound-reference">
+                <span className="book-kicker">{t('sound.sample')}</span>
+                <AudioPlayer
+                  key={audio}
+                  src={audio}
+                  audioRef={reference}
+                  title={t('sound.referenceAudio', { part: label })}
+                  speed={speed}
+                  position={0}
+                  onSpeed={setSpeed}
+                  disabled={locked}
+                  onReload={() => void prepare()}
+                  loading={busy}
+                  onEnded={ended}
+                  onYield={() => {
+                    if (loopTimer.current) clearTimeout(loopTimer.current)
+                    looping.current = false
+                  }}
+                  onPause={() => {
+                    if (!reference.current || reference.current.ended) return
+                    comparing.current = false
+                    if (loopTimer.current) {
+                      clearTimeout(loopTimer.current)
+                      looping.current = false
+                    }
+                  }}
+                  onError={() => fail('playback_failed')}
+                />
+              </div>
+            )}
+            {(cycles > 0 || repeat) && audio && (
+              <div className="sound-cycles">
+                {cycles > 0 && <span role="status">{t('sound.cycles', { count: cycles })}</span>}
+                {repeat && (
+                  <button className="btn-ghost" onClick={stopPlayback}>
+                    {t('sound.stopPlayback')}
+                  </button>
+                )}
+              </div>
+            )}
+            {pending && (
+              <div className="sound-pending sound-own">
+                <div className="sound-row">
+                  <span className="book-kicker">{t('sound.you')}</span>
+                  <ClipPlayer src={pending.url} title={t('sound.preview')} disabled={locked} />
+                </div>
+                <p className="sound-help">{t('sound.pendingHint')}</p>
+              </div>
+            )}
+            {!pending && take && (
+              <article className="sound-take-card sound-own">
+                <div className="sound-row">
+                  <span className="book-kicker">{t('sound.you')}</span>
+                  <ClipPlayer
+                    src={`${takePath}/${take.id}`}
+                    title={t('sound.yourAudio', { part: label })}
+                    disabled={locked}
+                    onError={() => fail('playback_failed')}
+                  />
+                </div>
+                <div className="sound-take-actions">
+                  <strong>{t('path.take', { n: takeNumber(take) })}</strong>
+                  {active && !take.analysis && (
+                    <button
+                      className="btn-secondary"
+                      disabled={locked}
+                      onClick={() => void takeAction(take, 'evaluate')}
+                    >
+                      {t('sound.reviewTake')}
+                    </button>
+                  )}
+                  {active && (
+                    <button
+                      className="btn-ghost"
+                      disabled={locked}
+                      onClick={() => void takeAction(take, 'remove')}
+                    >
+                      {t('common.delete')}
+                    </button>
+                  )}
+                </div>
+                {take.silent && <p className="sound-help">{t('sound.errors.recording_silent')}</p>}
+                {active && !take.analysis && (
+                  <p className="sound-help">{t('sound.analysisPrivacy')}</p>
+                )}
+                {take.analysis && (
+                  <div className="sound-feedback chat-review">
+                    <h3 tabIndex={-1} data-review-id={take.id}>
+                      {t(`sound.reviewStatus.${take.analysis.status}`)}
+                    </h3>
+                    <p>{take.analysis.summary}</p>
+                    <div className="review-corrections">
+                      {take.analysis.observations.map((o, i) => (
+                        <article key={i}>
+                          <ReviewChange quote={o.quote} lang={target} />
+                          <p>{o.explanation}</p>
+                          <p>{o.practice}</p>
+                        </article>
+                      ))}
+                    </div>
+                    <p className="sound-next">{take.analysis.next_step}</p>
+                    <details>
+                      <summary>{t('sound.heard')}</summary>
+                      <p lang={target}>{take.analysis.transcript}</p>
+                      <small>{take.analysis.model}</small>
+                    </details>
+                    <small>{t('sound.feedbackScope')}</small>
+                  </div>
+                )}
+              </article>
+            )}
+            {mode === 'pronunciation' && active && (
+              <p
+                className="sound-capture"
+                role="status"
+                data-recording={capture.phase === 'recording'}
+              >
+                {capture.phase !== 'idle'
+                  ? t(`sound.capture.${capture.phase}`, { seconds: capture.seconds })
+                  : pending
+                    ? ''
+                    : audio
+                      ? t('sound.recordFor', { part: label })
+                      : t('sound.prepareFirst')}
+              </p>
+            )}
+            <div className="book-actions">
+              {mode === 'shadowing' && segments.length > 0 && (
+                <button
+                  className="btn-secondary"
+                  disabled={locked || partIndex < 0}
+                  onClick={() => select(partIndex === 0 ? 'all' : segments[partIndex - 1].id)}
+                >
+                  <NavigationIcon name="previous" />
+                  {t('sound.previousPart')}
+                </button>
+              )}
+              {mode === 'shadowing' && segments.length > 0 && (
+                <button
+                  className={audio ? 'btn-primary' : 'btn-secondary'}
+                  disabled={locked || partIndex >= segments.length - 1}
+                  onClick={() => select(segments[partIndex + 1].id)}
+                >
+                  {t('sound.nextPart')}
+                  <NavigationIcon name="next" />
+                </button>
+              )}
+              {pending && (
+                <button
+                  className="btn-secondary"
+                  disabled={locked}
+                  onClick={() => {
+                    stopPlayback()
+                    clearPending()
+                  }}
+                >
+                  {t('sound.recordAgain')}
+                </button>
+              )}
+              {audio && (pending || take) && !capturing && (
+                <button className="btn-secondary" disabled={locked} onClick={playBoth}>
+                  {t('sound.playBoth')}
+                </button>
+              )}
+              {pending ? (
+                <button className="btn-primary" disabled={locked} onClick={() => void save()}>
+                  {t('sound.useTake')}
+                </button>
+              ) : !audio ? (
+                prepareButton
+              ) : (
+                mode === 'pronunciation' && active && recordButton
+              )}
+            </div>
+          </>
+        }
+      />
+      <PracticeFoot
+        action={
+          <button
+            className="btn-ghost practice-carry"
+            disabled={locked || !passage}
+            onClick={() => void transfer()}
+          >
+            {t(mode === 'shadowing' ? 'sound.toPronunciation' : 'sound.toShadowing')}
+          </button>
+        }
+      >
+        <details>
+          <summary>{t('sound.models')}</summary>
+          <p>
+            {t('sound.referenceModel')}: {session.state.audio_model || '—'}
+          </p>
+          {mode === 'pronunciation' && (
+            <p>
+              {t('sound.localCapture')} {t('sound.recordPrivacy')}
+            </p>
+          )}
+          {active && (
+            <Link to={practice.historyUrl}>
               {t('practiceArchive.title', { mode: t(`studio.modes.${mode}`) })}
             </Link>
-          </>
-        )}
-      </div>
+          )}
+        </details>
+      </PracticeFoot>
       {sound && passage && !hide && (
         <ChatLexicon
           courseId={courseId}
@@ -699,49 +755,17 @@ export function SoundWorkspace({
         />
       )}
       {finishOpen && (
-        <Modal
-          title={t('studio.finish')}
+        <PracticeFinishDialog
+          archive={archive}
+          onArchive={setArchive}
+          keepHint={t('sound.archiveHint')}
+          busy={busy}
+          locked={finishLocked}
+          error={error}
           onClose={() => setFinishOpen(false)}
-          busy={busy || finishLocked}
-        >
-          <label className="reading-archive-option">
-            <input
-              type="checkbox"
-              checked={archive}
-              disabled={finishLocked || busy}
-              onChange={(e) => setArchive(e.target.checked)}
-            />
-            <span>
-              <strong>{t('reading.history.keep')}</strong>
-              <small>{t('sound.archiveHint')}</small>
-            </span>
-          </label>
-          {error && (
-            <p role="alert" className="studio-error">
-              {error}
-            </p>
-          )}
-          <div className="reading-exit-actions">
-            <button
-              className="btn-ghost"
-              disabled={busy || finishLocked}
-              onClick={() => setFinishOpen(false)}
-            >
-              {t('reading.return')}
-            </button>
-            <button className="btn-primary" disabled={busy} onClick={() => void finish()}>
-              {t('reading.history.finishAction')}
-            </button>
-          </div>
-        </Modal>
+          onFinish={() => void finish()}
+        />
       )}
-      <details className="sound-models">
-        <summary>{t('sound.models')}</summary>
-        <p>
-          {t('sound.referenceModel')}: {session.state.audio_model || '—'}
-        </p>
-        <p>{t('sound.localCapture')}</p>
-      </details>
     </div>
   )
 }

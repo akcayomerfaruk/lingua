@@ -24,10 +24,13 @@ final class Drafts {
 
 	}
 
-	/** The explanation of a selection, and the entry it would make when {@code reliable}. */
+	/**
+	 * The explanation of a selection, and the entry it would make when {@code reliable}.
+	 * @param otherMeanings wrong meanings the learner may choose between before seeing the right one
+	 */
 	record Analysis(String explanation, String kind, Boolean reliable, String term, String meaning,
 			String partOfSpeech, String level, String description, String example, String translation,
-			Map<String, String> meanings, String usage, String reason) {
+			Map<String, String> meanings, String usage, String reason, List<String> otherMeanings) {
 
 		boolean isReliable() {
 			return Boolean.TRUE.equals(reliable);

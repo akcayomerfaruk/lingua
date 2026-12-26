@@ -61,13 +61,15 @@ export interface DayEntry {
   level: WordLevel | null
   part?: string | null
 }
+/** One thing done on a day: an entry studied, or a practice such as "reading". */
+export type DayEvent = { at: string } & (
+  | { act: 'learned' | 'reviewed'; kind: 'word' | 'topic'; entry: DayEntry }
+  | { act: 'practiced'; mode: string }
+)
 export interface DailyActivity {
   day: string
-  learned_words: DayEntry[]
-  reviewed_words: DayEntry[]
-  learned_topics: DayEntry[]
-  reviewed_topics: DayEntry[]
-  practice_modes: string[]
+  /** In the order they happened. */
+  events: DayEvent[]
 }
 
 export type LearningStatus = 'new' | 'learning' | 'reviewing' | 'learned'

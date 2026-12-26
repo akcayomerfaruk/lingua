@@ -1,52 +1,45 @@
-.voice-privacy {
-  font-size: var(--text-sm);
-  color: var(--color-slate-500);
-  margin: 0 0 16px;
-  max-width: 75ch;
-}
-.voice-privacy p {
-  line-height: 1.7;
-}
 .voice-controls {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  align-items: start;
   gap: 16px;
-  padding: clamp(13px, 2vw, 24px);
-  border-bottom: 1px solid var(--color-slate-200);
-  background: var(--color-sage-50);
+  min-width: 0;
   --playback-accent: var(--study-page-ink, var(--spread-sand-dark));
   --playback-active: var(--study-page-tint, var(--spread-sand));
-}
-.voice-session-actions {
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-  justify-items: start;
 }
 .voice-status {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 26px;
-  color: var(--color-slate-700);
-  font-size: var(--text-sm);
+  gap: 16px;
+  min-height: 72px;
+  color: var(--color-slate-800);
+  font-size: var(--text-base);
 }
+/* The microphone; the ring around it grows with the voice. */
 .voice-indicator {
-  flex: 0 0 12px;
-  height: 12px;
-  border: 1px solid var(--color-sage-400);
+  display: grid;
+  flex: 0 0 64px;
+  place-items: center;
+  height: 64px;
   border-radius: 50%;
-  background: var(--color-sage-100);
+  background: var(--color-white);
+  color: var(--study-page-ink, var(--spread-sand-dark));
+  box-shadow: 0 0 0 calc(var(--voice-level, 0) * 14px)
+    color-mix(in srgb, var(--study-page-ink, var(--spread-sand-dark)) 18%, transparent);
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    box-shadow 0.12s;
 }
-.voice-indicator.phase-listening {
-  background: var(--color-sage-600);
+.voice-indicator > svg {
+  width: 24px;
+  height: 24px;
 }
-.voice-indicator.phase-speaking {
-  background: var(--color-sage-400);
+.voice-indicator:is(.phase-listening, .phase-speaking) {
+  background: var(--study-page-ink, var(--spread-sand-dark));
+  color: var(--color-white);
 }
 .voice-indicator.phase-error {
-  background: var(--color-sand-500);
+  background: var(--color-clay-50);
+  color: var(--color-clay-700);
 }
 .voice-buttons {
   display: flex;
@@ -61,17 +54,19 @@
 .voice-buttons button svg {
   flex-shrink: 0;
 }
-.voice-controls .voice-output-player {
+.voice-output-player {
+  display: grid;
+  gap: 8px;
   margin: 0;
-  background: var(--color-white);
-  border-color: var(--color-sage-200);
+  padding: 10px 14px;
 }
-.voice-controls > .reading-error {
-  grid-column: 1/-1;
+.voice-output-player > .notebook-player-tools {
+  justify-content: space-between;
+  margin: 0;
 }
-.voice-panel .chat-panel-heading {
-  background: var(--study-page-tint, var(--spread-sand));
-  color: var(--study-page-ink, var(--spread-sand-dark));
+.voice-output-player > .sound-help {
+  font-size: var(--text-xs);
+  line-height: 1.6;
 }
 .voice-pending {
   font-size: var(--text-sm);
@@ -88,27 +83,7 @@
 .voice-panel .is-user > small {
   text-align: end;
 }
-.chat-previous {
-  margin-top: 20px;
-}
-.chat-previous > div {
-  border-top: 1px solid var(--color-slate-200);
-  padding-top: 12px;
-  margin-top: 12px;
-}
-.speaking-workspace textarea {
-  display: block;
-  width: 100%;
-  border: 1px solid var(--color-slate-200);
-  border-radius: var(--radius-control);
-  padding: 12px;
-  background: var(--color-white);
-}
 @media (max-width: 47.5rem) {
-  .voice-controls {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
   .voice-buttons button {
     padding-inline: 12px;
   }
@@ -119,6 +94,33 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .voice-indicator {
-    transform: none !important;
+    box-shadow: none;
+    transition: none;
   }
+}
+
+/* The transcript as separate words; the wrong one is chosen by touching it. */
+.voice-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 11rem;
+  overflow-y: auto;
+  padding: 2px;
+}
+.voice-words > button {
+  padding: 6px 11px;
+  border: 1px solid var(--color-slate-200);
+  border-radius: 999px;
+  color: var(--color-slate-800);
+  font: 400 var(--text-lg)/1.3 var(--font-serif);
+  cursor: pointer;
+}
+.voice-words > button:hover {
+  border-color: var(--spread-sand-ink);
+  background: var(--spread-sand);
+}
+.voice-words > button:focus-visible {
+  outline: 2px solid var(--color-sage-600);
+  outline-offset: 1px;
 }

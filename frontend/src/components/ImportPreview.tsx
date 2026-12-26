@@ -12,9 +12,9 @@ export function ImportPreview({
   const pages = Math.max(1, Math.ceil(rows.length / 10))
   const current = Math.min(page, pages - 1)
   return (
-    <section aria-label={t('library.preview')} className="space-y-2">
+    <section aria-label={t('library.preview')} className="import-entries">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="field-label mb-0">{t('library.preview')}</h3>
+        <h3 className="book-kicker">{t('library.preview')}</h3>
         {pages > 1 && (
           <div className="flex items-center gap-2 text-xs text-slate-500">
             <button

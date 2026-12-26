@@ -3,7 +3,6 @@
     "interfaceLanguage": "Language",
     "footer": "At your own pace, a little every day.",
     "words": "My words",
-    "eyebrow": "Word notebook",
     "entry": "Word page",
     "selectHint": "Choose a word to open its page.",
     "native": "Native language: {{language}}"
@@ -68,14 +67,14 @@
     "pagination": "Topic pages",
     "resetConfirm": "This will reset the topic's review progress. Change to \"{{status}}\"?",
     "deleteConfirm": "Delete the topic “{{name}}”?",
-    "eyebrow": "Topic notebook",
     "importTitle": "Import topics",
     "importHint": "Choose a CSV or TXT file. Columns: title, description, level, labels. Export for an example. Labels are preserved; existing titles are skipped and new topics start as Not started.",
     "importSummary": "{{n}} new topics · {{skipped}} existing or duplicate titles skipped",
     "importSuccess": "{{n}} topics added.",
     "importConfirm": "Import {{n}} topics",
     "importError": "Could not read the file. Check the headers, topic titles, A1–C2 levels and JSON label list.",
-    "exportConfirm": "Export {{n}} topics matching the current filters?"
+    "exportConfirm": "Export {{n}} topics matching the current filters?",
+    "fixTitle": "Correct the title"
   },
   "words": {
     "searchPlaceholder": "Search words…",
@@ -98,7 +97,6 @@
     "suggestSenseUnknownPos": "word",
     "import": "Import",
     "importTitle": "Import words",
-    "importChooseFile": "Choose file",
     "importDropHint": "Drag a CSV or TXT file here, or click to browse",
     "importLabelName": "Label name",
     "importSummaryNew": "{{n}} new words",
@@ -161,7 +159,10 @@
       "status": "Status",
       "part_of_speech": "Type",
       "label": "Label"
-    }
+    },
+    "useSense": "Use this meaning",
+    "didYouMean": "Did you mean this?",
+    "keepMine": "Keep what I wrote"
   },
   "labels": {
     "colors": {
@@ -185,7 +186,9 @@
     "deleteConfirm": "Delete the label “{{name}}”? It will be removed from everything that uses it.",
     "all": "All",
     "filterByLabel": "Filter by label",
-    "new": "New label"
+    "new": "New label",
+    "entries": "Entries with this label",
+    "noEntries": "Nothing has this label yet."
   },
   "backend": {
     "offline": "Offline"
@@ -195,11 +198,13 @@
     "targetEqualsNative": "Target and native language cannot be the same.",
     "importReplaceWordNotFound": "Word to replace was not found.",
     "entryChanged": "This record was changed somewhere else, so your changes were not saved. Loading the current version discards what you typed here.",
-    "loadLatest": "Load current version",
     "notebookDeletionPending": "The same notebook is being deleted. Undo the deletion or wait a few seconds.",
     "importUnknownWordType": "Unknown word type.",
     "importWordChanged": "This word was changed somewhere else. Open the file again.",
-    "importLessonInProgress": "This word has an unfinished lesson. Edit it from its own page."
+    "importLessonInProgress": "This word has an unfinished lesson. Edit it from its own page.",
+    "yourVersion": "What you wrote",
+    "savedVersion": "What is saved",
+    "keepChosen": "Keep the chosen one"
   },
   "common": {
     "notSelected": "Not selected",
@@ -271,7 +276,10 @@
     "collection": "In your notebook",
     "wordEntry": "Word",
     "topicEntry": "Topic",
-    "unavailableEntries": "Earlier entries with unavailable details: {{n}}. Your activity count is preserved."
+    "unavailableEntries": "Earlier entries with unavailable details: {{n}}. Your activity count is preserved.",
+    "didLearn": "Learned",
+    "didReview": "Reviewed",
+    "didPractice": "Practised"
   },
   "usability": {
     "searchTopics": "Search topic…",
@@ -331,7 +339,6 @@
     "prepareAudio": "Prepare recording",
     "reloadAudio": "Load saved recording",
     "speed": "Playback speed",
-    "transcript": "Show transcript",
     "you": "You",
     "correction": "See suggestion",
     "yourWriting": "Your writing",
@@ -347,8 +354,6 @@
     "versions": "Earlier versions",
     "hint": "I’m stuck",
     "finish": "Finish this session",
-    "continueWith": "Take this a little further",
-    "optional": "Optional: carry this text into another kind of practice.",
     "chooseModel": "Choose a model",
     "settingsSaved": "Saved",
     "liveError": "Check microphone permission and Live model settings, then try again.",
@@ -398,7 +403,21 @@
         "shadowing": "Listen and repeat along with the example to practice its rhythm.",
         "pronunciation": "Listen to the example, record your voice and compare."
       }
-    }
+    },
+    "carry": "Continue in another practice",
+    "carryQuestion": "Where should we take this text?",
+    "carryHints": {
+      "writing": "Write a text about it",
+      "chat": "Exchange messages about it",
+      "speaking": "Talk about it out loud"
+    },
+    "openReview": "Open review",
+    "backTo": {
+      "writing": "Back to your text",
+      "chat": "Back to the chat",
+      "speaking": "Back to the conversation"
+    },
+    "allNotes": "All notes"
   },
   "journey": {
     "format": "Writing format",
@@ -428,13 +447,13 @@
     "next": "Next entry",
     "basics": "Basic information",
     "classification": "Classification",
-    "examples": "Example and translation"
+    "examples": "Example and translation",
+    "inNotebook": "In your notebook"
   },
   "path": {
     "error": "Could not finish just now. Your work is kept; please try again.",
     "chooseWord": "Choose a word",
     "soundText": "Text to practise",
-    "yourVoice": "Your voice",
     "record": "Start recording",
     "stop": "Stop recording",
     "take": "Take {{n}}",
@@ -472,7 +491,12 @@
     "answerRevealed": "Answer",
     "continue": "Next sentence",
     "nextStage": "Continue to writing",
-    "finishStage": "Finish this section"
+    "finishStage": "Finish this section",
+    "wordRight": "You used the word correctly",
+    "topicRight": "You applied the topic correctly",
+    "focusRightHint": "The sentence needs one small correction; it counts towards your progress.",
+    "writeInLanguage": "Write your sentence in {{language}}.",
+    "writeInLanguageHint": "This answer was not counted. Your text is still here; edit it and check again."
   },
   "quickAdd": {
     "more": "More fields",
@@ -480,7 +504,6 @@
     "firstWord": "Add your first word",
     "firstTopic": "Add your first topic",
     "backToday": "Back to Today",
-    "pending": "Pending ({{count}})",
     "moreWord": "Type, level, labels, example",
     "moreTopic": "Level, labels"
   },
@@ -503,17 +526,14 @@
     "none_learning": "Nothing is being learned right now."
   },
   "studySelection": {
-    "learnedToday": "Learned today",
-    "reviewedToday": "Reviewed today",
-    "noLearningToday": "You haven’t learned any words today.",
-    "noReviewsToday": "You haven’t reviewed any words today.",
-    "noTopicLearningToday": "You haven't learned any topics today.",
-    "noTopicReviewsToday": "You haven't reviewed any topics today.",
     "allLevels": "All levels",
     "allParts": "All word types",
     "noDueWords": "No words are due for review.",
-    "emptyLearn": "No entries to learn.",
-    "emptyReview": "No entries in the reviewing stage."
+    "emptyReview": "No entries in the reviewing stage.",
+    "notStartedWords_one": "{{count}} word not started yet",
+    "notStartedWords_other": "{{count}} words not started yet",
+    "notStartedTopics_one": "{{count}} topic not started yet",
+    "notStartedTopics_other": "{{count}} topics not started yet"
   },
   "reading": {
     "history": {
@@ -544,7 +564,6 @@
     "collectForReading": "Collect",
     "collecting": "Collecting…",
     "savingHistory": "Saving to reading history…",
-    "checkQuestion": "Check answer",
     "verdictCorrect": "Correct",
     "verdictWrong": "Incorrect",
     "locateEvidence": "Show in text",
@@ -571,8 +590,6 @@
     "preparing": "Preparing your text…",
     "tooShort": "Enter at least 30 words so questions can be prepared.",
     "wordCount": "{{count}} words",
-    "showQuestions": "Show questions",
-    "hideQuestions": "Hide questions",
     "preparingQuestions": "Preparing questions…",
     "questions": "Questions",
     "explain": "Explain",
@@ -662,7 +679,13 @@
     "entryTitle": "Word or topic title",
     "editHint": "Changing the word or meaning prepares its related details again.",
     "yourAnswer": "Your answer",
-    "correctAnswer": "Correct answer"
+    "correctAnswer": "Correct answer",
+    "checkAnswers": "Check answers",
+    "answeredCount": "{{count}} / {{total}} answered",
+    "guess": "What do you think it means?",
+    "showMeaning": "Show it directly",
+    "guessRight": "You guessed right.",
+    "guessWrong": "Your guess: {{meaning}}"
   },
   "practiceArchive": {
     "messageCount_one": "{{count}} message",
@@ -672,12 +695,15 @@
     "empty": "No saved activities yet",
     "emptyHint": "Choose “Add to history” when you finish an activity.",
     "keepHint": "The activity and any prepared audio or recordings you added are saved in this notebook.",
-    "deleteConfirm": "Delete “{{title}}” and its contents?"
+    "deleteConfirm": "Delete “{{title}}” and its contents?",
+    "question": "Keep this practice?",
+    "discard": "Finish without keeping",
+    "discardHint": "The content is deleted; only the fact that you finished stays.",
+    "reopen": "Open again"
   },
   "listening": {
     "duration": "Listening time",
     "paste": "Text you want to listen to",
-    "hideTranscript": "Hide transcript",
     "history": "Listening history",
     "search": "Search study titles…",
     "sort": "Sort",
@@ -701,7 +727,9 @@
       "audio": "Preparing the audio…"
     },
     "saveError": "Progress could not be saved. Retry before leaving.",
-    "topicRequired": "Enter a topic or let AI choose."
+    "topicRequired": "Enter a topic or let AI choose.",
+    "transcript": "Text",
+    "transcriptLater": "The text and questions appear when you open it."
   },
   "reliability": {
     "editTitle": "Study in progress",
@@ -718,7 +746,11 @@
     "practiced": "Other practice",
     "discardDraft": "Discard unsaved changes?",
     "unsaved": "You have unsaved changes. Leave and discard this draft?",
-    "receiptHint": "A confirmation record without text or audio is kept for 24 hours to avoid counting a completion twice."
+    "receiptHint": "A confirmation record without text or audio is kept for 24 hours to avoid counting a completion twice.",
+    "keepProgressHint": "Your correct answers still count.",
+    "resetProgressHint": "The practice starts again from the beginning.",
+    "saveHint": "What you wrote stays in your notebook.",
+    "discardHint": "What you wrote is deleted."
   },
   "writingReview": {
     "expectations": "What to include",
@@ -816,7 +848,8 @@
     "changeFile": "Choose another file",
     "ambiguousTerm": "Several entries have this word. It is skipped to avoid replacing the wrong entry.",
     "importPartialError": "Import could not be completed. Added entries were kept; existing titles will be skipped when you retry.",
-    "restoreSuggestion": "Restore my text"
+    "restoreSuggestion": "Restore my text",
+    "file": "File"
   },
   "lessonNotebook": {
     "steps": "Study steps",
@@ -825,11 +858,8 @@
     "usage": "Usage",
     "watchFor": "Watch for",
     "examples": "In sentences",
-    "independent": "Independent correct",
-    "writingAttempts": "Written answers",
-    "mistakes": "Incorrect answers",
+    "mistakes": "Wrong attempts",
     "answersViewed": "Answers viewed",
-    "support": "Support used",
     "acceptedNote": "Correct, with a small note",
     "polishedAnswer": "Corrected spelling",
     "naturalAnswer": "A natural answer",
@@ -876,7 +906,10 @@
       "provider_busy": "The AI service is busy. Try again in a moment.",
       "provider_timeout": "The AI service took too long to respond. You can try again.",
       "daily_ai_limit": "You have used up today's AI requests. You can go on tomorrow."
-    }
+    },
+    "sentencesWritten": "You wrote 5 sentences in {{count}} attempts.",
+    "writtenAtOnce": "Written at the first attempt, without a hint: {{count}}",
+    "wholeLesson": "In the whole lesson"
   },
   "chat": {
     "partner": "AI conversation partner",
@@ -961,7 +994,9 @@
       "pending": "Saving transcript…",
       "failed": "Sync failed",
       "live": "Being transcribed…"
-    }
+    },
+    "editLabel": "What did you say?",
+    "tapWord": "Tap the wrong word; what you type replaces it."
   },
   "sound": {
     "shadowingIntro": "Listen, follow the rhythm and repeat in your own time.",
@@ -989,7 +1024,6 @@
     "hideText": "Hide text",
     "lookupHint": "Select a word or expression to see its meaning and add it to your notebook.",
     "emptyReference": "Prepare a short text and its example audio when you are ready.",
-    "loadAgain": "Load example again",
     "unsavedPart": "This part has no saved audio. Start a new practice from this text to prepare it.",
     "referenceAudio": "Example audio: {{part}}",
     "yourAudio": "Your recording: {{part}}",
@@ -1015,7 +1049,6 @@
     "recordAgain": "Record again",
     "retryTakes": "Reload recordings",
     "noTakes": "No recordings for this part yet.",
-    "compareReference": "Listen to the example",
     "reviewTake": "Review recording",
     "feedbackScope": "AI guidance from this recording. It is not a certified pronunciation score.",
     "reviewStatus": {
@@ -1063,7 +1096,12 @@
       "sound_audio_limit": "This practice has reached its audio limit. Continue with prepared parts or start a new practice."
     },
     "previousPart": "Previous part",
-    "nextPart": "Next part"
+    "nextPart": "Next part",
+    "playBoth": "Play both in a row",
+    "takes": "Your takes",
+    "sample": "Sample",
+    "you": "You",
+    "guide": "How it works"
   },
   "audioPlayer": {
     "play": "Play audio",
@@ -1097,11 +1135,24 @@
     "invalidCredentials": "The email or password is incorrect.",
     "emailTaken": "This email is already registered.",
     "invalidInput": "Check your email and password.",
-    "failed": "This did not work. Check your connection and try again."
+    "failed": "This did not work. Check your connection and try again.",
+    "menu": "Account"
   },
   "fieldMessage": {
     "required": "Fill in this field.",
     "tooShort": "Enter at least {{count}} characters.",
     "email": "Enter a valid email address."
+  },
+  "lessonHistory": {
+    "words": "Word history",
+    "topics": "Topic history",
+    "searchWords": "Search words…",
+    "searchTopics": "Search topics…",
+    "reviewed": "Reviewed",
+    "empty": "No finished lessons yet",
+    "emptyHint": "Every lesson you finish appears here with the sentences you wrote.",
+    "openWord": "Open word",
+    "openTopic": "Open topic",
+    "sentences": "Sentences you wrote"
   }
 }

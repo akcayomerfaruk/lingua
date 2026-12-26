@@ -6,6 +6,7 @@ import type { DayEntry, Language } from '../types'
 import { EntryDialog } from './EntryDialog'
 import { LoadingState } from './LoadingBar'
 import { TopicNotebookDetail, WordNotebookDetail } from './NotebookDetail'
+import { ErrorNotice } from './ErrorNotice'
 
 /** Shows a studied word or topic in the same side panel as the Words and Topics pages. */
 export function DayEntryPanel({
@@ -35,27 +36,26 @@ export function DayEntryPanel({
   })
   const { isError, refetch } = kind === 'word' ? word : topic
   return (
-    <EntryDialog title={entry.title} onClose={onClose}>
+    <EntryDialog
+      title={entry.title}
+      entryTitle={Boolean(word.data || topic.data)}
+      eyebrow={t(kind === 'word' ? 'notebook.entry' : 'topics.entry')}
+      onClose={onClose}
+    >
       {word.data ? (
         <div className="entry-reader">
           <WordNotebookDetail
             word={word.data}
             meaningLangs={[course.native_language, ...course.helper_languages]}
             targetLang={course.target_language}
-            showCaption={false}
           />
         </div>
       ) : topic.data ? (
         <div className="entry-reader">
-          <TopicNotebookDetail topic={topic.data} showCaption={false} />
+          <TopicNotebookDetail topic={topic.data} />
         </div>
       ) : isError ? (
-        <div role="alert">
-          <p>{t('desk.loadError')}</p>
-          <button type="button" className="btn-secondary" onClick={() => void refetch()}>
-            {t('insights.retry')}
-          </button>
-        </div>
+        <ErrorNotice onRetry={() => void refetch()}>{t('desk.loadError')}</ErrorNotice>
       ) : (
         <LoadingState label={t('common.loading')} />
       )}

@@ -12,12 +12,14 @@ import {
 } from '../api/practice'
 import { renderStudyPassage, usePassageCollection } from '../hooks/usePassageCollection'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
+import { useSpokenSentence } from '../hooks/useSpokenSentence'
 import { AudioPlayer } from './AudioPlayer'
 import { NavigationIcon } from './NavigationIcon'
 import { Modal } from './Modal'
 import { StudyBackControl } from './StudyBackControl'
-import { StudyDisclosure } from './StudyDisclosure'
+import { StudyTabs } from './StudyTabs'
 import { StudyQuestions, type QuestionChecks, type StudyAnswer } from './StudyQuestions'
+import { ErrorNotice } from './ErrorNotice'
 
 type Progress = { selections?: (number | null)[]; position?: number; speed?: number }
 
@@ -39,10 +41,11 @@ export function ListeningStudy({
   const current = useRef(initial)
   const mounted = useRef(false)
   const queue = useRef(Promise.resolve())
-  const [transcriptOpen, setTranscriptOpen] = useState(false)
-  const [showQuestions, setShowQuestions] = useState(false)
+  // The text stays out of sight until it is asked for.
+  const [tab, setTab] = useState<'questions' | 'text'>(
+    initial.state.material?.questions.length ? 'questions' : 'text',
+  )
   const [evidence, setEvidence] = useState<{ index: number; quote: string } | null>(null)
-  const transcriptPanel = useRef<HTMLDivElement>(null)
   const audioRef = useRef<HTMLAudioElement>(null)
   const [audioUrl, setAudioUrl] = useState('')
   const [audioError, setAudioError] = useState(false)
@@ -65,9 +68,17 @@ export function ListeningStudy({
     material.passage,
     targetCode,
     errorMessage,
-    transcriptOpen,
+    tab === 'text',
   )
   const { passageRef, count, saving, saveError, save } = collection
+  useSpokenSentence({
+    audio: audioRef,
+    url: audioUrl,
+    text: material.passage,
+    language: targetCode,
+    container: passageRef,
+    active: tab === 'text',
+  })
   const hasUnsaved = count > 0 || progressError
   const blocker = useBlocker(hasUnsaved)
   const results = material.questions.map((question, index): StudyAnswer | null => {
@@ -123,20 +134,9 @@ export function ListeningStudy({
   }, [courseId, initial.id, initial.has_audio, reloads])
   useEffect(() => {
     if (!evidence) return
-    let cancelled = false
-    const frame = requestAnimationFrame(async () => {
-      await Promise.allSettled(
-        (transcriptPanel.current?.getAnimations() ?? []).map((animation) => animation.finished),
-      )
-      if (cancelled) return
-      const target = passageRef.current?.querySelector('mark') ?? passageRef.current
-      target?.focus({ preventScroll: true })
-      target?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })
-    })
-    return () => {
-      cancelled = true
-      cancelAnimationFrame(frame)
-    }
+    const target = passageRef.current?.querySelector('mark') ?? passageRef.current
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })
   }, [evidence, passageRef])
 
   function update(next: PracticeSession) {
@@ -225,119 +225,109 @@ export function ListeningStudy({
   }
 
   function returnToQuestion() {
-    const feedback = document.getElementById(`listening-questions-feedback-${evidence?.index}`)
+    const index = evidence?.index
+    setTab('questions')
     setEvidence(null)
-    feedback?.focus({ preventScroll: true })
-    feedback?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })
+    requestAnimationFrame(() => {
+      const feedback = document.getElementById(`listening-questions-feedback-${index}`)
+      feedback?.focus({ preventScroll: true })
+      feedback?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })
+    })
   }
 
   return (
     <div className="reading-page listening-study">
       <StudyBackControl to={backUrl} />
-      <div className="reading-toolbar">{collection.button}</div>
-      <section className="reading-paper listening-player" aria-labelledby="listening-title">
-        <header className="listening-title">
-          <span className="listening-title-icon">
-            <NavigationIcon name="headphones" />
-          </span>
-          <h1 className="session-title" id="listening-title" lang={targetCode} dir="auto">
-            {material.title}
-          </h1>
-          {state.level && (
-            <span
-              className="lesson-level reading-paper-level"
-              aria-label={`${t('reading.level')} ${state.level}`}
-            >
-              {state.level}
-            </span>
-          )}
-        </header>
-        {!initial.has_audio ? (
-          <p className="reading-muted">{t('listening.noAudio')}</p>
-        ) : audioUrl ? (
-          <AudioPlayer
-            key={audioUrl}
-            src={audioUrl}
-            title={material.title}
-            audioRef={audioRef}
-            speed={speed}
-            position={state.audio_position ?? 0}
-            onProgress={audioProgress}
-            onSpeed={setSpeed}
-            onReload={reloadAudio}
-          />
-        ) : audioError ? (
-          <div role="alert" className="reading-error">
-            {t('audioPlayer.error')}{' '}
-            <button type="button" className="btn-secondary" onClick={reloadAudio}>
-              {t('insights.retry')}
-            </button>
+      <div className="open-book listening-book">
+        <section className="book-side listening-player" aria-labelledby="listening-title">
+          <div className="book-fixed">
+            <header className="listening-title">
+              <p className="book-kicker">
+                {t('studio.modes.listening')}
+                {state.level && (
+                  <span
+                    className="lesson-level session-status reading-paper-level"
+                    aria-label={`${t('reading.level')} ${state.level}`}
+                  >
+                    {state.level}
+                  </span>
+                )}
+              </p>
+              <h1 className="session-title" id="listening-title" lang={targetCode} dir="auto">
+                {material.title}
+              </h1>
+            </header>
+            {!initial.has_audio ? (
+              <p className="reading-muted">{t('listening.noAudio')}</p>
+            ) : audioUrl ? (
+              <AudioPlayer
+                key={audioUrl}
+                src={audioUrl}
+                title={material.title}
+                audioRef={audioRef}
+                speed={speed}
+                position={state.audio_position ?? 0}
+                onProgress={audioProgress}
+                onSpeed={setSpeed}
+                onReload={reloadAudio}
+              />
+            ) : audioError ? (
+              <ErrorNotice onRetry={reloadAudio}>{t('audioPlayer.error')}</ErrorNotice>
+            ) : (
+              <p role="status">{t('common.loading')}</p>
+            )}
+            {progressError && (
+              <ErrorNotice onRetry={() => saveProgress({})}>{t('listening.saveError')}</ErrorNotice>
+            )}
+            <div className="book-actions">{collection.button}</div>
           </div>
-        ) : (
-          <p role="status">{t('common.loading')}</p>
-        )}
-        {progressError && (
-          <div role="alert" className="listening-save-state reading-error">
-            {t('listening.saveError')}
-            <button type="button" className="btn-secondary" onClick={() => saveProgress({})}>
-              {t('insights.retry')}
-            </button>
-          </div>
-        )}
-      </section>
-      <StudyDisclosure
-        id="listening-transcript"
-        open={transcriptOpen}
-        panelRef={transcriptPanel}
-        label={t(transcriptOpen ? 'listening.hideTranscript' : 'studio.transcript')}
-        onToggle={() => {
-          setTranscriptOpen(!transcriptOpen)
-          setEvidence(null)
-          window.getSelection()?.removeAllRanges()
-        }}
-      >
-        {material.title?.trim() && (
-          <h2 className="listening-transcript-title" lang={targetCode} dir="auto">
-            {material.title}
-          </h2>
-        )}
-        <div
-          ref={passageRef}
-          tabIndex={0}
-          lang={targetCode}
-          dir="auto"
-          className="reading-passage listening-source"
-        >
-          {renderStudyPassage(material.passage, evidence?.quote)}
-        </div>
-      </StudyDisclosure>
-      {material.questions.length > 0 && (
-        <StudyDisclosure
-          id="listening-question-panel"
-          open={showQuestions}
-          label={t(showQuestions ? 'reading.hideQuestions' : 'reading.showQuestions')}
-          onToggle={() => {
-            setShowQuestions(!showQuestions)
-            setEvidence(null)
-          }}
-        >
-          <StudyQuestions
-            id="listening-questions"
-            questions={material.questions}
-            results={results}
-            answers={answers}
-            checks={checks}
-            targetCode={targetCode}
-            disabled={session.status !== 'active'}
-            onChoose={choose}
-            checkAnswer={checkAnswer}
-            showEvidence={(index, quote) => {
-              setTranscriptOpen(true)
-              setEvidence({ index, quote })
+        </section>
+        <section className="book-page">
+          <StudyTabs
+            label={material.title}
+            value={tab}
+            onChange={(next) => {
+              setTab(next)
+              setEvidence(null)
+              window.getSelection()?.removeAllRanges()
             }}
+            options={[
+              ...(material.questions.length
+                ? [{ value: 'questions' as const, label: t('reading.questions') }]
+                : []),
+              { value: 'text' as const, label: t('listening.transcript') },
+            ]}
           />
-        </StudyDisclosure>
-      )}
+          <div hidden={tab !== 'questions'}>
+            <StudyQuestions
+              id="listening-questions"
+              questions={material.questions}
+              results={results}
+              answers={answers}
+              checks={checks}
+              targetCode={targetCode}
+              disabled={session.status !== 'active'}
+              onChoose={choose}
+              checkAnswer={checkAnswer}
+              showEvidence={(index, quote) => {
+                setTab('text')
+                setEvidence({ index, quote })
+              }}
+            />
+          </div>
+          <div
+            id="listening-transcript"
+            hidden={tab !== 'text'}
+            ref={passageRef}
+            tabIndex={0}
+            lang={targetCode}
+            dir="auto"
+            className="reading-passage listening-source"
+          >
+            {renderStudyPassage(material.passage, evidence?.quote)}
+          </div>
+        </section>
+      </div>
       {evidence && (
         <button
           type="button"
@@ -358,11 +348,7 @@ export function ListeningStudy({
           className="reading-dialog"
         >
           <p>{count ? t('reading.unsavedHint', { count }) : t('listening.saveError')}</p>
-          {saveError && (
-            <p role="alert" className="reading-error">
-              {saveError}
-            </p>
-          )}
+          {saveError && <ErrorNotice>{saveError}</ErrorNotice>}
           <div className="reading-exit-actions">
             {count > 0 && (
               <button

@@ -42,7 +42,7 @@ import {
 } from '../lib/selectedLanguage'
 import type { Language } from '../types'
 import { libraryView, rememberCover } from '../lib/notebookTransition'
-import '../notebook-library.css'
+import { CourseMeta, NotebookCover } from '../components/NotebookCover'
 
 // Empty cells in the last grid row are not targets in the row above them.
 const shelfCollision: CollisionDetection = (args) => {
@@ -170,6 +170,10 @@ export function LanguagesPage({ inlineCreateOpen }: { inlineCreateOpen: boolean 
     const ok = await confirm({
       message: t('languages.deleteConfirm', { name: identity(lang) }),
       kind: 'delete',
+      entry: {
+        title: langName(t, lang.code, lang.name),
+        detail: `${t('languages.nativeLabel')}: ${langName(t, lang.native_language.code, lang.native_language.native_name)}`,
+      },
     })
     if (ok)
       deleteLang.mutate(lang.id, {
@@ -355,30 +359,14 @@ export function LanguagesPage({ inlineCreateOpen }: { inlineCreateOpen: boolean 
                     </svg>
                   )}
                 </span>
-                <div className="notebook-cover-topline">
-                  <span className="notebook-cover-code">{lang.code.toUpperCase()}</span>
-                  {selectedSlug === courseSlug(lang) && (
-                    <span className="notebook-cover-current">
-                      {t('notebookLibrary.lastOpened')}
-                    </span>
-                  )}
-                </div>
-                <div className="notebook-cover-content">
-                  <h2>{langName(t, lang.code, lang.name)}</h2>
-                  <p
-                    className="notebook-cover-local-name"
-                    aria-hidden={
-                      normalizeLanguageSearch(lang.native_name) ===
-                        normalizeLanguageSearch(langName(t, lang.code, lang.name)) || undefined
-                    }
-                  >
-                    {normalizeLanguageSearch(lang.native_name) !==
-                      normalizeLanguageSearch(langName(t, lang.code, lang.name)) &&
-                      lang.native_name}
-                  </p>
-                  <CourseMeta lang={lang} />
+                <NotebookCover
+                  course={lang}
+                  note={
+                    selectedSlug === courseSlug(lang) ? t('notebookLibrary.lastOpened') : undefined
+                  }
+                >
                   <CoverCounts id={lang.id} />
-                </div>
+                </NotebookCover>
               </Link>
             </li>
           ))}
@@ -396,31 +384,6 @@ export function LanguagesPage({ inlineCreateOpen }: { inlineCreateOpen: boolean 
           }}
         />
       )}
-    </div>
-  )
-}
-
-function CourseMeta({ lang }: { lang: Language }) {
-  const { t } = useTranslation()
-  return (
-    <div className="notebook-cover-meta">
-      <p>
-        <span>{t('languages.nativeLabel')}:</span>{' '}
-        {langName(t, lang.native_language.code, lang.native_language.native_name)}
-      </p>
-      <p
-        className="notebook-cover-helpers"
-        aria-hidden={lang.helper_languages.length === 0 || undefined}
-      >
-        {lang.helper_languages.length > 0 && (
-          <>
-            <span>{t('languages.helperLabel')}:</span>{' '}
-            {lang.helper_languages
-              .map((helper) => langName(t, helper.code, helper.name))
-              .join(', ')}
-          </>
-        )}
-      </p>
     </div>
   )
 }
@@ -485,7 +448,7 @@ function SortableLangCard({
       <div className="notebook-organizer-content">
         <span className="notebook-cover-code">{lang.code.toUpperCase()}</span>
         <h2>{langName(t, lang.code, lang.name)}</h2>
-        <CourseMeta lang={lang} />
+        <CourseMeta course={lang} />
       </div>
       <div className="notebook-organizer-actions">
         <div className="notebook-order-buttons">

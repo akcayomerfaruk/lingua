@@ -3,107 +3,71 @@ import { useId, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Label, LanguageBrief, LearningStatus, Topic, Word } from '../types'
 import { langName } from '../lib/langName'
+import { EntryStudyLink } from './EntryStudyLink'
 import { LabelBadge } from './LabelBadge'
+import { NavigationIcon } from './NavigationIcon'
 import { SpeakButton } from './SpeakButton'
 
-type DetailActions = { onEdit?: () => void; onExpand?: () => void; showCaption?: boolean }
-
-function DetailFrame({
-  kind,
+/** The word or topic as it looks everywhere: name, sound and meaning on one tinted card. */
+export function EntryCard({
   title,
-  identityDetails,
-  onEdit,
-  onExpand,
-  showCaption = true,
+  titleId,
+  lang,
+  sound,
+  phonetic,
   children,
-}: DetailActions & {
-  kind: 'word' | 'topic'
+  chips,
+}: {
   title: string
-  identityDetails?: ReactNode
-  children: ReactNode
+  titleId?: string
+  lang?: string
+  sound?: ReactNode
+  phonetic?: string
+  children?: ReactNode
+  chips?: ReactNode
 }) {
-  const { t } = useTranslation()
-  const identityId = useId()
   return (
-    <article className="entry-detail" aria-labelledby={identityId}>
-      {(showCaption || onEdit || onExpand) && (
-        <header className="entry-detail-toolbar">
-          {showCaption && (
-            <p className="entry-detail-kicker">
-              {t(kind === 'word' ? 'notebook.entry' : 'topics.entry')}
-            </p>
-          )}
-          <div className="entry-detail-actions">
-            {onExpand && (
-              <button
-                type="button"
-                className="entry-expand"
-                onClick={onExpand}
-                title={t('detail.expand')}
-                aria-label={t('detail.expand')}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </button>
-            )}
-            {onEdit && (
-              <button type="button" className="entry-edit" onClick={onEdit}>
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="m4 20 4-1L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Zm10-13 3 3"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                {t('common.edit')}
-              </button>
-            )}
-          </div>
-        </header>
-      )}
-      <div className="entry-identity">
-        <h2 id={identityId} className="entry-detail-title">
+    <div className="entry-card">
+      <div className="entry-card-heading">
+        <h2 id={titleId} className="entry-detail-title" lang={lang} dir="auto">
           {title}
         </h2>
-        {identityDetails}
+        {sound}
       </div>
+      {phonetic && <p className="entry-phonetic">{phonetic}</p>}
       {children}
-    </article>
+      {chips && <div className="entry-chips">{chips}</div>}
+    </div>
   )
 }
 
-function DetailFacts({ level, type }: { level: string | null; type?: string }) {
+function EntryChips({
+  level,
+  type,
+  labels,
+}: {
+  level: string | null
+  type?: string
+  labels: Label[]
+}) {
   const { t } = useTranslation()
+  if (!level && !type && !labels.length) return null
   return (
-    <dl className="entry-facts">
-      {type && (
-        <div>
-          <dt>{t('words.fields.part_of_speech')}</dt>
-          <dd>{type}</dd>
-        </div>
+    <>
+      {level && (
+        <span className="entry-chip" title={t('words.fields.level')}>
+          {level}
+        </span>
       )}
-      <div>
-        <dt>{t('words.fields.level')}</dt>
-        <dd>{level || '—'}</dd>
-      </div>
-    </dl>
+      {type && (
+        <span className="entry-chip" title={t('words.fields.part_of_speech')}>
+          {type}
+        </span>
+      )}
+      {labels.map((label) => (
+        <LabelBadge key={label.id} label={label} />
+      ))}
+    </>
   )
 }
 
@@ -117,7 +81,7 @@ function DetailProgress({
   const { t, i18n } = useTranslation()
   return (
     <div className="entry-progress">
-      <span className="entry-section-label">{t('detail.learningStatus')}</span>
+      <span className="sr-only">{t('detail.learningStatus')}</span>
       <span className="entry-status" data-status={status}>
         <i aria-hidden="true" />
         {t(`learning.${status}`)}
@@ -137,15 +101,6 @@ function DetailProgress({
   )
 }
 
-function DetailGroup({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="entry-detail-group">
-      <h3>{title}</h3>
-      {children}
-    </section>
-  )
-}
-
 function DetailDisclosure({ title, children }: { title: string; children: ReactNode }) {
   return (
     <details className="entry-form-disclosure">
@@ -158,36 +113,27 @@ function DetailDisclosure({ title, children }: { title: string; children: ReactN
   )
 }
 
-function DetailSection({
-  title,
-  children,
-  primary = false,
-  heading: Heading = 'h4',
-}: {
-  title: string
-  children: ReactNode
-  primary?: boolean
-  heading?: 'h3' | 'h4'
-}) {
+function DetailSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className={`entry-section${primary ? ' entry-section-primary' : ''}`}>
-      <Heading className="entry-section-label">{title}</Heading>
+    <section className="entry-section">
+      <h3 className="entry-section-label">{title}</h3>
       {children}
     </section>
   )
 }
 
-function DetailLabels({ labels, heading }: { labels: Label[]; heading?: 'h3' | 'h4' }) {
+/** The page's own actions; a dialog puts the same ones in its footer. */
+function DetailActions({ onEdit, children }: { onEdit?: () => void; children: ReactNode }) {
   const { t } = useTranslation()
-  if (!labels.length) return null
+  if (!onEdit) return null
   return (
-    <DetailSection title={t('nav.labels')} heading={heading}>
-      <div className="flex flex-wrap gap-2">
-        {labels.map((label) => (
-          <LabelBadge key={label.id} label={label} />
-        ))}
-      </div>
-    </DetailSection>
+    <div className="book-actions">
+      <button type="button" className="btn-ghost entry-edit" onClick={onEdit}>
+        <NavigationIcon name="edit" />
+        {t('common.edit')}
+      </button>
+      {children}
+    </div>
   )
 }
 
@@ -196,18 +142,19 @@ export function WordNotebookDetail({
   meaningLangs,
   targetLang,
   onEdit,
-  onExpand,
-  showCaption,
-}: DetailActions & {
+}: {
   word: Word
   meaningLangs: LanguageBrief[]
   targetLang?: LanguageBrief
+  onEdit?: () => void
 }) {
   const { t } = useTranslation()
+  const titleId = useId()
   const meanings = meaningLangs.flatMap((lang) => {
     const value = word.meanings.find((meaning) => meaning.language_id === lang.id)?.value
     return value?.trim() ? [{ lang, value }] : []
   })
+  const [primary, ...others] = meanings
   const type = [
     word.lexical_kind === 'phrase' ? t('reading.kinds.phrase') : '',
     word.part_of_speech
@@ -216,66 +163,63 @@ export function WordNotebookDetail({
   ]
     .filter(Boolean)
     .join(' · ')
-  const hasPronunciation =
-    word.phonetic || word.phonetic_native || word.pronunciation_note_native || targetLang
   const hasRelations = word.synonyms || word.antonyms || word.word_family
   return (
-    <DetailFrame
-      kind="word"
-      title={word.term}
-      showCaption={showCaption}
-      onEdit={onEdit}
-      onExpand={onExpand}
-    >
+    <article className="entry-detail" aria-labelledby={titleId}>
+      <EntryCard
+        title={word.term}
+        titleId={titleId}
+        lang={targetLang?.code}
+        sound={targetLang && <SpeakButton text={word.term} langCode={targetLang.code} />}
+        phonetic={[word.phonetic, word.phonetic_native].filter(Boolean).join(' · ')}
+        chips={
+          (word.level || type || word.labels.length > 0) && (
+            <EntryChips level={word.level} type={type} labels={word.labels} />
+          )
+        }
+      >
+        {primary ? (
+          <p className="entry-meaning" lang={primary.lang.code} dir="auto">
+            {primary.value}
+          </p>
+        ) : (
+          <p className="entry-empty">{t('detail.noMeaning')}</p>
+        )}
+      </EntryCard>
+      <DetailProgress status={word.learning_status} nextReview={word.next_review_date} />
       <div className="entry-detail-content">
-        <DetailGroup title={t('editor.basics')}>
-          {meanings.length ? (
-            <div className="entry-meanings">
-              {meanings.map(({ lang, value }, index) => (
-                <DetailSection
-                  key={lang.id}
-                  primary={index === 0}
-                  title={t('words.meaningIn', {
-                    lang: langName(t, lang.code, lang.native_name || lang.name),
-                  })}
-                >
-                  <p className="entry-meaning" lang={lang.code} dir="auto">
-                    {value}
-                  </p>
-                </DetailSection>
-              ))}
-            </div>
-          ) : (
-            <DetailSection primary title={t('words.fields.meaning')}>
-              <p className="entry-empty">{t('detail.noMeaning')}</p>
-            </DetailSection>
-          )}
-          {word.definition_target && (
-            <DetailSection
-              title={
-                targetLang
-                  ? t('words.definitionIn', {
-                      lang: langName(t, targetLang.code, targetLang.native_name || targetLang.name),
-                    })
-                  : t('words.fields.definition')
-              }
-            >
-              <p lang={targetLang?.code} dir="auto">
-                {word.definition_target}
-              </p>
-            </DetailSection>
-          )}
-        </DetailGroup>
-        <DetailGroup title={t('editor.classification')}>
-          <DetailFacts level={word.level} type={type} />
-          <DetailLabels labels={word.labels} />
-          <DetailProgress status={word.learning_status} nextReview={word.next_review_date} />
-        </DetailGroup>
+        {others.map(({ lang, value }) => (
+          <DetailSection
+            key={lang.id}
+            title={t('words.meaningIn', {
+              lang: langName(t, lang.code, lang.native_name || lang.name),
+            })}
+          >
+            <p className="entry-meaning" lang={lang.code} dir="auto">
+              {value}
+            </p>
+          </DetailSection>
+        ))}
+        {word.definition_target && (
+          <DetailSection
+            title={
+              targetLang
+                ? t('words.definitionIn', {
+                    lang: langName(t, targetLang.code, targetLang.native_name || targetLang.name),
+                  })
+                : t('words.fields.definition')
+            }
+          >
+            <p lang={targetLang?.code} dir="auto">
+              {word.definition_target}
+            </p>
+          </DetailSection>
+        )}
         {(word.example_sentence || word.example_translation) && (
-          <DetailGroup title={t('editor.examples')}>
-            <div className="entry-section">
+          <section className="entry-section" aria-label={t('editor.examples')}>
+            <div className="entry-example">
               {word.example_sentence && (
-                <blockquote className="entry-example" lang={targetLang?.code} dir="auto">
+                <blockquote lang={targetLang?.code} dir="auto">
                   {word.example_sentence}
                 </blockquote>
               )}
@@ -285,27 +229,13 @@ export function WordNotebookDetail({
                 </p>
               )}
             </div>
-          </DetailGroup>
+          </section>
         )}
-        {hasPronunciation && (
+        {word.pronunciation_note_native && (
           <DetailDisclosure title={t('detail.pronunciation')}>
-            {(word.phonetic || word.phonetic_native) && (
-              <div className="entry-section">
-                <p className="entry-phonetic">
-                  {[word.phonetic, word.phonetic_native].filter(Boolean).join(' · ')}
-                </p>
-              </div>
-            )}
-            {targetLang && (
-              <SpeakButton text={word.term} langCode={targetLang.code} variant="detail" />
-            )}
-            {word.pronunciation_note_native && (
-              <DetailSection title={t('words.fields.pronunciationNote')}>
-                <p lang={meaningLangs[0]?.code} dir="auto">
-                  {word.pronunciation_note_native}
-                </p>
-              </DetailSection>
-            )}
+            <p className="entry-note" lang={meaningLangs[0]?.code} dir="auto">
+              {word.pronunciation_note_native}
+            </p>
           </DetailDisclosure>
         )}
         {hasRelations && (
@@ -328,35 +258,50 @@ export function WordNotebookDetail({
           </DetailDisclosure>
         )}
       </div>
-    </DetailFrame>
+      <DetailActions onEdit={onEdit}>
+        <EntryStudyLink
+          kind="word"
+          id={word.id}
+          title={word.term}
+          status={word.learning_status}
+          nextReview={word.next_review_date}
+        />
+      </DetailActions>
+    </article>
   )
 }
 
-export function TopicNotebookDetail({
-  topic,
-  onEdit,
-  onExpand,
-  showCaption,
-}: DetailActions & { topic: Topic }) {
+export function TopicNotebookDetail({ topic, onEdit }: { topic: Topic; onEdit?: () => void }) {
   const { t } = useTranslation()
+  const titleId = useId()
   return (
-    <DetailFrame
-      kind="topic"
-      title={topic.title}
-      identityDetails={<DetailFacts level={topic.level} />}
-      onEdit={onEdit}
-      onExpand={onExpand}
-      showCaption={showCaption}
-    >
+    <article className="entry-detail" aria-labelledby={titleId}>
+      <EntryCard
+        title={topic.title}
+        titleId={titleId}
+        chips={
+          (topic.level || topic.labels.length > 0) && (
+            <EntryChips level={topic.level} labels={topic.labels} />
+          )
+        }
+      />
       <DetailProgress status={topic.status} nextReview={topic.next_review_date} />
       <div className="entry-detail-content">
-        <DetailSection primary title={t('topics.descPlaceholder')} heading="h3">
+        <section className="entry-section" aria-label={t('topics.descPlaceholder')}>
           <p className={topic.description ? 'entry-topic-description' : 'entry-empty'}>
             {topic.description || t('detail.noDescription')}
           </p>
-        </DetailSection>
-        <DetailLabels labels={topic.labels} heading="h3" />
+        </section>
       </div>
-    </DetailFrame>
+      <DetailActions onEdit={onEdit}>
+        <EntryStudyLink
+          kind="topic"
+          id={topic.id}
+          title={topic.title}
+          status={topic.status}
+          nextReview={topic.next_review_date}
+        />
+      </DetailActions>
+    </article>
   )
 }

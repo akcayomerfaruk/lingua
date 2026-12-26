@@ -1,3 +1,4 @@
+import { accountMenu, changeLanguage } from './helpers'
 import { expect, test } from './notebook'
 
 // Moving between pages and notebooks, and the study directory.
@@ -170,7 +171,8 @@ for (const variant of [
     await page.goto('/')
     await expect(page.locator('[data-notebook-ready]')).toBeVisible()
     await expect(page.locator('.desk-quick')).toBeVisible()
-    await expect(page.locator('.today-start')).toBeVisible()
+    // The card that waits for the agenda is a little lower on phones, so the footer is measured after it.
+    await expect(page.locator('.today-start:not(.is-loading)')).toBeVisible()
     await expect(page.locator('.today-agenda-groups')).toHaveCount(0)
     await expect(page.locator('.today-week-strip')).toBeVisible()
     if (variant.name === 'desktop') {
@@ -367,8 +369,7 @@ test('the responsive notebook menu switches sections safely and opens the existi
 
   await page.setViewportSize({ width: 1920, height: 900 })
   await page.goto(english + '/study/vocabulary')
-  await page.locator('.masthead-actions .ui-language-trigger').click()
-  await page.getByRole('button', { name: 'Türkçe', exact: true }).click()
+  await changeLanguage(page, 'Türkçe')
   const name = trigger.locator('.notebook-switcher-name')
   await expect(name).toHaveText('İngilizce')
   for (const width of [320, 390, 1120, 1920]) {
@@ -576,7 +577,7 @@ test('the responsive notebook menu switches sections safely and opens the existi
   await cards.nth(1).blur()
 
   await page.setViewportSize({ width: 390, height: 850 })
-  await expect(page.locator('.masthead-actions .ui-language-trigger')).toBeHidden()
+  await expect(page.locator('.account-trigger .nav-control-label')).toBeHidden()
   await expect(nav.locator('.desk-nav-icon')).toHaveCount(5)
   await expect(nav.locator('.desk-nav-indicator')).toHaveCSS(
     'background-color',
@@ -611,9 +612,9 @@ test('the responsive notebook menu switches sections safely and opens the existi
   await backdrop.click({ position: { x: 12, y: 800 } })
   await expect(menu).toBeHidden()
   await expect(trigger).toBeFocused()
-  await page.getByRole('link', { name: 'Ayarlar', exact: true }).click()
-  await page.locator('.settings-language .ui-language-trigger').click()
-  await page.getByRole('button', { name: 'English', exact: true }).click()
+  await (await accountMenu(page)).getByRole('link', { name: 'Ayarlar', exact: true }).click()
+  await expect(page).toHaveURL(/\/settings$/)
+  await changeLanguage(page, 'English')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(page).toHaveURL(english + '/study')
