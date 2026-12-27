@@ -7,6 +7,20 @@ A web app for language learners that runs on your own computer. It brings togeth
 topic notebooks, spaced repetition and AI-assisted practice. There is no fixed curriculum: you decide
 what to study, and Lingua keeps your notes and review schedule.
 
+| Today | Words |
+| :---: | :---: |
+| ![Today](docs/screenshots/01-today.png) | ![Words](docs/screenshots/02-words.png) |
+
+| Lesson | Practice |
+| :---: | :---: |
+| ![Lesson](docs/screenshots/03-lesson.png) | ![Practice](docs/screenshots/04-practice.png) |
+
+| Chat | Journal |
+| :---: | :---: |
+| ![Chat](docs/screenshots/05-chat.png) | ![Journal](docs/screenshots/06-journal.png) |
+
+The pictures show example data.
+
 ## Features
 
 - **Notebooks:** A target language, a native language and up to three helper languages. Each notebook has its own content and progress.
@@ -91,10 +105,16 @@ they do not touch your data or your Gemini quota.
   and keeps the last five in `backups/`. See [Backups](backend/README.md#backups).
 - The AI features send the relevant text and audio to Google Gemini.
 - Only the backend reads the API key. For live speaking, the browser receives a single-use token.
-- The app is configured for local use only and is not ready to be deployed on the internet.
 
 > [!WARNING]
 > `docker compose down -v` permanently deletes the database.
+
+## Limitations
+
+- The app is configured for local use only and is not ready to be deployed on the internet.
+- The start and backup scripts work on Windows only.
+- Lessons, word suggestions and practice need a Gemini key and an internet connection. Gemini has its own usage limits.
+- Six languages can be studied: Turkish, English, Italian, Spanish, German and French.
 
 ## License
 
