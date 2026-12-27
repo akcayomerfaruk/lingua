@@ -95,3 +95,7 @@ they do not touch your data or your Gemini quota.
 
 > [!WARNING]
 > `docker compose down -v` permanently deletes the database.
+
+## License
+
+Released under the [MIT License](LICENSE).
