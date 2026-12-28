@@ -71,6 +71,9 @@ The script starts the database, the backend and the frontend, then opens <http:/
 your browser. Create an account the first time you open it. To stop the app, close the two windows
 the script opened.
 
+It serves the built interface, which is the fastest. To work on the interface, use
+`.\start-lingua-dev.bat` instead: it runs the development server, where changes appear as you save.
+
 ## Project structure
 
 ```text

@@ -4,8 +4,17 @@ import { languagesApi, type CourseInput, type PendingCourseDeletion } from '../a
 
 const KEY = ['languages']
 
-export function useLanguages() {
-  return useQuery({ queryKey: KEY, queryFn: languagesApi.list })
+/**
+ * The notebooks. Every page needs them to know which one is open, and that hardly ever changes, so they
+ * are not asked for again on each page; creating, sorting and deleting refresh them. `counts` is for
+ * the shelf, which also shows how much is in them.
+ */
+export function useLanguages({ counts = false } = {}) {
+  return useQuery({
+    queryKey: KEY,
+    queryFn: languagesApi.list,
+    staleTime: counts ? 0 : 5 * 60 * 1000,
+  })
 }
 
 export function useCatalog() {

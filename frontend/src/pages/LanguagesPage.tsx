@@ -64,7 +64,13 @@ export function LanguagesPage({ inlineCreateOpen }: { inlineCreateOpen: boolean 
   const navigate = useNavigate()
   const confirm = useConfirm()
   const notify = useOperationNotification()
-  const { data: languages, isLoading, isError, isFetching, refetch } = useLanguages()
+  const {
+    data: languages,
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useLanguages({ counts: true })
   const reorderLangs = useReorderLanguages()
   const deleteLang = useDeleteLanguage()
   const [manage, setManage] = useState(false)

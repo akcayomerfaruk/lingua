@@ -14,4 +14,6 @@ export default defineConfig({
     // The server signs in with a cookie, so the browser must see it under the same address.
     proxy: { '/api': server, '/actuator': server },
   },
+  // The built app, as it is used every day; the other settings are those of `server`.
+  preview: { port: 5173 },
 })

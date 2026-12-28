@@ -1,4 +1,4 @@
-param([switch]$CheckOnly)
+param([switch]$CheckOnly, [switch]$Dev)
 $ErrorActionPreference = 'Stop'
 $projectDir = Split-Path $PSScriptRoot -Parent
 function Test-Ready([string]$Url) {
@@ -10,6 +10,11 @@ function Test-Port([int]$Port) {
     try { $task = $client.ConnectAsync('127.0.0.1', $Port); return $task.Wait(500) -and $client.Connected }
     catch { return $false }
     finally { $client.Dispose() }
+}
+# Only the development server hands out Vite's own client script.
+function Test-DevServer {
+    try { return (Invoke-WebRequest -Uri 'http://127.0.0.1:5173/@vite/client' -UseBasicParsing -TimeoutSec 5).Headers['Content-Type'] -match 'javascript' }
+    catch { return $false }
 }
 # Docker writes its complaint to stderr, which must not stop this script.
 function Test-Docker {
@@ -44,11 +49,15 @@ if (Test-BackupDue) {
 $backendUrl = 'http://127.0.0.1:8020/actuator/health'
 # Goes through the frontend to the server, so a frontend started for another server does not count.
 $frontendUrl = 'http://127.0.0.1:5173/actuator/health'
+$frontendRunner = if ($Dev) { 'run-frontend-dev.bat' } else { 'run-frontend.bat' }
 $serverStarted = $false
 foreach ($service in @(
     @{ Label='Backend'; Port=8020; Url=$backendUrl; Runner='run-backend.bat' },
-    @{ Label='Frontend'; Port=5173; Url=$frontendUrl; Runner='run-frontend.bat' }
+    @{ Label='Frontend'; Port=5173; Url=$frontendUrl; Runner=$frontendRunner }
 )) {
+    if ($service.Label -eq 'Frontend' -and (Test-Port $service.Port) -and (Test-DevServer) -ne [bool]$Dev) {
+        throw "Arayuz zaten $(if ($Dev) { 'gunluk' } else { 'gelistirme' }) modunda acik. 'Lingua Frontend' penceresini kapatip yeniden deneyin."
+    }
     if (Test-Ready $service.Url) { Write-Output "$($service.Label) zaten calisiyor."; continue }
     # A frontend window left open works again as soon as the server is back.
     if ($service.Label -eq 'Frontend' -and $serverStarted -and (Test-Port $service.Port)) { Write-Output 'Frontend sunucuyu bekliyor.'; continue }

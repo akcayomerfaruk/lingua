@@ -4,7 +4,8 @@ import { persistScrollPositions, rememberScrollPosition } from './scrollHistory'
 export const libraryView = { search: '' }
 type Snapshot = { node: HTMLElement; rect: DOMRect }
 const covers = new Map<string, Snapshot>()
-const screens = new Map<string, Snapshot>()
+/** The screen left last; a whole page is large, and only the one just left is ever shown again. */
+let lastScreen: { key: string; snapshot: Snapshot } | undefined
 
 export function copySurface(element: HTMLElement): Snapshot {
   const node = element.cloneNode(true) as HTMLElement
@@ -36,9 +37,7 @@ export function captureNotebookScreen(
   // Preserve the whole outgoing screen, including its header and footer.
   // An interrupted transition may have temporarily hidden that screen.
   snapshot.node.style.opacity = ''
-  screens.delete(key)
-  screens.set(key, snapshot)
-  if (screens.size > 12) screens.delete(screens.keys().next().value!)
+  lastScreen = { key, snapshot }
   if (from === '/languages') {
     main.querySelectorAll<HTMLElement>('[data-notebook-slug]').forEach((card) => {
       rememberCover(card.dataset.notebookSlug!, card)
@@ -58,7 +57,7 @@ export function savedCover(slug: string) {
   return covers.get(slug)
 }
 export function savedScreen(key: string) {
-  return screens.get(key)
+  return lastScreen?.key === key ? lastScreen.snapshot : undefined
 }
 
 type Box = { left: number; top: number; width: number; height: number }

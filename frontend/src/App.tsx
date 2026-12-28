@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import './learning-path.css'
 import './notebook-spread.css'
 import { useTranslation } from 'react-i18next'
@@ -14,60 +14,61 @@ import { useNotebookNavigation } from './hooks/useNotebookNavigation'
 import { usePageTitle } from './hooks/usePageTitle'
 import { useOperationNotification } from './hooks/useOperationNotification'
 import { usePhone } from './hooks/useWideScreen'
+import { lazyPage, preloadPages } from './lib/lazyPage'
 import { StartPage } from './pages/StartPage'
 
-const TodayPage = lazy(() =>
-  import('./pages/TodayPage').then((module) => ({ default: module.TodayPage })),
+const TodayPage = lazyPage(() => import('./pages/TodayPage').then((module) => module.TodayPage))
+
+const ContextVocabularyPage = lazyPage(() =>
+  import('./pages/ContextVocabularyPage').then((module) => module.ContextVocabularyPage),
 )
 
-const ContextVocabularyPage = lazy(() =>
-  import('./pages/ContextVocabularyPage').then((module) => ({
-    default: module.ContextVocabularyPage,
-  })),
+const LessonHistoryPage = lazyPage(() =>
+  import('./pages/LessonHistoryPage').then((module) => module.LessonHistoryPage),
+)
+const ContextTopicPage = lazyPage(() =>
+  import('./pages/ContextTopicPage').then((module) => module.ContextTopicPage),
 )
 
-const LessonHistoryPage = lazy(() =>
-  import('./pages/LessonHistoryPage').then((module) => ({ default: module.LessonHistoryPage })),
-)
-const ContextTopicPage = lazy(() =>
-  import('./pages/ContextTopicPage').then((module) => ({ default: module.ContextTopicPage })),
+const SoundPracticePage = lazyPage(() =>
+  import('./pages/SoundPracticePage').then((module) => module.SoundPracticePage),
 )
 
-const SoundPracticePage = lazy(() =>
-  import('./pages/SoundPracticePage').then((module) => ({ default: module.SoundPracticePage })),
+const PracticeHubPage = lazyPage(() =>
+  import('./pages/PracticeHubPage').then((module) => module.PracticeHubPage),
 )
 
-const PracticeHubPage = lazy(() =>
-  import('./pages/PracticeHubPage').then((module) => ({ default: module.PracticeHubPage })),
+const PracticePage = lazyPage(() =>
+  import('./pages/PracticePage').then((module) => module.PracticePage),
 )
 
-const PracticePage = lazy(() =>
-  import('./pages/PracticePage').then((module) => ({ default: module.PracticePage })),
+const AISettingsPage = lazyPage(() =>
+  import('./pages/AISettingsPage').then((module) => module.AISettingsPage),
 )
 
-const AISettingsPage = lazy(() =>
-  import('./pages/AISettingsPage').then((module) => ({ default: module.AISettingsPage })),
+const LabelsPage = lazyPage(() => import('./pages/LabelsPage').then((module) => module.LabelsPage))
+
+const LanguagesPage = lazyPage(() =>
+  import('./pages/LanguagesPage').then((module) => module.LanguagesPage),
 )
 
-const LabelsPage = lazy(() =>
-  import('./pages/LabelsPage').then((module) => ({ default: module.LabelsPage })),
-)
+const StatsPage = lazyPage(() => import('./pages/StatsPage').then((module) => module.StatsPage))
 
-const LanguagesPage = lazy(() =>
-  import('./pages/LanguagesPage').then((module) => ({ default: module.LanguagesPage })),
-)
+const TopicsPage = lazyPage(() => import('./pages/TopicsPage').then((module) => module.TopicsPage))
 
-const StatsPage = lazy(() =>
-  import('./pages/StatsPage').then((module) => ({ default: module.StatsPage })),
-)
+const WordsPage = lazyPage(() => import('./pages/WordsPage').then((module) => module.WordsPage))
 
-const TopicsPage = lazy(() =>
-  import('./pages/TopicsPage').then((module) => ({ default: module.TopicsPage })),
-)
-
-const WordsPage = lazy(() =>
-  import('./pages/WordsPage').then((module) => ({ default: module.WordsPage })),
-)
+/** The pages one click away, the likeliest first. */
+const NEARBY = [
+  TodayPage,
+  WordsPage,
+  TopicsPage,
+  PracticeHubPage,
+  StatsPage,
+  ContextVocabularyPage,
+  ContextTopicPage,
+  PracticePage,
+]
 
 function NotebookLayout({
   inlineCreateOpen,
@@ -91,6 +92,10 @@ function NotebookLayout({
   useNotebookNavigation(pathname)
   usePageTitle(pathname)
   const mainClass = 'notebook-container py-6 sm:py-8'
+  useEffect(() => {
+    // In development every page consists of many small files, which would only slow the start down.
+    if (import.meta.env.PROD) preloadPages(NEARBY)
+  }, [])
 
   return (
     <div className="notebook-app min-h-screen">
