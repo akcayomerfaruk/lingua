@@ -34,6 +34,18 @@ export async function register(page: Page): Promise<string> {
   return email
 }
 
+/**
+ * Gives the page a device voice for English. The speech buttons are drawn only when there is one:
+ * a Windows computer has it, the machine that runs the tests on GitHub does not.
+ */
+export async function withDeviceVoice(page: Page) {
+  await page.addInitScript(() =>
+    Object.defineProperty(speechSynthesis, 'getVoices', {
+      value: () => [{ lang: 'en-US', name: 'Test English', default: true }],
+    }),
+  )
+}
+
 /** Opens the menu with the settings and signing out. */
 export async function accountMenu(page: Page) {
   await page.locator('.account-trigger').click()

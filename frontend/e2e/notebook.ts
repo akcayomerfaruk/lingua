@@ -44,6 +44,10 @@ export interface Notebook {
 export const test = base.extend<{ nb: Notebook }>({
   nb: [
     async ({ page, baseURL }, provide) => {
+      // The same start on every machine; a test that needs a voice asks for it (`withDeviceVoice`).
+      await page.addInitScript(() => {
+        SpeechSynthesis.prototype.getVoices = () => []
+      })
       await page.request.get('/api/auth/csrf')
       await inOtherTab(page, 'POST', '/api/auth/register', {
         email: `user-${crypto.randomUUID()}@example.com`,

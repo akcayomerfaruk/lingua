@@ -1,4 +1,4 @@
-import { accountMenu, changeLanguage } from './helpers'
+import { accountMenu, changeLanguage, withDeviceVoice } from './helpers'
 import type { Page } from '@playwright/test'
 import { en, expect, test } from './notebook'
 
@@ -437,12 +437,7 @@ test('on a touch screen list and journal controls answer in a finger-sized area'
   })
   try {
     const phone = await touch.newPage()
-    // The speech button only appears when the device has a voice for the language.
-    await phone.addInitScript(() => {
-      Object.defineProperty(speechSynthesis, 'getVoices', {
-        value: () => [{ lang: 'en-US', name: 'Test English', default: true }],
-      })
-    })
+    await withDeviceVoice(phone)
     await phone.goto(`${nb.base}/words`)
     for (const selector of [
       '.entry-speak-icon',
@@ -729,11 +724,7 @@ test('an open entry scrolls only up and down, and pointing at a line marks its n
   page,
   nb,
 }) => {
-  await page.addInitScript(() =>
-    Object.defineProperty(speechSynthesis, 'getVoices', {
-      value: () => [{ lang: 'en-US', name: 'Test English', default: true }],
-    }),
-  )
+  await withDeviceVoice(page)
   await nb.addWord('first', 'ilk')
   await nb.addWord('second', 'ikinci')
   await page.setViewportSize({ width: 1440, height: 700 })
@@ -774,6 +765,7 @@ test('opening a part of an entry grows smoothly and moves nothing sideways', asy
   page,
   nb,
 }) => {
+  await withDeviceVoice(page)
   await nb.addWord('humid', 'nemli', {
     pronunciation_note_native: 'Uzun bir not. '.repeat(60),
     synonyms: 'damp',
@@ -901,6 +893,7 @@ test('lists and tooltips stand above the page: they move nothing and are never c
   page,
   nb,
 }) => {
+  await withDeviceVoice(page)
   await nb.addWord('humid', 'nemli')
   const visible = (selector: string) =>
     page.locator(selector).evaluate((element) => {

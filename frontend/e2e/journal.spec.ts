@@ -1,3 +1,4 @@
+import { withDeviceVoice } from './helpers'
 import { en, expect, locale, test } from './notebook'
 
 // How the pages of a notebook look and behave: journal, today and the shared layout.
@@ -482,12 +483,8 @@ test('notebook overview pages and agenda links share the responsive layout', asy
       await nb.startLearning('topics', topic.id)
     }
   }
-  await page.addInitScript(() => {
-    localStorage.setItem('lingua.uiLang', 'tr')
-    Object.defineProperty(speechSynthesis, 'getVoices', {
-      value: () => [{ lang: 'en-US', name: 'Test English', default: true }],
-    })
-  })
+  await withDeviceVoice(page)
+  await page.addInitScript(() => localStorage.setItem('lingua.uiLang', 'tr'))
   await page.route('**/stats/daily', (route) => route.fulfill({ json: [] }))
   const agendaTotals = { word_review: 3, topic_review: 2, word_learning: 17, topic_learning: 1 }
   await page.route('**/agenda', (route) =>
