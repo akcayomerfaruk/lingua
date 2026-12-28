@@ -60,7 +60,7 @@
 .study-history-entry:hover:enabled {
   background: var(--color-sage-50);
 }
-@media (min-width: 60rem) {
+@media (width >= 60rem) {
   .timeline > .is-current > .study-history-entry {
     background: var(--study-page-tint, var(--color-sage-50));
   }
@@ -189,12 +189,12 @@
   align-items: center;
   gap: 10px;
 }
-@media (max-width: 59.9375rem) {
+@media (width < 60rem) {
   .history-record {
     display: none;
   }
 }
-@media (max-width: 47.5rem) {
+@media (width <= 47.5rem) {
   .history-tools {
     display: flex;
     align-items: center;

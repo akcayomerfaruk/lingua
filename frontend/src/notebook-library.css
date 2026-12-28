@@ -26,6 +26,8 @@
 }
 .notebook-library .notebook-shelf {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 24px;
 }
 .desk-cover:has(.notebook-cover-topline) {
   --notebook-cover-wash: var(--spread-sage);
@@ -262,7 +264,7 @@
   box-shadow: var(--shadow-raised);
 }
 
-@media (max-width: 37.5rem) {
+@media (width < 40rem) {
   .notebook-library-header {
     align-items: flex-start;
     flex-direction: column;

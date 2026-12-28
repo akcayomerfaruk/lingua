@@ -30,10 +30,7 @@
 .desk-cover.is-current {
   border-color: var(--color-sage-400);
 }
-.desk-cover-open {
-  height: 100%;
-}
-@media (max-width: 33.75rem) {
+@media (width < 40rem) {
   .library-toolbar {
     gap: 12px;
   }

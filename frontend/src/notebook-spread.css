@@ -123,13 +123,11 @@
 .notebook-page-heading > div:first-child {
   min-width: 0;
 }
-@media (max-width: 39.9375rem) {
+@media (width < 40rem) {
   .notebook-heading.notebook-page-heading {
     flex-direction: column;
     gap: 14px;
   }
-}
-@media (max-width: 37.5rem) {
   .notebook-heading.notebook-page-heading {
     align-items: flex-start;
   }
@@ -152,12 +150,12 @@
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 37.5rem) {
+@media (width < 40rem) {
   .spread-heading .notebook-description {
     margin-top: 9px;
   }
 }
-@media (max-width: 47.5rem) {
+@media (width <= 47.5rem) {
   .notebook-heading.notebook-page-heading {
     margin-bottom: 16px;
   }

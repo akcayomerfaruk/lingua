@@ -2,10 +2,6 @@
 .notebook-shelf {
   grid-auto-rows: 1fr;
 }
-.notebook-library .notebook-shelf {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
-  gap: 24px;
-}
 .ai-sections button:enabled,
 button.ai-primary:enabled {
   cursor: pointer;
@@ -18,6 +14,3 @@ button.ai-primary:enabled {
 }
 
 /* Every page keeps room for the scrollbar, so the header never moves between short and long pages. */
-html {
-  scrollbar-gutter: stable;
-}

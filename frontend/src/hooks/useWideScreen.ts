@@ -9,8 +9,8 @@ function watch(query: string) {
   return [subscribe, () => list.matches] as const
 }
 
-const wide = watch('(min-width: 60rem)')
-const phone = watch('(max-width: 47.5rem)')
+const wide = watch('(width >= 60rem)')
+const phone = watch('(width <= 47.5rem)')
 
 /** Whether both pages of the notebook are in sight; on narrow screens the left one stands on top. */
 export function useWideScreen() {

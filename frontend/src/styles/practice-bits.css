@@ -14,10 +14,11 @@
   overflow-wrap: anywhere;
 }
 .writing-requirement blockquote {
-  margin-top: 8px;
-  padding-left: 16px;
-  border-left: 2px solid var(--color-sage-600);
   color: var(--color-slate-500);
+  margin-top: 6px;
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--color-slate-200);
+  font-family: var(--font-serif);
 }
 
 .writing-requirements {
@@ -38,7 +39,7 @@
 }
 
 /* On a phone the large sizes step down so long words keep to one line. */
-@media (max-width: 47.5rem) {
+@media (width <= 47.5rem) {
   :root {
     --text-2xl: 1.5rem;
     --text-title: 1.625rem;

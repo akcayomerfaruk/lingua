@@ -1,7 +1,3 @@
-.notebook-course-dialog {
-  background: var(--color-paper);
-  border-radius: var(--radius-control);
-}
 .notebook-course-dialog > div:first-child {
   padding: 26px 28px 20px;
   border-color: var(--color-slate-200);
@@ -150,7 +146,7 @@
   font-size: var(--text-sm);
   color: var(--color-slate-500);
 }
-@media (max-width: 33.75rem) {
+@media (width < 40rem) {
   .notebook-course-dialog > div:first-child {
     padding: 20px;
   }

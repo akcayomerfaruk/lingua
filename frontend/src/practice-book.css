@@ -15,7 +15,7 @@
   margin: 0;
   font-size: var(--text-page);
 }
-@media (max-width: 47.5rem) {
+@media (width <= 47.5rem) {
   .practice-head {
     gap: 4px;
   }

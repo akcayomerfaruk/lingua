@@ -94,9 +94,3 @@
 .writing-requirement + .writing-requirement {
   margin-top: 12px;
 }
-.writing-requirement blockquote {
-  margin-top: 6px;
-  padding-inline-start: 12px;
-  border-inline-start: 2px solid var(--color-slate-200);
-  font-family: var(--font-serif);
-}

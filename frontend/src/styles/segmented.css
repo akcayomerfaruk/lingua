@@ -89,7 +89,7 @@
   border-color: transparent;
 }
 /* Two long names side by side still fit the smallest screen. */
-@media (max-width: 22.5rem) {
+@media (width <= 22.5rem) {
   .segmented:not(.is-boxed) > button {
     min-width: min-content;
     padding-inline: 10px;

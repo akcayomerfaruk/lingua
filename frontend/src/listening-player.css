@@ -188,20 +188,6 @@
   margin-inline-start: 0;
 }
 
-.voice-output-player {
-  margin-top: 20px;
-  padding: 18px 20px;
-  border: 1px solid var(--color-sage-100);
-  border-radius: var(--radius-box);
-  background: var(--color-white);
-  text-align: left;
-}
-@media (max-width: 37.5rem) {
-  .voice-output-player {
-    padding: 14px;
-  }
-}
-
 /* The sentence being heard; see useSpokenSentence. */
 ::highlight(spoken-sentence) {
   background-color: var(--spread-blue);

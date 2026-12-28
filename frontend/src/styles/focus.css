@@ -7,7 +7,7 @@
 [data-list-start]:focus-visible {
   outline: none;
 }
-@media (max-width: 37.5rem) {
+@media (width < 40rem) {
   .notebook-heading {
     align-items: flex-start;
     flex-wrap: wrap;

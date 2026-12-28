@@ -291,7 +291,7 @@
 }
 
 /* From a tablet up the header stays where it is. --masthead-stuck is what it covers of a scrolled page. */
-@media (min-width: 47.5625rem) {
+@media (width > 47.5rem) {
   :root {
     --masthead-height: 76px;
     --masthead-stuck: 68px;
@@ -325,13 +325,13 @@
     isolation: isolate;
   }
 }
-@media (min-width: 77.5rem) {
+@media (width >= 77.5rem) {
   :root:has(.desk-navigation) {
     --masthead-height: 76px;
   }
 }
 /* The menu is on its own row here: only that row stays. */
-@media (47.5625rem <= width < 77.5rem) {
+@media (47.5rem < width < 77.5rem) {
   :root:has(.desk-navigation) {
     --masthead-stuck: 60px;
   }
@@ -347,20 +347,20 @@
 }
 
 /* Long labels (German, French) need the free space beside the notebook name. */
-@media (min-width: 77.5rem) {
+@media (width >= 77.5rem) {
   .notebook-header:has(.desk-navigation) {
     grid-template-columns: minmax(0, auto) auto auto;
     justify-content: space-between;
   }
 }
 
-@media (min-width: 97.5rem) {
+@media (width >= 97.5rem) {
   .notebook-header:has(.desk-navigation) {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   }
 }
 
-@media (47.5625rem <= width < 77.5rem) {
+@media (47.5rem < width < 77.5rem) {
   .desk-navigation {
     grid-column: 1 / -1;
     grid-row: 2;
@@ -371,7 +371,7 @@
   }
 }
 
-@media (max-width: 47.5rem) {
+@media (width <= 47.5rem) {
   .notebook-app .notebook-container {
     --notebook-gutter: clamp(16px, 5vw, 20px);
   }
@@ -394,6 +394,7 @@
   }
   .notebook-switcher {
     margin-inline-start: auto;
+    position: static;
   }
   .notebook-switcher .notebook-switcher-trigger {
     padding: 6px 10px;
@@ -410,9 +411,6 @@
   }
   .notebook-header .masthead-actions .nav-control > :is(.nav-control-label, .notebook-chevron) {
     display: none;
-  }
-  .notebook-switcher {
-    position: static;
   }
   .notebook-switcher-backdrop {
     position: fixed;
@@ -495,7 +493,7 @@
   }
 }
 
-@media (max-width: 22.5rem) {
+@media (width <= 22.5rem) {
   .notebook-header {
     column-gap: 4px;
   }

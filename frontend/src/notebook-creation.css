@@ -130,7 +130,7 @@
 .notebook-course-dialog fieldset:disabled {
   opacity: 0.6;
 }
-@media (max-width: 37.5rem) {
+@media (width < 40rem) {
   .notebook-course-dialog > div.modal-body {
     padding: 20px;
   }

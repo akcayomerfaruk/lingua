@@ -46,7 +46,7 @@ export function WritingTask({
 }) {
   const { t } = useTranslation()
   const { assignment, feedback } = session.state
-  const [taskOpen, setTaskOpen] = useState(() => window.matchMedia('(min-width: 60rem)').matches)
+  const [taskOpen, setTaskOpen] = useState(() => window.matchMedia('(width >= 60rem)').matches)
   return (
     <div className="writing-task">
       {assignment ? (

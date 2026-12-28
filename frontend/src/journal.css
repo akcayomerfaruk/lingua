@@ -283,7 +283,7 @@ button.insights-event:hover > strong {
 .insights-overview {
   background: var(--spread-sage);
 }
-@media (min-width: 60rem) {
+@media (width >= 60rem) {
   .journal-period {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
     min-height: 28rem;
@@ -541,7 +541,7 @@ button.insights-event:hover > strong {
   }
 }
 
-@media (max-width: 59.9375rem) {
+@media (width < 60rem) {
   .journal-day-content {
     height: auto;
     min-height: 0;
@@ -559,7 +559,7 @@ button.insights-event:hover > strong {
   }
 }
 /* On a phone the month reads like a printed one: numbers, with a round spot on the days of study. */
-@media (max-width: 47.5rem) {
+@media (width <= 47.5rem) {
   .insights-month-nav > h3 {
     flex: 1;
     order: -1;
@@ -630,7 +630,7 @@ button.insights-event:hover > strong {
     line-height: 1.35;
   }
 }
-@media (max-width: 40rem) {
+@media (width < 40rem) {
   .insights-chart {
     --rhythm-plot-height: 180px;
   }

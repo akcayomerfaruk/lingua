@@ -5,7 +5,7 @@
   padding-inline: max(var(--notebook-gutter), env(safe-area-inset-left))
     max(var(--notebook-gutter), env(safe-area-inset-right));
 }
-@media (min-width: 70rem) {
+@media (width >= 70rem) {
   #main-content,
   .notebook-main-fallback {
     --notebook-gutter: min(7.3vw, 144px);

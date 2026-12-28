@@ -1,3 +1,10 @@
+/* The widths at which the layout changes, for `@media` and `matchMedia`; no others without a reason:
+   22.5rem and 30rem  small phones            (width <= …)
+   40rem              Tailwind's `sm`         (width < … / width >= …)
+   47.5rem            phone: menu at the foot (width <= … / width > …)
+   60rem              both pages side by side (width < … / width >= …)
+   77.5rem            menu beside the logo    (width < … / width >= …)
+   Today's desk also uses 64rem, the study notebooks and page margins 70rem, the centred menu 97.5rem. */
 @theme {
   --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
@@ -91,6 +98,7 @@
 
 html {
   color-scheme: light;
+  scrollbar-gutter: stable;
 }
 
 html,

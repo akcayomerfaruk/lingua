@@ -68,6 +68,7 @@
   padding: var(--book-pad);
   border-radius: var(--book-left-page);
   background: var(--book-left-shade, none) var(--study-page-tint, var(--spread-sage));
+  grid-row: 1;
 }
 /* The way to the history: a quiet link in the upper right corner of the page. */
 .study-tabbed > .study-page-heading > .spread-action {
@@ -95,9 +96,6 @@
   pointer-events: none;
 }
 /* Named, because the sheet already takes these rows. */
-.study-tabbed > .study-page-heading {
-  grid-row: 1;
-}
 .study-tabbed > .study-tabs {
   grid-area: 2 / 1;
 }
@@ -183,7 +181,7 @@
   outline: 2px solid var(--color-sage-600);
   outline-offset: -4px;
 }
-@media (min-width: 60rem) {
+@media (width >= 60rem) {
   .study-tabbed {
     grid-template-rows: minmax(0, auto) 1fr;
   }
@@ -216,7 +214,7 @@
     grid-area: 1 / 2 / span 2;
   }
 }
-@media (max-width: 47.5rem) {
+@media (width <= 47.5rem) {
   .study-tabbed,
   .study-back ~ :is(.open-book, .preparing, .listening-preparation) {
     margin-top: 8px;
@@ -235,11 +233,9 @@
       2.5px 0 0 #d8d5cb,
       4px 0 0 #fbfaf7,
       5px 0 0 #d8d5cb;
-  }
-  /* The name with its icon, the way to the history in the corner, and what the study is below. */
-  .study-tabbed > .study-page-heading {
     padding-inline-start: var(--book-gutter);
   }
+  /* The name with its icon, the way to the history in the corner, and what the study is below. */
   .study-tabbed > .study-page-heading > .study-page-heading-copy {
     grid-area: 1 / 1 / 2 / -1;
     align-items: center;
@@ -333,7 +329,7 @@
   margin: 0;
 }
 
-@media (max-width: 40rem) {
+@media (width < 40rem) {
   .study-page-heading-copy {
     flex-basis: 100%;
   }

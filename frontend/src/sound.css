@@ -267,7 +267,7 @@
   outline: 1px solid var(--color-sage-600);
   outline-offset: 0;
 }
-@media (max-width: 37.5rem) {
+@media (width < 40rem) {
   .sound-row {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;

@@ -90,15 +90,13 @@
   font-size: var(--text-xs);
   border-radius: 3px;
   padding: 4px;
-}
-.notebook-organizer-delete {
   width: 32px;
 }
 .notebook-organizer-delete:hover {
   color: var(--color-clay-700);
   background: color-mix(in srgb, var(--color-clay-700) 4%, transparent);
 }
-@media (max-width: 33.75rem) {
+@media (width < 40rem) {
   .notebook-organizer {
     padding: 12px;
   }

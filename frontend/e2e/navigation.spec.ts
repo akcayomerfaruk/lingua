@@ -506,10 +506,10 @@ test('the responsive notebook menu switches sections safely and opens the existi
   }
   await wordsPage.close()
   for (const [width, columns, stacked] of [
-    [1201, 2, false],
-    [1200, 3, true],
-    [901, 3, true],
-    [900, 2, true],
+    [1120, 2, false],
+    [1119, 3, true],
+    [960, 3, true],
+    [959, 2, true],
     [640, 2, true],
   ] as const) {
     await page.setViewportSize({ width, height: 900 })

@@ -360,7 +360,7 @@
 }
 
 /* With room for it the notebook lies between the two piles. */
-@media (min-width: 64rem) {
+@media (width >= 64rem) {
   .today-work {
     grid-template-columns: 19fr 43fr 19fr;
     gap: clamp(24px, 4vw, 64px);
@@ -406,7 +406,7 @@
   }
 }
 /* Two pages would be too narrow between the piles. */
-@media (64rem <= width < 78rem) {
+@media (64rem <= width < 77.5rem) {
   .today-start-pages {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 1fr auto;
@@ -422,7 +422,7 @@
     margin-top: 20px;
   }
 }
-@media (max-width: 78rem) {
+@media (width < 77.5rem) {
   .today-pencil {
     display: none;
   }
@@ -444,7 +444,7 @@
   }
 }
 /* On a low window the start button stays in sight. */
-@media (min-width: 64rem) and (max-height: 52rem) {
+@media (width >= 64rem) and (max-height: 52rem) {
   .today-desk {
     gap: 24px;
     padding-top: 20px;
@@ -470,7 +470,7 @@
 }
 
 /* On a phone the desk fills the screen and everything lies straight below each other. */
-@media (max-width: 47.5rem) {
+@media (width <= 47.5rem) {
   .today-desk {
     gap: 15px;
     min-height: calc(100dvh - 68px - var(--mobile-nav-clearance, 0px));
@@ -682,7 +682,7 @@
   background: var(--color-sage-100);
 }
 
-@media (max-width: 22.5rem) {
+@media (width <= 22.5rem) {
   .today-pile-card {
     padding-inline: 10px;
   }

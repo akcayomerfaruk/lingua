@@ -34,7 +34,7 @@
 }
 /* Setting up a study on a phone: every choice is one line, its name on the left and the answer on
    the right. */
-@media (max-width: 47.5rem) {
+@media (width <= 47.5rem) {
   .study-tabbed .reading-select {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);

@@ -239,7 +239,7 @@ export function HistoryBook({
                             const next = new URLSearchParams(params)
                             next.set('record', record.id)
                             setParams(next, { replace: true })
-                            if (!window.matchMedia('(min-width: 60rem)').matches) setOpen(true)
+                            if (!window.matchMedia('(width >= 60rem)').matches) setOpen(true)
                           }}
                         >
                           <strong lang={record.lang} dir="auto">

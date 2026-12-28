@@ -8,7 +8,7 @@
     transform: none;
   }
 }
-@media (max-width: 40rem) {
+@media (width < 40rem) {
   .entry-dialog.quick-add-panel {
     inset: auto 0 0;
     width: 100%;

@@ -118,7 +118,7 @@
   border-radius: 4px;
 }
 
-@media (max-width: 47.5rem) {
+@media (width <= 47.5rem) {
   .account-main {
     padding-block: 20px;
   }

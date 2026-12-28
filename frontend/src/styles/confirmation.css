@@ -117,7 +117,7 @@ body:has(:is(.entry-dialog-layer, .modal-layer:not(:has(> .confirmation-dialog))
   opacity: 0.5;
   cursor: default;
 }
-@media (max-width: 33.75rem) {
+@media (width < 40rem) {
   .confirmation-actions > button {
     flex: 1;
   }

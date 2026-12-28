@@ -264,7 +264,7 @@ button.ai-primary:focus-visible {
   outline: 2px solid var(--color-sage-600);
   outline-offset: 2px;
 }
-@media (max-width: 40rem) {
+@media (width < 40rem) {
   .ai-sections {
     gap: 6px;
   }

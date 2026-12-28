@@ -74,6 +74,7 @@
   max-width: min(82%, 640px);
   align-self: flex-start;
   min-width: 0;
+  outline: none;
 }
 .chat-message.is-user {
   align-self: flex-end;
@@ -101,9 +102,6 @@
   font-size: var(--text-xs);
   color: var(--color-slate-500);
   margin-top: 5px;
-}
-.chat-message {
-  outline: none;
 }
 .chat-message:focus .chat-bubble {
   outline: 2px solid var(--color-sage-600);
@@ -253,7 +251,7 @@
   min-height: 0;
   max-height: calc(100vh - var(--masthead-stuck, 0px) - 160px);
 }
-@media (max-width: 60rem) {
+@media (width < 60rem) {
   /* The conversation should start as high as possible. */
   .chat-partner,
   .chat-workspace .book-side > .book-fixed > .book-kicker {
@@ -268,7 +266,7 @@
 }
 /* On a phone: the partner writes on the page itself, the learner's lines are tinted, and the line to
    write on is the last one of the page. */
-@media (max-width: 47.5rem) {
+@media (width <= 47.5rem) {
   .chat-workspace .book-side:not(.is-plain) > .book-fixed {
     flex-flow: row wrap;
     align-items: center;

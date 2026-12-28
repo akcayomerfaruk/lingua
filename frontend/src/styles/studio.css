@@ -86,7 +86,7 @@
   font-size: var(--text-sm);
   line-height: 1.7;
 }
-@media (max-width: 33.75rem) {
+@media (width < 40rem) {
   .studio-paper {
     padding: 22px 18px;
   }

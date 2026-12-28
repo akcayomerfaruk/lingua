@@ -142,7 +142,7 @@
   }
 }
 
-@media (width > 75rem) {
+@media (width >= 70rem) {
   .study-directory-group[data-group='express'] {
     --study-card-rows: 2;
   }
@@ -151,7 +151,7 @@
   }
 }
 
-@media (max-width: 75rem) {
+@media (width < 70rem) {
   .study-directory-groups {
     grid-template-rows: repeat(4, auto 1fr);
   }
@@ -163,13 +163,13 @@
   }
 }
 
-@media (56.25rem < width <= 75rem) {
+@media (60rem <= width < 70rem) {
   .study-directory-options {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 56.25rem) {
+@media (width < 60rem) {
   .study-directory-groups {
     grid-template-rows: repeat(2, auto 1fr) auto 1fr auto auto 1fr;
   }
@@ -182,7 +182,7 @@
 }
 
 /* The third notebook of a group lies across the row it starts. */
-@media (47.5rem < width <= 56.25rem), (width > 75rem) {
+@media (47.5rem < width < 60rem), (width >= 70rem) {
   .study-option:nth-child(3) {
     grid-column: 1 / -1;
     min-height: 150px;
@@ -197,7 +197,7 @@
 }
 
 /* On a phone: small notebooks, two side by side, with their names alone. */
-@media (max-width: 47.5rem) {
+@media (width <= 47.5rem) {
   .study-directory-groups {
     grid-template-rows: none;
     row-gap: 22px;

@@ -30,7 +30,7 @@
   font-family: var(--font-serif);
   font-size: var(--text-lg);
 }
-@media (max-width: 37.5rem) {
+@media (width < 40rem) {
   .vocabulary-picker .path-heading {
     gap: 10px;
   }
@@ -59,7 +59,7 @@
 .learning-path input[type='checkbox'] {
   width: auto;
 }
-@media (max-width: 37.5rem) {
+@media (width < 40rem) {
   .path-heading {
     align-items: flex-start;
   }
@@ -99,11 +99,26 @@
   align-items: center;
 }
 .study-tile {
-  padding: 0.65rem 1rem;
   border: 1px solid var(--color-sage-200);
-  border-radius: var(--radius-control);
-  background: var(--color-white);
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 11px 15px;
+  border-radius: var(--radius-box);
+  background: var(--color-white);
+  box-shadow: 0 2px 0 var(--color-sage-100);
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease,
+    opacity 0.18s ease;
+  color: var(--color-slate-700);
+  overflow-wrap: anywhere;
+  max-width: 100%;
 }
 .study-tile:disabled {
   opacity: 0.35;
@@ -111,7 +126,8 @@
 }
 .study-writing {
   display: grid;
-  gap: 0.75rem;
+  gap: 12px;
+  min-width: 0;
 }
 .study-writing textarea {
   resize: none;
@@ -162,27 +178,6 @@
   display: grid;
   gap: 14px;
   padding: 4px 0;
-}
-.study-tile {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 11px 15px;
-  border-radius: var(--radius-box);
-  border-color: var(--color-sage-200);
-  background: var(--color-white);
-  box-shadow: 0 2px 0 var(--color-sage-100);
-  transition:
-    transform 0.18s ease,
-    box-shadow 0.18s ease,
-    border-color 0.18s ease,
-    background 0.18s ease,
-    opacity 0.18s ease;
-  color: var(--color-slate-700);
-  overflow-wrap: anywhere;
-  max-width: 100%;
 }
 .study-tile:focus-visible {
   outline: 2px solid var(--color-sage-600);
@@ -245,7 +240,7 @@
     transform: translateY(0) scale(1);
   }
 }
-@media (max-width: 37.5rem) {
+@media (width < 40rem) {
   .study-tile {
     padding: 10px 12px;
     gap: 7px;
@@ -266,11 +261,6 @@
   .study-tile:enabled:active {
     transform: none;
   }
-}
-
-.study-writing {
-  gap: 12px;
-  min-width: 0;
 }
 .study-writing-input {
   display: block;
@@ -424,7 +414,7 @@
     stroke-dashoffset: 0;
   }
 }
-@media (max-width: 37.5rem) {
+@media (width < 40rem) {
   .study-result-heading {
     gap: 12px;
   }
@@ -451,7 +441,7 @@
 .learning-path > .study-tabbed {
   margin-top: 10px;
 }
-@media (max-width: 47.5rem) {
+@media (width <= 47.5rem) {
   .learning-path.study-preparation:has(> .study-tabbed) {
     gap: 8px;
   }
@@ -518,7 +508,7 @@
 .study-search-options svg {
   flex-shrink: 0;
 }
-@media (max-width: 42.5rem) {
+@media (width < 40rem) {
   .study-search-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -529,7 +519,7 @@
   }
 }
 /* On a phone the filters are two words under the search line; what they filter is still read out. */
-@media (max-width: 47.5rem) {
+@media (width <= 47.5rem) {
   .study-search-row {
     gap: 0;
   }
@@ -694,6 +684,7 @@
   gap: 8px;
   margin: 0;
   min-width: 0;
+  container-type: inline-size;
 }
 .learning-path .lesson-header {
   padding: 0;
@@ -707,6 +698,7 @@
 .lesson-header .session-title {
   font-size: var(--text-page);
   line-height: 1.1;
+  color: var(--color-slate-800);
 }
 .lesson-identity {
   color: var(--color-slate-700);
@@ -745,9 +737,6 @@
 }
 .lesson-summary > .book-actions {
   align-self: end;
-}
-.lesson-header .session-title {
-  color: var(--color-slate-800);
 }
 .lesson-header h1:focus-visible {
   outline: 2px solid var(--color-sage-600);
@@ -1088,7 +1077,7 @@
   background: linear-gradient(to bottom, transparent, var(--color-white) 14px);
 }
 /* With the pages one below the other the bar belongs to both, so it stays on the screen. */
-@media (max-width: 59.9375rem) {
+@media (width < 60rem) {
   .lesson-intro-bar {
     position: fixed;
     inset-inline: 0;
@@ -1107,7 +1096,7 @@
   margin: 0;
   line-height: 1.5;
 }
-@media (max-width: 47.5rem) {
+@media (width <= 47.5rem) {
   .lesson-intro-bar {
     background: var(--color-paper);
   }
@@ -1263,7 +1252,7 @@ html:has(.lesson-intro-bar) {
   color: var(--color-sage-800);
   font-variant-numeric: tabular-nums;
 }
-@media (max-width: 47.5rem) {
+@media (width <= 47.5rem) {
   .notebook-entry-card {
     padding-inline: 4px;
   }
@@ -1405,9 +1394,6 @@ html:has(.lesson-intro-bar) {
   }
 }
 /* A long word stays whole: its size follows the width of the page it stands on. */
-.lesson-header {
-  container-type: inline-size;
-}
 .lesson-header:not([data-compact]) .session-title[data-long-word] {
   font-size: clamp(1.25rem, 8cqi, var(--text-page));
   hyphens: auto;
