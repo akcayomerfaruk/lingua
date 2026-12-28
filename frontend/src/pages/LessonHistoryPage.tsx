@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { useState } from 'react'
+import { useParams } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
@@ -9,11 +9,10 @@ import {
 } from '../api/lessonHistory'
 import { DayEntryPanel } from '../components/DayEntryPanel'
 import { ErrorNotice } from '../components/ErrorNotice'
-import { HistoryBook, HistoryPager, type HistoryMessage } from '../components/HistoryBook'
+import { HistoryBook, HistoryFooter, type HistoryMessage } from '../components/HistoryBook'
 import { LessonOutcome } from '../components/LessonOutcome'
-import { PageSizeSelect } from '../components/PageSizeSelect'
 import { useCurrentCourse, useLanguageId } from '../hooks/useCurrentCourse'
-import { LIST_START } from '../lib/scrollHistory'
+import { useHistoryParams } from '../hooks/useHistoryParams'
 
 /** The finished lessons of the words or topics. They carry the review plan, so none can be deleted. */
 export function LessonHistoryPage({ kind }: { kind: 'word' | 'topic' }) {
@@ -24,29 +23,8 @@ export function LessonHistoryPage({ kind }: { kind: 'word' | 'topic' }) {
   const target = course?.target_language.code
   const isWord = kind === 'word'
   const heading = t(isWord ? 'lessonHistory.words' : 'lessonHistory.topics')
-  const [params, setParams] = useSearchParams()
-  const search = params.get('q')?.slice(0, 100) ?? ''
-  const sort = params.get('sort') === 'oldest' ? 'oldest' : 'newest'
-  const requested = Number(params.get('page'))
-  const page = Number.isSafeInteger(requested) && requested > 0 ? requested : 1
-  const requestedSize = Number(params.get('size'))
-  const pageSize = [5, 10, 25].includes(requestedSize) ? requestedSize : 10
-  const [debouncedSearch, setDebouncedSearch] = useState(search)
+  const { search, debouncedSearch, sort, page, pageSize, change } = useHistoryParams(10)
   const [reading, setReading] = useState<FinishedLesson | null>(null)
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search), 300)
-    return () => clearTimeout(timer)
-  }, [search])
-  function change(values: Record<string, string | number>) {
-    const next = new URLSearchParams(params)
-    for (const [key, value] of Object.entries(values)) {
-      if (value === '' || (key === 'page' && value === 1) || (key === 'sort' && value === 'newest'))
-        next.delete(key)
-      else next.set(key, String(value))
-    }
-    const turning = Object.keys(values).join() === 'page'
-    setParams(next, { replace: true, state: turning ? LIST_START : undefined })
-  }
   const query: LessonHistoryQuery = { kind, page, pageSize, search: debouncedSearch, sort }
   const history = useQuery({
     queryKey: ['learning-path', courseId, 'history', query],
@@ -100,23 +78,13 @@ export function LessonHistoryPage({ kind }: { kind: 'word' | 'topic' }) {
         }
         preview={(record) => <LessonPreview courseId={courseId} id={record.id} lang={target} />}
         footer={
-          <footer className="history-footer">
-            <span>{t('listening.count', { count: total })}</span>
-            <div>
-              <PageSizeSelect
-                value={pageSize}
-                sizes={[5, 10, 25]}
-                label={t('words.perPage')}
-                onChange={(value) => change({ size: value, page: 1 })}
-              />
-              <HistoryPager
-                label={heading}
-                page={history.data?.page ?? page}
-                pages={Math.max(1, Math.ceil(total / pageSize))}
-                onPage={(value) => change({ page: value })}
-              />
-            </div>
-          </footer>
+          <HistoryFooter
+            label={heading}
+            total={total}
+            page={history.data?.page ?? page}
+            pageSize={pageSize}
+            onChange={change}
+          />
         }
       />
       {reading && course && (

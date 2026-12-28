@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { ReadingSelect } from './ReadingSelect'
+import { LEVELS } from '../lib/entryOptions'
 
 const passageSettings = {
-  level: ['auto', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'],
+  level: ['auto', ...LEVELS],
   theme: ['auto', 'daily', 'science', 'fantasy', 'sport', 'cinema'],
   format: ['auto', 'story', 'article', 'news', 'dialogue', 'informative'],
 }

@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useFieldMenu } from '../hooks/useFieldMenu'
+import { isListKey, nextInList, revealInList } from '../lib/listKeys'
 import { MenuPresence } from './MenuPresence'
-import { NavigationIcon } from './NavigationIcon'
+import { ListOption } from './ListOption'
 import { NotebookChevron } from './NotebookChevron'
 import './reading-select.css'
 
@@ -26,7 +27,6 @@ export function ReadingSelect({
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
-  const optionRefs = useRef<(HTMLButtonElement | null)[]>([])
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   const search = useRef({ text: '', time: 0 })
@@ -47,7 +47,7 @@ export function ReadingSelect({
   }, [open])
 
   useEffect(() => {
-    if (open) optionRefs.current[active]?.scrollIntoView({ block: 'nearest' })
+    if (open) revealInList(list.current, active)
   }, [active, open])
 
   function expand() {
@@ -81,20 +81,10 @@ export function ReadingSelect({
         className={`reading-select-trigger ${open ? 'is-open' : ''}`}
         onClick={() => (open ? setOpen(false) : expand())}
         onKeyDown={(event) => {
-          if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+          if (isListKey(event.key)) {
             event.preventDefault()
-            if (!open) {
-              expand()
-              return
-            }
-            setActive((index) =>
-              event.key === 'Home'
-                ? 0
-                : event.key === 'End'
-                  ? options.length - 1
-                  : (index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) %
-                    options.length,
-            )
+            if (open) setActive((index) => nextInList(event.key, index, options.length))
+            else expand()
           } else if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault()
             if (open) choose(active)
@@ -136,24 +126,17 @@ export function ReadingSelect({
             className="menu-panel field-menu"
           >
             {options.map((option, index) => (
-              <button
-                ref={(element) => {
-                  optionRefs.current[index] = element
-                }}
+              <ListOption
                 key={option.value}
-                id={`${id}-option-${index}`}
-                type="button"
-                role="option"
-                tabIndex={-1}
-                aria-selected={option.value === value}
-                className={`menu-option ${option.value === value ? 'is-selected' : ''} ${index === active ? 'is-highlighted' : ''}`}
-                onPointerDown={(event) => event.preventDefault()}
-                onPointerMove={() => setActive(index)}
-                onClick={() => choose(index)}
+                listId={id}
+                index={index}
+                active={index === active}
+                selected={option.value === value}
+                onActive={setActive}
+                onChoose={choose}
               >
                 <span>{option.label}</span>
-                {option.value === value && <NavigationIcon name="check" />}
-              </button>
+              </ListOption>
             ))}
           </div>
         )}

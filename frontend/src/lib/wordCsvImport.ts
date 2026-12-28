@@ -3,22 +3,9 @@ import type { TFunction } from 'i18next'
 import type { WordInput } from '../api/words'
 import { SUPPORTED_LANGS } from '../i18n'
 import { parseCsv } from './csv'
+import { LEVELS, PARTS_OF_SPEECH } from './entryOptions'
 import type { WordCsvSchema } from './wordCsvSchema'
 import type { WordLevel } from '../types'
-
-const PARTS_OF_SPEECH = [
-  'noun',
-  'verb',
-  'adjective',
-  'adverb',
-  'pronoun',
-  'preposition',
-  'conjunction',
-  'interjection',
-  'article',
-  'numeral',
-] as const
-const WORD_LEVELS = new Set<WordLevel>(['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])
 
 // LLM ciktilarindaki suslemeleri temizler: "Verb (Fiil)" -> "Verb", "Preposition / Adverb (...)" -> "Preposition".
 function cleanPosText(raw: string): string {
@@ -107,7 +94,7 @@ export function parseWordsCsv(
     if (pos) data.part_of_speech = posReverse.get(cleanPosText(pos)) ?? pos
 
     const level = (cells[2] ?? '').trim().toUpperCase()
-    if (WORD_LEVELS.has(level as WordLevel)) data.level = level as WordLevel
+    if (LEVELS.includes(level as WordLevel)) data.level = level as WordLevel
 
     const phonetic = (cells[3] ?? '').trim()
     if (phonetic) data.phonetic = phonetic

@@ -8,6 +8,7 @@ export function NavigationIcon({
     | 'language'
     | 'settings'
     | 'plus'
+    | 'close'
     | 'sign-out'
     | 'account'
     | 'offline'
@@ -52,6 +53,7 @@ export function NavigationIcon({
       aria-hidden="true"
     >
       {name === 'plus' && <path d="M12 5v14M5 12h14" />}
+      {name === 'close' && <path d="m6 6 12 12M18 6 6 18" />}
       {name === 'hint' && (
         <path d="M9.5 17h5M10 20h4M12 4a5.5 5.5 0 0 0-3.4 9.8c.6.5.9 1.1.9 1.8V17h5v-1.4c0-.7.3-1.3.9-1.8A5.5 5.5 0 0 0 12 4Z" />
       )}

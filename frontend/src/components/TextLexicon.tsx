@@ -7,6 +7,7 @@ import { ApiError } from '../api/client'
 import { ExplanationDialog } from './ExplanationDialog'
 import { ReadingCollection } from './ReadingCollection'
 import { useNotebookSaveNotification } from '../hooks/useNotebookSaveNotification'
+import { watchSelection } from '../lib/watchSelection'
 import '../reading.css'
 
 /** What a selected text belongs to: its identity for the cache, and how the server explains it. */
@@ -60,7 +61,6 @@ export function TextLexicon({
       defaultValue: t('studio.error'),
     })
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>
     function capture() {
       if (dialogOpen.current || disabled) {
         setSelection(null)
@@ -124,20 +124,7 @@ export function TextLexicon({
         ),
       })
     }
-    function changed() {
-      clearTimeout(timer)
-      timer = setTimeout(capture, 120)
-    }
-    changed()
-    document.addEventListener('selectionchange', changed)
-    window.addEventListener('scroll', changed, true)
-    window.addEventListener('resize', changed)
-    return () => {
-      clearTimeout(timer)
-      document.removeEventListener('selectionchange', changed)
-      window.removeEventListener('scroll', changed, true)
-      window.removeEventListener('resize', changed)
-    }
+    return watchSelection(capture, 120)
   }, [container, disabled, marker, sourceOf])
   async function explain(value: Selection) {
     const id = ++request.current

@@ -24,6 +24,7 @@ import { TransientNotice } from '../components/TransientNotice'
 import { formatPlaybackTime } from '../lib/playback'
 import { ErrorNotice } from '../components/ErrorNotice'
 import { Preparing } from '../components/Preparing'
+import { useNotebookSources } from '../hooks/useNotebookSources'
 
 type DurationCheck = NonNullable<PracticeSession['state']['listening_duration_check']>
 const durations = [
@@ -99,11 +100,7 @@ export function ListeningSetup({ courseId, base }: { courseId: number; base: str
   const [theme, setTheme] = useState('auto')
   const [format, setFormat] = useState('auto')
   const [duration, setDuration] = useState(120)
-  const [source, setSource] = useState('free')
-  const [wordMode, setWordMode] = useState('auto')
-  const [topicMode, setTopicMode] = useState('auto')
-  const [wordIds, setWordIds] = useState<number[]>([])
-  const [topicIds, setTopicIds] = useState<number[]>([])
+  const sources = useNotebookSources()
   const [preparing, setPreparing] = useState(false)
   const [stage, setStage] = useState<ListeningStage | null>(null)
   const [error, setError] = useState('')
@@ -121,11 +118,6 @@ export function ListeningSetup({ courseId, base }: { courseId: number; base: str
     style: 'unit',
     unit: 'minute',
   })
-  const invalidSource =
-    source === 'notebook' &&
-    ((wordMode === 'none' && topicMode === 'none') ||
-      (wordMode === 'manual' && !wordIds.length) ||
-      (topicMode === 'manual' && !topicIds.length))
   useEffect(
     () => () => {
       run.current++
@@ -163,14 +155,18 @@ export function ListeningSetup({ courseId, base }: { courseId: number; base: str
           publish_when_ready: true,
           listening_title: own ? title.trim() : '',
           listening_options: own ? undefined : { duration_seconds: duration, theme, format },
-          source: own ? 'free' : source,
           level: own ? 'auto' : level,
           topic: !own && customTopic ? topic : '',
           material: own ? text : '',
-          word_selection: own ? 'none' : wordMode,
-          topic_selection: own ? 'none' : topicMode,
-          word_ids: own ? [] : wordIds,
-          topic_ids: own ? [] : topicIds,
+          ...(own
+            ? {
+                source: 'free',
+                word_selection: 'none',
+                topic_selection: 'none',
+                word_ids: [],
+                topic_ids: [],
+              }
+            : sources.request),
         }))
       if (run.current !== currentRun) return
       draftSession.current = initial
@@ -278,19 +274,7 @@ export function ListeningSetup({ courseId, base }: { courseId: number; base: str
                           : minutesFormat.format(seconds / 60),
                     }))}
                   />
-                  <ReadingNotebookSources
-                    courseId={courseId}
-                    source={source}
-                    setSource={setSource}
-                    wordMode={wordMode}
-                    setWordMode={setWordMode}
-                    topicMode={topicMode}
-                    setTopicMode={setTopicMode}
-                    wordIds={wordIds}
-                    setWordIds={setWordIds}
-                    topicIds={topicIds}
-                    setTopicIds={setTopicIds}
-                  />
+                  <ReadingNotebookSources courseId={courseId} sources={sources} />
                 </>
               )}
             </fieldset>
@@ -299,7 +283,7 @@ export function ListeningSetup({ courseId, base }: { courseId: number; base: str
               <button
                 type="button"
                 className="btn-primary spread-action"
-                disabled={own ? !text.trim() : invalidSource}
+                disabled={own ? !text.trim() : sources.incomplete}
                 onClick={() => void start()}
               >
                 {t('listening.start')}

@@ -15,6 +15,8 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { NavigationIcon } from './NavigationIcon'
+import { handleDialogKey } from '../lib/dialogKeys'
 
 export function EntryDialog({
   title,
@@ -127,38 +129,10 @@ export function EntryDialog({
       viewport.style.scrollbarGutter = 'auto'
     }
     const unlockScroll = lockPageScroll()
-    function onKey(event: KeyboardEvent) {
-      const dialogs = document.querySelectorAll('[aria-modal="true"]')
-      if (dialogs[dialogs.length - 1] !== panel.current) return
-      if (event.key === 'Escape' && !event.defaultPrevented) {
-        event.preventDefault()
+    const onKey = (event: KeyboardEvent) =>
+      handleDialogKey(event, panel.current, () => {
         if (!pending.current) close.current()
-      }
-      if (event.key !== 'Tab') return
-      const items = Array.from(
-        panel.current?.querySelectorAll<HTMLElement>(
-          'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex="0"]',
-        ) ?? [],
-      ).filter((el) => el.getClientRects().length > 0)
-      const first = items[0],
-        last = items[items.length - 1]
-      if (!first) {
-        event.preventDefault()
-        panel.current?.focus()
-      } else if (
-        event.shiftKey &&
-        (document.activeElement === first || !items.includes(document.activeElement as HTMLElement))
-      ) {
-        event.preventDefault()
-        last.focus()
-      } else if (
-        !event.shiftKey &&
-        (document.activeElement === last || !items.includes(document.activeElement as HTMLElement))
-      ) {
-        event.preventDefault()
-        first.focus()
-      }
-    }
+      })
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
@@ -218,15 +192,7 @@ export function EntryDialog({
                 aria-label={t('common.close')}
                 title={t('common.close')}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  aria-hidden="true"
-                >
-                  <path d="m6 6 12 12M18 6 6 18" />
-                </svg>
+                <NavigationIcon name="close" />
               </button>
             </div>
           </header>

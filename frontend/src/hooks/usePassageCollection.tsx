@@ -7,6 +7,7 @@ import { ExplanationDialog } from '../components/ExplanationDialog'
 import { NavigationIcon } from '../components/NavigationIcon'
 import { ReadingCollection } from '../components/ReadingCollection'
 import { useNotebookSaveNotification } from './useNotebookSaveNotification'
+import { watchSelection } from '../lib/watchSelection'
 
 export function renderStudyPassage(passage: string, quote?: string) {
   const start = quote ? passage.indexOf(quote) : -1
@@ -74,7 +75,6 @@ export function usePassageCollection(
 
   useEffect(() => {
     if (!passage || !enabled) return
-    let timer: ReturnType<typeof setTimeout>
     const capture = () => {
       const selected = window.getSelection()
       const p = passageRef.current
@@ -113,19 +113,7 @@ export function usePassageCollection(
         y: Math.max(highest, Math.min(window.innerHeight - buttonHeight - 12, buttonTop)),
       })
     }
-    const changed = () => {
-      clearTimeout(timer)
-      timer = setTimeout(capture, 160)
-    }
-    document.addEventListener('selectionchange', changed)
-    window.addEventListener('scroll', changed, true)
-    window.addEventListener('resize', changed)
-    return () => {
-      clearTimeout(timer)
-      document.removeEventListener('selectionchange', changed)
-      window.removeEventListener('scroll', changed, true)
-      window.removeEventListener('resize', changed)
-    }
+    return watchSelection(capture, 160)
   }, [passage, enabled])
 
   async function explain(selected: ReadingSelection) {

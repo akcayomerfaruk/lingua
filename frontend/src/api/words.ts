@@ -1,4 +1,4 @@
-import { PARTS_OF_SPEECH } from '../lib/wordOptions'
+import { PARTS_OF_SPEECH } from '../lib/entryOptions'
 import type {
   Label,
   LearningStatus,
@@ -7,7 +7,7 @@ import type {
   WordLevel,
   WordListItem,
   WordPage,
-  WordSort,
+  EntrySort,
 } from '../types'
 import { api } from './client'
 import {
@@ -120,7 +120,7 @@ export interface WordQuery {
 export interface WordPageQuery extends WordQuery {
   page: number
   page_size: 5 | 10 | 25 | 50 | 100
-  sort: WordSort
+  sort: EntrySort
   due_only?: boolean
 }
 

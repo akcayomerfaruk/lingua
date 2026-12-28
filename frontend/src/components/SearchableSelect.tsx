@@ -2,18 +2,12 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFieldMenu } from '../hooks/useFieldMenu'
 import { MenuPresence } from './MenuPresence'
-import { NavigationIcon } from './NavigationIcon'
+import { ListOption } from './ListOption'
 import { NotebookChevron } from './NotebookChevron'
+import { isListKey, nextInList, revealInList } from '../lib/listKeys'
+import { normalizeSearch } from '../lib/normalizeSearch'
 
 type Option = { value: string; label: string }
-const normalize = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/ı/g, 'i')
-    .trim()
-
 export function SearchableSelect({
   label,
   value,
@@ -35,21 +29,13 @@ export function SearchableSelect({
   const [active, setActive] = useState(0)
   const selectedLabel = value ? (options.find((option) => option.value === value)?.label ?? '') : ''
   const filtered = options.filter((option) =>
-    normalize(option.label).includes(normalize(query ?? '')),
+    normalizeSearch(option.label).includes(normalizeSearch(query ?? '')),
   )
 
   useFieldMenu(open, root, input, list)
 
   useEffect(() => {
-    if (!open) return
-    const option = list.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)
-    const menu = list.current
-    if (!option || !menu) return
-    // Scroll only the options, never the form or the page behind it.
-    if (option.offsetTop < menu.scrollTop) menu.scrollTop = option.offsetTop
-    else if (option.offsetTop + option.offsetHeight > menu.scrollTop + menu.clientHeight) {
-      menu.scrollTop = option.offsetTop + option.offsetHeight - menu.clientHeight
-    }
+    if (open) revealInList(list.current, active)
   }, [active, open, query])
 
   function expand() {
@@ -118,24 +104,10 @@ export function SearchableSelect({
           else if (event.key === 'Enter' && open) {
             event.preventDefault()
             choose(active)
-          } else if (
-            ['ArrowDown', 'ArrowUp'].includes(event.key) ||
-            (open && ['Home', 'End'].includes(event.key))
-          ) {
+          } else if (isListKey(event.key) && (open || event.key.startsWith('Arrow'))) {
             event.preventDefault()
-            if (!open) {
-              expand()
-              return
-            }
-            if (filtered.length)
-              setActive((index) =>
-                event.key === 'Home'
-                  ? 0
-                  : event.key === 'End'
-                    ? filtered.length - 1
-                    : (index + (event.key === 'ArrowDown' ? 1 : -1) + filtered.length) %
-                      filtered.length,
-              )
+            if (open) setActive((index) => nextInList(event.key, index, filtered.length))
+            else expand()
           }
         }}
       />
@@ -151,22 +123,17 @@ export function SearchableSelect({
             className="menu-panel field-menu"
           >
             {filtered.map((option, index) => (
-              <button
+              <ListOption
                 key={option.value}
-                id={`${id}-option-${index}`}
-                type="button"
-                role="option"
-                tabIndex={-1}
-                aria-selected={option.value === value}
-                data-index={index}
-                className={`menu-option ${index === active ? 'is-highlighted' : ''} ${option.value === value ? 'is-selected' : ''}`}
-                onPointerDown={(event) => event.preventDefault()}
-                onPointerMove={() => setActive(index)}
-                onClick={() => choose(index)}
+                listId={id}
+                index={index}
+                active={index === active}
+                selected={option.value === value}
+                onActive={setActive}
+                onChoose={choose}
               >
                 <span>{option.label}</span>
-                {option.value === value && <NavigationIcon name="check" />}
-              </button>
+              </ListOption>
             ))}
             {!filtered.length && <p role="status">{t('usability.noMatches')}</p>}
           </div>

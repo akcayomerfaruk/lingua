@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import '../notebook-library.css'
 import { langName } from '../lib/langName'
-import { normalizeLanguageSearch } from '../lib/languageSearch'
+import { normalizeSearch } from '../lib/normalizeSearch'
 import type { Language } from '../types'
 
 export type CoverCourse = Pick<Language, 'code' | 'name' | 'native_name'> & {
@@ -22,7 +22,7 @@ export function NotebookCover({
 }) {
   const { t } = useTranslation()
   const name = langName(t, course.code, course.name)
-  const same = normalizeLanguageSearch(course.native_name) === normalizeLanguageSearch(name)
+  const same = normalizeSearch(course.native_name) === normalizeSearch(name)
   return (
     <>
       <div className="notebook-cover-topline">

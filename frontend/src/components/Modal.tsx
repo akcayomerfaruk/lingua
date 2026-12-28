@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { StudyModeContext } from '../hooks/useStudyMode'
 import { lockPageScroll } from '../lib/pageScrollLock'
+import { NavigationIcon } from './NavigationIcon'
+import { handleDialogKey } from '../lib/dialogKeys'
 
 export function Modal({
   title,
@@ -40,49 +42,12 @@ export function Modal({
     const root = document.getElementById('root')
     const previousInert = root?.inert ?? false
     if (inertBackground && root) root.inert = true
-    const initialFocus = panel.current
     if (!panel.current?.contains(document.activeElement))
-      initialFocus?.focus({ preventScroll: true })
-    const onKey = (e: KeyboardEvent) => {
-      const dialogs = document.querySelectorAll('[aria-modal="true"]')
-      if (dialogs[dialogs.length - 1] !== panel.current) return
-      if (e.key === 'Escape' && !e.defaultPrevented) {
-        e.preventDefault()
-        e.stopPropagation()
+      panel.current?.focus({ preventScroll: true })
+    const onKey = (event: KeyboardEvent) =>
+      handleDialogKey(event, panel.current, () => {
         if (!pending.current) close.current()
-      }
-      if (e.key === 'Tab') {
-        const elements = Array.from(
-          panel.current?.querySelectorAll<HTMLElement>(
-            'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex="0"]',
-          ) ?? [],
-        ).filter((el) => el.getClientRects().length > 0)
-        const first = elements[0],
-          last = elements[elements.length - 1]
-        if (!first) {
-          e.preventDefault()
-          panel.current?.focus()
-        } else if (
-          e.shiftKey &&
-          (document.activeElement === first ||
-            document.activeElement === initialFocus ||
-            document.activeElement === panel.current ||
-            !panel.current?.contains(document.activeElement))
-        ) {
-          e.preventDefault()
-          last.focus()
-        } else if (
-          !e.shiftKey &&
-          (document.activeElement === last ||
-            document.activeElement === initialFocus ||
-            document.activeElement === panel.current ||
-            !panel.current?.contains(document.activeElement))
-        ) {
-          e.preventDefault()
-          first.focus()
-        }
-      }
-    }
+      })
     window.addEventListener('keydown', onKey)
     const unlockScroll = lockPageScroll()
     return () => {
@@ -122,17 +87,7 @@ export function Modal({
               className="btn-icon -mr-1.5"
               aria-label={t('common.close')}
             >
-              <svg
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                aria-hidden="true"
-              >
-                <path d="m6 6 12 12M18 6 6 18" />
-              </svg>
+              <NavigationIcon name="close" />
             </button>
           </div>
         )}

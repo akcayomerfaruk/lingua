@@ -5,36 +5,20 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import SearchField from './SearchField'
 import { wordsApi } from '../api/words'
+import type { NotebookSources } from '../hooks/useNotebookSources'
 import { useTopics } from '../hooks/useTopics'
 
 export function ReadingNotebookSources({
   courseId,
-  source,
-  setSource,
-  wordMode,
-  setWordMode,
-  topicMode,
-  setTopicMode,
-  wordIds,
-  setWordIds,
-  topicIds,
-  setTopicIds,
+  sources,
   mode = 'reading',
 }: {
   mode?: string
   courseId: number
-  source: string
-  setSource: (value: string) => void
-  wordMode: string
-  setWordMode: (value: string) => void
-  topicMode: string
-  setTopicMode: (value: string) => void
-  wordIds: number[]
-  setWordIds: (value: number[]) => void
-  topicIds: number[]
-  setTopicIds: (value: number[]) => void
+  sources: NotebookSources
 }) {
   const { t } = useTranslation()
+  const { source, wordMode, topicMode } = sources
   const [search, setSearch] = useState('')
   const [wordPage, setWordPage] = useState(1)
   const [topicSearch, setTopicSearch] = useState('')
@@ -60,7 +44,7 @@ export function ReadingNotebookSources({
       <SegmentedControl
         label={t('studio.source')}
         value={source}
-        onChange={setSource}
+        onChange={sources.setSource}
         options={['free', 'notebook'].map((value) => ({
           value,
           label: t(`studio.sources.${value}`),
@@ -85,9 +69,9 @@ export function ReadingNotebookSources({
           {(['words', 'topics'] as const).map((group) => {
             const isWord = group === 'words'
             const selection = isWord ? wordMode : topicMode
-            const changeMode = isWord ? setWordMode : setTopicMode
-            const ids = isWord ? wordIds : topicIds
-            const changeIds = isWord ? setWordIds : setTopicIds
+            const changeMode = isWord ? sources.setWordMode : sources.setTopicMode
+            const ids = isWord ? sources.wordIds : sources.topicIds
+            const changeIds = isWord ? sources.setWordIds : sources.setTopicIds
             const max = isWord ? 20 : 5
             const enabled = selection !== 'none'
             return (

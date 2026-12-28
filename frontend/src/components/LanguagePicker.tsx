@@ -4,9 +4,10 @@ import type { LangRef } from '../api/languages'
 import type { LanguageBrief } from '../types'
 import { langName } from '../lib/langName'
 import { useFieldMenu } from '../hooks/useFieldMenu'
-import { normalizeLanguageSearch } from '../lib/languageSearch'
+import { normalizeSearch } from '../lib/normalizeSearch'
+import { isListKey, nextInList, revealInList } from '../lib/listKeys'
 import { MenuPresence } from './MenuPresence'
-import { NavigationIcon } from './NavigationIcon'
+import { ListOption } from './ListOption'
 import { NotebookChevron } from './NotebookChevron'
 import SearchField from './SearchField'
 
@@ -42,9 +43,9 @@ export function LanguagePicker({
   useFieldMenu(open && !disabled, root, trigger, panel)
   const selected = options.find((option) => option.id === value?.id)
   const filtered = options.filter((option) =>
-    normalizeLanguageSearch(
+    normalizeSearch(
       `${langName(t, option.code, option.name)} ${option.name} ${option.native_name} ${option.code}`,
-    ).includes(normalizeLanguageSearch(query)),
+    ).includes(normalizeSearch(query)),
   )
   const close = () => {
     setOpen(false)
@@ -59,12 +60,7 @@ export function LanguagePicker({
   }
 
   useEffect(() => {
-    const menu = results.current
-    const option = menu?.querySelector<HTMLElement>(`[data-index="${active}"]`)
-    if (!open || !menu || !option) return
-    if (option.offsetTop < menu.scrollTop) menu.scrollTop = option.offsetTop
-    else if (option.offsetTop + option.offsetHeight > menu.scrollTop + menu.clientHeight)
-      menu.scrollTop = option.offsetTop + option.offsetHeight - menu.clientHeight
+    if (open) revealInList(results.current, active)
   }, [open, active, query])
 
   return (
@@ -114,8 +110,8 @@ export function LanguagePicker({
             <span className="notebook-language-code">{selected.code.toUpperCase()}</span>
             <span className="notebook-language-name">
               <strong>{langName(t, selected.code, selected.name)}</strong>
-              {normalizeLanguageSearch(selected.native_name) !==
-                normalizeLanguageSearch(langName(t, selected.code, selected.name)) && (
+              {normalizeSearch(selected.native_name) !==
+                normalizeSearch(langName(t, selected.code, selected.name)) && (
                 <small>{selected.native_name}</small>
               )}
             </span>
@@ -154,17 +150,9 @@ export function LanguagePicker({
                 if (event.key === 'Enter') {
                   event.preventDefault()
                   choose(active)
-                } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+                } else if (isListKey(event.key)) {
                   event.preventDefault()
-                  if (filtered.length)
-                    setActive((index) =>
-                      event.key === 'Home'
-                        ? 0
-                        : event.key === 'End'
-                          ? filtered.length - 1
-                          : (index + (event.key === 'ArrowDown' ? 1 : -1) + filtered.length) %
-                            filtered.length,
-                    )
+                  setActive((index) => nextInList(event.key, index, filtered.length))
                 }
               }}
             />
@@ -176,23 +164,18 @@ export function LanguagePicker({
               className="notebook-language-results"
             >
               {filtered.map((option, index) => (
-                <button
-                  type="button"
-                  role="option"
-                  tabIndex={-1}
+                <ListOption
                   key={option.id}
-                  id={`${id}-option-${index}`}
-                  data-index={index}
-                  className={`menu-option ${index === active ? 'is-highlighted' : ''} ${option.id === value?.id ? 'is-selected' : ''}`}
-                  aria-selected={option.id === value?.id}
-                  onPointerDown={(event) => event.preventDefault()}
-                  onPointerMove={() => setActive(index)}
-                  onClick={() => choose(index)}
+                  listId={id}
+                  index={index}
+                  active={index === active}
+                  selected={option.id === value?.id}
+                  onActive={setActive}
+                  onChoose={choose}
                 >
                   <span className="notebook-language-code">{option.code.toUpperCase()}</span>
                   <span>{langName(t, option.code, option.name)}</span>
-                  {option.id === value?.id && <NavigationIcon name="check" />}
-                </button>
+                </ListOption>
               ))}
               {!filtered.length && <p role="status">{t('usability.noMatches')}</p>}
             </div>

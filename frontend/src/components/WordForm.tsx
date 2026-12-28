@@ -11,7 +11,7 @@ import { wordsApi, type WordInput } from '../api/words'
 import { langName } from '../lib/langName'
 import type { Label, LanguageBrief, WordLevel } from '../types'
 import { SearchableSelect } from './SearchableSelect'
-import { PARTS_OF_SPEECH, WORD_LEVELS } from '../lib/wordOptions'
+import { PARTS_OF_SPEECH, LEVELS } from '../lib/entryOptions'
 
 // AI onerisinin ortak sekli — kelimenin TEK bir anlami/duyusu. Kelimenin >1
 // yaygin anlami olabilecegi icin (play=oyun/oynamak) oneri her zaman bu sekilden
@@ -89,7 +89,7 @@ export function LevelCombobox({
       onChange={onChange}
       options={[
         { value: '', label: t('common.notSelected') },
-        ...WORD_LEVELS.map((level) => ({ value: level, label: level })),
+        ...LEVELS.map((level) => ({ value: level, label: level })),
       ]}
     />
   )
@@ -327,7 +327,7 @@ export function WordForm({
       'word_family',
     ]
     for (const k of scalarKeys) payload[k] = scalars[k].trim() || null
-    payload.level = WORD_LEVELS.includes(scalars.level as WordLevel)
+    payload.level = LEVELS.includes(scalars.level as WordLevel)
       ? (scalars.level as WordLevel)
       : null
     payload.meanings = meaningLangs.map((lang) => ({

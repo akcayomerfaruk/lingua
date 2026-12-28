@@ -1,5 +1,6 @@
 import type { Topic, WordLevel } from '../types'
 import { parseCsv, toCsv } from './csv'
+import { LEVELS } from './entryOptions'
 
 export interface TopicCsvRow {
   title: string
@@ -7,7 +8,6 @@ export interface TopicCsvRow {
   level: WordLevel | null
   labels: string[]
 }
-const levels = new Set(['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])
 export function topicsToCsv(topics: Topic[]): string {
   return toCsv([
     ['title', 'description', 'level', 'labels'],
@@ -32,7 +32,7 @@ export function parseTopicsCsv(text: string): TopicCsvRow[] {
       if (
         !title?.trim() ||
         cells.length > 4 ||
-        (level && !levels.has(level)) ||
+        (level && !(LEVELS as readonly string[]).includes(level)) ||
         !Array.isArray(labels) ||
         labels.some((label) => typeof label !== 'string' || !label.trim())
       )

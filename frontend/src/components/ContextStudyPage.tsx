@@ -25,7 +25,7 @@ import { NavigationIcon } from './NavigationIcon'
 import SearchField from './SearchField'
 import { ReadingSelect } from './ReadingSelect'
 import { localDayKey } from '../lib/localDayKey'
-import { PARTS_OF_SPEECH, WORD_LEVELS } from '../lib/wordOptions'
+import { PARTS_OF_SPEECH, LEVELS } from '../lib/entryOptions'
 import type { DayEntry } from '../types'
 import { ErrorNotice } from './ErrorNotice'
 import { Preparing } from './Preparing'
@@ -61,7 +61,7 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
   const mode = chosenMode ?? openedMode ?? 'review'
   const fromToday = (location.state as { from?: string } | null)?.from === 'today'
   const search = params.get('q') ?? ''
-  const level = WORD_LEVELS.find((level) => level === params.get('level'))
+  const level = LEVELS.find((level) => level === params.get('level'))
   const part =
     kind === 'word' ? PARTS_OF_SPEECH.find((part) => part === params.get('pos')) : undefined
   const requestedPage = Number(params.get('page'))
@@ -437,7 +437,7 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
                     value={level ?? ''}
                     options={[
                       { value: '', label: t('studySelection.allLevels') },
-                      ...WORD_LEVELS.map((value) => ({ value, label: value })),
+                      ...LEVELS.map((value) => ({ value, label: value })),
                     ]}
                     onChange={(value) => update({ level: value || null, page: null })}
                   />

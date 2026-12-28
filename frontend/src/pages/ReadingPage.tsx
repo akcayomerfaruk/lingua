@@ -20,6 +20,7 @@ import { readingApi, type ArchivedReading, type ReadingResult } from '../api/rea
 import '../reading.css'
 import { ErrorNotice } from '../components/ErrorNotice'
 import { Preparing } from '../components/Preparing'
+import { useNotebookSources } from '../hooks/useNotebookSources'
 
 const lengths = ['tiny', 'short', 'medium', 'long', 'extended']
 type ReadingPreparation = {
@@ -61,11 +62,7 @@ export function ReadingPage({
   const [length, setLength] = useState('medium')
   const [theme, setTheme] = useState('auto')
   const [format, setFormat] = useState('auto')
-  const [source, setSource] = useState('free')
-  const [wordMode, setWordMode] = useState('auto')
-  const [topicMode, setTopicMode] = useState('auto')
-  const [wordIds, setWordIds] = useState<number[]>([])
-  const [topicIds, setTopicIds] = useState<number[]>([])
+  const sources = useNotebookSources()
   const [customTopic, setCustomTopic] = useState(false)
   const [openedReading, setOpenedReading] = useState<ArchivedReading | null>(null)
   const material = archive ?? openedReading
@@ -149,12 +146,8 @@ export function ReadingPage({
                 length,
                 theme,
                 format,
-                source,
+                ...sources.request,
                 topic: customTopic ? scenario : '',
-                word_selection: wordMode,
-                topic_selection: topicMode,
-                word_ids: wordIds,
-                topic_ids: topicIds,
               })
         if (runId.current !== requestRun) return
         if (text.passage.trim().split(/\s+/u).length < 30) {
@@ -246,12 +239,7 @@ export function ReadingPage({
     answer?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })
   }
 
-  const invalidNotebook =
-    entry === 'generate' &&
-    source === 'notebook' &&
-    ((wordMode === 'none' && topicMode === 'none') ||
-      (wordMode === 'manual' && !wordIds.length) ||
-      (topicMode === 'manual' && !topicIds.length))
+  const invalidNotebook = entry === 'generate' && sources.incomplete
   const wordCount = material?.passage.trim().split(/\s+/u).length ?? 0
   return (
     <div
@@ -350,19 +338,7 @@ export function ReadingPage({
                       amount: t(`reading.ranges.${value}`),
                     }))}
                   />
-                  <ReadingNotebookSources
-                    courseId={courseId}
-                    source={source}
-                    setSource={setSource}
-                    wordMode={wordMode}
-                    setWordMode={setWordMode}
-                    topicMode={topicMode}
-                    setTopicMode={setTopicMode}
-                    wordIds={wordIds}
-                    setWordIds={setWordIds}
-                    topicIds={topicIds}
-                    setTopicIds={setTopicIds}
-                  />
+                  <ReadingNotebookSources courseId={courseId} sources={sources} />
                 </>
               )}
             </fieldset>

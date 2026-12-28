@@ -12,6 +12,7 @@ import { LoadingState } from './LoadingBar'
 import { NotebookCover } from './NotebookCover'
 import { Modal } from './Modal'
 import { ErrorNotice } from './ErrorNotice'
+import { NavigationIcon } from './NavigationIcon'
 
 export function CreateNotebookDialog({
   onClose,
@@ -300,17 +301,7 @@ function CourseForm({
                   aria-label={t('notebookLibrary.removeHelper', { n: index + 1 })}
                   onClick={() => setHelpers((rows) => rows.filter((_, i) => i !== index))}
                 >
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="18"
-                    height="18"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    aria-hidden="true"
-                  >
-                    <path d="m6 6 12 12M18 6 6 18" />
-                  </svg>
+                  <NavigationIcon name="close" />
                 </button>
               </div>
             ))}

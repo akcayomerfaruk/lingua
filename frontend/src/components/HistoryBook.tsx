@@ -10,6 +10,8 @@ import { NotebookPageHeading } from './NotebookPageHeading'
 import { ReadingSelect } from './ReadingSelect'
 import SearchField from './SearchField'
 import { StudyBackControl } from './StudyBackControl'
+import { HISTORY_PAGE_SIZES } from '../hooks/useHistoryParams'
+import { PageSizeSelect } from './PageSizeSelect'
 
 export type HistoryOrder = 'newest' | 'oldest'
 
@@ -329,5 +331,41 @@ export function HistoryPager({
         <NavigationIcon name="next" />
       </button>
     </nav>
+  )
+}
+
+/** How many records there are, how many are shown at once, and the pages. */
+export function HistoryFooter({
+  label,
+  total,
+  page,
+  pageSize,
+  onChange,
+}: {
+  label: string
+  total: number
+  page: number
+  pageSize: number
+  onChange: (values: { page: number; size?: number }) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <footer className="history-footer">
+      <span>{t('listening.count', { count: total })}</span>
+      <div>
+        <PageSizeSelect
+          value={pageSize}
+          sizes={HISTORY_PAGE_SIZES}
+          label={t('words.perPage')}
+          onChange={(size) => onChange({ size, page: 1 })}
+        />
+        <HistoryPager
+          label={label}
+          page={page}
+          pages={Math.max(1, Math.ceil(total / pageSize))}
+          onPage={(value) => onChange({ page: value })}
+        />
+      </div>
+    </footer>
   )
 }

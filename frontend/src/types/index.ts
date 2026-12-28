@@ -107,7 +107,7 @@ export interface Word {
   version?: number
 }
 
-export type WordSort =
+export type EntrySort =
   'created_desc' | 'created_asc' | 'term_asc' | 'term_desc' | 'level_asc' | 'level_desc'
 
 export interface WordListItem {

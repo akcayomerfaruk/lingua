@@ -16,6 +16,7 @@ import { practiceApi, discardUnopenedPractice, hasLivePractice } from '../api/pr
 import { useLanguageId } from '../hooks/useCurrentCourse'
 import '../reading.css'
 import { ErrorNotice } from '../components/ErrorNotice'
+import { LEVELS } from '../lib/entryOptions'
 
 export function SoundPracticePage({ mode }: { mode: 'shadowing' | 'pronunciation' }) {
   const { sessionId } = useParams(),
@@ -153,7 +154,7 @@ function SoundSession({ mode }: { mode: 'shadowing' | 'pronunciation' }) {
                   label={t('studio.level')}
                   value={level}
                   onChange={setLevel}
-                  options={['auto', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((value) => ({
+                  options={['auto', ...LEVELS].map((value) => ({
                     value,
                     label: value === 'auto' ? t('sound.defaultLevel') : value,
                   }))}

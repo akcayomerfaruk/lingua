@@ -30,6 +30,8 @@ import {
 } from '../api/practice'
 import { ApiError } from '../api/client'
 import { ErrorNotice } from '../components/ErrorNotice'
+import { LEVELS } from '../lib/entryOptions'
+import { useNotebookSources } from '../hooks/useNotebookSources'
 
 const SpeakingWorkspace = lazy(() =>
   import('../components/SpeakingWorkspace').then((m) => ({ default: m.SpeakingWorkspace })),
@@ -140,15 +142,11 @@ function PracticeSetup({ mode, courseId }: { mode: PracticeMode; courseId: numbe
   const base = `/languages/${courseSlug}`
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const [source, setSource] = useState('free')
+  const sources = useNotebookSources()
   const [topic, setTopic] = useState('')
   const [customTopic, setCustomTopic] = useState(false)
   const [level, setLevel] = useState('auto')
-  const [wordSelection, setWordSelection] = useState('auto')
-  const [topicSelection, setTopicSelection] = useState('auto')
   const [writingFormat, setWritingFormat] = useState('essay')
-  const [wordIds, setWordIds] = useState<number[]>([])
-  const [topicIds, setTopicIds] = useState<number[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const mounted = useRef(true)
@@ -172,14 +170,10 @@ function PracticeSetup({ mode, courseId }: { mode: PracticeMode; courseId: numbe
     try {
       const result = await practiceApi.create(courseId, {
         mode,
-        source,
+        ...sources.request,
         level,
         topic: customTopic ? topic : '',
-        word_selection: wordSelection,
-        topic_selection: topicSelection,
         writing_format: mode === 'chat' ? null : writingFormat,
-        word_ids: wordIds,
-        topic_ids: topicIds,
       })
       created = result
       if (!mounted.current) {
@@ -249,7 +243,7 @@ function PracticeSetup({ mode, courseId }: { mode: PracticeMode; courseId: numbe
                 label={t('studio.level')}
                 value={level}
                 onChange={setLevel}
-                options={['auto', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((value) => ({
+                options={['auto', ...LEVELS].map((value) => ({
                   value,
                   label: value === 'auto' ? t('journey.auto') : value,
                 }))}
@@ -266,20 +260,7 @@ function PracticeSetup({ mode, courseId }: { mode: PracticeMode; courseId: numbe
                 />
               )}
             </div>
-            <ReadingNotebookSources
-              mode={mode}
-              courseId={courseId}
-              source={source}
-              setSource={setSource}
-              wordMode={wordSelection}
-              setWordMode={setWordSelection}
-              topicMode={topicSelection}
-              setTopicMode={setTopicSelection}
-              wordIds={wordIds}
-              setWordIds={setWordIds}
-              topicIds={topicIds}
-              setTopicIds={setTopicIds}
-            />
+            <ReadingNotebookSources mode={mode} courseId={courseId} sources={sources} />
             {error && <ErrorNotice>{error}</ErrorNotice>}
             <footer className="study-setup-actions">
               <p className="studio-note" role={busy ? 'status' : undefined}>

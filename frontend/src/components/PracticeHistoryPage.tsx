@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { useState } from 'react'
+import { useParams } from 'react-router-dom'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
@@ -9,12 +9,11 @@ import {
   type PracticeHistory,
   type PracticeHistoryQuery,
 } from '../api/practice'
-import { HistoryBook, HistoryPager, type HistoryMessage } from './HistoryBook'
-import { PageSizeSelect } from './PageSizeSelect'
+import { HistoryBook, HistoryFooter, HistoryPager, type HistoryMessage } from './HistoryBook'
 import { ConfirmationDialog } from './ConfirmationDialog'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
 import { formatPlaybackTime } from '../lib/playback'
-import { LIST_START } from '../lib/scrollHistory'
+import { useHistoryParams } from '../hooks/useHistoryParams'
 import { ErrorNotice } from './ErrorNotice'
 
 function historyTimestamp(row: PracticeHistory) {
@@ -51,38 +50,15 @@ export function PracticeHistoryPage({
   const base = `/languages/${courseSlug}/study/${mode}`
   const target = useCurrentCourse()?.target_language.code
   const qc = useQueryClient()
-  const [params, setParams] = useSearchParams()
-  const search = params.get('q')?.slice(0, 100) ?? ''
+  const { params, search, debouncedSearch, sort, page, pageSize, change } = useHistoryParams(
+    listening ? 8 : 5,
+    listening,
+  )
   const requestedStatus = params.get('status')
   const status =
     !listening && (requestedStatus === 'active' || requestedStatus === 'completed')
       ? requestedStatus
       : null
-  const sort = params.get('sort') === 'oldest' ? 'oldest' : 'newest'
-  const requested = Number(params.get('page'))
-  const page = Number.isSafeInteger(requested) && requested > 0 ? requested : 1
-  const requestedSize = Number(params.get('size'))
-  const pageSize = listening ? 8 : [5, 10, 25].includes(requestedSize) ? requestedSize : 5
-  const [debouncedSearch, setDebouncedSearch] = useState(search)
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search), 300)
-    return () => clearTimeout(timer)
-  }, [search])
-  function historyParams() {
-    const next = new URLSearchParams(params)
-    if (listening) ['status', 'size'].forEach((key) => next.delete(key))
-    return next
-  }
-  function change(values: Record<string, string | number>) {
-    const next = historyParams()
-    for (const [key, value] of Object.entries(values)) {
-      if (value === '' || (key === 'page' && value === 1) || (key === 'sort' && value === 'newest'))
-        next.delete(key)
-      else next.set(key, String(value))
-    }
-    const turning = Object.keys(values).join() === 'page'
-    setParams(next, { replace: true, state: turning ? LIST_START : undefined })
-  }
   const [removing, setRemoving] = useState<PracticeHistory | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -101,7 +77,6 @@ export function PracticeHistoryPage({
     placeholderData: keepPreviousData,
   })
   const total = history.data?.total ?? 0
-  const pages = Math.max(1, Math.ceil(total / pageSize))
   const filtered = Boolean(search.trim() || status)
   const showTools = Boolean(
     search || filtered || total || history.isPlaceholderData || history.isError,
@@ -150,14 +125,6 @@ export function PracticeHistoryPage({
       })
     return undefined
   }
-  const pager = (
-    <HistoryPager
-      label={heading}
-      page={currentPage}
-      pages={pages}
-      onPage={(value) => change({ page: value })}
-    />
-  )
   return (
     <>
       <HistoryBook
@@ -177,7 +144,6 @@ export function PracticeHistoryPage({
         }
         message={message}
         records={(history.data?.items ?? []).map((row) => {
-          const next = historyParams()
           return {
             id: String(row.id),
             title: row.title || titleFallback,
@@ -185,7 +151,7 @@ export function PracticeHistoryPage({
             timestamp: historyTimestamp(row),
             metric: metric(row),
             level: row.level,
-            href: `${base}/${row.id}${next.size ? '?' + next : ''}`,
+            href: `${base}/${row.id}${params.size ? '?' + params : ''}`,
           }
         })}
         disabled={stale}
@@ -199,20 +165,20 @@ export function PracticeHistoryPage({
         )}
         footer={
           listening ? (
-            pager
+            <HistoryPager
+              label={heading}
+              page={currentPage}
+              pages={Math.max(1, Math.ceil(total / pageSize))}
+              onPage={(value) => change({ page: value })}
+            />
           ) : (
-            <footer className="history-footer">
-              <span>{t('listening.count', { count: total })}</span>
-              <div>
-                <PageSizeSelect
-                  value={pageSize}
-                  sizes={[5, 10, 25]}
-                  label={t('words.perPage')}
-                  onChange={(value) => change({ size: value, page: 1 })}
-                />
-                {pager}
-              </div>
-            </footer>
+            <HistoryFooter
+              label={heading}
+              total={total}
+              page={currentPage}
+              pageSize={pageSize}
+              onChange={change}
+            />
           )
         }
       />

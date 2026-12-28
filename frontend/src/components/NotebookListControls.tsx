@@ -6,10 +6,9 @@ import { MenuOption, NotebookMenu } from './NotebookMenu'
 import { NotebookPageHeading } from './NotebookPageHeading'
 import { MessageCopy } from './NotebookMessage'
 import { QuickAddButton } from './QuickAddPanel'
+import { LEARNING_STATUSES } from '../lib/entryOptions'
 import { LIST_PAGE_SIZES, type ListPageSize } from '../lib/pageSizes'
 import type { LearningStatus } from '../types'
-
-const LEARNING_STATUSES: readonly LearningStatus[] = ['new', 'learning', 'reviewing', 'learned']
 
 export function NotebookHeading({
   title,

@@ -32,7 +32,7 @@ import { NotebookLoadError } from '../components/NotebookLoadError'
 import { useDeleteLanguage, useLanguages, useReorderLanguages } from '../hooks/useLanguages'
 import { courseSlug, findCourseBySlug } from '../lib/courseSlug'
 import { langName } from '../lib/langName'
-import { normalizeLanguageSearch } from '../lib/languageSearch'
+import { normalizeSearch } from '../lib/normalizeSearch'
 import { useWordCounts, useDueWordCount } from '../hooks/useWords'
 import { useTopicCounts } from '../hooks/useTopics'
 import {
@@ -107,7 +107,7 @@ export function LanguagesPage({ inlineCreateOpen }: { inlineCreateOpen: boolean 
   const selected = findCourseBySlug(list, storedSlug ?? undefined)
   const selectedSlug = selected ? courseSlug(selected) : null
   const visible = list.filter((lang) =>
-    normalizeLanguageSearch(
+    normalizeSearch(
       [
         langName(t, lang.code, lang.name),
         lang.code,
@@ -115,7 +115,7 @@ export function LanguagesPage({ inlineCreateOpen }: { inlineCreateOpen: boolean 
         langName(t, lang.native_language.code, lang.native_language.name),
         ...lang.helper_languages.map((helper) => langName(t, helper.code, helper.name)),
       ].join(' '),
-    ).includes(normalizeLanguageSearch(search)),
+    ).includes(normalizeSearch(search)),
   )
   const busy = orderStatus === 'saving' || deleteLang.isPending
   const sensors = useSensors(
