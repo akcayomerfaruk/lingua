@@ -1,7 +1,7 @@
 import { StudyBackControl } from '../components/StudyBackControl'
-import { SegmentedControl } from '../components/SegmentedControl'
 import { TextSourceTabs } from '../components/StudyTabs'
 import { StudyPageHeading } from '../components/StudyPageHeading'
+import { MessageBook } from '../components/NotebookMessage'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useBlocker, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
@@ -10,6 +10,7 @@ import { Modal } from '../components/Modal'
 import { ReadingNotebookSources } from '../components/ReadingNotebookSources'
 import { StudyQuestions, type QuestionChecks } from '../components/StudyQuestions'
 import { OwnPassageFields, PassageSettings } from '../components/PassageEntry'
+import { LengthField, TopicField } from '../components/SetupFields'
 import { NavigationIcon } from '../components/NavigationIcon'
 import { BackControl } from '../components/BackControl'
 import { renderStudyPassage, usePassageCollection } from '../hooks/usePassageCollection'
@@ -277,23 +278,32 @@ export function ReadingPage({
         <StudyBackControl to={archive ? archiveUrl : studyUrl} />
       )}
       {preparation ? (
-        <>
-          <StudyPageHeading title={t('studio.modes.reading')} icon="reading" />
-          {error ? (
-            <ErrorNotice onRetry={() => void start(preparation)}>{error}</ErrorNotice>
-          ) : (
-            <Preparing
-              art="topics"
-              text={t(
-                preparation.questionToken
-                  ? 'reading.savingHistory'
-                  : preparation.text
-                    ? 'reading.preparingQuestions'
-                    : 'reading.preparing',
-              )}
-            />
-          )}
-        </>
+        error ? (
+          <MessageBook
+            art="error"
+            even={false}
+            level="h1"
+            role="alert"
+            title={t('studio.modes.reading')}
+            text={error}
+          >
+            <button type="button" className="btn-secondary" onClick={() => void start(preparation)}>
+              {t('insights.retry')}
+            </button>
+          </MessageBook>
+        ) : (
+          <Preparing
+            art="topics"
+            title={t('studio.modes.reading')}
+            text={t(
+              preparation.questionToken
+                ? 'reading.savingHistory'
+                : preparation.text
+                  ? 'reading.preparingQuestions'
+                  : 'reading.preparing',
+            )}
+          />
+        )
       ) : !material ? (
         <div className="study-tabbed">
           <StudyPageHeading
@@ -319,58 +329,27 @@ export function ReadingPage({
                 />
               ) : (
                 <>
-                  <section className="reading-topic-choice" aria-label={t('reading.topic')}>
-                    <div className="reading-topic-heading">
-                      <span>{t('reading.topic')}</span>
-                      <SegmentedControl
-                        label={t('reading.topic')}
-                        value={customTopic}
-                        onChange={setCustomTopic}
-                        options={[
-                          { value: false, label: t('reading.topicAutomatic') },
-                          {
-                            value: true,
-                            label: t('reading.topicCustom'),
-                            controls: 'reading-custom-topic',
-                          },
-                        ]}
-                      />
-                    </div>
-                    {customTopic && (
-                      <input
-                        id="reading-custom-topic"
-                        className="reading-topic-input"
-                        aria-label={t('reading.topic')}
-                        value={scenario}
-                        maxLength={500}
-                        onChange={(e) => setScenario(e.target.value)}
-                        placeholder={t('reading.topicPlaceholder')}
-                      />
-                    )}
-                  </section>
+                  <TopicField
+                    custom={customTopic}
+                    onCustom={setCustomTopic}
+                    value={scenario}
+                    onChange={setScenario}
+                  />
                   <PassageSettings
                     level={{ value: level, onChange: setLevel }}
                     theme={{ value: theme, onChange: setTheme }}
                     format={{ value: format, onChange: setFormat }}
                   />
-                  <div className="reading-field">
-                    <span>{t('reading.length')}</span>
-                    <SegmentedControl
-                      className="is-boxed reading-lengths"
-                      label={t('reading.length')}
-                      value={length}
-                      onChange={setLength}
-                      options={lengths.map((value) => ({
-                        value,
-                        label: (
-                          <>
-                            {t(`reading.options.${value}`)}
-                            <small>{t(`reading.ranges.${value}`)}</small>
-                          </>
-                        ),
-                      }))}
-                    />
-                  </div>
+                  <LengthField
+                    label={t('reading.length')}
+                    value={length}
+                    onChange={setLength}
+                    options={lengths.map((value) => ({
+                      value,
+                      name: t(`reading.options.${value}`),
+                      amount: t(`reading.ranges.${value}`),
+                    }))}
+                  />
                   <ReadingNotebookSources
                     courseId={courseId}
                     source={source}

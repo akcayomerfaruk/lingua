@@ -1,17 +1,34 @@
-/* An open notebook: what stays put is on the left page, the work is on the right one.
-   Every list, lesson and study area uses these pages, so they look and behave alike. */
+/* An open, bound notebook: what stays put is on the left page, the work is on the right one.
+   Every list, lesson and study area uses these pages, so they look and behave alike.
+   The cover takes the colour of the study area; its padding shows the cover and the cut edges of
+   the leaves beside the pages. */
 .open-book,
 .study-tabbed {
-  --book-pad: clamp(18px, 2.3vw, 32px);
-  --book-radius: calc(var(--radius-card) - 1px);
-  --book-spine: linear-gradient(to right, #26332d0b, transparent 26px);
+  --book-pad: clamp(16px, 2.6vw, 40px);
+  /* The side of the right page that touches the fold. */
+  --book-gutter: var(--book-pad);
+  --book-left-page: 5px 5px 0 0;
+  --book-right-page: 0 0 5px 5px;
+  --cover-side: 7px;
+  --cover-top: 7px;
+  --cover-bottom: 9px;
+  --leaf-edge: 5px;
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  border: 1px solid var(--color-slate-200);
-  border-radius: var(--radius-card);
-  background: var(--color-white);
-  box-shadow: var(--shadow-rest);
+  padding: var(--cover-top) calc(var(--cover-side) + var(--leaf-edge)) var(--cover-bottom);
+  border-radius: 12px;
+  background:
+    var(--book-spine, none),
+    repeating-linear-gradient(to right, #fbfaf7 0 1.5px, #d8d5cb 1.5px 2.5px) var(--cover-side)
+      var(--cover-top) / var(--leaf-edge) calc(100% - var(--cover-top) - var(--cover-bottom))
+      no-repeat,
+    repeating-linear-gradient(to left, #fbfaf7 0 1.5px, #d8d5cb 1.5px 2.5px) right var(--cover-side)
+      top var(--cover-top) / var(--leaf-edge) calc(100% - var(--cover-top) - var(--cover-bottom))
+      no-repeat,
+    var(--study-page-cover, var(--spread-sage-cover));
+  box-shadow: var(--shadow-cover);
 }
 .book-side,
 .book-page {
@@ -23,14 +40,17 @@
 }
 /* The left page has the colour of the study area; lists and long texts stay on white. */
 .book-side {
-  border-radius: var(--book-radius) var(--book-radius) 0 0;
-  background: var(--study-page-tint, var(--spread-sage));
+  border-radius: var(--book-left-page);
+  background: var(--book-left-shade, none) var(--study-page-tint, var(--spread-sage));
 }
 .book-side.is-plain {
-  background: none;
+  background-color: var(--color-white);
 }
 .book-page {
+  padding-inline-start: var(--book-gutter);
   border-top: 1px solid var(--color-slate-200);
+  border-radius: var(--book-right-page);
+  background: var(--book-right-shade, none) var(--color-white);
 }
 .book-kicker {
   color: var(--color-slate-600);
@@ -135,23 +155,110 @@
 .book-actions > :is(.btn-primary, .btn-secondary, .btn-ghost) {
   min-height: 44px;
 }
+/* Where only one page fits, a list and the entry chosen from it take turns. */
+@media (max-width: 59.9375rem) {
+  .open-book:is(.library-book, .history-book):not(:has(> .book-page .message-copy)) {
+    --book-left-page: 5px;
+    --book-right-page: 5px;
+  }
+  .library-book.is-entry > .book-page {
+    border-top: 0;
+  }
+}
+/* On a phone it is a pocket notebook: the cover shows only at the spine, the cut edges of the leaves
+   at the right and at the bottom. */
+@media (max-width: 47.5rem) {
+  .open-book,
+  .study-tabbed {
+    --book-pad: 18px;
+    --book-gutter: 20px;
+    --cover-spine: 12px;
+    --book-left-page: 0 14px 0 0;
+    --book-right-page: 0 0 14px 0;
+    --book-left-shade: linear-gradient(to right, #26332d1c, #26332d0a 8px, transparent 26px);
+    --book-right-shade: var(--book-left-shade);
+    --book-leaves:
+      1.5px 1.5px 0 #fbfaf7, 2.5px 2.5px 0 #d8d5cb, 4px 4px 0 #fbfaf7, 5px 5px 0 #d8d5cb;
+    --cover: var(--study-page-cover, var(--spread-sage-cover));
+    margin-inline-end: 5px;
+    padding: 0 0 0 var(--cover-spine);
+    border-radius: 7px 14px 14px 7px;
+    background:
+      linear-gradient(to right, #ffffff2e 1px, #26332d14 2px, transparent 6px, #26332d2e) 0 0 /
+        var(--cover-spine) 100% no-repeat,
+      linear-gradient(var(--cover), var(--cover)) 0 0 / var(--cover-spine) 100% no-repeat;
+    box-shadow: 0 18px 30px -18px #26332d47;
+  }
+  .open-book:is(.library-book, .history-book):not(:has(> .book-page .message-copy)) {
+    --book-left-page: 0 14px 14px 0;
+    --book-right-page: 0 14px 14px 0;
+  }
+  .book-side,
+  .book-page {
+    box-shadow: var(--book-leaves);
+  }
+  .book-side {
+    padding-inline-start: var(--book-gutter);
+  }
+  /* The colour of the upper page is edge enough. */
+  .book-side:not(.is-plain) + .book-page {
+    border-top: 0;
+  }
+}
+@media (max-width: 22.5rem) {
+  .open-book,
+  .study-tabbed {
+    --book-pad: 14px;
+    --book-gutter: 15px;
+    --cover-spine: 9px;
+  }
+}
 @media (min-width: 60rem) {
   .open-book,
   .study-tabbed {
+    --book-gutter: calc(var(--book-pad) + 14px);
+    --cover-side: 14px;
+    --cover-top: 13px;
+    --cover-bottom: 15px;
+    --leaf-edge: 10px;
+    /* Where the fold is, as a share of the two pages. */
+    --book-fold: calc(1 / 2.7);
+    /* The pages curve down into the fold, and the cover shows its spine there. */
+    --book-left-page: 5px 110px 110px 5px / 5px 9px 9px 5px;
+    --book-right-page: 110px 5px 5px 110px / 9px 5px 5px 9px;
+    --book-left-shade: linear-gradient(
+      to left,
+      #26332d2e,
+      #26332d12 16px,
+      #26332d05 52px,
+      transparent 96px
+    );
+    --book-right-shade: linear-gradient(
+      to right,
+      #26332d24,
+      #26332d0d 14px,
+      #26332d04 44px,
+      transparent 84px
+    );
+    --book-spine: linear-gradient(
+        to right,
+        #26332d00,
+        #26332d3d 30%,
+        #26332d52 50%,
+        #26332d3d 70%,
+        #26332d00
+      )
+      calc(11px + (100% - 22px) * var(--book-fold)) 0 / 26px 100% no-repeat;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
-    min-height: 28rem;
+    min-height: 32rem;
+    border-radius: 16px;
   }
   .open-book.is-even {
+    --book-fold: 0.5;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .book-side {
-    border-radius: var(--book-radius) 0 0 var(--book-radius);
   }
   .book-page {
     border-top: 0;
-    border-inline-start: 1px solid var(--color-slate-200);
-    border-radius: 0 var(--book-radius) var(--book-radius) 0;
-    background-image: var(--book-spine);
   }
 }
 

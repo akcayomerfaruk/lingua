@@ -42,6 +42,38 @@
   top: auto;
   bottom: calc(100% - 22px);
 }
+/* Setting up a study on a phone: every choice is one line, its name on the left and the answer on
+   the right. */
+@media (max-width: 47.5rem) {
+  .study-tabbed .reading-select {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0 16px;
+    border-bottom: 1px solid var(--color-slate-200);
+  }
+  .study-tabbed .reading-select-trigger {
+    justify-content: flex-end;
+    gap: 8px;
+    min-height: 50px;
+    padding: 6px 0;
+    border: 0;
+    background: none;
+    font-weight: 500;
+    text-align: end;
+  }
+  .study-tabbed .reading-select-trigger:focus-visible {
+    border-radius: var(--radius-control);
+    box-shadow: 0 0 0 2px var(--color-sage-600);
+  }
+  .study-tabbed .reading-select-menu {
+    top: calc(100% + 4px);
+  }
+  .study-tabbed .reading-select-menu.opens-up {
+    top: auto;
+    bottom: calc(100% + 4px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .reading-select-trigger {
     transition: none;

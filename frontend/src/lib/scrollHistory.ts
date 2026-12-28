@@ -45,3 +45,5 @@ export function persistScrollPositions() {
 
 /** Navigation state that brings the start of a paged list into view. */
 export const LIST_START = { listStart: true }
+/** For an entry that takes the place of its list: it starts at the top, and Back finds the list again. */
+export const ENTRY_START = { entryStart: true }

@@ -1,5 +1,5 @@
+import { TopicField } from '../components/SetupFields'
 import { StudyBackControl } from '../components/StudyBackControl'
-import { SegmentedControl } from '../components/SegmentedControl'
 import { StudyPageHeading } from '../components/StudyPageHeading'
 import { TransientNotice } from '../components/TransientNotice'
 import { useTransientPractice } from '../hooks/useTransientPractice'
@@ -238,35 +238,12 @@ function PracticeSetup({ mode, courseId }: { mode: PracticeMode; courseId: numbe
         </StudyPageHeading>
         <section className="studio-paper">
           <fieldset className="studio-setup-fields" disabled={busy}>
-            <section className="reading-topic-choice" aria-label={t('reading.topic')}>
-              <div className="reading-topic-heading">
-                <span>{t('reading.topic')}</span>
-                <SegmentedControl
-                  label={t('reading.topic')}
-                  value={customTopic}
-                  onChange={setCustomTopic}
-                  options={[
-                    { value: false, label: t('reading.topicAutomatic') },
-                    {
-                      value: true,
-                      label: t('reading.topicCustom'),
-                      controls: 'studio-custom-topic',
-                    },
-                  ]}
-                />
-              </div>
-              {customTopic && (
-                <input
-                  id="studio-custom-topic"
-                  className="reading-topic-input"
-                  aria-label={t('reading.topic')}
-                  maxLength={500}
-                  value={topic}
-                  onChange={(e) => setTopic(e.target.value)}
-                  placeholder={t('reading.topicPlaceholder')}
-                />
-              )}
-            </section>
+            <TopicField
+              custom={customTopic}
+              onCustom={setCustomTopic}
+              value={topic}
+              onChange={setTopic}
+            />
             <div className="studio-menu-grid">
               <ReadingSelect
                 label={t('studio.level')}

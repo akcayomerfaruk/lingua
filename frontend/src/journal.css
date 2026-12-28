@@ -113,19 +113,23 @@
   font-weight: 600;
 }
 .insights .intensity-1 {
-  background: var(--color-sage-200);
+  --day: var(--color-sage-200);
+  background: var(--day);
   color: var(--color-sage-800);
 }
 .insights .intensity-2 {
-  background: color-mix(in srgb, var(--color-sage-300), var(--color-sage-400));
+  --day: color-mix(in srgb, var(--color-sage-300), var(--color-sage-400));
+  background: var(--day);
   color: var(--color-sage-900);
 }
 .insights .intensity-3 {
-  background: color-mix(in srgb, var(--color-sage-500) 80%, var(--color-sage-600));
+  --day: color-mix(in srgb, var(--color-sage-500) 80%, var(--color-sage-600));
+  background: var(--day);
   color: var(--color-white);
 }
 .insights .intensity-4 {
-  background: var(--color-sage-700);
+  --day: var(--color-sage-700);
+  background: var(--day);
   color: var(--color-white);
 }
 .insights-calendar-footer {
@@ -257,7 +261,33 @@ button.insights-event:hover > strong {
   line-height: 1.7;
 }
 
-/* The chosen period: one wide number, the others beside it, and the rhythm on the right page. */
+/* The chosen period: one wide number, the others below it, and the rhythm beside them. A flat card,
+   so that two bound notebooks do not lie one under the other. */
+.journal-period {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: clip;
+  border: 1px solid var(--color-slate-200);
+  border-radius: var(--radius-card);
+  background: var(--color-white);
+  box-shadow: var(--shadow-rest);
+}
+.journal-period > * {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: clamp(18px, 2.3vw, 32px);
+}
+.insights-overview {
+  background: var(--spread-sage);
+}
+@media (min-width: 60rem) {
+  .journal-period {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+    min-height: 28rem;
+  }
+}
 .insights-metrics {
   display: grid;
   grid-template-columns: repeat(3, auto);
@@ -526,6 +556,78 @@ button.insights-event:hover > strong {
   }
   .journal-day-content > .notebook-message:not([role='alert']) :is(.notebook-message-art, h4) {
     display: none;
+  }
+}
+/* On a phone the month reads like a printed one: numbers, with a round spot on the days of study. */
+@media (max-width: 47.5rem) {
+  .insights-month-nav > h3 {
+    flex: 1;
+    order: -1;
+  }
+  .insights-month-nav {
+    gap: 0;
+    margin-inline-end: -10px;
+  }
+  .insights-calendar-grid {
+    grid-template-rows: 26px;
+    grid-auto-rows: 40px;
+    gap: 0;
+    margin-inline: -6px;
+  }
+  /* The empty cells after the last day. */
+  .insights-calendar-grid > button ~ span {
+    display: none;
+  }
+  .insights-calendar-grid > button {
+    border: 0;
+    border-radius: var(--radius-control);
+    background: radial-gradient(circle, var(--day, transparent) 16px, transparent 16.5px);
+  }
+  .insights .insights-calendar-grid > .intensity-0 {
+    color: var(--color-slate-800);
+  }
+  .insights-calendar-grid > button.is-selected {
+    box-shadow: none;
+    background: radial-gradient(
+      circle,
+      var(--day, transparent) 16px,
+      transparent 16.5px 18px,
+      var(--color-sage-600) 18.5px 19.5px,
+      transparent 20px
+    );
+  }
+  .insights-calendar-footer > button {
+    padding-inline: 0;
+  }
+  .insights-calendar-footer i {
+    border-radius: 50%;
+  }
+  .journal > .journal-period {
+    margin-top: 26px;
+  }
+  .journal-period > .insights-overview {
+    gap: 12px;
+    padding-block: 16px;
+    border-bottom: 1px solid var(--color-slate-200);
+    background: none;
+  }
+  .insights-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-inline: -8px;
+    text-align: center;
+  }
+  .insights-metrics > .is-main {
+    grid-column: auto;
+  }
+  .insights-metrics strong,
+  .insights-metrics > .is-main > strong {
+    font-size: var(--text-xl);
+    line-height: 1.2;
+  }
+  .insights-metrics span {
+    font-size: var(--text-xs);
+    line-height: 1.35;
   }
 }
 @media (max-width: 40rem) {

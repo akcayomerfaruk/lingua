@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { PracticeSession } from '../api/practice'
-import { useWideScreen } from '../hooks/useWideScreen'
+import { usePhone, useWideScreen } from '../hooks/useWideScreen'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
 import { usePracticeSession } from '../hooks/usePracticeSession'
 import { StudyBackControl } from './StudyBackControl'
@@ -43,6 +43,7 @@ export function ChatWorkspace({
   const [draftError, setDraftError] = useState(false)
   const [hint, setHint] = useState('')
   const wide = useWideScreen()
+  const phone = usePhone()
   const [finishOpen, setFinishOpen] = useState(false),
     [archive, setArchive] = useState(false)
   const [reviewing, setReviewing] = useState(
@@ -205,9 +206,10 @@ export function ChatWorkspace({
     <button
       className="btn-secondary"
       disabled={busy || !!pending || !hasUser}
+      aria-label={busy ? undefined : t('chat.analyze')}
       onClick={() => void evaluate()}
     >
-      {t(busy ? 'chat.analyzing' : 'chat.analyze')}
+      {t(busy ? 'chat.analyzing' : phone ? 'chat.analyzeShort' : 'chat.analyze')}
     </button>
   )
   const hintNote = hint && (
@@ -267,8 +269,13 @@ export function ChatWorkspace({
         sideActions={
           <>
             {active && (
-              <button className="btn-secondary" disabled={busy || !!pending} onClick={openFinish}>
-                {t('chat.finish')}
+              <button
+                className="btn-secondary"
+                disabled={busy || !!pending}
+                aria-label={t('chat.finish')}
+                onClick={openFinish}
+              >
+                {t(phone ? 'chat.finishShort' : 'chat.finish')}
               </button>
             )}
             {feedback && (
@@ -358,7 +365,8 @@ export function ChatWorkspace({
                     disabled={!text.trim() || !!pending || busy}
                     onClick={() => void send()}
                   >
-                    {t('studio.send')}
+                    <NavigationIcon name="forward" />
+                    <span>{t('studio.send')}</span>
                   </button>
                 </div>
                 <div className="chat-compose-help">

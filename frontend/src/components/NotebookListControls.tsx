@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next'
 import { NavigationIcon } from './NavigationIcon'
 import { MenuOption, NotebookMenu } from './NotebookMenu'
 import { NotebookPageHeading } from './NotebookPageHeading'
-import { NotebookMessage } from './NotebookMessage'
+import { MessageCopy } from './NotebookMessage'
 import { QuickAddButton } from './QuickAddPanel'
+import { LIST_PAGE_SIZES, type ListPageSize } from '../lib/pageSizes'
 import type { LearningStatus } from '../types'
 
 const LEARNING_STATUSES: readonly LearningStatus[] = ['new', 'learning', 'reviewing', 'learned']
@@ -101,27 +102,26 @@ export function ListMoreMenu({
   )
 }
 
+/** On the right page, beside the drawing that stands in the list's place. */
 export function NotebookListEmpty({
-  icon,
   message,
   add,
   onClear,
 }: {
-  icon: 'words' | 'topics' | 'search'
   message: string
   add?: { label: string; onClick: () => void }
   onClear?: () => void
 }) {
   const { t } = useTranslation()
   return (
-    <NotebookMessage art={icon} title={message}>
+    <MessageCopy title={message}>
       {add && <QuickAddButton label={add.label} onClick={add.onClick} />}
       {onClear && (
         <button type="button" className="btn-secondary" onClick={onClear}>
           {t('usability.clearFilters')}
         </button>
       )}
-    </NotebookMessage>
+    </MessageCopy>
   )
 }
 
@@ -221,7 +221,7 @@ export function TransferIcon({ importing = false }: { importing?: boolean }) {
   )
 }
 
-/** Status, order and the page's own filters, all in one menu. */
+/** Status, order, the page's own filters and how many are shown at once, all in one menu. */
 export function FilterMenu<T extends string>({
   activeCount,
   statuses,
@@ -229,6 +229,8 @@ export function FilterMenu<T extends string>({
   sort,
   sortOptions,
   onSort,
+  pageSize,
+  onPageSize,
   children,
 }: {
   activeCount: number
@@ -237,6 +239,8 @@ export function FilterMenu<T extends string>({
   sort: T
   sortOptions: readonly T[]
   onSort: (value: T) => void
+  pageSize: ListPageSize
+  onPageSize: (size: ListPageSize) => void
   children: ReactNode
 }) {
   const { t } = useTranslation()
@@ -247,7 +251,8 @@ export function FilterMenu<T extends string>({
       panelLabel={t('words.filters')}
       trigger={
         <>
-          {t('words.filters')}
+          <NavigationIcon name="filter" />
+          <span className="notebook-filter-label">{t('words.filters')}</span>
           {activeCount > 0 && <span className="menu-count">{activeCount}</span>}
         </>
       }
@@ -274,6 +279,13 @@ export function FilterMenu<T extends string>({
         ))}
       </FilterSection>
       {children}
+      <FilterSection title={t('words.perPage')}>
+        {LIST_PAGE_SIZES.map((size) => (
+          <FilterChip key={size} active={size === pageSize} onClick={() => onPageSize(size)}>
+            {size}
+          </FilterChip>
+        ))}
+      </FilterSection>
     </NotebookMenu>
   )
 }

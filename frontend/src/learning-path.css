@@ -504,6 +504,14 @@
 .learning-path > .study-tabbed {
   margin-top: 10px;
 }
+@media (max-width: 47.5rem) {
+  .learning-path.study-preparation:has(> .study-tabbed) {
+    gap: 8px;
+  }
+  .learning-path > .study-tabbed {
+    margin-top: 0;
+  }
+}
 .study-tabbed .vocabulary-picker {
   gap: 18px;
 }
@@ -546,7 +554,7 @@
 }
 .study-search-options {
   display: flex;
-  flex: 1 1 260px;
+  flex: 1 1 340px;
   gap: 12px;
 }
 .study-search-options > .reading-select {
@@ -571,6 +579,50 @@
   }
   .study-search-options {
     gap: 10px;
+  }
+}
+/* On a phone the filters are two words under the search line; what they filter is still read out. */
+@media (max-width: 47.5rem) {
+  .study-search-row {
+    gap: 0;
+  }
+  .study-search-options {
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .study-tabbed .study-search-options > .reading-select {
+    display: block;
+    flex: 0 1 auto;
+    border: 0;
+  }
+  .study-search-options > .reading-select > span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .study-tabbed .study-search-options .reading-select-trigger {
+    min-height: 44px;
+    padding: 6px 0;
+    font-weight: 400;
+    text-align: start;
+  }
+  .study-search-options .reading-select-menu {
+    inset-inline: 0 auto;
+    width: max-content;
+    min-width: 11rem;
+  }
+  .study-search-options > .reading-select + .reading-select .reading-select-menu {
+    inset-inline: auto 0;
+  }
+  .study-tabbed > .study-tabs + section.studio-paper.vocabulary-picker {
+    gap: 10px;
+    padding-top: 18px;
+  }
+  .study-tabbed .path-heading .notebook-add-button {
+    min-width: 0;
+    border: 1px solid var(--color-sage-200);
+    background: none;
+    color: var(--color-sage-700);
+    box-shadow: none;
   }
 }
 .lesson-picker-description {
@@ -681,7 +733,7 @@
   color: var(--color-sand-700);
 }
 @media (hover: hover) and (pointer: fine) {
-  .notebook-entry-card:hover:not(.is-selected) {
+  .study-picker-fiche:hover {
     background: var(--color-sage-50);
   }
   .study-fiche-action:enabled:hover {
@@ -748,6 +800,9 @@
   flex: 1;
   align-content: start;
   grid-template-rows: auto auto auto auto 1fr;
+}
+.lesson-hint-button > svg {
+  display: none;
 }
 .lesson-summary > .book-actions {
   align-self: end;
@@ -887,38 +942,6 @@
   outline: 2px solid var(--color-sage-600);
   outline-offset: 4px;
 }
-.lesson-open-error {
-  justify-self: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  width: min(100%, 640px);
-  min-height: 360px;
-  padding: 44px 28px;
-  text-align: center;
-}
-.lesson-open-error-symbol {
-  display: grid;
-  place-items: center;
-  width: 80px;
-  height: 80px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--color-sand-50);
-  color: var(--color-sand-500);
-}
-.lesson-open-error-symbol svg {
-  width: 52px;
-  height: 52px;
-}
-.lesson-open-error h1 {
-  margin: 0;
-  font: 400 var(--text-2xl)/1.3 var(--font-serif);
-  color: var(--color-slate-700);
-  overflow-wrap: anywhere;
-}
 .lesson-practice-preparation {
   font-size: var(--text-sm);
   color: var(--color-slate-500);
@@ -928,15 +951,22 @@
 .lesson-practice-preparation p {
   margin: 0 0 8px;
 }
-.lesson-open-error > .lesson-practice-preparation {
+/* The page already says that something went wrong; the reason needs no box of its own. */
+.lesson-open-error .error-notice {
+  padding: 0;
+  background: none;
+}
+.lesson-open-error .error-notice > svg {
+  display: none;
+}
+.lesson-open-error .lesson-practice-preparation {
+  display: grid;
+  gap: 20px;
   max-width: 48ch;
   margin: 0;
   font-size: var(--text-base);
   line-height: 1.75;
   overflow-wrap: anywhere;
-}
-.lesson-open-error .path-actions {
-  justify-content: center;
 }
 .lesson-teaching,
 .lesson-examples {
@@ -1135,9 +1165,10 @@
   position: sticky;
   bottom: var(--mobile-nav-clearance, 0px);
   z-index: 20;
-  margin: auto calc(-1 * var(--book-pad)) calc(-1 * var(--book-pad));
-  padding: 12px var(--book-pad) 18px;
-  border-radius: 0 0 var(--book-radius);
+  /* As wide as the text: the shade of the fold beside it stays whole. */
+  margin: auto calc(-1 * var(--book-pad)) calc(-1 * var(--book-pad)) 0;
+  padding: 12px var(--book-pad) 18px 0;
+  border-radius: 0 0 5px;
   background: linear-gradient(to bottom, transparent, var(--color-white) 14px);
 }
 /* With the pages one below the other the bar belongs to both, so it stays on the screen. */
@@ -1159,6 +1190,11 @@
   flex: 1 1 24ch;
   margin: 0;
   line-height: 1.5;
+}
+@media (max-width: 47.5rem) {
+  .lesson-intro-bar {
+    background: var(--color-paper);
+  }
 }
 .lesson-intro-bar > .btn-primary {
   flex-shrink: 0;
@@ -1322,29 +1358,131 @@ html:has(.lesson-intro-bar) {
     margin-top: 4px;
     -webkit-line-clamp: 2;
   }
-  .lesson-step {
-    padding: 12px 8px;
-    font-size: var(--text-xs);
-  }
-}
-@media (max-width: 26.25rem) {
   .study-tabbed .path-heading {
     align-items: flex-start;
-    flex-wrap: wrap;
   }
+  /* The steps are four short lines; only the current one is written out below them. */
   .notebook-lesson .study-progress {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    position: relative;
+    gap: 5px;
+    padding-bottom: 32px;
   }
-  .lesson-step {
-    gap: 8px;
+  .study-progress .lesson-step {
+    position: static;
+    height: 3px;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background: var(--color-slate-200);
+  }
+  .study-progress .lesson-step.is-done {
+    background: var(--color-sage-200);
+  }
+  .study-progress .lesson-step.is-current {
+    background: var(--color-sage-600);
   }
   .study-progress .lesson-step > .lesson-step-marker {
-    flex-basis: 28px;
-    height: 28px;
+    display: none;
   }
-  .lesson-step-ring {
-    width: 28px;
-    height: 28px;
+  .study-progress .lesson-step > .lesson-step-copy {
+    position: relative;
+    flex: 1;
+    height: 32px;
+    opacity: 0;
+    overflow: hidden;
+  }
+  .study-progress .lesson-step.is-current > .lesson-step-copy {
+    position: absolute;
+    inset: 11px 0 auto;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    height: auto;
+    opacity: 1;
+  }
+  .lesson-step.is-current small {
+    font-size: var(--text-sm);
+    font-weight: 400;
+  }
+  .notebook-lesson > .book-page {
+    gap: 14px;
+  }
+  /* While practising: the word, and the sentence under it. Restarting waits in the corner. */
+  .notebook-lesson .book-side:has([data-compact]) {
+    position: relative;
+  }
+  .lesson-header[data-compact] {
+    padding: 0 40px 0 0;
+    border: 0;
+  }
+  .lesson-header[data-compact] > .lesson-kind,
+  .notebook-lesson .study-translation > .book-kicker {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .notebook-lesson .book-side:has([data-compact]) > .book-fixed {
+    gap: 12px;
+  }
+  .study-translation .study-exercise-prompt {
+    font-size: var(--text-xl);
+    line-height: 1.32;
+    text-wrap: pretty;
+  }
+  .notebook-lesson .book-side:has([data-compact]) .book-actions {
+    position: absolute;
+    top: 8px;
+    right: 6px;
+    margin: 0;
+    padding: 0;
+  }
+  .notebook-lesson .lesson-restart {
+    justify-content: center;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    font-size: 0;
+  }
+  /* The sound buttons lie on the page without a box of their own. */
+  .lesson-audio {
+    gap: 0;
+  }
+  .lesson-audio button {
+    border-color: transparent;
+  }
+  .lesson-example-grid .lesson-audio {
+    margin-inline-end: -8px;
+  }
+  .lesson-footer {
+    gap: 4px;
+  }
+  .lesson-footer > .btn-primary {
+    padding-inline: 16px;
+  }
+  .lesson-footer > .btn-ghost {
+    padding-inline: 8px;
+    border-color: transparent;
+    background: none;
+  }
+  .lesson-footer > .lesson-hint-button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    padding: 0;
+  }
+  .lesson-hint-button > svg {
+    display: block;
+  }
+  .lesson-hint-button > span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .lesson-hint-button[aria-busy='true'] > svg {
+    animation: lesson-hint-wait 1.2s ease-in-out infinite alternate;
+  }
+}
+@keyframes lesson-hint-wait {
+  to {
+    opacity: 0.3;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1360,15 +1498,4 @@ html:has(.lesson-intro-bar) {
 .lesson-header:not([data-compact]) .session-title[data-long-word] {
   font-size: clamp(1.25rem, 8cqi, var(--text-page));
   hyphens: auto;
-}
-/* A phone with much larger browser text: the four step names keep to whole words. */
-@media (max-width: 18.75rem) {
-  .study-progress .lesson-step {
-    padding-inline: 6px;
-    gap: 6px;
-    font-size: 0.75rem;
-  }
-  .study-progress .lesson-step * {
-    font-size: inherit;
-  }
 }

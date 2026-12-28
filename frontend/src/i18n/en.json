@@ -63,7 +63,7 @@
     "selectHint": "Select a topic to open its page.",
     "nextReview": "Scheduled review",
     "resultCount": "{{n}} topics",
-    "resultRange": "{{start}}–{{end}} of {{total}} topics",
+    "resultRange": "{{start}}–{{end}} of {{total}}",
     "pagination": "Topic pages",
     "resetConfirm": "This will reset the topic's review progress. Change to \"{{status}}\"?",
     "deleteConfirm": "Delete the topic “{{name}}”?",
@@ -335,7 +335,6 @@
     },
     "independent": "No prerequisites. Start here, at your own pace.",
     "blankPage": "A page of your own",
-    "materialTitle": "Let’s prepare your practice",
     "prepareAudio": "Prepare recording",
     "reloadAudio": "Load saved recording",
     "speed": "Playback speed",
@@ -383,7 +382,6 @@
       "own": "My own text"
     },
     "directory": {
-      "start": "Start",
       "title": "Your study space",
       "subtitle": "How would you like to study today? Start wherever you like.",
       "groups": {
@@ -434,15 +432,12 @@
     "excellent": "Excellent usage"
   },
   "detail": {
-    "expand": "View",
     "learningStatus": "Learning status",
     "pronunciation": "Pronunciation",
     "noMeaning": "No meaning added yet.",
     "noDescription": "No description added yet."
   },
   "editor": {
-    "viewWord": "View word",
-    "viewTopic": "View topic",
     "previous": "Previous entry",
     "next": "Next entry",
     "basics": "Basic information",
@@ -837,8 +832,6 @@
     "exportWords": "Export words",
     "exportTopics": "Export topics",
     "exportError": "Export could not be completed. Please try again.",
-    "deleteWord": "Delete word",
-    "deleteTopic": "Delete topic",
     "labelsHint": "Group entries with labels, such as Travel, Work or Everyday life.",
     "importHeaderError": "The columns could not be matched to this notebook’s languages. Download its template and keep the column headers when editing your file.",
     "importReadError": "The file could not be read. Select it again and retry.",
@@ -930,7 +923,9 @@
     "newMessages": "New messages",
     "analyzing": "Analyzing…",
     "analyze": "Analyze conversation",
+    "analyzeShort": "Analyze",
     "finish": "Finish conversation",
+    "finishShort": "Finish",
     "reviewTitle": "Conversation review",
     "stale": "New messages are not included in this review. Analyze again to update it.",
     "limitedSample": "This conversation is short; there is limited evidence for a broad assessment.",

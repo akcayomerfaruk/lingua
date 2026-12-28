@@ -47,19 +47,60 @@
 .notebook-list-toolbar > .notebook-search-field {
   margin-inline-end: 8px;
 }
-/* The chosen entry stays in view while the list beside it scrolls. */
+.notebook-list-toolbar input {
+  text-overflow: ellipsis;
+}
+/* The way back, the neighbours and the menu of an entry that has the screen to itself. */
+.entry-page-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.entry-page-bar > .page-back {
+  margin-inline-end: auto;
+}
+.entry-page-bar > p {
+  color: var(--color-slate-600);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.entry-page-bar > .entry-dialog-nav {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.entry-page-bar > .entry-row-tools {
+  margin-inline-end: -8px;
+}
+.notebook-filter-menu > button > svg:first-child {
+  display: none;
+}
+/* The chosen entry stays in view while the list beside it scrolls. Where only one page fits, it
+   takes the place of the list, so nothing in the list stands for it. */
 @media (max-width: 59.9375rem) {
-  .library-book > .notebook-detail-panel {
+  .library-book:not(.has-message, .is-entry) > .notebook-detail-panel,
+  .library-book:not(.is-entry)::after {
     display: none;
+  }
+  .notebook-detail-panel:focus {
+    outline: none;
   }
 }
 @media (min-width: 60rem) {
+  /* The loading line above the entry takes no room. */
+  .library-book > .notebook-detail-panel {
+    gap: 0;
+  }
   .library-book > .notebook-detail-panel > .entry-detail {
     position: sticky;
     top: calc(var(--masthead-stuck, 0px) + 20px);
     max-height: calc(100vh - var(--masthead-stuck, 0px) - 40px);
-    min-height: min(26rem, calc(100vh - var(--masthead-stuck, 0px) - 40px));
+    min-height: min(100%, calc(100vh - var(--masthead-stuck, 0px) - 40px));
     overflow-y: auto;
+    /* The scrollbar has a place of its own in the margin, so nothing moves when it comes or goes. */
+    scrollbar-gutter: stable;
+    margin-inline-end: -15px;
+    padding-inline-end: 4px;
   }
 }
 .notebook-filter-chip {
@@ -99,7 +140,8 @@
   grid-area: 1 / 1 / auto / span 2;
   display: flex;
   align-items: center;
-  gap: 4px;
+  /* The marker reaches 8px past the word; the speech button stands 4px clear of it. */
+  gap: 12px;
   min-width: 0;
 }
 .notebook-row-select {
@@ -115,6 +157,49 @@
   font: 400 var(--text-xl)/1.25 var(--font-serif);
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
+}
+/* The chosen entry is marked with a highlighter rather than a tinted row. */
+.notebook-row-term > span {
+  margin-inline: -8px;
+  padding: 1px 8px;
+  border-radius: 5px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* One marker, two strokes of the same shape: a pale one for the line pointed at and a darker one over
+   it for the chosen entry. Both are drawn from left to right and taken back the same way. */
+.notebook-list > .notebook-entry-card .notebook-row-term > span {
+  background-image:
+    linear-gradient(174deg, transparent 14%, var(--color-sage-200) 16% 88%, transparent 90%),
+    linear-gradient(174deg, transparent 14%, var(--color-sage-100) 16% 88%, transparent 90%);
+  background-repeat: no-repeat;
+  background-size:
+    0 100%,
+    0 100%;
+  transition: background-size 0.25s;
+}
+@media (hover: hover) and (pointer: fine) {
+  .notebook-list > .notebook-entry-card:hover .notebook-row-term > span {
+    background-size:
+      0 100%,
+      100% 100%;
+  }
+}
+@media (min-width: 60rem) {
+  .notebook-list > .notebook-entry-card.is-selected .notebook-row-term > span {
+    background-size:
+      100% 100%,
+      100% 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notebook-list > .notebook-entry-card .notebook-row-term > span {
+    transition: none;
+  }
+}
+.notebook-list > .notebook-entry-card.is-selected {
+  border-radius: 0;
+  background: none;
 }
 .notebook-row-select:focus-visible {
   outline: 2px solid var(--color-sage-600);
@@ -228,8 +313,34 @@
   background: var(--color-slate-100);
 }
 .library-pagination {
-  border-top: 1px solid var(--color-slate-200);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
   margin-top: 12px;
+  border-top: 1px solid var(--color-slate-200);
+  color: var(--color-slate-500);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.library-pagination:has(> .library-page-size) {
+  flex-wrap: wrap;
+  padding-block: 8px;
+}
+.library-page-size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.library-pagination > span {
+  white-space: nowrap;
+}
+.library-pagination nav {
+  display: flex;
+  align-items: center;
+  margin-inline-end: -8px;
 }
 .entry-form-disclosure > summary {
   min-height: 44px;
@@ -244,12 +355,6 @@
 .entry-dialog-header h2 {
   overflow-wrap: anywhere;
   font-size: 1.375rem;
-}
-.entry-dialog-position {
-  margin-top: 5px;
-  font-size: var(--text-xs);
-  color: var(--color-slate-500);
-  font-variant-numeric: tabular-nums;
 }
 .entry-dialog-eyebrow {
   text-transform: none;
@@ -737,8 +842,86 @@
   opacity: 0.35;
   background: none;
 }
+/* On a phone a line holds the word, its meaning with the status, and the sound at the edge. */
+@media (max-width: 47.5rem) {
+  .library-page .notebook-page-heading {
+    margin-bottom: 14px;
+  }
+  .library-page .notebook-page-heading > div:first-child {
+    display: block;
+  }
+  .library-book > .book-side {
+    gap: 4px;
+    padding-top: 12px;
+  }
+  .library-page .notebook-list-toolbar {
+    gap: 0;
+    margin: -6px -10px 0 0;
+  }
+  .notebook-filter-menu {
+    position: static;
+  }
+  .notebook-filter-menu > button,
+  .notebook-more > button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    min-width: 44px;
+    width: auto;
+    padding: 0 8px;
+    border-color: transparent;
+    background: none;
+  }
+  .notebook-filter-menu > button > svg:first-child {
+    display: block;
+    width: 20px;
+    height: 20px;
+  }
+  .notebook-filter-label {
+    font-size: 0;
+  }
+  .notebook-filter-menu .notebook-chevron,
+  .notebook-list .entry-status-control > .notebook-chevron {
+    display: none;
+  }
+  .notebook-list > .notebook-entry-card {
+    padding: 11px 0 12px;
+  }
+  .notebook-list > .notebook-entry-card > .notebook-row-heading {
+    display: contents;
+  }
+  .notebook-list .notebook-row-select {
+    grid-area: 1 / 1 / auto / span 2;
+    justify-self: start;
+  }
+  .notebook-list .notebook-row-term {
+    font-size: var(--text-lg);
+    line-height: 1.3;
+  }
+  .notebook-list .entry-speech-controls {
+    grid-area: 1 / 3 / span 2;
+    margin-inline-end: -8px;
+  }
+  .notebook-list > .notebook-entry-card > p {
+    -webkit-line-clamp: 1;
+  }
+  .notebook-list > .notebook-entry-card > .entry-row-status {
+    grid-area: 2 / 2;
+  }
+  /* The entry's own page: as large as it is written, to the foot of the screen. */
+  .library-book.is-entry > .book-page {
+    gap: 0;
+  }
+  .library-book.is-entry .entry-detail {
+    flex: 1;
+  }
+}
 /* Otherwise a long word drops its last letter to the next line. */
 @media (max-width: 22.5rem) {
+  .notebook-list > .notebook-entry-card > p {
+    -webkit-line-clamp: 2;
+  }
   .notebook-row-term,
   .study-fiche-top strong {
     font-size: var(--text-lg);

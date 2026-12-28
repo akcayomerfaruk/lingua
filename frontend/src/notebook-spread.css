@@ -8,6 +8,10 @@
   --spread-blue-dark: #3a5b6e;
   --spread-sand-dark: #7a5a38;
   --spread-clay-dark: #9a4f3b;
+  --spread-sage-cover: #8fa58f;
+  --spread-blue-cover: #93aab6;
+  --spread-sand-cover: #cdb893;
+  --spread-clay-cover: #c39586;
   --spread-sage: color-mix(in srgb, var(--spread-sage-ink) 19%, var(--color-white));
   --spread-blue: color-mix(in srgb, var(--spread-blue-ink) 18%, var(--color-white));
   --spread-sand: color-mix(in srgb, var(--spread-sand-ink) 21%, var(--color-white));
@@ -20,6 +24,7 @@
   --study-page-accent: var(--spread-sage-ink);
   --study-page-ink: var(--spread-sage-dark);
   --study-page-tint: var(--spread-sage);
+  --study-page-cover: var(--spread-sage-cover);
   --color-sage-50: color-mix(in srgb, var(--study-page-accent) 9%, var(--color-white));
   --color-sage-100: var(--study-page-tint);
   --color-sage-200: color-mix(in srgb, var(--study-page-accent) 28%, var(--color-white));
@@ -36,16 +41,19 @@
   --study-page-accent: var(--spread-blue-ink);
   --study-page-ink: var(--spread-blue-dark);
   --study-page-tint: var(--spread-blue);
+  --study-page-cover: var(--spread-blue-cover);
 }
 :is([data-study-mode='writing'], [data-study-mode='chat'], [data-study-mode='speaking']) {
   --study-page-accent: var(--spread-sand-ink);
   --study-page-ink: var(--spread-sand-dark);
   --study-page-tint: var(--spread-sand);
+  --study-page-cover: var(--spread-sand-cover);
 }
 :is([data-study-mode='shadowing'], [data-study-mode='pronunciation']) {
   --study-page-accent: var(--spread-clay-ink);
   --study-page-ink: var(--spread-clay-dark);
   --study-page-tint: var(--spread-clay);
+  --study-page-cover: var(--spread-clay-cover);
 }
 
 .notebook-spread {
@@ -161,5 +169,10 @@
 @media (max-width: 37.5rem) {
   .spread-heading .notebook-description {
     margin-top: 9px;
+  }
+}
+@media (max-width: 47.5rem) {
+  .notebook-heading.notebook-page-heading {
+    margin-bottom: 16px;
   }
 }

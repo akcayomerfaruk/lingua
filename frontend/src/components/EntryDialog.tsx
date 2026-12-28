@@ -18,11 +18,9 @@ import { useTranslation } from 'react-i18next'
 
 export function EntryDialog({
   title,
-  subtitle,
   eyebrow,
   children,
   footer,
-  navigation,
   entryKey,
   compact = false,
   busy = false,
@@ -33,11 +31,9 @@ export function EntryDialog({
   entryTitle = false,
 }: {
   title: string
-  subtitle?: string
   eyebrow?: string
   children: ReactNode
   footer?: ReactNode
-  navigation?: ReactNode
   entryKey?: number
   compact?: boolean
   busy?: boolean
@@ -212,10 +208,8 @@ export function EntryDialog({
               <h2 id={titleId} className={entryTitle ? 'sr-only' : undefined}>
                 {title}
               </h2>
-              {subtitle && <p className="entry-dialog-position">{subtitle}</p>}
             </div>
             <div className="entry-dialog-tools">
-              {navigation}
               <button
                 type="button"
                 className="entry-dialog-icon"
@@ -275,74 +269,6 @@ export function EntryFormActions({
       <button type="submit" form={formId} className="btn-primary" disabled={submitting}>
         {submitting ? submittingLabel : submitLabel}
       </button>
-    </div>
-  )
-}
-
-export function EntryNavigation({
-  hasPrevious,
-  hasNext,
-  onPrevious,
-  onNext,
-  busy = false,
-}: {
-  hasPrevious: boolean
-  hasNext: boolean
-  onPrevious: () => void
-  onNext: () => void
-  busy?: boolean
-}) {
-  const { t } = useTranslation()
-  const { leave } = useContext(DraftContext)
-  const navigation = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      const dialogs = document.querySelectorAll('[aria-modal="true"]')
-      if (
-        dialogs[dialogs.length - 1] !== navigation.current?.closest('[role="dialog"]') ||
-        busy ||
-        event.defaultPrevented
-      )
-        return
-      if (
-        (event.target as HTMLElement)?.closest('input, textarea, select, [contenteditable="true"]')
-      )
-        return
-      if (event.key === 'ArrowLeft' && hasPrevious) {
-        event.preventDefault()
-        leave(onPrevious)
-      }
-      if (event.key === 'ArrowRight' && hasNext) {
-        event.preventDefault()
-        leave(onNext)
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [busy, hasPrevious, hasNext, onPrevious, onNext, leave])
-  return (
-    <div ref={navigation} className="entry-dialog-nav">
-      {(['previous', 'next'] as const).map((direction) => (
-        <button
-          type="button"
-          key={direction}
-          className="entry-dialog-icon"
-          disabled={busy || !(direction === 'previous' ? hasPrevious : hasNext)}
-          onClick={() => leave(direction === 'previous' ? onPrevious : onNext)}
-          title={t(`editor.${direction}`)}
-          aria-label={t(`editor.${direction}`)}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            aria-hidden="true"
-          >
-            <path d={direction === 'previous' ? 'm14 6-6 6 6 6' : 'm10 6 6 6-6 6'} />
-          </svg>
-        </button>
-      ))}
     </div>
   )
 }

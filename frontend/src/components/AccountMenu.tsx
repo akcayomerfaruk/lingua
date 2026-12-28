@@ -5,6 +5,8 @@ import { useAccount } from '../hooks/useAccount'
 import { useOperationNotification } from '../hooks/useOperationNotification'
 import { NavigationIcon } from './NavigationIcon'
 import { MenuOption, NotebookMenu } from './NotebookMenu'
+import { UiLangMenuItem } from './UiLangDropdown'
+import { usePhone } from '../hooks/useWideScreen'
 
 /** Signs out once the open page has let go of its unsaved work. */
 function useSignOut() {
@@ -52,6 +54,7 @@ export function AccountMenu() {
   const session = useAccount()
   const location = useLocation()
   const signOut = useSignOut()
+  const phone = usePhone()
   const onSettings = location.pathname === '/settings'
 
   return (
@@ -73,6 +76,7 @@ export function AccountMenu() {
       {(close) => (
         <>
           {session && <p className="account-email">{session.account.email}</p>}
+          {phone && <UiLangMenuItem onPick={close} />}
           <section className="menu-group">
             <Link
               className="menu-option"

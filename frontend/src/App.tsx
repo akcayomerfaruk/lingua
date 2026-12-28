@@ -12,6 +12,7 @@ import { PageSkeleton } from './components/LoadingBar'
 import { useNotebookNavigation } from './hooks/useNotebookNavigation'
 import { usePageTitle } from './hooks/usePageTitle'
 import { useOperationNotification } from './hooks/useOperationNotification'
+import { usePhone } from './hooks/useWideScreen'
 import { StartPage } from './pages/StartPage'
 
 const TodayPage = lazy(() =>
@@ -85,6 +86,7 @@ function NotebookLayout({
   if (page.pathname !== pathname) {
     setPage({ pathname, tabParent, enter: !!tabParent && tabParent === page.tabParent })
   }
+  const phone = usePhone()
   useNotebookNavigation(pathname)
   usePageTitle(pathname)
   const mainClass = 'notebook-container py-6 sm:py-8'
@@ -98,7 +100,7 @@ function NotebookLayout({
         onCreateNotebook={() => setInlineCreateOpen(true)}
         actions={
           <>
-            <UiLangDropdown />
+            {!phone && <UiLangDropdown />}
             <AccountMenu />
           </>
         }

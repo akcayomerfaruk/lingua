@@ -8,7 +8,7 @@ import { LoadingState } from './LoadingBar'
 import { TopicNotebookDetail, WordNotebookDetail } from './NotebookDetail'
 import { ErrorNotice } from './ErrorNotice'
 
-/** Shows a studied word or topic in the same side panel as the Words and Topics pages. */
+/** Shows a studied word or topic in a side panel: the journal has no page of its own for it. */
 export function DayEntryPanel({
   kind,
   entry,

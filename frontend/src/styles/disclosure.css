@@ -1,0 +1,31 @@
+/* Everything that opens below its line grows and shrinks instead of appearing at once. A browser that
+   cannot measure the open height shows it at once. */
+@supports (interpolate-size: allow-keywords) and selector(::details-content) {
+  details::details-content {
+    interpolate-size: allow-keywords;
+    height: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      height 0.25s ease,
+      opacity 0.25s ease,
+      content-visibility 0.25s allow-discrete;
+  }
+  /* Once open nothing is cut off: a menu inside may reach over the edge. */
+  details[open]::details-content {
+    height: auto;
+    overflow: visible;
+    opacity: 1;
+    transition:
+      height 0.25s ease,
+      opacity 0.25s ease,
+      content-visibility 0.25s allow-discrete,
+      overflow 0s 0.25s allow-discrete;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    details::details-content,
+    details[open]::details-content {
+      transition: none;
+    }
+  }
+}

@@ -133,16 +133,6 @@
   gap: 10px;
   width: 100%;
 }
-.entry-dialog-delete {
-  margin-inline-end: auto;
-  cursor: pointer;
-  color: var(--color-slate-500);
-  font-size: var(--text-xs);
-  padding: 10px 0;
-}
-.entry-dialog-delete:hover {
-  color: var(--color-clay-700);
-}
 .entry-form-section {
   margin-bottom: 26px;
 }

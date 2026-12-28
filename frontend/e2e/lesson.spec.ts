@@ -220,6 +220,7 @@ test('word practice starts fresh, restarts, completes, and updates statistics', 
     en.lessonNotebook.completedStep,
   )
   await expect(page.getByText(en.lessonNotebook.finishedPractice, { exact: true })).toBeVisible()
+  await expect(page.locator('.open-book')).toHaveCount(1)
   await expect(rings.nth(3)).toHaveAttribute('stroke-dashoffset', '100')
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
   await expect(rings.nth(3)).toHaveAttribute('stroke-dashoffset', '0')
@@ -428,21 +429,25 @@ test('topic lesson opening can be retried in place after a provider error', asyn
   await page.goto(`${nb.base}/study/topics?mode=learn&topic=${topic.id}`)
   const card = page.locator('.lesson-open-error')
   const retry = card.getByRole('button', { name: en.insights.retry, exact: true })
-  async function expectRetryCentered() {
+  // The words and the way out stand on the right page, below or beside the drawing.
+  async function expectRetryOnPage() {
     await expect(retry).toBeVisible()
-    const bounds = (await card.boundingBox())!
+    const text = (await card.getByRole('heading', { level: 1 }).boundingBox())!
+    const drawing = (await card.locator('.message-artwork').boundingBox())!
     const button = (await retry.boundingBox())!
-    expect(Math.abs(button.x + button.width / 2 - bounds.x - bounds.width / 2)).toBeLessThanOrEqual(
-      1,
+    expect(Math.abs(button.x - text.x)).toBeLessThanOrEqual(1)
+    const wide = page.viewportSize()!.width > 960
+    expect(wide ? text.x : text.y).toBeGreaterThan(
+      wide ? drawing.x + drawing.width : drawing.y + drawing.height,
     )
     await expect(
       card.getByRole('button', { name: en.lessonNotebook.chooseOtherModel, exact: true }),
     ).toHaveCount(0)
   }
-  await expectRetryCentered()
+  await expectRetryOnPage()
   await page.setViewportSize({ width: 1440, height: 900 })
   await retry.click()
-  await expectRetryCentered()
+  await expectRetryOnPage()
   await retry.click()
   await expect(page.getByRole('heading', { name: topic.title, exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: en.studyFlow.begin, exact: true })).toBeEnabled()

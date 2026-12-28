@@ -91,6 +91,7 @@ export function useNotebookNavigation(pathname: string) {
         ? savedScrollPosition(restoreKey, pathname + search)
         : undefined
     const list = queryOnly && navigationType !== 'POP' ? listStart(state, pathname) : null
+    const entry = !!(state as { entryStart?: boolean } | null)?.entryStart
     previous.current = { pathname, key, search }
     activeKey.current = key
     activeUrl.current = pathname + search
@@ -110,7 +111,7 @@ export function useNotebookNavigation(pathname: string) {
                   ),
                 ),
               }
-            : queryOnly
+            : queryOnly && !entry
               ? { x: window.scrollX, y: window.scrollY }
               : { x: 0, y: 0 }))
     list?.focus({ preventScroll: true })

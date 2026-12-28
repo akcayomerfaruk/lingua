@@ -1,11 +1,16 @@
-import { NotebookMessage } from '../components/NotebookMessage'
+import { MessageBook } from '../components/NotebookMessage'
 import { useDeferredValue, useState } from 'react'
 import { keepPreviousData, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { readingApi } from '../api/reading'
 import { ApiError } from '../api/client'
-import { HistoryBook, HistoryPager, type HistoryRecord } from '../components/HistoryBook'
+import {
+  HistoryBook,
+  HistoryPager,
+  type HistoryRecord,
+  type HistoryMessage,
+} from '../components/HistoryBook'
 import { StudyBackControl } from '../components/StudyBackControl'
 import { useConfirm } from '../hooks/useConfirm'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
@@ -61,7 +66,7 @@ function ReadingFromHistory({
     <div className="reading-page">
       <StudyBackControl to={historyUrl} />
       {error ? (
-        <NotebookMessage
+        <MessageBook
           art="error"
           role="alert"
           text={t(missing ? 'reading.history.missing' : 'reading.history.loadError')}
@@ -71,7 +76,7 @@ function ReadingFromHistory({
               {t('insights.retry')}
             </button>
           )}
-        </NotebookMessage>
+        </MessageBook>
       ) : (
         <p className="reading-history-empty" role="status">
           {t('common.loading')}
@@ -143,26 +148,15 @@ function ReadingHistoryList({ courseId, base }: { courseId: number; base: string
   const pages = history.data?.total_pages ?? 1
   const showSearch = Boolean(search || deferred || items.length || history.isPlaceholderData)
   const emptyHistory = history.isSuccess && !showSearch
-  const message = history.isError ? (
-    <NotebookMessage art="error" role="alert" inset text={t('reading.history.loadError')}>
-      <button type="button" className="btn-secondary" onClick={() => void history.refetch()}>
-        {t('insights.retry')}
-      </button>
-    </NotebookMessage>
-  ) : history.isPending || history.isPlaceholderData ? (
-    <p className="reading-history-empty" role="status">
-      {t('common.loading')}
-    </p>
-  ) : emptyHistory ? (
-    <NotebookMessage
-      art="history"
-      inset
-      title={t('reading.history.empty')}
-      text={t('reading.history.emptyHint')}
-    />
-  ) : items.length === 0 ? (
-    <NotebookMessage art="search" inset title={t('reading.history.noMatches')} />
-  ) : undefined
+  const message: HistoryMessage | undefined = history.isError
+    ? { failed: t('reading.history.loadError'), onRetry: () => void history.refetch() }
+    : history.isPending || history.isPlaceholderData
+      ? 'loading'
+      : emptyHistory
+        ? { title: t('reading.history.empty'), text: t('reading.history.emptyHint') }
+        : items.length === 0
+          ? { noMatches: t('reading.history.noMatches') }
+          : undefined
   return (
     <HistoryBook
       mode="reading"

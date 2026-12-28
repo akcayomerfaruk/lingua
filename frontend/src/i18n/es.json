@@ -63,7 +63,7 @@
     "selectHint": "Selecciona un tema para abrir su página.",
     "nextReview": "Repaso programado",
     "resultCount": "{{n}} temas",
-    "resultRange": "{{start}}–{{end}} de {{total}} temas",
+    "resultRange": "{{start}}–{{end}} de {{total}}",
     "pagination": "Páginas de temas",
     "resetConfirm": "Esto reiniciará el progreso de repaso del tema. ¿Cambiar a \"{{status}}\"?",
     "deleteConfirm": "¿Eliminar el tema “{{name}}”?",
@@ -335,7 +335,6 @@
     },
     "independent": "Sin requisitos. Empieza a tu ritmo.",
     "blankPage": "Una página para ti",
-    "materialTitle": "Preparemos tu práctica",
     "prepareAudio": "Preparar audio",
     "reloadAudio": "Cargar grabación",
     "speed": "Velocidad",
@@ -383,7 +382,6 @@
       "own": "Mi propio texto"
     },
     "directory": {
-      "start": "Empezar",
       "title": "Tu espacio de estudio",
       "subtitle": "¿Cómo quieres estudiar hoy? Empieza por donde prefieras.",
       "groups": {
@@ -434,15 +432,12 @@
     "excellent": "Uso excelente"
   },
   "detail": {
-    "expand": "Ver",
     "learningStatus": "Estado de aprendizaje",
     "pronunciation": "Pronunciación",
     "noMeaning": "Aún no hay significado.",
     "noDescription": "Aún no hay descripción."
   },
   "editor": {
-    "viewWord": "Ver palabra",
-    "viewTopic": "Ver tema",
     "previous": "Entrada anterior",
     "next": "Entrada siguiente",
     "basics": "Información básica",
@@ -837,8 +832,6 @@
     "exportWords": "Exportar palabras",
     "exportTopics": "Exportar temas",
     "exportError": "No se pudo completar la exportación. Inténtalo de nuevo.",
-    "deleteWord": "Eliminar palabra",
-    "deleteTopic": "Eliminar tema",
     "labelsHint": "Agrupa entradas con etiquetas, como Viajes, Trabajo o Vida cotidiana.",
     "importHeaderError": "Las columnas no coinciden con los idiomas de este cuaderno. Descarga su plantilla y conserva los encabezados de columna.",
     "importReadError": "No se pudo leer el archivo. Selecciónalo otra vez e inténtalo de nuevo.",
@@ -930,7 +923,9 @@
     "newMessages": "Mensajes nuevos",
     "analyzing": "Analizando…",
     "analyze": "Analizar conversación",
+    "analyzeShort": "Analizar",
     "finish": "Terminar conversación",
+    "finishShort": "Terminar",
     "reviewTitle": "Evaluación de la conversación",
     "stale": "Los mensajes nuevos no están incluidos. Repite el análisis para actualizarlo.",
     "limitedSample": "La conversación es breve; hay pocos ejemplos para una evaluación amplia.",

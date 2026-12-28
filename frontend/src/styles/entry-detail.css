@@ -1,4 +1,4 @@
-/* A word or topic: its card first, then progress, content and actions. */
+/* A word or topic: its name and meaning first, then progress, content and actions. */
 .entry-detail {
   display: flex;
   flex-direction: column;
@@ -42,6 +42,55 @@
 }
 .entry-card .entry-speak-icon:hover {
   background: color-mix(in srgb, var(--color-white) 65%, transparent);
+}
+/* In the open notebook it is written large on the page itself, without a card. */
+.library-book .entry-card {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+.library-book .entry-detail-title {
+  font-size: var(--text-entry);
+  line-height: 1.08;
+}
+.library-book .entry-detail-title[data-long-word] {
+  font-size: var(--text-title);
+  line-height: 1.2;
+}
+/* Within the page's edge: the entry scrolls on its own, and anything wider would scroll sideways. */
+.library-book .entry-card .entry-speech-controls {
+  margin: 10px 0 0;
+}
+.library-book .entry-card .entry-speak-icon:hover {
+  background: var(--color-sage-50);
+}
+.library-book .entry-card .entry-meaning {
+  margin-top: 6px;
+  font-size: var(--text-xl);
+  line-height: 1.35;
+}
+/* The closed parts are rows between thin lines, not boxes. */
+.library-book .entry-form-disclosure {
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+.library-book .entry-form-disclosure:last-child {
+  border-bottom-width: 1px;
+}
+.library-book .entry-detail-content {
+  gap: 24px;
+}
+.library-book .entry-form-disclosure + .entry-form-disclosure {
+  margin-top: -24px;
+}
+.library-book .entry-form-disclosure > summary {
+  padding-inline: 0;
+}
+.library-book .entry-form-disclosure > div {
+  padding-inline: 0;
+}
+.library-book .entry-card .entry-chip {
+  background: var(--color-sage-50);
 }
 .entry-phonetic {
   color: var(--color-slate-600);
@@ -145,6 +194,10 @@
   color: var(--color-slate-800);
   white-space: pre-wrap;
 }
+.entry-example mark {
+  background: linear-gradient(transparent 58%, var(--color-sage-200) 58% 94%, transparent 94%);
+  color: inherit;
+}
 .entry-example > .entry-translation {
   margin-top: 4px;
   color: var(--color-slate-500);
@@ -160,6 +213,7 @@
 .entry-detail > .book-actions {
   position: sticky;
   bottom: 0;
+  background: linear-gradient(transparent, var(--color-white) 14px);
 }
 .entry-edit svg {
   width: 15px;

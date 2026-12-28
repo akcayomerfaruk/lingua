@@ -63,7 +63,7 @@
     "selectHint": "Wähle ein Thema aus, um seine Seite zu öffnen.",
     "nextReview": "Geplante Wiederholung",
     "resultCount": "{{n}} Themen",
-    "resultRange": "{{start}}–{{end}} von {{total}} Themen",
+    "resultRange": "{{start}}–{{end}} von {{total}}",
     "pagination": "Themenseiten",
     "resetConfirm": "Dadurch wird der Wiederholungsfortschritt des Themas zurückgesetzt. Auf \"{{status}}\" ändern?",
     "deleteConfirm": "Das Thema „{{name}}“ löschen?",
@@ -335,7 +335,6 @@
     },
     "independent": "Keine Voraussetzungen. Starte in deinem Tempo.",
     "blankPage": "Deine eigene Seite",
-    "materialTitle": "Übung vorbereiten",
     "prepareAudio": "Audio erstellen",
     "reloadAudio": "Aufnahme laden",
     "speed": "Geschwindigkeit",
@@ -383,7 +382,6 @@
       "own": "Eigener Text"
     },
     "directory": {
-      "start": "Starten",
       "title": "Dein Lernbereich",
       "subtitle": "Wie möchtest du heute lernen? Beginne, wo du möchtest.",
       "groups": {
@@ -434,15 +432,12 @@
     "excellent": "Sehr gute Verwendung"
   },
   "detail": {
-    "expand": "Ansehen",
     "learningStatus": "Lernstatus",
     "pronunciation": "Aussprache",
     "noMeaning": "Noch keine Bedeutung hinzugefügt.",
     "noDescription": "Noch keine Beschreibung hinzugefügt."
   },
   "editor": {
-    "viewWord": "Wort ansehen",
-    "viewTopic": "Thema ansehen",
     "previous": "Vorheriger Eintrag",
     "next": "Nächster Eintrag",
     "basics": "Grundangaben",
@@ -837,8 +832,6 @@
     "exportWords": "Wörter exportieren",
     "exportTopics": "Themen exportieren",
     "exportError": "Der Export konnte nicht abgeschlossen werden. Versuche es erneut.",
-    "deleteWord": "Wort löschen",
-    "deleteTopic": "Thema löschen",
     "labelsHint": "Gruppiere Einträge mit Etiketten, etwa Reisen, Arbeit oder Alltag.",
     "importHeaderError": "Die Spalten passen nicht zu den Sprachen dieses Hefts. Lade die Vorlage herunter und behalte die Spaltenüberschriften bei.",
     "importReadError": "Die Datei konnte nicht gelesen werden. Wähle sie erneut und versuche es noch einmal.",
@@ -930,7 +923,9 @@
     "newMessages": "Neue Nachrichten",
     "analyzing": "Wird ausgewertet…",
     "analyze": "Gespräch auswerten",
+    "analyzeShort": "Auswerten",
     "finish": "Gespräch beenden",
+    "finishShort": "Beenden",
     "reviewTitle": "Gesprächsauswertung",
     "stale": "Neue Nachrichten sind nicht enthalten. Werte das Gespräch erneut aus, um die Analyse zu aktualisieren.",
     "limitedSample": "Das Gespräch ist kurz; für eine umfassende Einschätzung fehlen Beispiele.",

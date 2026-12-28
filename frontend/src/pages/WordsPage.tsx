@@ -1,5 +1,8 @@
-import { NotebookMessage } from '../components/NotebookMessage'
+import { MessageArtwork, MessageCopy } from '../components/NotebookMessage'
 import { EntryRowActions, EntryStatusMenu } from '../components/EntryRowActions'
+import { EntryPageBar } from '../components/EntryPageBar'
+import { useEntryPage } from '../hooks/useEntryPage'
+import { useWideScreen } from '../hooks/useWideScreen'
 import {
   NotebookHeading,
   ListMoreMenu,
@@ -11,10 +14,11 @@ import {
   type ActiveFilter,
 } from '../components/NotebookListControls'
 import SearchField from '../components/SearchField'
+import { useLiveSearchParams } from '../hooks/useLiveSearchParams'
+import { LIST_PAGE_SIZES, type ListPageSize } from '../lib/pageSizes'
 import { ListPagination } from '../components/ListPagination'
 import { memo, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { wordsApi, type WordInput, type WordQuery } from '../api/words'
 import { useConfirm } from '../hooks/useConfirm'
@@ -25,7 +29,7 @@ import { SpeakButton } from '../components/SpeakButton'
 import { EntrySaveError } from '../components/EntrySaveError'
 import { WordForm } from '../components/WordForm'
 import { QuickAddPanel } from '../components/QuickAddPanel'
-import { WordPreviewDrawer } from '../components/WordPreviewDrawer'
+import { WordEditDialog } from '../components/WordEditDialog'
 import { WordNotebookDetail } from '../components/NotebookDetail'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
 import { useLanguageId } from '../hooks/useCurrentCourse'
@@ -69,13 +73,11 @@ const SORT_OPTIONS: WordSort[] = [
   'level_asc',
   'level_desc',
 ]
-const PAGE_SIZES = [5, 10, 25, 50, 100] as const
-type PageSize = (typeof PAGE_SIZES)[number]
 const PAGE_SIZE_KEY = 'lingua.words.pageSize'
 
-function readPageSize(): PageSize {
+function readPageSize(): ListPageSize {
   const stored = Number(localStorage.getItem(PAGE_SIZE_KEY))
-  return PAGE_SIZES.includes(stored as PageSize) ? (stored as PageSize) : 10
+  return LIST_PAGE_SIZES.includes(stored as ListPageSize) ? (stored as ListPageSize) : 10
 }
 
 function positiveInt(value: string | null, fallback: number): number {
@@ -130,11 +132,13 @@ export function WordsPage() {
   const languageId = useLanguageId()
   const course = useCurrentCourse()
   const [notebookWordId, setNotebookWordId] = useState<number | null>(null)
+  const wide = useWideScreen()
+  const entry = useEntryPage()
   const nativeLang = course?.native_language ?? null
   const helperLangs = course?.helper_languages ?? []
   const targetLang = course?.target_language ?? null
   const meaningLangs = nativeLang ? [nativeLang, ...helperLangs] : []
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useLiveSearchParams()
 
   const search = searchParams.get('search') ?? ''
   const { statusFilters, levelFilters, posFilters, labelFilters } = useMemo(
@@ -169,13 +173,11 @@ export function WordsPage() {
   function setSearchInput(value: string) {
     setSearchState({ urlSearch: search, input: value })
   }
-  const [pageSize, setPageSize] = useState<PageSize>(readPageSize)
+  const [pageSize, setPageSize] = useState<ListPageSize>(readPageSize)
   const [addOpen, setAddOpen] = useState(searchParams.get('add') === '1')
   const [importOpen, setImportOpen] = useState(false)
-  const [detailWordId, setDetailWordId] = useState<number | null>(null)
-  const [previewOpen, setPreviewOpen] = useState(false)
-  const [drawerMode, setDrawerMode] = useState<'preview' | 'edit'>('preview')
-  const [previewNavigating, setPreviewNavigating] = useState(false)
+  const [editWordId, setEditWordId] = useState<number | null>(null)
+  const [turning, setTurning] = useState(false)
   const [formRevision, setFormRevision] = useState(0)
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState(false)
@@ -215,7 +217,7 @@ export function WordsPage() {
     sort: sortKey,
   } as const
   const pageQuery = useWordPage(languageId, currentPageQuery)
-  const detailQuery = useWordDetail(languageId, detailWordId)
+  const editQuery = useWordDetail(languageId, editWordId)
   const { data: labels } = useLabels(languageId)
   const allLabels = labels ?? []
   const labelOrder = new Map(allLabels.map((label, index) => [label.id, index]))
@@ -228,7 +230,8 @@ export function WordsPage() {
   const items = data?.items ?? []
   // While the next page loads, the cards of the previous one keep their own numbers.
   const listPage = data?.page ?? page
-  const notebookId = items.find((item) => item.id === notebookWordId)?.id ?? items[0]?.id ?? null
+  const notebookId =
+    entry.entryId ?? items.find((item) => item.id === notebookWordId)?.id ?? items[0]?.id ?? null
   const notebookQuery = useWordDetail(languageId, notebookId)
 
   const updateWord = useUpdateWord(languageId)
@@ -304,11 +307,8 @@ export function WordsPage() {
   }
 
   function update(input: WordInput) {
-    if (detailWordId == null) return
-    updateWord.mutate(
-      { wordId: detailWordId, data: input },
-      { onSuccess: () => setDrawerMode('preview') },
-    )
+    if (editWordId == null) return
+    updateWord.mutate({ wordId: editWordId, data: input }, { onSuccess: () => setEditWordId(null) })
   }
 
   async function remove(wordId: number, name: string, detail?: string | null) {
@@ -320,23 +320,18 @@ export function WordsPage() {
     if (!ok) return
     deleteWord.mutate(wordId, {
       onSuccess: () => {
-        if (detailWordId === wordId) {
-          setPreviewOpen(false)
-          setDetailWordId(null)
-        }
+        if (entry.entryId === wordId) entry.close()
       },
     })
   }
 
-  function openPreview(wordId: number) {
+  function selectWord(wordId: number) {
     setNotebookWordId(wordId)
-    setDrawerMode('preview')
-    setDetailWordId(wordId)
-    if (!window.matchMedia('(min-width: 60rem)').matches) setPreviewOpen(true)
+    if (!wide) entry.show(wordId)
   }
 
   async function reloadEdited() {
-    await detailQuery.refetch()
+    await editQuery.refetch()
     updateWord.reset()
     setFormRevision((value) => value + 1)
   }
@@ -344,8 +339,7 @@ export function WordsPage() {
   const onRowAction = useStableCallback((action: RowAction, word: WordListItem) => {
     if (action === 'edit') openEdit(word.id)
     else if (action === 'delete') void remove(word.id, word.term, word.primary_meaning)
-    else openPreview(word.id)
-    if (action === 'view') setPreviewOpen(true)
+    else selectWord(word.id)
   })
   const onRowStatus = useStableCallback((wordId: number, status: LearningStatus) =>
     setStatus.mutate({ wordId, status }),
@@ -355,9 +349,9 @@ export function WordsPage() {
     updateWord.reset()
     // A copy loaded earlier may be outdated; the form must start from the current record.
     queryClient.removeQueries({ queryKey: wordDetailKey(languageId, wordId), type: 'inactive' })
-    setDrawerMode('edit')
-    setDetailWordId(wordId)
-    setPreviewOpen(true)
+    // The page beside the list shows the same word once the form is closed.
+    setNotebookWordId(wordId)
+    setEditWordId(wordId)
   }
 
   async function exportCsv() {
@@ -405,7 +399,7 @@ export function WordsPage() {
     }
   }
 
-  function changePageSize(nextSize: PageSize) {
+  function changePageSize(nextSize: ListPageSize) {
     const firstVisibleIndex = (page - 1) * pageSize
     const nextPage = Math.floor(firstVisibleIndex / nextSize) + 1
     setPageSize(nextSize)
@@ -413,13 +407,10 @@ export function WordsPage() {
     goToPage(nextPage, true)
   }
 
-  const selectedIndex = items.findIndex((item) => item.id === detailWordId)
-  const hasPreviousPreview = selectedIndex > 0 || page > 1
-  const hasNextPreview =
-    selectedIndex >= 0 && (selectedIndex < items.length - 1 || page < (data?.total_pages ?? 0))
+  const selectedIndex = items.findIndex((item) => item.id === entry.entryId)
 
   useEffect(() => {
-    if (!previewOpen || drawerMode !== 'preview' || !data || pageQuery.isPlaceholderData) return
+    if (!entry.entryId || !data || pageQuery.isPlaceholderData) return
     const adjacentPages = [page - 1, page + 1].filter(
       (candidate) => candidate >= 1 && candidate <= data.total_pages,
     )
@@ -435,28 +426,32 @@ export function WordsPage() {
     }
   }, [
     data,
-    drawerMode,
+    entry.entryId,
     filters,
     languageId,
     page,
     pageQuery.isPlaceholderData,
     pageSize,
-    previewOpen,
     queryClient,
     sortKey,
   ])
 
-  async function navigatePreview(direction: -1 | 1) {
-    if (previewNavigating || selectedIndex < 0 || !data) return
+  function turnTo(wordId: number, targetPage?: number) {
+    setNotebookWordId(wordId)
+    entry.show(wordId, targetPage)
+  }
+
+  async function turnPage(direction: -1 | 1) {
+    if (turning || selectedIndex < 0 || !data) return
     const localTarget = items[selectedIndex + direction]
     if (localTarget) {
-      setDetailWordId(localTarget.id)
+      turnTo(localTarget.id)
       return
     }
 
     const targetPage = page + direction
     if (targetPage < 1 || targetPage > data.total_pages) return
-    setPreviewNavigating(true)
+    setTurning(true)
     try {
       const targetData = await queryClient.fetchQuery(
         wordPageQueryOptions(languageId, {
@@ -469,17 +464,9 @@ export function WordsPage() {
       const targetWord =
         direction === 1 ? targetData.items[0] : targetData.items[targetData.items.length - 1]
       if (!targetWord) return
-      setSearchParams(
-        (current) => {
-          const next = new URLSearchParams(current)
-          next.set('page', String(targetPage))
-          return next
-        },
-        { replace: true },
-      )
-      setDetailWordId(targetWord.id)
+      turnTo(targetWord.id, targetPage)
     } finally {
-      setPreviewNavigating(false)
+      setTurning(false)
     }
   }
 
@@ -510,6 +497,22 @@ export function WordsPage() {
     })),
   ]
   const hasFilters = Boolean(search || activeFilters.length)
+  // Takes the place of the chosen word when there is none to choose.
+  const message = pageQuery.isError ? (
+    <MessageCopy role="alert" text={t('desk.loadError')}>
+      <button type="button" className="btn-secondary" onClick={() => void pageQuery.refetch()}>
+        {t('insights.retry')}
+      </button>
+    </MessageCopy>
+  ) : data && items.length === 0 ? (
+    <NotebookListEmpty
+      message={t(hasFilters ? 'words.noResults' : 'words.empty')}
+      add={
+        hasFilters ? undefined : { label: t('quickAdd.firstWord'), onClick: () => setAddOpen(true) }
+      }
+      onClear={hasFilters ? clearFilters : undefined}
+    />
+  ) : null
   function clearFilters() {
     setSearchInput('')
     setSearchParams(
@@ -523,14 +526,41 @@ export function WordsPage() {
   }
   return (
     <div className="notebook-spread library-page space-y-4">
-      <NotebookHeading
-        title={t('notebook.words')}
-        count={data ? t('words.resultCount', { n: data.total }) : null}
-        onAdd={() => setAddOpen(true)}
-        addLabel={t('words.add')}
-      />
-      <div className="open-book is-even library-book">
-        <section className="book-side is-plain" aria-label={t('nav.words')}>
+      {entry.entryId ? (
+        <EntryPageBar
+          listName={t('notebook.words')}
+          name={notebookQuery.data?.term}
+          position={selectedIndex >= 0 ? (listPage - 1) * pageSize + selectedIndex + 1 : 0}
+          total={data?.total ?? 0}
+          busy={turning}
+          onBack={entry.close}
+          onTurn={(direction) => void turnPage(direction)}
+          onEdit={() => openEdit(entry.entryId!)}
+          onDelete={() =>
+            notebookQuery.data &&
+            void remove(
+              notebookQuery.data.id,
+              notebookQuery.data.term,
+              meaningIn(notebookQuery.data.meanings),
+            )
+          }
+        />
+      ) : (
+        <NotebookHeading
+          title={t('notebook.words')}
+          count={data ? t('words.resultCount', { n: data.total }) : null}
+          onAdd={() => setAddOpen(true)}
+          addLabel={t('words.add')}
+        />
+      )}
+      <div
+        className={`open-book is-even library-book${message && !entry.entryId ? ' has-message' : ''}${entry.entryId ? ' is-entry' : ''}`}
+      >
+        <section
+          className="book-side is-plain"
+          aria-label={t('nav.words')}
+          hidden={entry.entryId !== null}
+        >
           <div className="notebook-list-toolbar">
             <SearchField
               value={searchInput}
@@ -545,6 +575,8 @@ export function WordsPage() {
               sort={sortKey}
               sortOptions={SORT_OPTIONS}
               onSort={setSort}
+              pageSize={pageSize}
+              onPageSize={changePageSize}
             >
               <WordFilterSections
                 labels={allLabels}
@@ -582,26 +614,9 @@ export function WordsPage() {
           {pageQuery.isLoading ? (
             <PageSkeleton />
           ) : pageQuery.isError ? (
-            <NotebookMessage art="error" role="alert" text={t('desk.loadError')}>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => void pageQuery.refetch()}
-              >
-                {t('insights.retry')}
-              </button>
-            </NotebookMessage>
+            <MessageArtwork art="error" />
           ) : items.length === 0 ? (
-            <NotebookListEmpty
-              icon={hasFilters ? 'search' : 'words'}
-              message={t(hasFilters ? 'words.noResults' : 'words.empty')}
-              add={
-                hasFilters
-                  ? undefined
-                  : { label: t('quickAdd.firstWord'), onClick: () => setAddOpen(true) }
-              }
-              onClear={hasFilters ? clearFilters : undefined}
-            />
+            <MessageArtwork art={hasFilters ? 'search' : 'words'} />
           ) : (
             <ul
               className={`notebook-list ${pageQuery.isPlaceholderData ? 'is-stale' : ''}`}
@@ -614,6 +629,7 @@ export function WordsPage() {
                   key={word.id}
                   word={word}
                   selected={word.id === notebookId}
+                  menu={wide}
                   langCode={targetLang?.code}
                   status={pendingStatuses.get(word.id) ?? word.learning_status}
                   onAction={onRowAction}
@@ -632,25 +648,29 @@ export function WordsPage() {
               total={data.total}
               totalPages={data.total_pages}
               onPage={goToPage}
-              onPageSize={changePageSize}
             />
           )}
         </section>
-        <aside className="book-page notebook-detail-panel" aria-label={t('notebook.entry')}>
+        <aside
+          className="book-page notebook-detail-panel"
+          aria-label={t('notebook.entry')}
+          tabIndex={entry.entryId ? -1 : undefined}
+        >
           <LoadingBar active={notebookQuery.isFetching} label={t('common.loading')} />
-          {notebookQuery.isError ? (
-            <ErrorNotice>{t('common.error')}</ErrorNotice>
-          ) : notebookQuery.data ? (
-            <WordNotebookDetail
-              key={notebookQuery.data.id}
-              word={notebookQuery.data}
-              meaningLangs={meaningLangs}
-              targetLang={targetLang ?? undefined}
-              onEdit={() => openEdit(notebookQuery.data!.id)}
-            />
-          ) : (
-            <p className="py-8 text-sm text-slate-500">{t('notebook.selectHint')}</p>
-          )}
+          {(!entry.entryId && message) ||
+            (notebookQuery.isError ? (
+              <ErrorNotice>{t('common.error')}</ErrorNotice>
+            ) : notebookQuery.data ? (
+              <WordNotebookDetail
+                key={notebookQuery.data.id}
+                word={notebookQuery.data}
+                meaningLangs={meaningLangs}
+                targetLang={targetLang ?? undefined}
+                onEdit={() => openEdit(notebookQuery.data!.id)}
+              />
+            ) : (
+              <p className="py-8 text-sm text-slate-500">{t('notebook.selectHint')}</p>
+            ))}
         </aside>
       </div>
 
@@ -668,87 +688,62 @@ export function WordsPage() {
         />
       )}
 
-      {previewOpen && (
-        <WordPreviewDrawer
-          word={detailQuery.data}
-          loading={detailQuery.isLoading}
-          mode={drawerMode}
-          navigating={previewNavigating}
-          editContent={
-            detailQuery.data && nativeLang && targetLang ? (
-              <>
-                <EntrySaveError
-                  error={updateWord.error}
-                  mine={{
-                    title: updateWord.variables?.data.term ?? '',
-                    detail: meaningIn(updateWord.variables?.data.meanings),
-                  }}
-                  loadSaved={() =>
-                    wordsApi.get(languageId, detailQuery.data!.id).then((word) => ({
-                      title: word.term,
-                      detail: meaningIn(word.meanings),
-                      version: word.version,
-                    }))
-                  }
-                  onKeepMine={(version) =>
-                    update({ ...(updateWord.variables!.data as WordInput), version })
-                  }
-                  onReload={() => void reloadEdited()}
-                />
-                <WordForm
-                  key={formRevision}
-                  bare
-                  formId="word-drawer-edit-form"
-                  hideActions
-                  initial={detailQuery.data}
-                  courseId={languageId}
-                  nativeLang={nativeLang}
-                  helperLangs={helperLangs}
-                  targetLang={targetLang}
-                  submitLabel={t('common.save')}
-                  submitting={updateWord.isPending}
-                  onSubmit={update}
-                />
-              </>
-            ) : undefined
-          }
-          editFormId="word-drawer-edit-form"
-          editSubmitting={updateWord.isPending}
-          langCode={targetLang?.code}
-          meaningLangs={meaningLangs}
-          targetLang={targetLang ?? undefined}
-          position={selectedIndex >= 0 ? (page - 1) * pageSize + selectedIndex + 1 : undefined}
-          total={data?.total}
-          hasPrevious={hasPreviousPreview}
-          hasNext={hasNextPreview}
-          onPrevious={() => navigatePreview(-1)}
-          onNext={() => navigatePreview(1)}
-          onEdit={() => setDrawerMode('edit')}
-          onCancelEdit={() => setDrawerMode('preview')}
-          onDelete={() =>
-            detailQuery.data &&
-            void remove(
-              detailQuery.data.id,
-              detailQuery.data.term,
-              meaningIn(detailQuery.data.meanings),
-            )
-          }
-          onClose={() => {
-            setPreviewOpen(false)
-            setDrawerMode('preview')
-          }}
-        />
+      {editWordId !== null && (
+        <WordEditDialog
+          wordId={editWordId}
+          formId="word-edit-form"
+          submitting={updateWord.isPending}
+          onClose={() => setEditWordId(null)}
+        >
+          {editQuery.data && nativeLang && targetLang && (
+            <>
+              <EntrySaveError
+                error={updateWord.error}
+                mine={{
+                  title: updateWord.variables?.data.term ?? '',
+                  detail: meaningIn(updateWord.variables?.data.meanings),
+                }}
+                loadSaved={() =>
+                  wordsApi.get(languageId, editQuery.data!.id).then((word) => ({
+                    title: word.term,
+                    detail: meaningIn(word.meanings),
+                    version: word.version,
+                  }))
+                }
+                onKeepMine={(version) =>
+                  update({ ...(updateWord.variables!.data as WordInput), version })
+                }
+                onReload={() => void reloadEdited()}
+              />
+              <WordForm
+                key={formRevision}
+                bare
+                formId="word-edit-form"
+                hideActions
+                initial={editQuery.data}
+                courseId={languageId}
+                nativeLang={nativeLang}
+                helperLangs={helperLangs}
+                targetLang={targetLang}
+                submitLabel={t('common.save')}
+                submitting={updateWord.isPending}
+                onSubmit={update}
+              />
+            </>
+          )}
+        </WordEditDialog>
       )}
     </div>
   )
 }
 
-type RowAction = 'preview' | 'view' | 'edit' | 'delete'
+type RowAction = 'select' | 'edit' | 'delete'
 
 const WordListRow = memo(function WordListRow({
   word,
   status,
   selected,
+  menu,
   langCode,
   onAction,
   onSetStatus,
@@ -756,6 +751,8 @@ const WordListRow = memo(function WordListRow({
   word: WordListItem
   status: LearningStatus
   selected: boolean
+  /** Otherwise the word's own page has it. */
+  menu: boolean
   langCode?: string
   onAction: (action: RowAction, word: WordListItem) => void
   onSetStatus: (wordId: number, status: LearningStatus) => void
@@ -763,7 +760,7 @@ const WordListRow = memo(function WordListRow({
   return (
     <li
       className={`notebook-entry-card cursor-pointer ${selected ? 'is-selected' : ''}`}
-      onClick={() => onAction('preview', word)}
+      onClick={() => onAction('select', word)}
     >
       <div className="notebook-row-heading">
         <button
@@ -772,10 +769,10 @@ const WordListRow = memo(function WordListRow({
           aria-pressed={selected}
           onClick={(event) => {
             event.stopPropagation()
-            onAction('preview', word)
+            onAction('select', word)
           }}
         >
-          {word.term}
+          <span>{word.term}</span>
         </button>
         {langCode && (
           <SpeakButton text={word.term} langCode={langCode} variant="compact" slow={false} />
@@ -788,12 +785,13 @@ const WordListRow = memo(function WordListRow({
         name={word.term}
         onChange={(next) => onSetStatus(word.id, next)}
       />
-      <EntryRowActions
-        name={word.term}
-        onView={() => onAction('view', word)}
-        onEdit={() => onAction('edit', word)}
-        onDelete={() => onAction('delete', word)}
-      />
+      {menu && (
+        <EntryRowActions
+          name={word.term}
+          onEdit={() => onAction('edit', word)}
+          onDelete={() => onAction('delete', word)}
+        />
+      )}
     </li>
   )
 })

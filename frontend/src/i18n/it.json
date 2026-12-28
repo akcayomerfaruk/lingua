@@ -63,7 +63,7 @@
     "selectHint": "Seleziona un argomento per aprire la sua pagina.",
     "nextReview": "Ripasso programmato",
     "resultCount": "{{n}} argomenti",
-    "resultRange": "{{start}}–{{end}} di {{total}} argomenti",
+    "resultRange": "{{start}}–{{end}} di {{total}}",
     "pagination": "Pagine degli argomenti",
     "resetConfirm": "Questo azzererà i progressi di ripasso dell'argomento. Cambiare in \"{{status}}\"?",
     "deleteConfirm": "Eliminare l'argomento “{{name}}”?",
@@ -335,7 +335,6 @@
     },
     "independent": "Nessun prerequisito. Inizia al tuo ritmo.",
     "blankPage": "Una pagina tutta tua",
-    "materialTitle": "Prepariamo la pratica",
     "prepareAudio": "Prepara audio",
     "reloadAudio": "Carica registrazione",
     "speed": "Velocità",
@@ -383,7 +382,6 @@
       "own": "Il mio testo"
     },
     "directory": {
-      "start": "Inizia",
       "title": "Il tuo spazio di studio",
       "subtitle": "Come vuoi studiare oggi? Inizia da dove preferisci.",
       "groups": {
@@ -434,15 +432,12 @@
     "excellent": "Ottimo uso"
   },
   "detail": {
-    "expand": "Visualizza",
     "learningStatus": "Stato di apprendimento",
     "pronunciation": "Pronuncia",
     "noMeaning": "Nessun significato ancora aggiunto.",
     "noDescription": "Nessuna descrizione ancora aggiunta."
   },
   "editor": {
-    "viewWord": "Visualizza parola",
-    "viewTopic": "Visualizza argomento",
     "previous": "Voce precedente",
     "next": "Voce successiva",
     "basics": "Informazioni principali",
@@ -837,8 +832,6 @@
     "exportWords": "Esporta parole",
     "exportTopics": "Esporta argomenti",
     "exportError": "Esportazione non completata. Riprova.",
-    "deleteWord": "Elimina parola",
-    "deleteTopic": "Elimina argomento",
     "labelsHint": "Raggruppa le voci con etichette, come Viaggi, Lavoro o Vita quotidiana.",
     "importHeaderError": "Le colonne non corrispondono alle lingue di questo quaderno. Scarica il modello e mantieni le intestazioni delle colonne.",
     "importReadError": "Impossibile leggere il file. Selezionalo di nuovo e riprova.",
@@ -930,7 +923,9 @@
     "newMessages": "Nuovi messaggi",
     "analyzing": "Analisi…",
     "analyze": "Analizza la conversazione",
+    "analyzeShort": "Analizza",
     "finish": "Termina la conversazione",
+    "finishShort": "Termina",
     "reviewTitle": "Valutazione della conversazione",
     "stale": "I nuovi messaggi non sono inclusi. Ripeti l’analisi per aggiornare la valutazione.",
     "limitedSample": "La conversazione è breve; gli elementi per una valutazione ampia sono limitati.",

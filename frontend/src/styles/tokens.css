@@ -2,7 +2,7 @@
   --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
 
-  /* The whole type scale. Page and lesson titles shrink with the window. */
+  /* The whole type scale. Page, lesson and entry titles shrink with the window. */
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
@@ -11,6 +11,7 @@
   --text-2xl: 1.75rem;
   --text-title: clamp(1.75rem, 3vw, 2.25rem);
   --text-page: clamp(2rem, 3.6vw, 2.75rem);
+  --text-entry: clamp(2.5rem, 4vw, 3.5rem);
 
   /* Fields and small controls, inner boxes, cards and dialogs. Text buttons are pills. */
   --radius-control: 8px;
@@ -24,6 +25,10 @@
   --shadow-rest: 0 1px 2px #26332d0a, 0 3px 10px #26332d0a;
   --shadow-raised: 0 2px 4px #26332d0a, 0 14px 36px #26332d1f;
   --shadow-dialog: 0 24px 80px #26332d2b;
+  /* A bound notebook lying on the desk: light on its upper edge, thickness at the lower one. */
+  --shadow-cover:
+    inset 0 1px 0 #ffffff59, inset 0 -2px 0 #26332d1f, 0 2px 4px #26332d14,
+    0 22px 44px -12px #26332d38;
 
   --color-paper: #f5f4f0;
   --color-white: #fefefd;

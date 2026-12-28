@@ -496,8 +496,8 @@ export function StatsPage() {
           </div>
         </section>
       </div>
-      <div className="open-book journal-period">
-        <section className="book-side insights-overview" aria-label={t('insights.period')}>
+      <div className="journal-period">
+        <section className="insights-overview" aria-label={t('insights.period')}>
           <p className="book-kicker">
             {dateLabel(rows[0].day)} — {dateLabel(today)}
           </p>
@@ -523,7 +523,7 @@ export function StatsPage() {
             </div>
           </div>
         </section>
-        <div className="book-page">
+        <div>
           <JournalRhythm
             rows={rows}
             selectedDay={selectedDay}

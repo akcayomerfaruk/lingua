@@ -5,6 +5,7 @@ import '../history-book.css'
 import { localDayKey } from '../lib/localDayKey'
 import { Modal } from './Modal'
 import { NavigationIcon } from './NavigationIcon'
+import { MessageArtwork, MessageBook, MessageCopy } from './NotebookMessage'
 import { NotebookPageHeading } from './NotebookPageHeading'
 import { ReadingSelect } from './ReadingSelect'
 import SearchField from './SearchField'
@@ -27,6 +28,13 @@ export interface HistoryRecord {
   /** Where it opens again, unless the page opens it itself. */
   href?: string
 }
+
+/** Why there are no records to show: still loading, none kept yet, none found, or a failure. */
+export type HistoryMessage =
+  | 'loading'
+  | { title: string; text: string }
+  | { noMatches: string }
+  | { failed: string; onRetry: () => void }
 
 function RecordFacts({ record }: { record: HistoryRecord }) {
   const { t } = useTranslation()
@@ -76,8 +84,8 @@ export function HistoryBook({
       }
     | null
     | false
-  /** Shown in place of the records, for example when there are none. */
-  message?: ReactNode
+  /** Shown in place of the records. */
+  message?: HistoryMessage
   records: HistoryRecord[]
   /** The shown records belong to an earlier search. */
   disabled?: boolean
@@ -147,11 +155,36 @@ export function HistoryBook({
       )}
     </>
   )
+  const notice =
+    !message || message === 'loading'
+      ? undefined
+      : 'failed' in message
+        ? {
+            art: 'error' as const,
+            role: 'alert' as const,
+            text: message.failed,
+            children: (
+              <button type="button" className="btn-secondary" onClick={message.onRetry}>
+                {t('insights.retry')}
+              </button>
+            ),
+          }
+        : 'noMatches' in message
+          ? { art: 'search' as const, title: message.noMatches }
+          : { art: 'history' as const, ...message }
+  if (notice && !tools)
+    return (
+      <div className="reading-page history-page" data-study-mode={mode}>
+        <StudyBackControl to={backTo} />
+        <NotebookPageHeading title={heading} />
+        <MessageBook {...notice} />
+      </div>
+    )
   return (
     <div className="reading-page history-page" data-study-mode={mode}>
       <StudyBackControl to={backTo} />
       <NotebookPageHeading title={heading} />
-      <div className={`open-book is-even history-book${message ? ' is-empty' : ''}`}>
+      <div className="open-book is-even history-book">
         <section
           className="book-side is-plain"
           data-list-start
@@ -179,7 +212,9 @@ export function HistoryBook({
               />
             </div>
           )}
-          {message ??
+          {message === 'loading' && <p role="status">{t('common.loading')}</p>}
+          {notice && <MessageArtwork art={notice.art} />}
+          {!message &&
             Array.from(months, ([title, entries]) => (
               <section key={title} className="history-month">
                 <h2>{title}</h2>
@@ -218,6 +253,7 @@ export function HistoryBook({
             ))}
           {!message && footer}
         </section>
+        {message && <div className="book-page">{notice && <MessageCopy {...notice} />}</div>}
         {!message && selected && (
           <article className="book-page history-record" aria-label={selected.title}>
             <header>

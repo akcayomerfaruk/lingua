@@ -3,12 +3,14 @@ import { useId, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Label, LanguageBrief, LearningStatus, Topic, Word } from '../types'
 import { langName } from '../lib/langName'
+import { hasLongWord } from '../lib/longWord'
 import { EntryStudyLink } from './EntryStudyLink'
 import { LabelBadge } from './LabelBadge'
 import { NavigationIcon } from './NavigationIcon'
 import { SpeakButton } from './SpeakButton'
 
-/** The word or topic as it looks everywhere: name, sound and meaning on one tinted card. */
+/** The word or topic as it looks everywhere: name, sound and meaning. A tinted card in dialogs and
+ *  previews; written straight on the page of the open notebook. */
 export function EntryCard({
   title,
   titleId,
@@ -29,7 +31,13 @@ export function EntryCard({
   return (
     <div className="entry-card">
       <div className="entry-card-heading">
-        <h2 id={titleId} className="entry-detail-title" lang={lang} dir="auto">
+        <h2
+          id={titleId}
+          className="entry-detail-title"
+          lang={lang}
+          dir="auto"
+          data-long-word={hasLongWord(title) || undefined}
+        >
           {title}
         </h2>
         {sound}
@@ -119,6 +127,21 @@ function DetailSection({ title, children }: { title: string; children: ReactNode
       <h3 className="entry-section-label">{title}</h3>
       {children}
     </section>
+  )
+}
+
+/** The example with the word itself marked, where it stands in the sentence as it is written. */
+function MarkedExample({ sentence, term }: { sentence: string; term: string }) {
+  const word = term.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const match =
+    word && new RegExp(`(?<![\\p{L}\\p{N}])${word}(?![\\p{L}\\p{N}])`, 'iu').exec(sentence)
+  if (!match) return sentence
+  return (
+    <>
+      {sentence.slice(0, match.index)}
+      <mark>{match[0]}</mark>
+      {sentence.slice(match.index + match[0].length)}
+    </>
   )
 }
 
@@ -220,7 +243,7 @@ export function WordNotebookDetail({
             <div className="entry-example">
               {word.example_sentence && (
                 <blockquote lang={targetLang?.code} dir="auto">
-                  {word.example_sentence}
+                  <MarkedExample sentence={word.example_sentence} term={word.term} />
                 </blockquote>
               )}
               {word.example_translation && (

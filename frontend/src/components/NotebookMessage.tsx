@@ -106,7 +106,62 @@ function MessageDrawing({ art }: { art: MessageArt }) {
   )
 }
 
-/** Every empty, "nothing found" and "could not load" state. `inset` drops the card when it already sits in one. */
+/** The drawing alone, in the middle of the left page. */
+export function MessageArtwork({ art }: { art: MessageArt }) {
+  return (
+    <div className="message-artwork" data-art={art} aria-hidden="true">
+      <span className="notebook-message-art">
+        <MessageDrawing art={art} />
+      </span>
+    </div>
+  )
+}
+
+export interface MessageText {
+  title?: string
+  text?: string
+  /** `h1` where the book is the whole page. */
+  level?: 'h1' | 'h2'
+  /** Of the text: the title is not news. */
+  role?: 'alert' | 'status'
+  children?: ReactNode
+}
+
+/** What goes with the drawing, on the right page: the words and, below them, what can be done. */
+export function MessageCopy({ title, text, level: Heading = 'h2', role, children }: MessageText) {
+  return (
+    <div className="message-copy">
+      <div className="notebook-message-copy">
+        {title && <Heading dir="auto">{title}</Heading>}
+        {text && <p role={role}>{text}</p>}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+/** A whole book with nothing in it yet: it keeps its two pages, the drawing on the left one and the
+ *  words on the right one. `even` as in the book it stands for. */
+export function MessageBook({
+  art,
+  even = true,
+  busy,
+  ...copy
+}: MessageText & { art: MessageArt; even?: boolean; busy?: boolean }) {
+  return (
+    <section className={`open-book message-book${even ? ' is-even' : ''}`} aria-busy={busy}>
+      <div className="book-side">
+        <MessageArtwork art={art} />
+      </div>
+      <div className="book-page">
+        <MessageCopy {...copy} />
+      </div>
+    </section>
+  )
+}
+
+/** An empty, "nothing found" or "could not load" state outside a book, or within one of its pages
+ *  (`inset`, without the card). */
 export function NotebookMessage({
   art,
   title,

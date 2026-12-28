@@ -11,11 +11,12 @@ import { studyMode, type StudyMode } from '../lib/studyMode'
 import { StudyBackControl } from './StudyBackControl'
 import { StudyPageHeading } from './StudyPageHeading'
 import { NotebookLesson } from './NotebookLesson'
-import { NotebookMessage } from './NotebookMessage'
+import { MessageBook, NotebookMessage } from './NotebookMessage'
 import { LessonRecovery } from './LessonRecovery'
 import { Modal } from './Modal'
 import { StudyModeTabs } from './StudyTabs'
-import { ListPagination, type ListPageSize } from './ListPagination'
+import { ListPagination } from './ListPagination'
+import type { ListPageSize } from '../lib/pageSizes'
 import { LoadingBar, LoadingState } from './LoadingBar'
 import { QuickAddButton, QuickAddPanel } from './QuickAddPanel'
 import { useWordCounts } from '../hooks/useWords'
@@ -417,6 +418,7 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
                 <div className="study-word-actions">
                   <QuickAddButton
                     label={t(isWord ? 'words.add' : 'topics.add')}
+                    phoneLabel={t('common.add')}
                     onClick={() => setAddOpen(true)}
                   />
                 </div>
@@ -534,7 +536,6 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
                   totalPages={data.total_pages}
                   onPage={changePage}
                   onPageSize={(value) => update({ size: String(value), page: null })}
-                  hideSinglePageNav
                 />
               )}
             </section>
@@ -566,33 +567,18 @@ function LessonOpenError({
   onRepair?: () => void
 }) {
   const { t } = useTranslation()
-  const title = useId()
   return (
-    <section className="studio-paper lesson-open-error" aria-labelledby={title}>
-      <span className="lesson-open-error-symbol" aria-hidden="true">
-        <svg
-          viewBox="0 0 64 64"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M31 20c-5-4-12-5-21-3v31c9-2 16-1 21 3 5-4 12-5 21-3V32M31 20v31M14 11l3 1M8 8l-2-2" />
-          <path d="M35 18c2-1 4-2 6-2" />
-          <circle cx="49" cy="17" r="10" />
-          <path d="M49 12v6m0 4h.01" />
-        </svg>
-      </span>
-      <h1 id={title}>{t('lessonNotebook.openFailed')}</h1>
-      <LessonRecovery
-        code={code}
-        model={model}
-        onRetry={onRetry}
-        onRepair={onRepair}
-        allowOtherErrors
-      />
-    </section>
+    <div className="lesson-open-error">
+      <MessageBook art="error" even={false} level="h1" title={t('lessonNotebook.openFailed')}>
+        <LessonRecovery
+          code={code}
+          model={model}
+          onRetry={onRetry}
+          onRepair={onRepair}
+          allowOtherErrors
+        />
+      </MessageBook>
+    </div>
   )
 }
 

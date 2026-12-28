@@ -37,6 +37,7 @@ export function NavigationIcon({
     | 'prepare'
     | 'own-text'
     | 'hint'
+    | 'filter'
 }) {
   return (
     <svg
@@ -122,6 +123,7 @@ export function NavigationIcon({
         </>
       )}
       {name === 'forward' && <path d="M5 12h14m-6-6 6 6-6 6" />}
+      {name === 'filter' && <path d="M4 7h16M7 12h10m-7 5h4" />}
       {name === 'down' && <path d="M12 5v14m-6-6 6 6 6-6" />}
       {name === 'previous' && <path d="m14.5 6-6 6 6 6" />}
       {name === 'next' && <path d="m9.5 6 6 6-6 6" />}

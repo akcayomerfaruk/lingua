@@ -54,28 +54,65 @@
   color: var(--study-page-ink);
 }
 /* Setting up a practice: its name on the left page, the tabs and choices on the right one. */
-.study-tabbed {
+/* Every book of a study area keeps the same distance from Back. */
+.study-tabbed,
+.study-back + :is(.open-book, .preparing, .listening-preparation) {
   margin-top: clamp(18px, 2.5vw, 30px);
 }
 .study-tabbed > .study-page-heading {
-  flex-flow: column nowrap;
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
   gap: 18px;
   margin: 0;
   padding: var(--book-pad);
-  border-radius: var(--book-radius) var(--book-radius) 0 0;
+  border-radius: var(--book-left-page);
+  background: var(--book-left-shade, none) var(--study-page-tint, var(--spread-sage));
 }
-.study-tabbed > .study-page-heading > .study-page-heading-copy {
-  flex: none;
-}
+/* The way to the history: a quiet link in the upper right corner of the page. */
 .study-tabbed > .study-page-heading > .spread-action {
-  align-self: flex-start;
+  grid-area: 1 / 2;
+  align-self: start;
+  margin: 0 -14px 0 0;
+  padding: 6px 14px;
+  line-height: 1.25;
+  text-align: start;
+  white-space: nowrap;
+  border-color: transparent;
+  background: none;
+  color: var(--study-page-ink, var(--color-sage-700));
+}
+.study-tabbed > .study-page-heading > .spread-action:hover {
+  background: color-mix(in srgb, var(--color-white) 65%, transparent);
+}
+/* The tabs and what they open are one page, so one sheet lies under both. */
+.study-tabbed::before {
+  content: '';
+  grid-area: 2 / 1 / span 2;
+  border-top: 1px solid var(--color-slate-200);
+  border-radius: var(--book-right-page);
+  background: var(--book-right-shade, none) var(--color-white);
+  pointer-events: none;
+}
+/* Named, because the sheet already takes these rows. */
+.study-tabbed > .study-page-heading {
+  grid-row: 1;
+}
+.study-tabbed > .study-tabs {
+  grid-area: 2 / 1;
+}
+.study-tabbed > .study-tabs + * {
+  grid-area: 3 / 1;
+}
+.study-tabbed > .study-page-heading + section {
+  grid-area: 2 / 1 / span 2;
 }
 .study-tabbed > section:is(.studio-paper, .reading-setup) {
   display: flex;
   flex-direction: column;
   min-width: 0;
   padding: var(--book-pad);
+  padding-inline-start: var(--book-gutter);
   border: 0;
   border-radius: 0;
   background: none;
@@ -92,7 +129,7 @@
   display: flex;
   gap: 4px;
   min-width: 0;
-  margin-inline: var(--book-pad);
+  margin-inline: var(--book-gutter) var(--book-pad);
   padding-top: 8px;
   border-bottom: 1px solid var(--color-slate-200);
 }
@@ -152,43 +189,106 @@
   }
   .study-tabbed > .study-page-heading {
     grid-row: 1 / span 2;
-    border-radius: var(--book-radius) 0 0 var(--book-radius);
   }
+  /* The icon has the first line to itself, so the link stands beside it. */
   .study-tabbed > .study-page-heading .study-page-heading-copy {
+    grid-area: 1 / 1 / 2 / -1;
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
   }
-  .study-tabbed > .study-tabs {
-    grid-column: 2;
+  .study-tabbed > .study-page-heading > .spread-action {
+    grid-area: 1 / 1 / 2 / -1;
+    justify-self: end;
+    max-width: calc(100% - 48px);
+    white-space: normal;
   }
-  .study-tabbed > section:is(.studio-paper, .reading-setup) {
-    grid-column: 2;
-  }
-  /* The tabs and what they open are one page, so the fold runs along both. */
   .study-tabbed::before {
-    content: '';
     grid-area: 1 / 2 / span 2;
-    border-inline-start: 1px solid var(--color-slate-200);
-    border-radius: 0 var(--book-radius) var(--book-radius) 0;
-    background: var(--book-spine);
-    pointer-events: none;
+    border-top: 0;
   }
-  /* Named, because the fold already takes both rows. */
   .study-tabbed > .study-tabs {
-    grid-row: 1;
+    grid-area: 1 / 2;
   }
   .study-tabbed > .study-tabs + * {
-    grid-row: 2;
+    grid-area: 2 / 2;
   }
   .study-tabbed > .study-page-heading + section {
-    grid-row: 1 / span 2;
+    grid-area: 1 / 2 / span 2;
   }
 }
-@media (max-width: 40rem) {
-  .study-tabs > button {
-    flex: 1;
+@media (max-width: 47.5rem) {
+  .study-tabbed,
+  .study-back ~ :is(.open-book, .preparing, .listening-preparation) {
+    margin-top: 8px;
+  }
+  .session-notice {
+    margin-bottom: 14px;
+  }
+  .study-tabbed::before {
+    border-top: 0;
+    box-shadow: var(--book-leaves);
+  }
+  /* Only the right edge: the lower one belongs to the page below. */
+  .study-tabbed > .study-page-heading {
+    box-shadow:
+      1.5px 0 0 #fbfaf7,
+      2.5px 0 0 #d8d5cb,
+      4px 0 0 #fbfaf7,
+      5px 0 0 #d8d5cb;
+  }
+  /* The name with its icon, the way to the history in the corner, and what the study is below. */
+  .study-tabbed > .study-page-heading {
+    padding-inline-start: var(--book-gutter);
+  }
+  .study-tabbed > .study-page-heading > .study-page-heading-copy {
+    grid-area: 1 / 1 / 2 / -1;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  .study-tabbed .study-page-heading-copy > div {
+    display: contents;
+  }
+  .study-tabbed .study-page-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 0;
+    background: none;
+  }
+  .study-tabbed .study-page-icon svg {
+    width: 26px;
+    height: 26px;
+  }
+  .study-tabbed .study-page-heading-copy .session-title {
+    padding-inline-end: 40px;
+  }
+  .study-tabbed .study-page-heading-copy .notebook-description {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+  .study-tabbed > .study-page-heading > .spread-action {
+    grid-area: 1 / 2;
     justify-content: center;
-    padding-inline: 8px;
+    width: 44px;
+    height: 44px;
+    min-height: 0;
+    margin: -5px -10px 0 0;
+    padding: 0;
+    /* The icon stands for the name, which is still read out. */
+    font-size: 0;
+  }
+  .study-tabs {
+    gap: 22px;
+    padding-top: 0;
+  }
+  .book-page > .study-tabs {
+    margin-inline: 0;
+  }
+  .study-tabs > button {
+    padding-inline: 0;
+    font-size: var(--text-sm);
+  }
+  .study-tabs > button > svg {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -353,11 +353,15 @@ export function LessonExercise({
         ) : (
           <>
             <button
-              className="btn-secondary"
+              className="btn-secondary lesson-hint-button"
               disabled={busy || stageComplete || !!exercise.hint}
+              aria-busy={busyAction === 'help'}
               onClick={() => void act('help')}
             >
-              {t(busyAction === 'help' ? 'lessonNotebook.hintPending' : 'studyFlow.hint')}
+              <NavigationIcon name="hint" />
+              <span>
+                {t(busyAction === 'help' ? 'lessonNotebook.hintPending' : 'studyFlow.hint')}
+              </span>
             </button>
             <button
               className="btn-ghost"

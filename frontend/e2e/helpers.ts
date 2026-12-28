@@ -40,9 +40,14 @@ export async function accountMenu(page: Page) {
   return page.locator('.account-menu .menu-panel')
 }
 
+/** Beside the account menu on a computer, inside it on a phone. */
 export async function changeLanguage(page: Page, name: string) {
-  await page.locator('.ui-language-trigger').click()
-  await page.locator('.ui-language .menu-panel').getByRole('button', { name, exact: true }).click()
+  let menu = page.locator('.ui-language .menu-panel')
+  if (page.viewportSize()!.width <= 760) {
+    menu = await accountMenu(page)
+    await menu.locator('button[aria-expanded]').click()
+  } else await page.locator('.ui-language-trigger').click()
+  await menu.getByRole('button', { name, exact: true }).click()
 }
 
 export async function signIn(page: Page, email: string) {

@@ -686,11 +686,15 @@ test('notebook overview pages and agenda links share the responsive layout', asy
         expect(first.width).toBeCloseTo(second.width, 0)
         expect(second.y).toBeGreaterThanOrEqual(first.y + first.height)
         await expect(row.locator('.entry-status-control')).toBeVisible()
-        await expect(row.locator('.entry-row-tools button')).toHaveCount(1)
-        await row.locator('.entry-row-tools button[aria-expanded]').click()
-        await expect(row.locator('.entry-action-popover')).toBeVisible()
-        expect(await noOverflow()).toBeTruthy()
-        await page.keyboard.press('Escape')
+        // Where the entry opens in place of the list, its menu is above it instead.
+        const tools = row.locator('.entry-row-tools button')
+        await expect(tools).toHaveCount(width === 1440 ? 1 : 0)
+        if (width === 1440) {
+          await tools.click()
+          await expect(row.locator('.entry-action-popover')).toBeVisible()
+          expect(await noOverflow()).toBeTruthy()
+          await page.keyboard.press('Escape')
+        }
         if (route === 'topics')
           await expect(row.getByText('Örnek açıklama.', { exact: true })).toBeVisible()
         else {
@@ -711,22 +715,15 @@ test('notebook overview pages and agenda links share the responsive layout', asy
         } else await expect(panel).toBeHidden()
       } else if (route === 'study') {
         const titles = page.locator('.notebook-section-title')
-        await expect(titles.first()).toHaveCSS(
-          'font-size',
-          page.viewportSize()!.width <= 760 ? '24px' : '28px',
+        // On a phone the small notebooks need no line under the name of their shelf.
+        await expect(titles.first()).toHaveCSS('font-size', width === 1440 ? '28px' : '20px')
+        const lines = await titles.evaluateAll((elements) =>
+          elements.map((el) => {
+            const { display, width, height } = getComputedStyle(el, '::after')
+            return display === 'none' ? 'none' : `${width} ${height}`
+          }),
         )
-        expect(
-          await titles.evaluateAll((elements) =>
-            elements.every((el) => {
-              const line = getComputedStyle(el, '::after')
-              return (
-                line.width === '32px' &&
-                line.height === '3px' &&
-                getComputedStyle(el, '::before').content === 'none'
-              )
-            }),
-          ),
-        ).toBeTruthy()
+        expect(new Set(lines)).toEqual(new Set([width === 1440 ? '32px 3px' : 'none']))
       }
     }
     expect(headings).toEqual(Array.from({ length: 4 }, () => headings[0]))
@@ -908,7 +905,7 @@ test('study pages share the same Back position and history search layout', async
           expect(Math.abs(filter.x + filter.width - bounds.x - bounds.width)).toBeLessThanOrEqual(1)
         } else {
           expect(Math.abs(search.width - bounds.width)).toBeLessThanOrEqual(1)
-          expect(filter.y).toBeGreaterThan(search.y + search.height)
+          expect(filter.y).toBeGreaterThanOrEqual(search.y + search.height)
         }
       }
       if (mode === 'reading' && width !== 320)

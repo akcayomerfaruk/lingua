@@ -12,17 +12,6 @@ body:has(.reading-page) {
 .reading-page select {
   font: inherit;
 }
-.listening-preparation {
-  display: grid;
-  justify-items: center;
-  gap: 16px;
-  min-height: 210px;
-  align-content: center;
-  text-align: center;
-}
-.listening-preparation h2 {
-  font: var(--text-title)/1.2 var(--font-serif);
-}
 .listening-player {
   --playback-accent: var(--study-page-ink, var(--spread-blue-dark));
   --playback-wash: color-mix(in srgb, var(--color-white) 55%, transparent);
@@ -674,16 +663,6 @@ body:has(.reading-page) {
     max-width: none;
     border-radius: var(--radius-card) var(--radius-card) 0 0;
   }
-  .reading-settings-grid {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-  .reading-lengths {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .reading-lengths button {
-    font-size: var(--text-xs);
-  }
   .reading-pick-list label {
     flex-wrap: wrap;
   }
@@ -751,10 +730,95 @@ html:has(.studio-sound-setup),
 body:has(.studio-sound-setup) {
   overflow-anchor: none;
 }
-@media (max-width: 37.5rem) {
+@media (max-width: 47.5rem) {
+  .reading-settings-grid,
   .studio-menu-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
+  .study-tabbed :is(.reading-setup > fieldset, .studio-setup-fields) {
+    gap: 0;
+  }
+  .study-tabbed > .study-tabs + section:is(.studio-paper, .reading-setup),
+  .study-tabbed > .study-page-heading + section:is(.studio-paper, .reading-setup) {
+    padding-top: 2px;
+  }
+  .study-tabbed .reading-topic-choice {
+    gap: 0;
+  }
+  .study-tabbed .reading-topic-input {
+    margin-block: 12px;
+  }
+  .study-tabbed .reading-sources {
+    border-top: 0;
+    padding-top: 18px;
+  }
+  .study-tabbed .reading-own-entry {
+    padding-top: 18px;
+  }
+}
+/* One stop for each length. The dots stand where the middle of the knob comes to rest. */
+.length-slider {
+  --knob: 20px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 16px;
+  padding-top: 15px;
+  color: var(--color-slate-600);
+  font-size: var(--text-sm);
+}
+.length-slider > output {
+  color: var(--color-slate-800);
+  font-weight: 500;
+  text-align: end;
+}
+.length-slider-track {
+  position: relative;
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  margin-inline: -4px;
+  padding-inline: calc(var(--knob) / 2 - 4px);
+  background: linear-gradient(var(--color-slate-300), var(--color-slate-300)) center /
+    calc(100% - var(--knob)) 1px no-repeat;
+}
+.length-slider-track > i {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--color-slate-300);
+  border-radius: 50%;
+  background: var(--color-white);
+}
+.length-slider-track > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+.length-slider-track > input::-webkit-slider-thumb {
+  width: var(--knob);
+  height: var(--knob);
+  appearance: none;
+  border: 0;
+  border-radius: 50%;
+  background: var(--study-page-ink, var(--color-sage-600));
+}
+.length-slider-track > input::-moz-range-thumb {
+  width: var(--knob);
+  height: var(--knob);
+  border: 0;
+  border-radius: 50%;
+  background: var(--study-page-ink, var(--color-sage-600));
+}
+.length-slider-track > input:focus-visible {
+  border-radius: 999px;
+  outline: 2px solid var(--color-sage-600);
+  outline-offset: -8px;
 }
 
 /* Label-free switches keep a comfortable pointer/touch target. */

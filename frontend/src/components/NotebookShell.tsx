@@ -17,11 +17,8 @@ const sections = [
   { route: 'stats', label: 'nav.stats', icon: 'journal' },
 ] as const
 
-/** On a phone the highlight sits behind the icon instead of the whole link. */
 function activeTab(navigation: HTMLElement) {
-  const link = navigation.querySelector<HTMLElement>('[aria-current="page"]')
-  const icon = link?.querySelector<HTMLElement>('.desk-nav-icon')
-  return (icon?.offsetHeight ? icon : link) ?? null
+  return navigation.querySelector<HTMLElement>('[aria-current="page"]')
 }
 
 function NotebookTabs({ base, section }: { base: string; section: string }) {

@@ -1,4 +1,3 @@
-import { NotebookMessage } from './NotebookMessage'
 import { useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -10,7 +9,7 @@ import {
   type PracticeHistory,
   type PracticeHistoryQuery,
 } from '../api/practice'
-import { HistoryBook, HistoryPager } from './HistoryBook'
+import { HistoryBook, HistoryPager, type HistoryMessage } from './HistoryBook'
 import { PageSizeSelect } from './PageSizeSelect'
 import { ConfirmationDialog } from './ConfirmationDialog'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
@@ -125,24 +124,18 @@ export function PracticeHistoryPage({
   }
   const currentPage = history.data?.page ?? page
   const stale = history.isPlaceholderData || search !== debouncedSearch
-  const message = history.isError ? (
-    <NotebookMessage art="error" role="alert" inset text={t('studio.error')}>
-      <button className="btn-secondary" onClick={() => void history.refetch()}>
-        {t('insights.retry')}
-      </button>
-    </NotebookMessage>
-  ) : history.isPending ? (
-    <p role="status">{t('common.loading')}</p>
-  ) : !total && !filtered ? (
-    <NotebookMessage
-      art="history"
-      inset
-      title={t(listening ? 'listening.empty' : 'practiceArchive.empty')}
-      text={t(listening ? 'listening.emptyHint' : 'practiceArchive.emptyHint')}
-    />
-  ) : !total ? (
-    <NotebookMessage art="search" inset title={t('listening.noMatches')} />
-  ) : undefined
+  const message: HistoryMessage | undefined = history.isError
+    ? { failed: t('studio.error'), onRetry: () => void history.refetch() }
+    : history.isPending
+      ? 'loading'
+      : total
+        ? undefined
+        : filtered
+          ? { noMatches: t('listening.noMatches') }
+          : {
+              title: t(listening ? 'listening.empty' : 'practiceArchive.empty'),
+              text: t(listening ? 'listening.emptyHint' : 'practiceArchive.emptyHint'),
+            }
   function metric(row: PracticeHistory) {
     if (listening)
       return row.audio_duration_seconds == null

@@ -50,7 +50,7 @@ test('each independent practice has an opt-in history and reopens its original c
     await expect(
       page.getByRole('heading', { name: en.practiceArchive.empty, exact: true }),
     ).toBeVisible()
-    await expect(page.locator('.notebook-message').getByRole('link')).toHaveCount(0)
+    await expect(page.locator('.message-book').getByRole('link')).toHaveCount(0)
     await page.getByRole('link', { name: en.common.back, exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`${base}$`))
     if (mode === 'shadowing' || mode === 'pronunciation') {

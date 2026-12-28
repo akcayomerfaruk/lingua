@@ -111,53 +111,25 @@ test('word speech plays directly at normal and half speed across list, details, 
   await page.setViewportSize({ width: 320, height: 780 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
   await page.getByRole('button', { name: text, exact: true }).click()
-  const mobileReader = page.getByRole('dialog', { name: text, exact: true })
-  await mobileReader.getByText(en.detail.pronunciation, { exact: true }).click()
-  await mobileReader
-    .getByRole('button', { name: `${en.words.speakSlow}: ${text}`, exact: true })
-    .click()
-  await expect(page.getByRole('dialog')).toHaveCount(1)
+  // The word takes the place of the list.
+  await expect(page.locator('.notebook-list')).toBeHidden()
+  await preview.getByText(en.detail.pronunciation, { exact: true }).click()
+  await preview.getByRole('button', { name: `${en.words.speakSlow}: ${text}`, exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(
     await page.evaluate(
       () =>
         (window as unknown as { speechCalls: SpeechSynthesisUtterance[] }).speechCalls.at(-1)!.rate,
     ),
   ).toBeCloseTo(0.55 * 0.5)
-  await mobileReader.getByRole('button', { name: en.common.close, exact: true }).click()
-  await expect(mobileReader).toHaveCount(0)
+  await page.locator('.entry-page-bar .page-back').click()
+  await expect(page.locator('.notebook-list')).toBeVisible()
   await page.setViewportSize({ width: 1440, height: 920 })
   await expect(preview.locator('.entry-form-disclosure > summary')).toHaveText([
     en.detail.pronunciation,
     en.library.wordRelations,
   ])
   await expect(preview).toContainText('An example for a playback test.')
-  await page.locator('.entry-row-tools button').first().click()
-  await page.getByRole('button', { name: en.detail.expand, exact: true }).click()
-  const reader = page.getByRole('dialog', { name: text, exact: true })
-  await reader.getByText(en.detail.pronunciation, { exact: true }).click()
-  await reader.getByRole('button', { name: `${en.words.speakSlow}: ${text}`, exact: true }).click()
-  await expect(page.getByRole('dialog')).toHaveCount(1)
-  expect(
-    await page.evaluate(
-      () =>
-        (window as unknown as { speechCalls: SpeechSynthesisUtterance[] }).speechCalls.at(-1)!.rate,
-    ),
-  ).toBeCloseTo(0.55 * 0.5)
-  await reader.getByRole('button', { name: `${en.words.speak}: ${text}`, exact: true }).click()
-  expect(
-    await page.evaluate(
-      () =>
-        (window as unknown as { speechCalls: SpeechSynthesisUtterance[] }).speechCalls.at(-1)!.rate,
-    ),
-  ).toBeCloseTo(0.55)
-  const readerCancels = await page.evaluate(
-    () => (window as unknown as { speechCancels: number }).speechCancels,
-  )
-  await reader.getByRole('button', { name: en.common.close, exact: true }).click()
-  await expect(reader).toHaveCount(0)
-  expect(
-    await page.evaluate(() => (window as unknown as { speechCancels: number }).speechCancels),
-  ).toBeGreaterThan(readerCancels)
   const day = await page.evaluate(() => {
     const d = new Date()
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`

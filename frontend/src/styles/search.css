@@ -41,6 +41,15 @@
   border-radius: 0;
   background: transparent;
 }
+/* On a phone the line starts where the rows of the page start. */
+@media (max-width: 47.5rem) {
+  :is(.library-book, .study-tabbed, .history-page) .notebook-search-field > svg {
+    left: 0;
+  }
+  :is(.library-book, .study-tabbed, .history-page) .notebook-search-field input.notebook-search {
+    padding-inline: 28px 4px;
+  }
+}
 .notebook-search::placeholder {
   color: var(--color-slate-500);
   opacity: 1;

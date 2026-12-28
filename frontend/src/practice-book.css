@@ -15,6 +15,14 @@
   margin: 0;
   font-size: var(--text-page);
 }
+@media (max-width: 47.5rem) {
+  .practice-head {
+    gap: 4px;
+  }
+  .practice-head > .session-title {
+    font-size: var(--text-title);
+  }
+}
 .practice-words {
   display: flex;
   flex-wrap: wrap;

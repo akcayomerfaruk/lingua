@@ -46,6 +46,10 @@
   color: var(--color-sage-700);
   font-weight: 600;
 }
+.menu-option > small {
+  color: var(--color-slate-600);
+  font-size: var(--text-sm);
+}
 .menu-option.is-danger {
   color: var(--color-clay-700);
 }

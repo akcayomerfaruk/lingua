@@ -128,10 +128,9 @@ test('words: edit, conflict, status, search, undo and CSV', async ({ page }) => 
   await expect(meaning).toHaveValue('köpek')
   await meaning.fill('it')
   await dialog.getByRole('button', { name: 'Save' }).click()
-  // The form shows the entry while it is written; the saved one stands without a form.
-  await expect(dialog.locator('form')).toHaveCount(0)
-  await expect(dialog.locator('.entry-meaning').first()).toHaveText('it')
-  await page.keyboard.press('Escape')
+  // Saving closes the form, and the page beside the list shows the saved word.
+  await expect(dialog).toHaveCount(0)
+  await expect(page.locator('.notebook-detail-panel .entry-meaning').first()).toHaveText('it')
 
   // The word changes elsewhere while its form is open.
   await editRow(page, 'gatto')
@@ -154,9 +153,8 @@ test('words: edit, conflict, status, search, undo and CSV', async ({ page }) => 
   await expect(meaning).toHaveValue('erkek kedi')
   await meaning.fill('pisi')
   await dialog.getByRole('button', { name: 'Save' }).click()
-  await expect(dialog.locator('form')).toHaveCount(0)
-  await expect(dialog.locator('.entry-meaning').first()).toHaveText('pisi')
-  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(page.locator('.notebook-detail-panel .entry-meaning').first()).toHaveText('pisi')
 
   // Search, then export only what is found.
   await page.locator('.notebook-list-toolbar input').fill('gat')
@@ -250,8 +248,9 @@ test('topics and labels: add, conflict, status, import and label order', async (
   await expect(dialog.locator('.choice-card').last()).toContainText('Changed elsewhere')
   await expect(dialog.getByRole('radio', { name: 'What you wrote' })).toBeChecked()
   await dialog.getByRole('button', { name: 'Keep the chosen one' }).click()
-  await expect(dialog.locator('.entry-topic-description')).toHaveText('My text')
-  await page.keyboard.press('Escape')
+  await expect(page.locator('.notebook-detail-panel .entry-topic-description')).toHaveText(
+    'My text',
+  )
   await expect(row(page, 'Passé composé')).toContainText('My text')
 
   const csv =

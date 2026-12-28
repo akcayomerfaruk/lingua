@@ -24,11 +24,11 @@
   background: var(--study-page-tint, var(--spread-sage));
   color: var(--study-page-accent, var(--spread-sage-ink));
 }
-.notebook-message[data-art='error'] .notebook-message-art {
+:is(.notebook-message, .message-artwork)[data-art='error'] .notebook-message-art {
   background: var(--spread-clay);
   color: var(--spread-clay-ink);
 }
-.notebook-message[data-art='quiet'] .notebook-message-art {
+:is(.notebook-message, .message-artwork)[data-art='quiet'] .notebook-message-art {
   background: var(--spread-sand);
   color: var(--spread-sand-ink);
 }
@@ -54,6 +54,50 @@
 .notebook-message-copy > :is(h2, h4) + p {
   margin-top: 8px;
   font-size: var(--text-sm);
+}
+
+/* The same in an open book: the drawing on the left page, the words level with it on the right one. */
+.message-artwork {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 11rem;
+}
+.message-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 22px;
+}
+.message-copy .notebook-message-copy > :is(h1, h2) {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--color-slate-800);
+  font-size: var(--text-title);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.message-copy .notebook-message-copy > :is(h1, h2) + p {
+  margin-top: 12px;
+  font-size: var(--text-base);
+}
+/* On a coloured page the drawing needs no ground of its own. */
+.message-book .notebook-message-art {
+  width: auto;
+  height: auto;
+  background: none;
+}
+.message-book .notebook-message-art svg {
+  height: 104px;
+}
+.message-book .study-letter-cards {
+  font-size: calc(var(--text-title) * 1.5);
+}
+.message-book .book-side:has([data-art='error']) {
+  background-color: var(--spread-clay);
 }
 
 /* Drawings, shared with the study cards. */
@@ -103,37 +147,167 @@
   transform: translate(-9%, -6%) rotate(-10deg);
 }
 
-/* Something is on its way; see Preparing. */
-.preparing > .notebook-message {
-  min-height: 24rem;
-  justify-content: center;
+/* Something is on its way, see Preparing: a pen fills three lines, they fade, and it starts again. */
+.preparing-writing {
+  width: min(400px, 100%);
+  color: var(--study-page-accent, var(--color-sage-600));
+  animation: preparing-page 7s linear infinite;
 }
-.preparing-bar {
+.preparing-writing > div {
   position: relative;
-  width: min(220px, 60%);
-  height: 4px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--study-page-tint, var(--spread-sage));
+  border-bottom: 1px solid var(--color-slate-200);
 }
-.preparing-bar::after {
-  content: '';
+.preparing-writing > div > svg:first-child {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.75;
+  clip-path: inset(0 100% -60% 0);
+  animation: preparing-line-1 7s linear infinite;
+}
+.preparing-pen {
   position: absolute;
-  inset: 0 60% 0 0;
-  border-radius: inherit;
-  background: var(--study-page-accent, var(--color-sage-600));
-  animation: preparing-bar 1.8s ease-in-out infinite alternate;
+  bottom: 4px;
+  left: 0;
+  width: 26px;
+  height: 26px;
+  fill: currentColor;
+  opacity: 0;
+  animation:
+    preparing-pen-1 7s linear infinite,
+    preparing-pen-stroke 0.36s ease-in-out infinite alternate;
 }
-@keyframes preparing-bar {
+.preparing-writing > :nth-child(2) > svg:first-child {
+  animation-name: preparing-line-2;
+}
+.preparing-writing > :nth-child(3) > svg:first-child {
+  animation-name: preparing-line-3;
+}
+.preparing-writing > :nth-child(2) > .preparing-pen {
+  animation-name: preparing-pen-2, preparing-pen-stroke;
+}
+.preparing-writing > :nth-child(3) > .preparing-pen {
+  animation-name: preparing-pen-3, preparing-pen-stroke;
+}
+@keyframes preparing-page {
+  0%,
+  88% {
+    opacity: 1;
+  }
+  97%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes preparing-line-1 {
+  0%,
+  2% {
+    clip-path: inset(0 100% -60% 0);
+  }
+  28%,
+  100% {
+    clip-path: inset(0 14% -60% 0);
+  }
+}
+@keyframes preparing-line-2 {
+  0%,
+  31% {
+    clip-path: inset(0 100% -60% 0);
+  }
+  57%,
+  100% {
+    clip-path: inset(0 13% -60% 0);
+  }
+}
+@keyframes preparing-line-3 {
+  0%,
+  60% {
+    clip-path: inset(0 100% -60% 0);
+  }
+  77%,
+  100% {
+    clip-path: inset(0 44% -60% 0);
+  }
+}
+@keyframes preparing-pen-1 {
+  0%,
+  2% {
+    left: 0;
+    opacity: 1;
+  }
+  28% {
+    left: 86%;
+    opacity: 1;
+  }
+  29%,
+  100% {
+    left: 86%;
+    opacity: 0;
+  }
+}
+@keyframes preparing-pen-2 {
+  0%,
+  30% {
+    left: 0;
+    opacity: 0;
+  }
+  31% {
+    left: 0;
+    opacity: 1;
+  }
+  57% {
+    left: 87%;
+    opacity: 1;
+  }
+  58%,
+  100% {
+    left: 87%;
+    opacity: 0;
+  }
+}
+@keyframes preparing-pen-3 {
+  0%,
+  59% {
+    left: 0;
+    opacity: 0;
+  }
+  60% {
+    left: 0;
+    opacity: 1;
+  }
+  77% {
+    left: 56%;
+    opacity: 1;
+  }
+  80%,
+  100% {
+    left: 56%;
+    opacity: 0;
+  }
+}
+@keyframes preparing-pen-stroke {
   to {
-    transform: translateX(150%);
+    transform: translateY(-7px) rotate(-4deg);
+  }
+}
+/* The drawing on the left breathes along. */
+.preparing .notebook-message-art {
+  animation: preparing-art 3.5s ease-in-out infinite alternate;
+}
+@keyframes preparing-art {
+  to {
+    transform: translateY(-8px) rotate(-2deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .preparing-bar::after {
-    inset: 0;
-    opacity: 0.45;
+  .preparing :is(.preparing-writing, .preparing-writing svg, .notebook-message-art) {
     animation: none;
+    clip-path: none;
   }
 }
 

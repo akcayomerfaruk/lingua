@@ -96,7 +96,7 @@ test('a chat answers with notes, is analysed and finished without keeping it', a
   await expect(page).toHaveURL(/\/study$/)
   expect(await practiced(page, id)).toBe(1)
   await page.goto(`/languages/notebook-${id}/study/chat/history`)
-  await expect(page.locator('.notebook-message')).toBeVisible()
+  await expect(page.locator('.message-book')).toBeVisible()
 })
 
 test('a word of a message is collected into the notebook', async ({ page }) => {

@@ -63,7 +63,7 @@
     "selectHint": "Sélectionnez un sujet pour ouvrir sa page.",
     "nextReview": "Révision prévue",
     "resultCount": "{{n}} sujets",
-    "resultRange": "{{start}}–{{end}} sur {{total}} sujets",
+    "resultRange": "{{start}}–{{end}} sur {{total}}",
     "pagination": "Pages des sujets",
     "resetConfirm": "Cela réinitialisera la progression de révision du sujet. Changer en « {{status}} » ?",
     "deleteConfirm": "Supprimer le sujet « {{name}} » ?",
@@ -335,7 +335,6 @@
     },
     "independent": "Aucun prérequis. Commence à ton rythme.",
     "blankPage": "Une page à toi",
-    "materialTitle": "Préparons ta séance",
     "prepareAudio": "Préparer l’audio",
     "reloadAudio": "Charger l’enregistrement",
     "speed": "Vitesse",
@@ -383,7 +382,6 @@
       "own": "Mon texte"
     },
     "directory": {
-      "start": "Commencer",
       "title": "Ton espace d’étude",
       "subtitle": "Comment veux-tu étudier aujourd’hui ? Commence où tu veux.",
       "groups": {
@@ -434,15 +432,12 @@
     "excellent": "Excellent usage"
   },
   "detail": {
-    "expand": "Afficher",
     "learningStatus": "État d’apprentissage",
     "pronunciation": "Prononciation",
     "noMeaning": "Aucun sens ajouté pour le moment.",
     "noDescription": "Aucune description ajoutée pour le moment."
   },
   "editor": {
-    "viewWord": "Afficher le mot",
-    "viewTopic": "Afficher le sujet",
     "previous": "Entrée précédente",
     "next": "Entrée suivante",
     "basics": "Informations essentielles",
@@ -837,8 +832,6 @@
     "exportWords": "Exporter les mots",
     "exportTopics": "Exporter les sujets",
     "exportError": "L’exportation n’a pas abouti. Réessaie.",
-    "deleteWord": "Supprimer le mot",
-    "deleteTopic": "Supprimer le sujet",
     "labelsHint": "Regroupe tes entrées avec des étiquettes, comme Voyages, Travail ou Vie quotidienne.",
     "importHeaderError": "Les colonnes ne correspondent pas aux langues de ce carnet. Télécharge son modèle et conserve les en-têtes de colonnes.",
     "importReadError": "Le fichier n’a pas pu être lu. Sélectionne-le à nouveau et réessaie.",
@@ -930,7 +923,9 @@
     "newMessages": "Nouveaux messages",
     "analyzing": "Analyse…",
     "analyze": "Analyser la conversation",
+    "analyzeShort": "Analyser",
     "finish": "Terminer la conversation",
+    "finishShort": "Terminer",
     "reviewTitle": "Bilan de la conversation",
     "stale": "Les nouveaux messages ne sont pas inclus. Relance l’analyse pour actualiser le bilan.",
     "limitedSample": "La conversation est courte ; les exemples sont insuffisants pour une évaluation complète.",

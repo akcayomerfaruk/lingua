@@ -74,9 +74,11 @@ test('menus stay above the phone navigation, answer arrow keys and return focus'
   await Promise.all(Array.from({ length: 6 }, (_, i) => nb.addWord(`word ${i}`, `anlam ${i}`)))
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`${nb.base}/words`)
-  const triggers = page.locator('.entry-row-tools button[aria-expanded], .entry-status-control')
-  await expect(triggers).toHaveCount(12)
-  for (let i = 0; i < 12; i++) {
+  // Editing and deleting wait on the page of the word itself.
+  await expect(page.locator('.entry-status-control')).toHaveCount(6)
+  await expect(page.locator('.entry-row-tools')).toHaveCount(0)
+  const triggers = page.locator('.entry-status-control')
+  for (let i = 0; i < 6; i++) {
     const trigger = triggers.nth(i)
     await trigger.click()
     const last = page.locator('.menu-panel .menu-option').last()
@@ -157,7 +159,7 @@ test('a filter names itself, leaves with one tap, and a slow status change shows
     const top = (await filter.boundingBox())!.y
     await filter.click()
     await page.locator('.menu-filters').getByRole('button', { name: 'B1', exact: true }).click()
-    await expect(page.locator('.notebook-message')).toBeVisible()
+    await expect(page.locator('.message-copy')).toBeVisible()
     // The open menu must not slip from under the pointer.
     expect(Math.abs((await filter.boundingBox())!.y - top)).toBeLessThanOrEqual(1)
     await page.keyboard.press('Escape')
@@ -249,23 +251,28 @@ test('the account menu stays open while the page behind it finishes loading', as
   await expect(page.locator('#main-content')).toBeFocused()
 })
 
-test('the interface language stands beside the account menu', async ({ page, nb }) => {
+test('the interface language stands beside the account menu, on a phone inside it', async ({
+  page,
+  nb,
+}) => {
   await page.goto(`${nb.base}/words`)
   const language = page.locator('.ui-language-trigger')
-  for (const width of [1440, 390]) {
-    await page.setViewportSize({ width, height: 800 })
-    await expect(language).toBeVisible()
-    const [left, right] = [
-      (await language.boundingBox())!,
-      (await page.locator('.account-trigger').boundingBox())!,
-    ]
-    expect(left.x + left.width).toBeLessThanOrEqual(right.x)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  }
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await expect(language).toBeVisible()
+  const [left, right] = [
+    (await language.boundingBox())!,
+    (await page.locator('.account-trigger').boundingBox())!,
+  ]
+  expect(left.x + left.width).toBeLessThanOrEqual(right.x)
   await changeLanguage(page, 'Türkçe')
   await expect(page.locator('html')).toHaveAttribute('lang', 'tr')
+
+  await page.setViewportSize({ width: 390, height: 800 })
+  await expect(language).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await changeLanguage(page, 'English')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(page.locator('.account-menu .menu-panel')).toHaveCount(0)
 })
 
 test('ruled paper looks the same while it is written on', async ({ page, nb }) => {
@@ -309,9 +316,12 @@ test('a notification fades away and the next one takes its place', async ({ page
   }
   const items = page.locator('.fading-item')
   await expect(items.first()).toBeVisible()
-  await expect(page.locator('.fading-item.is-leaving').first()).toHaveAttribute('inert', '', {
-    timeout: 10_000,
-  })
+  // Leaving lasts a fraction of a second, so it is looked for in every frame.
+  await page.waitForFunction(
+    () => document.querySelector('.fading-item.is-leaving')?.hasAttribute('inert'),
+    undefined,
+    { polling: 'raf', timeout: 10_000 },
+  )
   await expect(items).toHaveCount(0, { timeout: 10_000 })
 })
 
@@ -356,12 +366,39 @@ test('a short page keeps its footer at the bottom of the screen', async ({ page,
   ]) {
     await page.setViewportSize({ width, height })
     await page.goto(`${nb.base}/labels?scope=word`)
-    await expect(page.locator('.notebook-message[data-art="label"]')).toBeVisible()
+    await expect(page.locator('.message-book [data-art="label"]')).toBeVisible()
     const footer = (await page.locator('.notebook-footer').boundingBox())!
     // On a phone the footer ends where the bottom navigation starts.
     const end = width === 390 ? (await page.locator('.desk-navigation').boundingBox())!.y : height
     expect(Math.abs(footer.y + footer.height - end)).toBeLessThanOrEqual(1)
   }
+})
+
+test('an empty book keeps its two pages: the drawing on the left, the words on the right', async ({
+  page,
+  nb,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  for (const path of ['words', 'topics', 'labels?scope=word', 'study/reading/history']) {
+    await page.goto(`${nb.base}/${path}`)
+    const book = page.locator('.open-book.is-even')
+    // The book that loads gives way to the empty one first.
+    await expect(book.locator('.message-copy h2')).toBeVisible()
+    await expect(book).toHaveCount(1)
+    const fold = (await book.boundingBox())!
+    const middle = fold.x + fold.width / 2
+    const drawing = (await book
+      .locator('.book-side .message-artwork svg, .study-letter-cards')
+      .first()
+      .boundingBox())!
+    const words = (await book.locator('.book-page .message-copy h2').boundingBox())!
+    expect(drawing.x + drawing.width).toBeLessThan(middle)
+    expect(words.x).toBeGreaterThan(middle)
+  }
+  // On a phone both stand below each other instead of the words staying hidden.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(`${nb.base}/words`)
+  await expect(page.locator('.library-book .message-copy').getByRole('button')).toBeVisible()
 })
 
 test('an empty journal day shows one calm message instead of zeros', async ({ page, nb }) => {
@@ -393,12 +430,17 @@ test('on a touch screen list and journal controls answer in a finger-sized area'
     })
     await phone.goto(`${nb.base}/words`)
     for (const selector of [
-      '.entry-row-tools button',
       '.entry-speak-icon',
       '.entry-status-control',
       '.notebook-filter-menu > button',
       '.notebook-more > button',
+      '.notebook-row-select',
+      '.entry-page-bar .page-back',
+      '.entry-page-bar .entry-row-tools button',
     ]) {
+      // The last ones are above the word, once its line has been tapped.
+      if (selector === '.entry-page-bar .page-back')
+        await phone.getByRole('button', { name: 'reluctant', exact: true }).tap()
       const control = phone.locator('main').locator(selector).first()
       await expect(control).toBeVisible()
       // The area may be larger than what is drawn: it is measured by what answers 21px above and below the middle.
@@ -530,4 +572,290 @@ test('a refused sign-in is explained in the same message and does not block the 
     await password.pressSequentially('x')
     await expect(message).toHaveCount(0)
   }
+})
+
+test('the open notebook marks the chosen word and returns to it after editing', async ({
+  page,
+  nb,
+}) => {
+  const cat = await nb.addWord('cat', 'kedi', {
+    example_sentence: 'The caterpillar saw the Cat.',
+  })
+  await nb.addWord('dog', 'köpek')
+  await nb.startLearning('words', cat.id)
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto(`${nb.base}/words`)
+  const book = page.locator('.library-book')
+  const chosen = async (name: string) => {
+    await page.getByRole('button', { name, exact: true }).click()
+    await expect(book.locator('.entry-detail-title')).toHaveText(name)
+    await expect(page.locator('.notebook-entry-card.is-selected')).toContainText(name)
+  }
+  await chosen('dog')
+  await expect(book.locator('mark')).toHaveCount(0)
+  await chosen('cat')
+  // The word itself, not the same letters inside a longer one.
+  await expect(book.locator('mark')).toHaveText(['Cat'])
+
+  // The menu of another line edits that word, and the notebook then shows it: no panel in between.
+  for (const save of [false, true]) {
+    await chosen('cat')
+    await page.getByRole('button', { name: `${en.library.actions}: dog`, exact: true }).click()
+    await expect(page.locator('.entry-action-popover .menu-option')).toHaveText([
+      en.common.edit,
+      en.common.delete,
+    ])
+    await page
+      .locator('.entry-action-popover')
+      .getByRole('button', { name: en.common.edit, exact: true })
+      .click()
+    const dialog = page.getByRole('dialog', { name: en.words.editTitle })
+    await expect(dialog.locator('form.entry-form')).toBeVisible()
+    await dialog
+      .getByRole('button', { name: save ? en.common.save : en.common.cancel, exact: true })
+      .click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(book.locator('.entry-detail-title')).toHaveText('dog')
+  }
+
+  // The text of a switch stays inside it on the smallest screen.
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto(`${nb.base}/study/reading`)
+  const switches = page.locator('.segmented:not(.is-boxed)')
+  await expect(switches.first()).toBeVisible()
+  const overflow = await switches.evaluateAll((all) =>
+    all.map((one) => {
+      const text = document.createRange()
+      text.selectNodeContents(one.querySelector('button:last-of-type')!)
+      return text.getBoundingClientRect().right - one.getBoundingClientRect().right
+    }),
+  )
+  expect(Math.max(...overflow)).toBeLessThan(0)
+})
+
+test('on a phone a word opens in place of the list and Back returns to its line', async ({
+  page,
+  nb,
+}) => {
+  for (let i = 0; i < 9; i++) await nb.addWord(`word ${i}`, `anlam ${i}`)
+  await page.setViewportSize({ width: 390, height: 700 })
+  await page.goto(`${nb.base}/words`)
+  const book = page.locator('.library-book')
+  const title = book.locator('.entry-detail-title')
+  const list = page.locator('.notebook-list')
+  const line = page.getByRole('button', { name: 'word 6', exact: true })
+  await line.scrollIntoViewIfNeeded()
+  await page.evaluate(() => scrollBy(0, 120))
+  const place = await page.evaluate(() => scrollY)
+  expect(place).toBeGreaterThan(0)
+  await line.click()
+  await expect(title).toHaveText('word 6')
+  await expect(page).toHaveURL(/entry=\d+/)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(list).toBeHidden()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+
+  // Its neighbours follow the order of the list, and stay one step away from it.
+  const bar = page.locator('.entry-page-bar')
+  await expect(bar).toContainText('7 / 9')
+  await bar.getByRole('button', { name: en.editor.next, exact: true }).click()
+  await expect(title).toHaveText('word 7')
+  await expect(bar).toContainText('8 / 9')
+  await page.goBack()
+  await expect(list).toBeVisible()
+  await expect(page).not.toHaveURL(/entry=/)
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(place, -1)
+
+  // Editing comes back to the word, deleting to the list.
+  await line.click()
+  const menu = bar.getByRole('button', { name: `${en.library.actions}: word 6`, exact: true })
+  await menu.click()
+  await bar.getByRole('button', { name: en.common.edit, exact: true }).click()
+  const form = page.getByRole('dialog').locator('form.entry-form')
+  await form.locator('input').first().fill('word six')
+  await form.locator('input').first().press('Enter')
+  await expect(form).toHaveCount(0)
+  await expect(title).toHaveText('word six')
+  await bar.getByRole('button', { name: `${en.library.actions}: word six`, exact: true }).click()
+  await bar.getByRole('button', { name: en.common.delete, exact: true }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: en.common.delete, exact: true })
+    .click()
+  await expect(list.locator('> li')).toHaveCount(8)
+  await expect(page).not.toHaveURL(/entry=/)
+})
+
+test('on a phone the length of a text is one slider with a stop for each choice', async ({
+  page,
+  nb,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  for (const area of ['reading', 'listening']) {
+    await page.goto(`${nb.base}/study/${area}`)
+    const slider = page.getByRole('slider')
+    await expect(slider).toHaveAttribute('max', '4')
+    const middle = await slider.getAttribute('aria-valuetext')
+    await slider.press('End')
+    await expect(slider).toHaveValue('4')
+    const longest = (await slider.getAttribute('aria-valuetext'))!
+    expect(longest).not.toBe(middle)
+    await expect(page.locator('.length-slider output')).toHaveText(longest.replace(', ', ' · '))
+    // The choice stays when the boxes of a wide screen take over.
+    await page.setViewportSize({ width: 1440, height: 844 })
+    await expect(page.locator('.reading-lengths [aria-pressed="true"]')).toContainText(
+      longest.split(', ')[1],
+    )
+    await page.setViewportSize({ width: 390, height: 844 })
+  }
+})
+
+test('an open entry scrolls only up and down, and pointing at a line marks its name', async ({
+  page,
+  nb,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(speechSynthesis, 'getVoices', {
+      value: () => [{ lang: 'en-US', name: 'Test English', default: true }],
+    }),
+  )
+  await nb.addWord('first', 'ilk')
+  await nb.addWord('second', 'ikinci')
+  await page.setViewportSize({ width: 1440, height: 700 })
+  await page.goto(`${nb.base}/words`)
+  const detail = page.locator('.notebook-detail-panel > .entry-detail')
+  await expect(detail.locator('.entry-speak-icon').first()).toBeVisible()
+  expect(await detail.evaluate((entry) => entry.scrollWidth - entry.clientWidth)).toBe(0)
+  const line = page.locator('.notebook-entry-card:not(.is-selected)')
+  const name = line.locator('.notebook-row-term > span')
+  await expect(name).toHaveCSS('background-size', '0px 100%, 0px 100%')
+  await line.hover()
+  await expect(line).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(name).toHaveCSS('transition-duration', '0.25s')
+  await expect(name).toHaveCSS('background-size', '0px 100%, 100% 100%')
+
+  // Choosing it draws the darker stroke, and the one of the entry left behind is taken back.
+  const others = page.locator('.notebook-row-term > span')
+  await others.evaluateAll((names) => {
+    const seen = ((window as unknown as { strokes: string[] }).strokes = [] as string[])
+    for (const one of names)
+      one.addEventListener('transitionend', () => seen.push(one.textContent ?? ''))
+  })
+  await line.click()
+  await expect
+    .poll(() =>
+      page.evaluate(() => [
+        ...new Set((window as unknown as { strokes: string[] }).strokes.toSorted()),
+      ]),
+    )
+    .toEqual(['first', 'second'])
+  await expect(page.locator('.is-selected .notebook-row-term > span')).toHaveCSS(
+    'background-size',
+    '100% 100%, 100% 100%',
+  )
+})
+
+test('opening a part of an entry grows smoothly and moves nothing sideways', async ({
+  page,
+  nb,
+}) => {
+  await nb.addWord('humid', 'nemli', {
+    pronunciation_note_native: 'Uzun bir not. '.repeat(60),
+    synonyms: 'damp',
+  })
+  await page.setViewportSize({ width: 1440, height: 620 })
+  await page.goto(`${nb.base}/words`)
+  const entry = page.locator('.notebook-detail-panel > .entry-detail')
+  const part = entry.locator('details').first()
+  const study = entry.locator('.book-actions > :last-child')
+  const right = async () => {
+    const [line, button] = [(await part.boundingBox())!, (await study.boundingBox())!]
+    return [line.x + line.width, button.x + button.width]
+  }
+  // The speech button stands close to the word without touching its marker.
+  const heading = page.locator('.notebook-row-heading').first()
+  const marker = (await heading.locator('.notebook-row-term > span').boundingBox())!
+  const speech = (await heading.locator('.speech-control').boundingBox())!
+  expect(speech.x - marker.x - marker.width).toBeCloseTo(4, 0)
+
+  const before = await right()
+  expect(before[0]).toBeCloseTo(before[1], 0)
+  const height = () => part.evaluate((element) => element.getBoundingClientRect().height)
+  const closed = await height()
+  expect(await entry.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(false)
+  // Every frame between closed and open is recorded.
+  await part.evaluate((element) => {
+    const frames = ((window as unknown as { frames: number[] }).frames = [] as number[])
+    const record = () => {
+      frames.push(element.getBoundingClientRect().height)
+      requestAnimationFrame(record)
+    }
+    record()
+  })
+  await part.locator('summary').click()
+  await expect.poll(height).toBeGreaterThan(closed + 100)
+  await expect
+    .poll(() => entry.evaluate((element) => element.scrollHeight > element.clientHeight))
+    .toBe(true)
+  await page.waitForTimeout(350)
+  const open = await height()
+  const frames = await page.evaluate(() => (window as unknown as { frames: number[] }).frames)
+  expect(frames.filter((value) => value > closed + 1 && value < open - 1).length).toBeGreaterThan(2)
+  expect(await right()).toEqual(before)
+  await part.locator('summary').click()
+  await expect.poll(height).toBeCloseTo(closed, 0)
+})
+
+test('the foot of a list is one line, and the filters choose how many it shows', async ({
+  page,
+  nb,
+}) => {
+  for (let i = 1; i <= 7; i++) await nb.addTopic(`Topic ${i}`, 'Text')
+  await page.goto(`${nb.base}/topics`)
+  const foot = page.locator('.library-pagination')
+  await expect(foot).toHaveText('1–7 of 7')
+  await page.locator('.notebook-filter-menu > button').click()
+  await page
+    .getByRole('dialog', { name: en.words.filters })
+    .or(page.locator('.menu-filters'))
+    .first()
+    .getByRole('button', { name: '5', exact: true })
+    .click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.notebook-entry-card')).toHaveCount(5)
+  await expect(foot.locator('> span')).toHaveText('1–5 of 7')
+  for (const width of [1440, 1000, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 })
+    const [range, pages] = [
+      (await foot.locator('> span').boundingBox())!,
+      (await foot.locator('nav').boundingBox())!,
+    ]
+    expect(range.y + range.height / 2).toBeCloseTo(pages.y + pages.height / 2, 0)
+    expect(range.x + range.width).toBeLessThan(pages.x)
+    expect(await foot.evaluate((one) => one.scrollWidth - one.clientWidth)).toBeLessThanOrEqual(8)
+  }
+  await foot.getByRole('button', { name: en.words.nextPage }).click()
+  await expect(foot.locator('> span')).toHaveText('6–7 of 7')
+})
+
+test('two filters chosen in quick succession are both kept', async ({ page, nb }) => {
+  await nb.addTopic('Articles', 'Text')
+  await page.goto(`${nb.base}/topics`)
+  await page.locator('.notebook-filter-menu > button').click()
+  const chip = (name: string) =>
+    page.locator('.menu-filters').getByRole('button', { name, exact: true })
+  const [first, second] = [
+    await chip(en.learning.new).elementHandle(),
+    await chip(en.learning.learning).elementHandle(),
+  ]
+  // The second one comes before the page was drawn with the first.
+  await page.evaluate(
+    async ([one, two]) => {
+      ;(one as HTMLElement).click()
+      await new Promise((resolve) => setTimeout(resolve))
+      ;(two as HTMLElement).click()
+    },
+    [first, second],
+  )
+  await expect(page).toHaveURL(/status=new&status=learning/)
 })

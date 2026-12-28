@@ -41,19 +41,16 @@ test('tab navigation animates only the incoming page and slides one persistent t
       }
     })
   })
-  const indicatorAlignment = (mobile = false) =>
-    navigation.evaluate((nav, useIcon) => {
-      const current = nav.querySelector('[aria-current="page"]')!
-      const target = (
-        useIcon ? current.querySelector('.desk-nav-icon')! : current
-      ).getBoundingClientRect()
+  const indicatorAlignment = () =>
+    navigation.evaluate((nav) => {
+      const target = nav.querySelector('[aria-current="page"]')!.getBoundingClientRect()
       const pill = nav.querySelector('.desk-nav-indicator')!.getBoundingClientRect()
       return Math.max(
         ...(['left', 'top', 'width', 'height'] as const).map((key) =>
           Math.abs(pill[key] - target[key]),
         ),
       )
-    }, mobile)
+    })
   await expect(main).toHaveCSS('animation-name', 'none')
   await expect.poll(() => indicatorAlignment()).toBeLessThan(1)
   await expect(indicator).toHaveCSS('transition-duration', '0.25s, 0.25s')
@@ -130,14 +127,21 @@ test('tab navigation animates only the incoming page and slides one persistent t
   expect(
     await firstIndicator!.evaluate((el) => el === document.querySelector('.desk-nav-indicator')),
   ).toBeTruthy()
-  await page.setViewportSize({ width: 390, height: 844 })
-  await expect.poll(() => indicatorAlignment(true)).toBeLessThan(1)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await navigation.getByRole('link', { name: 'Today', exact: true }).click()
   await expect(main).toHaveAttribute('data-page-path', base + '/today')
   await expect(main).toHaveCSS('animation-name', 'none')
   await expect(indicator).toHaveCSS('transition-property', 'none')
-  await expect.poll(() => indicatorAlignment(true)).toBeLessThan(1)
+  await expect.poll(() => indicatorAlignment()).toBeLessThan(1)
+
+  // In the menu at the bottom of a phone the colour of the name alone shows the open page.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(indicator).toBeHidden()
+  await expect(active).toHaveCSS('color', 'rgb(55, 83, 63)')
+  await expect(navigation.getByRole('link', { name: 'Words', exact: true })).not.toHaveCSS(
+    'color',
+    'rgb(55, 83, 63)',
+  )
 })
 
 for (const variant of [
@@ -422,8 +426,13 @@ test('the responsive notebook menu switches sections safely and opens the existi
     'rgb(122, 90, 56)',
     'rgb(154, 79, 59)',
   ]
-  const cardShadow =
-    'rgba(38, 51, 45, 0.04) 0px 2px 4px 0px, rgba(38, 51, 45, 0.12) 0px 14px 36px 0px'
+  const coverColors = [
+    'rgb(143, 165, 143)',
+    'rgb(147, 170, 182)',
+    'rgb(205, 184, 147)',
+    'rgb(195, 149, 134)',
+  ]
+  const liftedShadow = /0px 28px 40px -14px/
   await expect(groups.locator('h2')).toHaveText(groupNames)
   await page.evaluate(async () => {
     await document.fonts.ready
@@ -458,12 +467,12 @@ test('the responsive notebook menu switches sections safely and opens the existi
             width: card.getBoundingClientRect().width,
             height: card.getBoundingClientRect().height,
             top: card.getBoundingClientRect().top,
-            actionBottom: card.querySelector('.study-option-arrow')!.getBoundingClientRect().bottom,
+            plateBottom: card.querySelector('.study-option-plate')!.getBoundingClientRect().bottom,
           })),
         }
       }),
     )
-    // Four equal cards in each row; speaking starts another row and is as wide as two cards.
+    // Four equal notebooks in each row; speaking starts another row and is as wide as two of them.
     for (const {
       bounds,
       sections: [left, right],
@@ -477,19 +486,19 @@ test('the responsive notebook menu switches sections safely and opens the existi
       expect(right.top).toBeCloseTo(left.top)
       expect(right.left - left.right).toBeCloseTo(40)
       for (const card of cards) {
-        const single = (bounds.width - 40 - 16 * 2) / 4
+        const single = (bounds.width - 40 - 24 * 2) / 4
         const wide = cards.length === 5 && card === cards[2]
-        expect(Math.abs(card.width - (wide ? single * 2 + 16 : single))).toBeLessThan(1)
+        expect(Math.abs(card.width - (wide ? single * 2 + 24 : single))).toBeLessThan(1)
         if (wide) continue
         expect(Math.abs(card.height - layout[0].cards[0].height)).toBeLessThan(1)
         expect(
-          Math.abs(card.actionBottom - card.top - (cards[0].actionBottom - cards[0].top)),
+          Math.abs(card.plateBottom - card.top - (cards[0].plateBottom - cards[0].top)),
         ).toBeLessThan(1)
       }
     }
     expect(layout[1].bounds.top - layout[0].bounds.bottom).toBeCloseTo(40)
     const [, chat, speaking, shadowing] = layout[1].cards
-    expect(speaking.top).toBeCloseTo(chat.top + chat.height + 16)
+    expect(speaking.top).toBeCloseTo(chat.top + chat.height + 24)
     expect(shadowing.top).toBeCloseTo(chat.top)
   }
   await wordsPage.close()
@@ -498,7 +507,7 @@ test('the responsive notebook menu switches sections safely and opens the existi
     [1200, 3, true],
     [901, 3, true],
     [900, 2, true],
-    [640, 1, true],
+    [640, 2, true],
   ] as const) {
     await page.setViewportSize({ width, height: 900 })
     const [first, second] = await groups.evaluateAll((items) =>
@@ -514,7 +523,7 @@ test('the responsive notebook menu switches sections safely and opens the existi
       .nth(2)
       .locator('.study-option')
       .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().width))
-    if (width === 900 || width === 1201) expect(speaking).toBeGreaterThan(writing * 2)
+    if (columns === 2) expect(speaking).toBeGreaterThan(writing * 2)
     else expect(speaking).toBeCloseTo(writing, 0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
@@ -525,19 +534,19 @@ test('the responsive notebook menu switches sections safely and opens the existi
     const group = groups.nth(index)
     await expect(group.locator('h3')).toHaveText(cardNames[index])
     const row = group.locator('.study-directory-options')
-    await expect(row).toHaveCSS('gap', '16px')
+    await expect(row).toHaveCSS('gap', '24px')
     const card = group.locator('.study-option').first()
-    const action = card.locator('.study-option-arrow')
-    await expect(card).toHaveCSS('border-radius', '22px')
-    await expect(card.locator('.study-option-icon')).toHaveCSS('height', '140px')
-    await expect(action).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-    await card.locator('.study-option-icon').hover()
-    await expect(action).toHaveCSS('background-color', color)
-    await expect(action).toHaveCSS('color', 'rgb(254, 254, 253)')
-    await expect(card).toHaveCSS('box-shadow', cardShadow)
+    // A closed notebook: a coloured cover with the area's name on a white plate.
+    await expect(card).toHaveCSS('border-radius', '7px 16px 16px 7px')
+    await expect(card).toHaveCSS('background-color', coverColors[index])
+    const plate = card.locator('.study-option-plate')
+    await expect(plate).toHaveCSS('background-color', 'rgb(254, 254, 253)')
+    await expect(plate.locator('svg')).toHaveCSS('color', color)
+    await expect(card).not.toHaveCSS('box-shadow', liftedShadow)
+    await plate.hover()
+    await expect(card).toHaveCSS('box-shadow', liftedShadow)
     await expect(card).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, -4)')
   }
-  await expect(groups.nth(1).locator('.study-option-icon svg').first()).toHaveCSS('height', '100px')
   await expect(groups.first().locator('h3').first()).toHaveCSS('font-size', '24px')
   expect(
     await page.evaluate(
@@ -568,7 +577,7 @@ test('the responsive notebook menu switches sections safely and opens the existi
   await expect(cards.nth(1)).toBeFocused()
   await expect(cards.nth(1)).toHaveCSS('outline-style', 'solid')
   await expect(cards.nth(1)).toHaveCSS('outline-width', '2px')
-  await expect(cards.nth(1)).toHaveCSS('box-shadow', cardShadow)
+  await expect(cards.nth(1)).toHaveCSS('box-shadow', liftedShadow)
   await expect(cards.nth(1)).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, -4)')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(cards.nth(1)).toHaveCSS('transform', 'none')
@@ -579,27 +588,16 @@ test('the responsive notebook menu switches sections safely and opens the existi
   await page.setViewportSize({ width: 390, height: 850 })
   await expect(page.locator('.account-trigger .nav-control-label')).toBeHidden()
   await expect(nav.locator('.desk-nav-icon')).toHaveCount(5)
-  await expect(nav.locator('.desk-nav-indicator')).toHaveCSS(
-    'background-color',
-    'rgb(232, 238, 233)',
-  )
+  await expect(nav.locator('.desk-nav-indicator')).toBeHidden()
   const cardBounds = (await cards.first().boundingBox())!
   expect(Math.abs(cardBounds.x - 20)).toBeLessThanOrEqual(1)
-  expect((await cards.first().locator('.study-option-icon').boundingBox())!.width).toBeCloseTo(
-    108,
-    0,
-  )
-  const cardTitle = cards.first().getByRole('heading', { level: 3 })
-  expect(
-    await cardTitle.evaluate(
-      (element) =>
-        element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight),
-    ),
-  ).toBeCloseTo(1, 1)
-  await expect(cards.first().locator('.study-option-arrow')).toHaveCSS('width', '34px')
-  await expect(cards.first().locator('.study-option-arrow')).toHaveCSS('height', '34px')
-  await expect(cards.first().locator('.study-option-arrow span')).toBeHidden()
-  await expect(cards.nth(1).locator('.study-option-icon svg')).toHaveCSS('width', '96px')
+  // On a phone two small notebooks stand side by side with only their names, and no word is cut.
+  expect((await cards.nth(1).boundingBox())!.y).toBeCloseTo(cardBounds.y, 0)
+  await expect(cards.first().locator('p')).toBeHidden()
+  const spill = await cards
+    .getByRole('heading', { level: 3 })
+    .evaluateAll((names) => names.map((name) => name.scrollWidth - name.clientWidth))
+  expect(Math.max(...spill)).toBeLessThanOrEqual(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await trigger.click()
   await expect(menu).toBeVisible()
@@ -635,7 +633,7 @@ test('the responsive notebook menu switches sections safely and opens the existi
     const touchCard = touchPage.getByRole('link', { name: 'Vocabulary practice', exact: true })
     await expect(touchCard).toBeVisible()
     expect(await touchPage.evaluate(() => matchMedia('(hover: none)').matches)).toBe(true)
-    const { x, y } = (await touchCard.locator('.study-option-icon').boundingBox())!
+    const { x, y } = (await touchCard.locator('.study-option-plate').boundingBox())!
     const point = { x: x + 30, y: y + 30 }
     expect(
       await touchPage.evaluate(
@@ -647,7 +645,7 @@ test('the responsive notebook menu switches sections safely and opens the existi
     const cdp = await touchContext.newCDPSession(touchPage)
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
     await expect(touchCard).toHaveCSS('transform', 'matrix(0.98, 0, 0, 0.98, 0, 0)')
-    await expect(touchCard).toHaveCSS('box-shadow', 'none')
+    await expect(touchCard).not.toHaveCSS('box-shadow', liftedShadow)
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     await expect(touchPage).toHaveURL(new URL(english + '/study/vocabulary', page.url()).href)
   } finally {

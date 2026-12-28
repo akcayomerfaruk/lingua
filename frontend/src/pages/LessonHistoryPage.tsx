@@ -9,9 +9,8 @@ import {
 } from '../api/lessonHistory'
 import { DayEntryPanel } from '../components/DayEntryPanel'
 import { ErrorNotice } from '../components/ErrorNotice'
-import { HistoryBook, HistoryPager } from '../components/HistoryBook'
+import { HistoryBook, HistoryPager, type HistoryMessage } from '../components/HistoryBook'
 import { LessonOutcome } from '../components/LessonOutcome'
-import { NotebookMessage } from '../components/NotebookMessage'
 import { PageSizeSelect } from '../components/PageSizeSelect'
 import { useCurrentCourse, useLanguageId } from '../hooks/useCurrentCourse'
 import { LIST_START } from '../lib/scrollHistory'
@@ -58,26 +57,15 @@ export function LessonHistoryPage({ kind }: { kind: 'word' | 'topic' }) {
   const items = history.data?.items ?? []
   const total = history.data?.total ?? 0
   const filtered = Boolean(search.trim())
-  const message = history.isError ? (
-    <NotebookMessage art="error" role="alert" inset text={t('path.error')}>
-      <button className="btn-secondary" onClick={() => void history.refetch()}>
-        {t('insights.retry')}
-      </button>
-    </NotebookMessage>
-  ) : history.isPending ? (
-    <p role="status">{t('common.loading')}</p>
-  ) : !total ? (
-    filtered ? (
-      <NotebookMessage art="search" inset title={t('listening.noMatches')} />
-    ) : (
-      <NotebookMessage
-        art="history"
-        inset
-        title={t('lessonHistory.empty')}
-        text={t('lessonHistory.emptyHint')}
-      />
-    )
-  ) : undefined
+  const message: HistoryMessage | undefined = history.isError
+    ? { failed: t('path.error'), onRetry: () => void history.refetch() }
+    : history.isPending
+      ? 'loading'
+      : total
+        ? undefined
+        : filtered
+          ? { noMatches: t('listening.noMatches') }
+          : { title: t('lessonHistory.empty'), text: t('lessonHistory.emptyHint') }
   return (
     <>
       <HistoryBook

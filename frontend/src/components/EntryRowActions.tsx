@@ -6,12 +6,10 @@ import type { LearningStatus } from '../types'
 export function EntryRowActions({
   name,
   onEdit,
-  onView,
   onDelete,
 }: {
   name: string
   onEdit: () => void
-  onView: () => void
   onDelete: () => void
 }) {
   const { t } = useTranslation()
@@ -32,14 +30,6 @@ export function EntryRowActions({
       >
         {(close) => (
           <>
-            <MenuOption
-              onSelect={() => {
-                close()
-                onView()
-              }}
-            >
-              {t('detail.expand')}
-            </MenuOption>
             <MenuOption
               onSelect={() => {
                 close()

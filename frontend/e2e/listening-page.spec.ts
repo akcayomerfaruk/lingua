@@ -85,7 +85,10 @@ test('listening history opens from the heading and groups clickable records by d
   await expect(search).toHaveCSS('box-shadow', 'none')
 
   await search.fill('missing title')
-  await expect(history.getByRole('heading', { name: en.listening.noMatches })).toBeVisible()
+  // The search stays on the left page, the answer stands on the right one.
+  await expect(
+    page.locator('.book-page').getByRole('heading', { name: en.listening.noMatches }),
+  ).toBeVisible()
   await search.fill('train station')
   await expect(entry).toBeVisible()
   await expect(search).toBeFocused()

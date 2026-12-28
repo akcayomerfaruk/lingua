@@ -372,19 +372,40 @@
   .notebook-app .notebook-container {
     --notebook-gutter: clamp(16px, 5vw, 20px);
   }
+  .notebook-app > main {
+    padding-block: 8px 28px;
+  }
   .notebook-header {
-    min-height: 68px;
-    padding-block: 10px;
-    column-gap: 8px;
+    min-height: 60px;
+    padding-block: 8px;
+    column-gap: 0;
   }
   .notebook-header .notebook-brand {
     font-size: var(--text-title);
+  }
+  /* The name of the notebook and the account stand on the paper itself, without a frame. */
+  .notebook-header .nav-control:not(:hover, [aria-expanded='true'], [aria-current='page']) {
+    border-color: transparent;
+    background: none;
+    color: var(--color-slate-700);
+  }
+  .notebook-switcher {
+    margin-inline-start: auto;
+  }
+  .notebook-switcher .notebook-switcher-trigger {
+    padding: 6px 10px;
+  }
+  .notebook-switcher-trigger .notebook-switcher-code {
+    display: none;
   }
   .notebook-header .masthead-actions .nav-control {
     width: 44px;
     padding: 0;
   }
-  .notebook-header .masthead-actions :is(.nav-control-label, .notebook-chevron) {
+  .notebook-header .masthead-actions {
+    margin-inline-end: -10px;
+  }
+  .notebook-header .masthead-actions .nav-control > :is(.nav-control-label, .notebook-chevron) {
     display: none;
   }
   .notebook-switcher {
@@ -431,7 +452,10 @@
     padding: 4px max(4px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom))
       max(4px, env(safe-area-inset-left));
     border-top: 1px solid var(--color-slate-200);
-    background: var(--color-white);
+    background: var(--color-paper);
+  }
+  .desk-nav-indicator {
+    display: none;
   }
   .desk-navigation .desk-nav-item {
     flex-direction: column;
@@ -441,6 +465,9 @@
     border-radius: var(--radius-control);
     font-size: clamp(10px, 2.9vw, 0.75rem);
     overflow-wrap: anywhere;
+  }
+  .desk-navigation .desk-nav-item[aria-current='page'] {
+    color: var(--color-sage-700);
   }
   .desk-nav-icon {
     display: grid;
@@ -475,9 +502,6 @@
   .notebook-switcher .notebook-switcher-trigger {
     gap: 5px;
     padding-inline: 5px;
-  }
-  .notebook-switcher-trigger .notebook-switcher-code {
-    min-width: 25px;
   }
   .notebook-switcher-trigger .notebook-chevron {
     width: 12px;

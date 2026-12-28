@@ -1,4 +1,4 @@
-import { NotebookMessage } from '../components/NotebookMessage'
+import { MessageBook } from '../components/NotebookMessage'
 import { BackControl } from '../components/BackControl'
 import {
   DndContext,
@@ -194,15 +194,15 @@ export function LabelsPage() {
       {isLoading ? (
         <LoadingState label={t('common.loading')} />
       ) : isError ? (
-        <NotebookMessage art="error" role="alert" text={t('desk.loadError')}>
+        <MessageBook art="error" role="alert" text={t('desk.loadError')}>
           <button type="button" className="btn-secondary" onClick={() => void refetch()}>
             {t('insights.retry')}
           </button>
-        </NotebookMessage>
+        </MessageBook>
       ) : localList.length === 0 ? (
-        <NotebookMessage art="label" title={t('labels.empty')}>
+        <MessageBook art="label" title={t('labels.empty')}>
           <QuickAddButton label={t('labels.add')} onClick={openAdd} />
-        </NotebookMessage>
+        </MessageBook>
       ) : (
         <DndContext
           sensors={sensors}

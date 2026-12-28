@@ -453,18 +453,12 @@ test('topic pages navigate across boundaries without loading the full list', asy
   await page.getByRole('searchbox').fill('Paged')
   await expect(page.locator('.notebook-list > li')).toHaveCount(10)
   await expect(page.locator('.notebook-list > li').last()).toContainText('Paged 09')
-  await page
-    .locator('.notebook-list > li')
-    .last()
-    .getByRole('button', { name: en.library.actions, exact: false })
-    .click()
-  await page
-    .locator('.notebook-list > li')
-    .last()
-    .getByRole('button', { name: en.detail.expand, exact: true })
-    .click()
+  // Only an entry with a page of its own is turned; beside the list one is chosen from the list.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('button', { name: 'Paged 09', exact: true }).click()
   await page.getByRole('button', { name: en.editor.next, exact: true }).click()
-  await expect(page.locator('.entry-dialog')).toContainText('Paged 10')
+  await expect(page.locator('.entry-detail-title')).toHaveText('Paged 10')
+  await expect(page).toHaveURL(/page=2/)
   expect(listRequests).toEqual([])
 })
 
