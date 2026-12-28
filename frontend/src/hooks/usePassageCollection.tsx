@@ -203,8 +203,6 @@ export function usePassageCollection(
       setReview(false)
       analysisCache.current.clear()
       void qc.invalidateQueries({ queryKey: ['languages', courseId] })
-      void qc.invalidateQueries({ queryKey: ['words'] })
-      void qc.invalidateQueries({ queryKey: ['topics', courseId] })
       onSaved?.()
     } catch (e) {
       setSaveError(message(e))

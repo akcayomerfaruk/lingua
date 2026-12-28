@@ -128,10 +128,6 @@
     transform: none;
   }
 }
-.desk-cover-open > .min-w-0 {
-  display: flex;
-  flex-direction: column;
-}
 .desk-cover-open .desk-cover-counts {
   margin-top: auto;
   padding-top: 18px;

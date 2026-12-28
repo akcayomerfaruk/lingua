@@ -52,13 +52,6 @@
   font-size: var(--text-title);
   line-height: 1.2;
 }
-.notebook-eyebrow {
-  color: var(--color-slate-500);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-size: var(--text-xs);
-  margin-bottom: 6px;
-}
 .notebook-description {
   margin-top: 8px;
   color: var(--color-slate-500);

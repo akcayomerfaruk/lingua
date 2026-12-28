@@ -471,10 +471,6 @@ button.insights-event:hover > strong {
   background: var(--color-white);
   box-shadow: var(--shadow-rest);
 }
-.insights-progress > h2 {
-  color: var(--color-slate-800);
-  font: 400 var(--text-xl)/1.3 var(--font-serif);
-}
 .journal-inventory-item {
   display: grid;
   grid-template-columns: 8rem minmax(0, 1fr);

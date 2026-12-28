@@ -380,11 +380,7 @@
       "stale_session": "Sesión modificada. Versión actualizada; borrador conservado.",
       "empty_text": "Escribe un poco más.",
       "study_progress_choice": "Esta entrada tiene un estudio en curso. El contenido se actualizará. ¿Conservar el progreso o reiniciar? Se conserva el calendario de repaso.",
-      "lesson_refresh_required": "Esta entrada tiene un estudio en curso. El contenido se actualizará. ¿Conservar el progreso o reiniciar? Se conserva el calendario de repaso.",
-      "restore_pending": "Copia lista. Reinicia Lingua para restaurar.",
-      "legacy_study_retired": "Copia lista. Reinicia Lingua para restaurar.",
-      "invalid_backup": "La operación falló. Revisa el archivo y la conexión.",
-      "backup_unavailable": "La operación falló. Revisa el archivo y la conexión."
+      "lesson_refresh_required": "Esta entrada tiene un estudio en curso. El contenido se actualizará. ¿Conservar el progreso o reiniciar? Se conserva el calendario de repaso."
     },
     "inputChoice": "Material de estudio",
     "input": {
@@ -533,7 +529,6 @@
     "history": {
       "saveError": "Esta versión no pudo guardar la lectura. Mantén esta ventana abierta para conservar el texto.",
       "title": "Historial de lectura",
-      "newReading": "Nueva lectura",
       "search": "Buscar por título…",
       "empty": "Aún no hay lecturas guardadas",
       "emptyHint": "Elige «Añadir al historial» al terminar una lectura para encontrarla aquí.",
@@ -548,9 +543,7 @@
       "keepHint": "El texto, las preguntas preparadas y tus respuestas se guardan en este cuaderno.",
       "finishAction": "Terminar"
     },
-    "ownHint": "Lee tu texto sin cambios, con preguntas sobre él.",
     "paste": "El texto que quieres leer",
-    "pasteHint": "Pega aquí tu texto en el idioma que estudias…",
     "ownTitleLabel": "Título",
     "ownTextPlaceholder": "Escribe o pega tu texto aquí…",
     "reviewRecords": "Revisar entradas",
@@ -572,7 +565,6 @@
     "wordsAdded_other": "Se añadieron {{count}} entradas al cuaderno de vocabulario.",
     "topicsAdded_one": "Se añadió {{count}} entrada al cuaderno de temas.",
     "topicsAdded_other": "Se añadieron {{count}} entradas al cuaderno de temas.",
-    "exactText": "Tu texto no cambia. La IA prepara solo cuatro preguntas y sus explicaciones.",
     "level": "Nivel",
     "theme": "Tema",
     "format": "Tipo de texto",
@@ -592,7 +584,6 @@
     "collected": "Ya recopilado",
     "collect": "Añadir a la colección",
     "reviewCollection": "Revisar tu colección",
-    "reviewHint": "Edita o elimina entradas; guarda las demás en el cuaderno indicado.",
     "collectionEmpty": "Aún no has recopilado nada. Selecciona una expresión del texto.",
     "details": "Detalles y ejemplo",
     "remove": "Quitar {{term}} de la colección",
@@ -1082,7 +1073,6 @@
       "recording_failed": "No se pudo completar la grabación. Comprueba el micrófono y graba de nuevo.",
       "device_lost": "Se desconectó el micrófono. Escucha el audio capturado antes de volver a grabar.",
       "invalid_audio": "Se necesita una grabación reproducible de 0,4 a 60 segundos y hasta 5 MB. Graba de nuevo si hace falta.",
-      "audio_decoder_unavailable": "La comprobación de audio requiere FFmpeg en el servidor local. Instálalo y vuelve a abrir Lingua.",
       "recording_silent": "La grabación es demasiado silenciosa para revisarla. Acércate al micrófono e inténtalo de nuevo.",
       "reference_not_ready": "Carga el ejemplo de esta parte y vuelve a grabar.",
       "recording_limit": "Tienes 5 grabaciones. Elimina una para añadir otra.",

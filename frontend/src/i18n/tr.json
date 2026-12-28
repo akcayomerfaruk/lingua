@@ -380,11 +380,7 @@
       "stale_session": "Oturum başka yerde değişti. Son sürüm yüklendi; yerel taslağın korundu.",
       "empty_text": "Değerlendirme için biraz daha yaz.",
       "study_progress_choice": "Bu kayıtla devam eden çalışmanız var. İçerik her durumda güncellenecek. Doğru cevap sayınızı korumak mı, çalışmayı baştan başlatmak mı istersiniz? Tekrar takvimi korunur.",
-      "lesson_refresh_required": "Bu kayıtla devam eden çalışmanız var. İçerik her durumda güncellenecek. Doğru cevap sayınızı korumak mı, çalışmayı baştan başlatmak mı istersiniz? Tekrar takvimi korunur.",
-      "restore_pending": "Yedek hazır. Geri yüklemek için Lingua’yı kapatıp yeniden başlat.",
-      "legacy_study_retired": "Yedek hazır. Geri yüklemek için Lingua’yı kapatıp yeniden başlat.",
-      "invalid_backup": "İşlem tamamlanamadı. Dosyayı ve bağlantıyı kontrol edip yeniden dene.",
-      "backup_unavailable": "İşlem tamamlanamadı. Dosyayı ve bağlantıyı kontrol edip yeniden dene."
+      "lesson_refresh_required": "Bu kayıtla devam eden çalışmanız var. İçerik her durumda güncellenecek. Doğru cevap sayınızı korumak mı, çalışmayı baştan başlatmak mı istersiniz? Tekrar takvimi korunur."
     },
     "inputChoice": "Çalışma kaynağı",
     "input": {
@@ -533,7 +529,6 @@
     "history": {
       "saveError": "Bu sürüm okumayı geçmişe ekleyemedi. Metni korumak için bu pencereyi açık tut.",
       "title": "Okuma geçmişi",
-      "newReading": "Yeni okuma",
       "search": "Başlığa göre ara…",
       "empty": "Henüz kayıtlı okuma yok",
       "emptyHint": "Bir çalışmayı bitirirken “Geçmişe ekle”yi seçtiğinde burada görünür.",
@@ -548,9 +543,7 @@
       "keepHint": "Metin, hazır olan sorular ve cevapların bu defterde saklanır.",
       "finishAction": "Bitir"
     },
-    "ownHint": "Metnini aynen oku; sorular ona göre hazırlansın.",
     "paste": "Okumak istediğin metin",
-    "pasteHint": "Hedef dildeki metnini buraya yapıştır…",
     "ownTitleLabel": "Başlık",
     "ownTextPlaceholder": "Metnini buraya yaz veya yapıştır…",
     "reviewRecords": "Kayıtları incele",
@@ -572,7 +565,6 @@
     "wordsAdded_other": "Kelime defterine {{count}} kayıt eklendi.",
     "topicsAdded_one": "Konu defterine {{count}} kayıt eklendi.",
     "topicsAdded_other": "Konu defterine {{count}} kayıt eklendi.",
-    "exactText": "Metnin değiştirilmez. YZ yalnız metinle ilgili dört soruyu ve açıklamaları hazırlar.",
     "level": "Seviye",
     "theme": "Tema",
     "format": "Metin türü",
@@ -592,7 +584,6 @@
     "collected": "Listende mevcut",
     "collect": "Listeye ekle",
     "reviewCollection": "Topladıklarını gözden geçir",
-    "reviewHint": "Kayıtları düzenle veya çıkar; kalanları gösterilen deftere ekle.",
     "collectionEmpty": "Henüz bir şey toplamadın. Metinden bir ifade seçerek başlayabilirsin.",
     "details": "Ayrıntılar ve örnek",
     "remove": "{{term}} kaydını listeden çıkar",
@@ -1082,7 +1073,6 @@
       "recording_failed": "Kayıt tamamlanamadı. Mikrofonunu kontrol edip yeniden kaydet.",
       "device_lost": "Mikrofon bağlantısı kesildi. Yeniden kaydetmeden önce alınan sesi dinle.",
       "invalid_audio": "0,4–60 saniyelik, en fazla 5 MB boyutunda açılabilir bir kayıt gerekiyor. Gerekirse yeniden kaydet.",
-      "audio_decoder_unavailable": "Ses kontrolü için yerel sunucuda FFmpeg gerekiyor. Kurup Lingua’yı yeniden aç.",
       "recording_silent": "Bu kayıt güvenilir inceleme için çok sessiz. Mikrofona yaklaşıp yeniden dene.",
       "reference_not_ready": "Bu parçanın örneğini yükle, ardından yeniden kaydet.",
       "recording_limit": "5 kaydın var. Yenisi için birini sil.",

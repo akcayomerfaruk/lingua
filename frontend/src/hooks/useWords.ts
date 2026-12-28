@@ -24,8 +24,6 @@ function base(languageId: number) {
 async function refreshStatusDependents(qc: ReturnType<typeof useQueryClient>, languageId: number) {
   await Promise.all([
     qc.invalidateQueries({ queryKey: base(languageId) }),
-    qc.invalidateQueries({ queryKey: ['languages', languageId, 'learning-session'] }),
-    qc.invalidateQueries({ queryKey: ['languages', languageId, 'review-overview'] }),
     qc.invalidateQueries({ queryKey: ['languages', languageId, 'stats'] }),
   ])
 }

@@ -721,16 +721,12 @@ export function WordsPage() {
               />
               <WordForm
                 key={formRevision}
-                bare
                 formId="word-edit-form"
-                hideActions
                 initial={editQuery.data}
                 courseId={languageId}
                 nativeLang={nativeLang}
                 helperLangs={helperLangs}
                 targetLang={targetLang}
-                submitLabel={t('common.save')}
-                submitting={updateWord.isPending}
                 onSubmit={update}
               />
             </>

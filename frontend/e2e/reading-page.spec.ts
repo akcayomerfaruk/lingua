@@ -97,7 +97,6 @@ test('reading history saves an exact passage and supports search, reopening and 
   const firstLine = 'A quiet morning by the lake near our village.'
   const passage = `${firstLine}\n\n  The quiet water reflects the trees. During our visit we watched birds fly along the water and heard wind moving softly through the tall trees.  `
   const search = page.getByRole('searchbox', { name: en.reading.history.search })
-  const newReading = page.getByRole('link', { name: en.reading.history.newReading, exact: true })
   await page.setViewportSize({ width: 1440, height: 920 })
   await page.goto(base)
   await page.getByRole('link', { name: en.reading.history.title, exact: true }).click()
@@ -105,7 +104,6 @@ test('reading history saves an exact passage and supports search, reopening and 
     page.getByRole('heading', { name: en.reading.history.empty, exact: true }),
   ).toBeVisible()
   await expect(search).toHaveCount(0)
-  await expect(newReading).toHaveCount(0)
   await page.getByRole('link', { name: en.common.back, exact: true }).click()
   await page.getByRole('button', { name: en.studio.input.own, exact: false }).click()
   await page.getByRole('textbox', { name: en.reading.ownTitleLabel, exact: true }).fill(title)
@@ -256,7 +254,6 @@ test('reading history saves an exact passage and supports search, reopening and 
   expect(history.items).toEqual([])
   await search.clear()
   await expect(search).toHaveCount(0)
-  await expect(newReading).toHaveCount(0)
 })
 
 test('reading groups collected words and topics and shows both in the top notice', async ({

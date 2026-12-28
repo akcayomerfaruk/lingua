@@ -380,11 +380,7 @@
       "stale_session": "Séance modifiée. Version actualisée ; brouillon conservé.",
       "empty_text": "Écris un peu plus.",
       "study_progress_choice": "Une étude est en cours pour cette entrée. Le contenu sera actualisé. Garder la progression ou recommencer ? Le calendrier de révision est conservé.",
-      "lesson_refresh_required": "Une étude est en cours pour cette entrée. Le contenu sera actualisé. Garder la progression ou recommencer ? Le calendrier de révision est conservé.",
-      "restore_pending": "Sauvegarde prête. Redémarrez Lingua pour restaurer.",
-      "legacy_study_retired": "Sauvegarde prête. Redémarrez Lingua pour restaurer.",
-      "invalid_backup": "Échec de l’opération. Vérifiez le fichier et la connexion.",
-      "backup_unavailable": "Échec de l’opération. Vérifiez le fichier et la connexion."
+      "lesson_refresh_required": "Une étude est en cours pour cette entrée. Le contenu sera actualisé. Garder la progression ou recommencer ? Le calendrier de révision est conservé."
     },
     "inputChoice": "Support de travail",
     "input": {
@@ -533,7 +529,6 @@
     "history": {
       "saveError": "Cette version n’a pas pu enregistrer la lecture. Garde cette fenêtre ouverte pour conserver le texte.",
       "title": "Historique de lecture",
-      "newReading": "Nouvelle lecture",
       "search": "Rechercher par titre…",
       "empty": "Aucune lecture enregistrée",
       "emptyHint": "Choisis « Ajouter à l’historique » à la fin d’une lecture pour la retrouver ici.",
@@ -548,9 +543,7 @@
       "keepHint": "Le texte, les questions déjà prêtes et tes réponses sont enregistrés dans ce carnet.",
       "finishAction": "Terminer"
     },
-    "ownHint": "Lis ton texte tel quel, avec des questions adaptées.",
     "paste": "Le texte que tu veux lire",
-    "pasteHint": "Colle ici ton texte dans la langue étudiée…",
     "ownTitleLabel": "Titre",
     "ownTextPlaceholder": "Écris ou colle ton texte ici…",
     "reviewRecords": "Examiner les entrées",
@@ -572,7 +565,6 @@
     "wordsAdded_other": "{{count}} entrées ajoutées au carnet de vocabulaire.",
     "topicsAdded_one": "{{count}} entrée ajoutée au carnet de sujets.",
     "topicsAdded_other": "{{count}} entrées ajoutées au carnet de sujets.",
-    "exactText": "Ton texte reste inchangé. L’IA prépare seulement quatre questions et leurs explications.",
     "level": "Niveau",
     "theme": "Thème",
     "format": "Type de texte",
@@ -592,7 +584,6 @@
     "collected": "Déjà collecté",
     "collect": "Ajouter à la collecte",
     "reviewCollection": "Relire ta collecte",
-    "reviewHint": "Modifie ou retire des entrées ; enregistre les autres dans le carnet indiqué.",
     "collectionEmpty": "Rien de collecté pour le moment. Sélectionne une expression du texte.",
     "details": "Détails et exemple",
     "remove": "Retirer {{term}} de la collecte",
@@ -1082,7 +1073,6 @@
       "recording_failed": "L’enregistrement a échoué. Vérifie le micro et recommence.",
       "device_lost": "Le micro a été déconnecté. Écoute l’audio capturé avant de recommencer.",
       "invalid_audio": "Il faut une prise lisible de 0,4 à 60 secondes et de 5 Mo maximum. Réenregistre si nécessaire.",
-      "audio_decoder_unavailable": "La vérification audio nécessite FFmpeg sur le serveur local. Installe-le et rouvre Lingua.",
       "recording_silent": "Cette prise est trop faible pour une analyse fiable. Rapproche-toi du micro et réessaie.",
       "reference_not_ready": "Charge le modèle de ce passage, puis réenregistre.",
       "recording_limit": "Tu as 5 prises. Supprime-en une pour en ajouter une autre.",

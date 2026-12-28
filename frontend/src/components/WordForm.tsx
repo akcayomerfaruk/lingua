@@ -5,7 +5,7 @@ import { EntryLabelPicker } from './EntryLabelPicker'
 import { useDraftGuard } from '../hooks/useDraftGuard'
 import { SuggestionField } from './SuggestionField'
 import { applySuggestion, restoreValues, type AppliedSuggestion } from '../lib/suggestedValues'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { wordsApi, type WordInput } from '../api/words'
 import { langName } from '../lib/langName'
@@ -118,16 +118,10 @@ export function WordForm({
   nativeLang,
   helperLangs,
   targetLang,
-  title,
-  submitLabel,
-  submitting,
-  bare,
   formId,
-  hideActions,
   showStartLearning,
   quickAdd = false,
   onSubmit,
-  onCancel,
 }: {
   initial?: Partial<WordInput> & { labels?: Label[] }
   // Kurs id'si: AI onerisi (backend) icin gerekir.
@@ -135,29 +129,13 @@ export function WordForm({
   nativeLang: LanguageBrief
   helperLangs: LanguageBrief[]
   targetLang: LanguageBrief
-  title?: string
-  submitLabel: string
-  submitting?: boolean
-  bare?: boolean
-  formId?: string
-  hideActions?: boolean
+  formId: string
   // Sadece ekleme akisinda: "ogrenmeye basla" anahtari gosterilir.
   showStartLearning?: boolean
   quickAdd?: boolean
   onSubmit: (data: WordInput, startLearning: boolean) => void
-  onCancel?: () => void
 }) {
   const { t } = useTranslation()
-  const [showSubmitting, setShowSubmitting] = useState(false)
-
-  useEffect(() => {
-    const timer = window.setTimeout(
-      () => setShowSubmitting(Boolean(submitting)),
-      submitting ? 150 : 0,
-    )
-    return () => window.clearTimeout(timer)
-  }, [submitting])
-
   // Anlam alanlari: once ana dil, sonra yardimci diller.
   const meaningLangs: LanguageBrief[] = [nativeLang, ...helperLangs]
 
@@ -396,7 +374,6 @@ export function WordForm({
   )
   const basicFields = (
     <>
-      {title && <h2 className="mb-4 font-semibold text-slate-800">{title}</h2>}
       <section className="entry-form-section">
         {!quickAdd && <h3>{t('editor.basics')}</h3>}
         <div className="grid gap-4 sm:grid-cols-6">
@@ -577,68 +554,12 @@ export function WordForm({
       ) : (
         advancedFields
       )}
-      {!hideActions && (
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <button
-            type="submit"
-            disabled={submitting}
-            className="btn-primary relative overflow-hidden"
-          >
-            <span className="transition-opacity">
-              {showSubmitting ? t(initial ? 'common.saving' : 'common.adding') : submitLabel}
-            </span>
-            {showSubmitting && (
-              <span className="button-loading-track" aria-hidden="true">
-                <span className="button-loading-line" />
-              </span>
-            )}
-          </button>
-          {onCancel && (
-            <button type="button" onClick={onCancel} className="btn-ghost">
-              {t('common.cancel')}
-            </button>
-          )}
-        </div>
-      )}
     </>
   )
 
   return (
     <>
-      {bare ? (
-        <div className="entry-form-layout">
-          <form
-            onChangeCapture={() => {
-              editRevision.current += 1
-              setSenseChoices(null)
-            }}
-            id={formId}
-            onSubmit={submit}
-            className="entry-form"
-          >
-            {inner}
-          </form>
-          <EntryPreview
-            title={scalars.term}
-            emptyTitle={t('words.fields.term')}
-            lang={targetLang.code}
-            phonetic={[scalars.phonetic, scalars.phonetic_native].filter(Boolean).join(' · ')}
-            text={meanings[nativeLang.id] ?? ''}
-            emptyText={t('words.meaningIn', { lang: nativeDisplay })}
-            textLang={nativeLang.code}
-            level={scalars.level}
-            type={
-              scalars.part_of_speech &&
-              t(`words.partsOfSpeech.${scalars.part_of_speech}`, {
-                defaultValue: scalars.part_of_speech,
-              })
-            }
-            scope="word"
-            courseId={courseId}
-            labelIds={labelIds}
-          />
-        </div>
-      ) : (
+      <div className="entry-form-layout">
         <form
           onChangeCapture={() => {
             editRevision.current += 1
@@ -646,11 +567,30 @@ export function WordForm({
           }}
           id={formId}
           onSubmit={submit}
-          className="card p-5 entry-form"
+          className="entry-form"
         >
           {inner}
         </form>
-      )}
+        <EntryPreview
+          title={scalars.term}
+          emptyTitle={t('words.fields.term')}
+          lang={targetLang.code}
+          phonetic={[scalars.phonetic, scalars.phonetic_native].filter(Boolean).join(' · ')}
+          text={meanings[nativeLang.id] ?? ''}
+          emptyText={t('words.meaningIn', { lang: nativeDisplay })}
+          textLang={nativeLang.code}
+          level={scalars.level}
+          type={
+            scalars.part_of_speech &&
+            t(`words.partsOfSpeech.${scalars.part_of_speech}`, {
+              defaultValue: scalars.part_of_speech,
+            })
+          }
+          scope="word"
+          courseId={courseId}
+          labelIds={labelIds}
+        />
+      </div>
       {senseChoices && (
         <SensePicker
           term={scalars.term.trim()}

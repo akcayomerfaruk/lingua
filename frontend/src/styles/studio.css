@@ -45,19 +45,6 @@
   color: var(--color-slate-500);
   line-height: 1.7;
 }
-.studio-paper details {
-  margin: 20px 0;
-}
-.studio-paper summary {
-  cursor: pointer;
-  color: var(--color-sage-600);
-  font-size: var(--text-sm);
-  padding: 8px 0;
-}
-.studio-paper details textarea {
-  margin-top: 16px;
-  width: 100%;
-}
 .studio-actions {
   display: flex;
   gap: 12px;
@@ -109,12 +96,4 @@
 }
 .studio-model-list {
   margin: 18px 0;
-}
-.studio-model-list details {
-  margin-top: 18px;
-}
-.studio-model-list summary {
-  cursor: pointer;
-  color: var(--color-sage-600);
-  font-size: var(--text-sm);
 }

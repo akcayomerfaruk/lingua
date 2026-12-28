@@ -13,9 +13,6 @@
   justify-content: space-between;
   gap: 20px;
 }
-.path-heading h1 {
-  margin: 6px 0 12px;
-}
 .path-actions {
   display: flex;
   flex-wrap: wrap;
@@ -49,15 +46,6 @@
 .context-example {
   padding: 20px 0;
   border-bottom: 1px solid var(--color-slate-200);
-}
-.context-example .path-actions {
-  font-size: var(--text-xs);
-  color: var(--color-sage-500);
-  margin-top: 12px;
-}
-.context-example .path-actions a {
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 .learning-path label {
   display: grid;
@@ -295,34 +283,6 @@
   opacity: 0.5;
   cursor: default;
 }
-.study-progress button {
-  padding: 0.35rem 0.7rem;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--color-slate-200);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    border-color 0.15s;
-}
-.study-progress button:enabled:hover {
-  background: var(--color-sage-50);
-  border-color: var(--color-sage-300);
-}
-.study-progress button:focus-visible {
-  outline: 2px solid var(--color-sage-600);
-  outline-offset: 3px;
-}
-.study-progress button:disabled {
-  cursor: default;
-}
-@media (prefers-reduced-motion: reduce) {
-  .study-progress button {
-    transition: none;
-  }
-}
 
 /* Keep the translation, learner's answer, and teaching feedback distinct. */
 .study-translation {
@@ -355,12 +315,6 @@
   display: flex;
   align-items: center;
   gap: 16px;
-}
-.study-result-heading h3 {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: var(--text-xl);
-  color: var(--color-sage-800);
 }
 .study-result-heading p {
   margin: 5px 0 0;
@@ -412,19 +366,12 @@
   line-height: 1.65;
   overflow-wrap: anywhere;
 }
-.study-result-sentence button {
-  vertical-align: middle;
-  margin-inline-start: 12px;
-}
 .study-result-explanation,
 .study-hint p {
   margin: 0;
   line-height: 1.85;
   white-space: pre-line;
   overflow-wrap: anywhere;
-}
-.study-result.is-incorrect .study-result-heading h3 {
-  color: var(--color-sand-700);
 }
 .study-result-reference {
   border-top: 1px solid var(--color-sand-100);
@@ -893,12 +840,6 @@
   gap: 32px;
   min-width: 0;
 }
-.lesson-discovery {
-  display: grid;
-  gap: 28px;
-  min-width: 0;
-  align-items: start;
-}
 @media (prefers-reduced-motion: reduce) {
   .lesson-step-fill {
     transition: none;
@@ -920,19 +861,6 @@
   font-size: var(--text-xs);
   color: var(--color-slate-500);
   font-variant-numeric: tabular-nums;
-}
-.study-progress .lesson-step-copy > button {
-  font: inherit;
-  text-align: start;
-  border: 0;
-  padding: 0;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-}
-.lesson-step-copy > button:focus-visible {
-  outline: 2px solid var(--color-sage-600);
-  outline-offset: 4px;
 }
 .lesson-practice-preparation {
   font-size: var(--text-sm);
@@ -1300,9 +1228,6 @@ html:has(.lesson-intro-bar) {
   max-width: 76ch;
   line-height: 1.8;
   margin: 0;
-}
-.lesson-summary > .btn-secondary {
-  justify-self: start;
 }
 /* The one result that says most, then the counts of the whole lesson. */
 .lesson-outcome {

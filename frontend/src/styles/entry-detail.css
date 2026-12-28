@@ -261,11 +261,6 @@
 }
 
 /* The device voice buttons. */
-.entry-audio {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
 .speech-control {
   position: relative;
   display: inline-flex;

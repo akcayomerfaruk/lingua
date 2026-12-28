@@ -215,8 +215,6 @@ export function TextLexicon({
       setItems([])
       dialogOpen.current = false
       cache.current.clear()
-      void qc.invalidateQueries({ queryKey: ['words'] })
-      void qc.invalidateQueries({ queryKey: ['topics'] })
       void qc.invalidateQueries({ queryKey: ['languages'] })
       void qc.invalidateQueries({ queryKey: ['learning-path', courseId, 'picker', 'word'] })
     } catch (cause) {

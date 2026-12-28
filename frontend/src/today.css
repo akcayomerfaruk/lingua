@@ -299,7 +299,6 @@
   outline: 2px solid var(--color-sage-600);
   outline-offset: 3px;
 }
-.today-week .notice,
 .today-week button {
   position: relative;
   z-index: 1;

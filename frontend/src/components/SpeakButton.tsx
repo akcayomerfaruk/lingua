@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { canSpeak, DeviceSpeech, SPEECH_BUTTON_RATES, type SpeechPhase } from '../lib/speech'
 import { PlayerIcon } from './PlaybackControls'
 
-// Sesler async yuklenir (Chrome): liste gelince yeniden render tetikle.
+// Chrome loads its voices late; the button appears once they are there.
 function useCanSpeak(code: string): boolean {
   const [, force] = useState(0)
   useEffect(() => {
@@ -16,18 +16,18 @@ function useCanSpeak(code: string): boolean {
 }
 
 // All word/sentence surfaces share direct normal/half-speed playback.
-// O dil icin ses yoksa (ad-hoc diller) hic gorunmez.
+// Without a voice for the language it is not shown at all.
 export function SpeakButton({
   text,
   langCode,
   className = '',
-  variant = 'icon',
+  variant = 'compact',
   slow = true,
 }: {
   text: string
   langCode: string
   className?: string
-  variant?: 'icon' | 'detail' | 'lesson' | 'compact'
+  variant?: 'lesson' | 'compact'
   /** Also offer half speed. */
   slow?: boolean
 }) {
@@ -63,15 +63,12 @@ export function SpeakButton({
     if (phase === 'speaking' && speed === rate) controller.current?.stop()
     else playAt(rate)
   }
-  const compact = variant === 'compact' || variant === 'icon'
-  const groupClass =
-    variant === 'lesson'
-      ? 'lesson-audio'
-      : variant === 'detail'
-        ? 'entry-audio'
-        : 'entry-speech-controls'
+  const compact = variant === 'compact'
   return (
-    <span className={`${groupClass} ${className}`} onClick={(event) => event.stopPropagation()}>
+    <span
+      className={`${compact ? 'entry-speech-controls' : 'lesson-audio'} ${className}`}
+      onClick={(event) => event.stopPropagation()}
+    >
       {SPEECH_BUTTON_RATES.filter((rate) => slow || rate === 1).map((rate) => (
         <button
           type="button"

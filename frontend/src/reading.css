@@ -54,20 +54,6 @@ body:has(.reading-page) {
   color: var(--color-slate-600);
   min-width: 0;
 }
-.reading-field > input,
-.reading-field > select,
-.reading-field > textarea {
-  width: 100%;
-  padding: 14px 16px;
-  border: 1px solid var(--color-slate-200);
-  border-radius: var(--radius-control);
-  background: var(--color-paper);
-  color: var(--color-slate-800);
-}
-.reading-field > textarea {
-  line-height: 1.9;
-  min-height: 220px;
-}
 .reading-field small {
   color: var(--color-slate-500);
   line-height: 1.6;
@@ -663,16 +649,6 @@ body:has(.reading-page) {
     transition: none;
   }
 }
-@keyframes reading-enter {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
 @media (max-width: 40rem) {
   body > div:has(> .reading-dialog) {
     align-items: flex-end;
@@ -733,9 +709,6 @@ body:has(.reading-page) {
 }
 :is(.studio-setup, .studio-sound) button:not(:disabled) {
   cursor: pointer;
-}
-.studio-sound .path-actions .reading-select {
-  width: 180px;
 }
 html:has(.studio-setup),
 body:has(.studio-setup),

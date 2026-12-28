@@ -151,20 +151,6 @@
   background: var(--color-white);
   overflow-wrap: anywhere;
 }
-.session-status:not(.notebook-entry-chip, .lesson-level) {
-  gap: 6px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  font-size: var(--text-xs);
-  line-height: 1.4;
-}
-.session-status[data-active='true']::before {
-  content: '';
-  flex: 0 0 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-sage-600);
-}
 
 @media (max-width: 37.5rem) {
   .spread-heading .notebook-description {

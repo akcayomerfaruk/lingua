@@ -1,10 +1,4 @@
 @layer components {
-  /* Opaque paper surfaces; decoration is reserved for the word page. */
-  .card {
-    @apply rounded-lg border border-slate-200 bg-white;
-  }
-
-  /* Girdiler: yumusak odak parlamasi */
   .input {
     @apply w-full rounded-md border border-slate-200 bg-white px-3.5 py-2.5 text-slate-800 transition placeholder:text-slate-500 focus:border-sage-600 focus:outline-none;
   }

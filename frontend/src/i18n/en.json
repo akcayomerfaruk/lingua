@@ -380,11 +380,7 @@
       "stale_session": "This session changed elsewhere. Latest version loaded; your local draft is preserved.",
       "empty_text": "Write a little more before requesting feedback.",
       "study_progress_choice": "This entry has an ongoing study. Content will be updated in both cases. Keep your correct-answer progress or restart? Your review schedule is preserved.",
-      "lesson_refresh_required": "This entry has an ongoing study. Content will be updated in both cases. Keep your correct-answer progress or restart? Your review schedule is preserved.",
-      "restore_pending": "Backup queued. Close and restart Lingua to restore.",
-      "legacy_study_retired": "Backup queued. Close and restart Lingua to restore.",
-      "invalid_backup": "Operation failed. Check the file and connection, then retry.",
-      "backup_unavailable": "Operation failed. Check the file and connection, then retry."
+      "lesson_refresh_required": "This entry has an ongoing study. Content will be updated in both cases. Keep your correct-answer progress or restart? Your review schedule is preserved."
     },
     "inputChoice": "Study input",
     "input": {
@@ -533,7 +529,6 @@
     "history": {
       "saveError": "This version could not save your reading. Leave this window open to keep the text.",
       "title": "Reading history",
-      "newReading": "New reading",
       "search": "Search by title…",
       "empty": "No saved readings yet",
       "emptyHint": "Choose “Add to history” when you finish a reading to find it here.",
@@ -548,9 +543,7 @@
       "keepHint": "The text, any questions that are ready and your answers are saved in this notebook.",
       "finishAction": "Finish"
     },
-    "ownHint": "Read your text unchanged, with questions based on it.",
     "paste": "The text you want to read",
-    "pasteHint": "Paste your target-language text here…",
     "ownTitleLabel": "Title",
     "ownTextPlaceholder": "Write or paste your text here…",
     "reviewRecords": "Review entries",
@@ -572,7 +565,6 @@
     "wordsAdded_other": "{{count}} entries added to your vocabulary notebook.",
     "topicsAdded_one": "{{count}} entry added to your topic notebook.",
     "topicsAdded_other": "{{count}} entries added to your topic notebook.",
-    "exactText": "Your text stays unchanged. AI prepares only four questions and their explanations.",
     "level": "Level",
     "theme": "Theme",
     "format": "Text format",
@@ -592,7 +584,6 @@
     "collected": "Already collected",
     "collect": "Add to collection",
     "reviewCollection": "Review your collection",
-    "reviewHint": "Edit or remove entries; save the rest to the indicated notebook.",
     "collectionEmpty": "Nothing collected yet. Select an expression in the text to begin.",
     "details": "Details and example",
     "remove": "Remove {{term}} from collection",
@@ -1082,7 +1073,6 @@
       "recording_failed": "The recording could not be completed. Check your microphone and record again.",
       "device_lost": "The microphone disconnected. Listen to any captured audio before recording again.",
       "invalid_audio": "Use a playable recording between 0.4 and 60 seconds, up to 5 MB. Record again if needed.",
-      "audio_decoder_unavailable": "Audio checking requires FFmpeg on the local server. Install it and reopen Lingua.",
       "recording_silent": "This recording is too quiet to review reliably. Move closer to the microphone and try again.",
       "reference_not_ready": "Load the example for this part, then record again.",
       "recording_limit": "You have 5 recordings. Delete one before adding another.",

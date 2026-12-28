@@ -677,7 +677,7 @@ function LessonSourceRepair({
         })
       }
       void qc.invalidateQueries({ queryKey: ['learning-path', course.id] })
-      void qc.invalidateQueries({ queryKey: [isWord ? 'words' : 'topics'] })
+      void qc.invalidateQueries({ queryKey: ['languages', course.id, isWord ? 'words' : 'topics'] })
       onSaved()
     } catch {
       setFailed(true)

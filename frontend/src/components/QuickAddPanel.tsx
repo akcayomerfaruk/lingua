@@ -146,16 +146,12 @@ export function QuickAddPanel({
       {isWord ? (
         <WordForm
           quickAdd
-          bare
-          hideActions
           showStartLearning={!startLearning}
           formId={formId}
           courseId={course.id}
           nativeLang={course.native_language}
           helperLangs={course.helper_languages}
           targetLang={course.target_language}
-          submitLabel={t('common.add')}
-          submitting={busy}
           onSubmit={saveWord}
         />
       ) : (

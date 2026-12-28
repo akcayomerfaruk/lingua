@@ -380,11 +380,7 @@
       "stale_session": "Sitzung geändert. Neu geladen; Entwurf erhalten.",
       "empty_text": "Schreibe noch etwas mehr.",
       "study_progress_choice": "Für diesen Eintrag läuft eine Übung. Der Inhalt wird aktualisiert. Fortschritt behalten oder neu beginnen? Der Wiederholungsplan bleibt erhalten.",
-      "lesson_refresh_required": "Für diesen Eintrag läuft eine Übung. Der Inhalt wird aktualisiert. Fortschritt behalten oder neu beginnen? Der Wiederholungsplan bleibt erhalten.",
-      "restore_pending": "Sicherung bereit. Lingua zum Wiederherstellen neu starten.",
-      "legacy_study_retired": "Sicherung bereit. Lingua zum Wiederherstellen neu starten.",
-      "invalid_backup": "Vorgang fehlgeschlagen. Datei und Verbindung prüfen.",
-      "backup_unavailable": "Vorgang fehlgeschlagen. Datei und Verbindung prüfen."
+      "lesson_refresh_required": "Für diesen Eintrag läuft eine Übung. Der Inhalt wird aktualisiert. Fortschritt behalten oder neu beginnen? Der Wiederholungsplan bleibt erhalten."
     },
     "inputChoice": "Arbeitsgrundlage",
     "input": {
@@ -533,7 +529,6 @@
     "history": {
       "saveError": "Diese Version konnte den Text nicht im Verlauf speichern. Lass dieses Fenster geöffnet, um den Text zu behalten.",
       "title": "Leseverlauf",
-      "newReading": "Neue Lektüre",
       "search": "Nach Titel suchen…",
       "empty": "Noch keine gespeicherten Texte",
       "emptyHint": "Wähle am Ende „Zum Verlauf hinzufügen“, um deine Lektüre hier wiederzufinden.",
@@ -548,9 +543,7 @@
       "keepHint": "Text, fertige Fragen und deine Antworten werden in diesem Notizbuch gespeichert.",
       "finishAction": "Beenden"
     },
-    "ownHint": "Lies deinen Text unverändert mit passenden Fragen.",
     "paste": "Der Text, den du lesen möchtest",
-    "pasteHint": "Füge hier deinen Text in der Zielsprache ein…",
     "ownTitleLabel": "Titel",
     "ownTextPlaceholder": "Schreib oder füge hier deinen Text ein…",
     "reviewRecords": "Einträge ansehen",
@@ -572,7 +565,6 @@
     "wordsAdded_other": "{{count}} Einträge zum Vokabelheft hinzugefügt.",
     "topicsAdded_one": "{{count}} Eintrag zum Themenheft hinzugefügt.",
     "topicsAdded_other": "{{count}} Einträge zum Themenheft hinzugefügt.",
-    "exactText": "Dein Text bleibt unverändert. Die KI erstellt nur vier Fragen und Erklärungen.",
     "level": "Niveau",
     "theme": "Thema",
     "format": "Textart",
@@ -592,7 +584,6 @@
     "collected": "Bereits gesammelt",
     "collect": "Zur Sammlung hinzufügen",
     "reviewCollection": "Sammlung überprüfen",
-    "reviewHint": "Bearbeite oder entferne Einträge; speichere die übrigen im angegebenen Notizbuch.",
     "collectionEmpty": "Noch nichts gesammelt. Markiere einen Ausdruck im Text.",
     "details": "Details und Beispiel",
     "remove": "{{term}} aus Sammlung entfernen",
@@ -1082,7 +1073,6 @@
       "recording_failed": "Die Aufnahme konnte nicht abgeschlossen werden. Prüfe das Mikrofon und nimm erneut auf.",
       "device_lost": "Das Mikrofon wurde getrennt. Höre die erfasste Aufnahme vor einem neuen Versuch an.",
       "invalid_audio": "Benötigt wird eine abspielbare Aufnahme von 0,4 bis 60 Sekunden mit höchstens 5 MB. Nimm bei Bedarf erneut auf.",
-      "audio_decoder_unavailable": "Die Audioprüfung benötigt FFmpeg auf dem lokalen Server. Installiere es und öffne Lingua erneut.",
       "recording_silent": "Die Aufnahme ist für eine verlässliche Prüfung zu leise. Gehe näher ans Mikrofon und versuche es erneut.",
       "reference_not_ready": "Lade das Beispiel dieses Abschnitts und nimm erneut auf.",
       "recording_limit": "Du hast 5 Aufnahmen. Lösche eine, um eine weitere hinzuzufügen.",

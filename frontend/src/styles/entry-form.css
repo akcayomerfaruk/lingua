@@ -126,9 +126,6 @@
     transparent
   );
 }
-.entry-dialog-footer > .quick-add-primary {
-  margin-inline-start: auto;
-}
 .entry-dialog-save {
   display: flex;
   justify-content: flex-end;
