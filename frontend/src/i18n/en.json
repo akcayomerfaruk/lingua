@@ -243,12 +243,22 @@
     "saveError": "Could not save. Try again; your entries are preserved.",
     "emptyWeek": "No study activity recorded this week yet.",
     "daySummary": "{{date}}: {{learned}} learned, {{reviewed}} reviewed, {{practiced}} practice sessions.",
-    "startTitle": "Ready for today",
-    "startNext": "Next: {{title}}",
     "start": "Start",
     "idleTitle": "Nothing is waiting today",
     "idleHint": "Pick a word from your notebook, or add something new.",
-    "idleAction": "Pick a word"
+    "idleAction": "Pick a word",
+    "nextReview": "Next, review",
+    "nextLearning": "Next, learn",
+    "openHere": "Your notebook is open where you left off.",
+    "order": "Reviews first, then new entries.",
+    "pileWords_one": "{{count}} word",
+    "pileWords_other": "{{count}} words",
+    "pileTopics_one": "{{count}} topic",
+    "pileTopics_other": "{{count}} topics",
+    "pileOpen_one": "Open in the notebook",
+    "pileOpen_other": "The first is open in the notebook",
+    "pileFirst_one": "{{title}}",
+    "pileFirst_other": "First: {{title}}"
   },
   "picker": {
     "search": "Search your notebooks…",
@@ -503,22 +513,11 @@
     "moreTopic": "Level, labels"
   },
   "todayAgenda": {
-    "review": "Due for review",
-    "learning": "Learning",
-    "word_review": "Words",
-    "topic_review": "Topics",
-    "word_learning": "Words",
-    "topic_learning": "Topics",
-    "count": "{{count}} entries",
-    "empty_word_review": "No words are due today.",
-    "empty_topic_review": "No topics are due today.",
     "empty_word_learning": "No words are being learned yet.",
     "empty_topic_learning": "No topics are being learned yet.",
     "repeat": "Review",
     "learn": "Learn",
-    "showAll": "View all",
-    "none_review": "Nothing to review today.",
-    "none_learning": "Nothing is being learned right now."
+    "showAll": "View all"
   },
   "studySelection": {
     "allLevels": "All levels",

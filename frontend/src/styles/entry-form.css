@@ -100,6 +100,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
+  /* A control reached with the keyboard stops clear of the faded edges. */
+  scroll-padding-block: 24px;
   padding: 30px 32px;
   /* The content fades out at the header and above the buttons instead of ending at a line. */
   mask-image: linear-gradient(to bottom, transparent, #000 18px);

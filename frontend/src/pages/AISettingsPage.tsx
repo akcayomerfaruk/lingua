@@ -76,7 +76,7 @@ export function AISettingsPage() {
               ),
             }))}
           />
-          <section className="studio-chain ai-chain-card" key={section}>
+          <section className="studio-chain ai-chain-card content-appear" key={section}>
             <h2>{t(`studio.chain.${section}`)}</h2>
             <p>{t(`studio.chain.${section}Hint`)}</p>
             <ChainEditor

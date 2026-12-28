@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { visibleBottom } from '../lib/menuPlacement'
+import { useFieldMenu } from '../hooks/useFieldMenu'
+import { MenuPresence } from './MenuPresence'
 import { NavigationIcon } from './NavigationIcon'
 import { NotebookChevron } from './NotebookChevron'
 import './reading-select.css'
@@ -24,12 +25,13 @@ export function ReadingSelect({
   const id = useId()
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
+  const list = useRef<HTMLDivElement>(null)
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([])
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
-  const [up, setUp] = useState(false)
-  const [height, setHeight] = useState(280)
   const search = useRef({ text: '', time: 0 })
+
+  useFieldMenu(open, root, trigger, list)
 
   useEffect(() => {
     if (!open) return
@@ -49,13 +51,6 @@ export function ReadingSelect({
   }, [active, open])
 
   function expand() {
-    const rect = trigger.current!.getBoundingClientRect()
-    const pane = root.current?.closest<HTMLElement>('.modal-body')?.getBoundingClientRect()
-    const below = Math.min(visibleBottom() - 16, pane ? pane.bottom - 8 : Infinity) - rect.bottom
-    const above = rect.top - Math.max(16, pane ? pane.top + 8 : 0)
-    const upward = below < Math.min(280, options.length * 44 + 16) && above > below
-    setUp(upward)
-    setHeight(Math.max(100, Math.min(280, upward ? above : below)))
     setActive(
       Math.max(
         0,
@@ -130,36 +125,39 @@ export function ReadingSelect({
         <span id={`${id}-value`}>{options.find((x) => x.value === value)?.label}</span>
         <NotebookChevron />
       </button>
-      {open && (
-        <div
-          id={`${id}-list`}
-          role="listbox"
-          aria-labelledby={`${id}-label`}
-          className={`menu-panel reading-select-menu ${up ? 'opens-up' : ''}`}
-          style={{ maxHeight: height }}
-        >
-          {options.map((option, index) => (
-            <button
-              ref={(element) => {
-                optionRefs.current[index] = element
-              }}
-              key={option.value}
-              id={`${id}-option-${index}`}
-              type="button"
-              role="option"
-              tabIndex={-1}
-              aria-selected={option.value === value}
-              className={`menu-option ${option.value === value ? 'is-selected' : ''} ${index === active ? 'is-highlighted' : ''}`}
-              onPointerDown={(event) => event.preventDefault()}
-              onPointerMove={() => setActive(index)}
-              onClick={() => choose(index)}
-            >
-              <span>{option.label}</span>
-              {option.value === value && <NavigationIcon name="check" />}
-            </button>
-          ))}
-        </div>
-      )}
+      <MenuPresence>
+        {open && (
+          <div
+            id={`${id}-list`}
+            role="listbox"
+            aria-labelledby={`${id}-label`}
+            ref={list}
+            popover="manual"
+            className="menu-panel field-menu"
+          >
+            {options.map((option, index) => (
+              <button
+                ref={(element) => {
+                  optionRefs.current[index] = element
+                }}
+                key={option.value}
+                id={`${id}-option-${index}`}
+                type="button"
+                role="option"
+                tabIndex={-1}
+                aria-selected={option.value === value}
+                className={`menu-option ${option.value === value ? 'is-selected' : ''} ${index === active ? 'is-highlighted' : ''}`}
+                onPointerDown={(event) => event.preventDefault()}
+                onPointerMove={() => setActive(index)}
+                onClick={() => choose(index)}
+              >
+                <span>{option.label}</span>
+                {option.value === value && <NavigationIcon name="check" />}
+              </button>
+            ))}
+          </div>
+        )}
+      </MenuPresence>
     </div>
   )
 }

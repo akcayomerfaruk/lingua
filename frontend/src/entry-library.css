@@ -93,14 +93,16 @@
   }
   .library-book > .notebook-detail-panel > .entry-detail {
     position: sticky;
-    top: calc(var(--masthead-stuck, 0px) + 20px);
-    max-height: calc(100vh - var(--masthead-stuck, 0px) - 40px);
-    min-height: min(100%, calc(100vh - var(--masthead-stuck, 0px) - 40px));
+    top: calc(var(--masthead-stuck, 0px) + 14px);
+    max-height: calc(100vh - var(--masthead-stuck, 0px) - 28px);
+    min-height: min(100% + 12px, calc(100vh - var(--masthead-stuck, 0px) - 28px));
     overflow-y: auto;
     /* The scrollbar has a place of its own in the margin, so nothing moves when it comes or goes. */
     scrollbar-gutter: stable;
-    margin-inline-end: -15px;
-    padding-inline-end: 4px;
+    /* The room around it belongs to the focus ring of the controls at its edges. */
+    margin: -6px -15px -6px -6px;
+    padding: 6px 4px 6px 6px;
+    scroll-padding-block: 8px;
   }
 }
 .notebook-filter-chip {
@@ -338,6 +340,8 @@
   white-space: nowrap;
 }
 .library-pagination nav {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   margin-inline-end: -8px;
@@ -792,10 +796,6 @@
   .library-page .notebook-heading-actions .notebook-add-button svg {
     height: 1.25rem;
   }
-  /* A hidden tooltip still widens the page beside a long word. */
-  .notebook-row-heading .speech-control::after {
-    display: none;
-  }
   .entry-row-tools .btn-icon {
     width: 40px;
     height: 40px;
@@ -830,6 +830,29 @@
 }
 
 /* Page arrows: as large as the numbers beside them, and clearly faint when there is nowhere to go. */
+/* One dark box stands behind the current page and slides to the next one. */
+.pager-indicator {
+  position: absolute;
+  z-index: -1;
+  left: var(--tab-left, 0);
+  top: var(--tab-top, 0);
+  width: var(--tab-width, 0);
+  height: var(--tab-height, 0);
+  border-radius: 8px;
+  background: var(--color-sage-600);
+  pointer-events: none;
+  visibility: hidden;
+}
+[data-indicator-ready] > .pager-indicator {
+  visibility: visible;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-indicator-animate] > .pager-indicator {
+    transition:
+      left 0.25s cubic-bezier(0.2, 0.7, 0.2, 1),
+      width 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+}
 .pager-arrow {
   display: grid;
   place-items: center;

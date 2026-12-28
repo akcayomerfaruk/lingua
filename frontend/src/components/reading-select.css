@@ -32,16 +32,6 @@
   border-color: var(--color-sage-600);
   box-shadow: inset 0 0 0 1px var(--color-sage-600);
 }
-.reading-select-menu {
-  position: absolute;
-  z-index: 50;
-  top: calc(100% + 8px);
-  inset-inline: 0;
-}
-.reading-select-menu.opens-up {
-  top: auto;
-  bottom: calc(100% - 22px);
-}
 /* Setting up a study on a phone: every choice is one line, its name on the left and the answer on
    the right. */
 @media (max-width: 47.5rem) {
@@ -65,13 +55,6 @@
   .study-tabbed .reading-select-trigger:focus-visible {
     border-radius: var(--radius-control);
     box-shadow: 0 0 0 2px var(--color-sage-600);
-  }
-  .study-tabbed .reading-select-menu {
-    top: calc(100% + 4px);
-  }
-  .study-tabbed .reading-select-menu.opens-up {
-    top: auto;
-    bottom: calc(100% + 4px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -243,12 +243,22 @@
     "saveError": "Kaydedilemedi. Yeniden dene; girdiğin bilgiler korunuyor.",
     "emptyWeek": "Bu hafta henüz çalışma kaydı yok.",
     "daySummary": "{{date}}: {{learned}} öğrenilen, {{reviewed}} tekrar edilen, {{practiced}} çalışma.",
-    "startTitle": "Bugünün çalışması hazır",
-    "startNext": "Sıradaki: {{title}}",
     "start": "Başla",
     "idleTitle": "Bugün bekleyen çalışma yok",
     "idleHint": "Defterinden bir kelime seç ya da yeni bir şey ekle.",
-    "idleAction": "Kelime seç"
+    "idleAction": "Kelime seç",
+    "nextReview": "Sıradaki, tekrar et",
+    "nextLearning": "Sıradaki, öğren",
+    "openHere": "Defterin kaldığın yerde açık.",
+    "order": "Önce tekrarlar, sonra yeni kayıtlar.",
+    "pileWords_one": "{{count}} kelime",
+    "pileWords_other": "{{count}} kelime",
+    "pileTopics_one": "{{count}} konu",
+    "pileTopics_other": "{{count}} konu",
+    "pileOpen_one": "Defterde açık",
+    "pileOpen_other": "İlki defterde açık",
+    "pileFirst_one": "{{title}}",
+    "pileFirst_other": "İlki {{title}}"
   },
   "picker": {
     "search": "Defterlerinde ara…",
@@ -503,22 +513,11 @@
     "moreTopic": "Seviye, etiket"
   },
   "todayAgenda": {
-    "review": "Tekrar zamanı gelenler",
-    "learning": "Öğreniliyor",
-    "word_review": "Kelimeler",
-    "topic_review": "Konular",
-    "word_learning": "Kelimeler",
-    "topic_learning": "Konular",
-    "count": "{{count}} kayıt",
-    "empty_word_review": "Bugün tekrar edilecek kelime yok.",
-    "empty_topic_review": "Bugün tekrar edilecek konu yok.",
     "empty_word_learning": "Şu anda öğreniliyor olan kelime yok.",
     "empty_topic_learning": "Şu anda öğreniliyor olan konu yok.",
     "repeat": "Tekrar et",
     "learn": "Öğren",
-    "showAll": "Tümünü gör",
-    "none_review": "Bugün tekrar edilecek kayıt yok.",
-    "none_learning": "Şu anda öğrenilen kayıt yok."
+    "showAll": "Tümünü gör"
   },
   "studySelection": {
     "allLevels": "Tüm seviyeler",

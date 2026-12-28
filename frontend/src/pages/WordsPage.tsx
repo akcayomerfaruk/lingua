@@ -232,7 +232,7 @@ export function WordsPage() {
   const listPage = data?.page ?? page
   const notebookId =
     entry.entryId ?? items.find((item) => item.id === notebookWordId)?.id ?? items[0]?.id ?? null
-  const notebookQuery = useWordDetail(languageId, notebookId)
+  const notebookQuery = useWordDetail(languageId, notebookId, wide)
 
   const updateWord = useUpdateWord(languageId)
   const deleteWord = useDeleteWord(languageId)
@@ -609,7 +609,11 @@ export function WordsPage() {
                 ? t('words.resultCount', { n: data.total })
                 : ''}
           </p>
-          <LoadingBar active={pageQuery.isFetching || exporting} label={t('common.loading')} />
+          <LoadingBar
+            active={pageQuery.isFetching || exporting}
+            label={t('common.loading')}
+            delay={500}
+          />
 
           {pageQuery.isLoading ? (
             <PageSkeleton />
@@ -619,7 +623,7 @@ export function WordsPage() {
             <MessageArtwork art={hasFilters ? 'search' : 'words'} />
           ) : (
             <ul
-              className={`notebook-list ${pageQuery.isPlaceholderData ? 'is-stale' : ''}`}
+              className="notebook-list"
               data-list-start
               tabIndex={-1}
               aria-busy={pageQuery.isFetching}
@@ -656,7 +660,7 @@ export function WordsPage() {
           aria-label={t('notebook.entry')}
           tabIndex={entry.entryId ? -1 : undefined}
         >
-          <LoadingBar active={notebookQuery.isFetching} label={t('common.loading')} />
+          <LoadingBar active={notebookQuery.isFetching} label={t('common.loading')} delay={500} />
           {(!entry.entryId && message) ||
             (notebookQuery.isError ? (
               <ErrorNotice>{t('common.error')}</ErrorNotice>

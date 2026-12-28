@@ -21,7 +21,6 @@
       .notebook-clear-filters,
       .notebook-active-filter,
       .entry-edit,
-      .reading-selection-mode > button,
       .import-choice > button,
       .account-switch > button
     ) {
@@ -52,7 +51,7 @@
     align-content: center;
   }
 
-  /* Inside a card these keep their size and only the touch area grows. ::after is the speech button's tooltip. */
+  /* Inside a card these keep their size and only the touch area grows. */
   :root:root .entry-speak-icon {
     width: 44px;
     min-width: 44px;

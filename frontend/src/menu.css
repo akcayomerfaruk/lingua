@@ -85,6 +85,46 @@
   border-top: 1px solid var(--color-slate-200);
 }
 
+/* The list of a field stands above the page and its dialogs; useFieldMenu.ts places it. */
+.field-menu {
+  position: fixed;
+  inset: auto;
+  width: max-content;
+  margin: 0;
+  color: var(--color-slate-700);
+}
+.field-menu > p {
+  padding: 10px;
+  color: var(--color-slate-500);
+  font-size: var(--text-sm);
+}
+/* A long list ends after some ten entries; the rest is scrolled. */
+.field-menu:not(.notebook-language-options) {
+  max-height: 280px;
+}
+.notebook-language-options:popover-open {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+/* The name of the control under the pointer. */
+.app-tooltip {
+  position: fixed;
+  inset: auto;
+  width: max-content;
+  max-width: 220px;
+  margin: 0;
+  padding: 6px 9px;
+  border: 1px solid var(--color-sage-200);
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+  box-shadow: var(--shadow-rest);
+  color: var(--color-slate-700);
+  font: 400 var(--text-xs)/1.4 var(--font-sans);
+  pointer-events: none;
+  animation: menu-open 140ms ease-out;
+}
+
 /* lib/menuPlacement.ts picks the side and the height. */
 .notebook-popover {
   position: absolute;
@@ -138,6 +178,14 @@
 }
 @keyframes menu-open {
   from {
+    opacity: 0;
+  }
+}
+:is(.menu-panel, .notebook-switcher-panel)[data-closing] {
+  animation: menu-close 140ms ease-out forwards;
+}
+@keyframes menu-close {
+  to {
     opacity: 0;
   }
 }

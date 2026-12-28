@@ -41,7 +41,7 @@ export function ImportPreview({
           </div>
         )}
       </div>
-      <div className="import-preview" key={current}>
+      <div className="import-preview content-appear" key={current}>
         {rows.slice(current * 10, current * 10 + 10).map((row, index) => (
           <article key={index}>
             <h4>{row.title}</h4>

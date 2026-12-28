@@ -4,6 +4,7 @@ import { useNotebookPopover } from '../hooks/useNotebookPopover'
 import { courseSlug } from '../lib/courseSlug'
 import { langName } from '../lib/langName'
 import type { Language } from '../types'
+import { MenuPresence } from './MenuPresence'
 import { NavigationIcon } from './NavigationIcon'
 import { NotebookChevron } from './NotebookChevron'
 
@@ -38,14 +39,16 @@ export function CurrentNotebook({
         <NotebookChevron />
       </button>
       {open && (
-        <>
-          <button
-            type="button"
-            className="notebook-switcher-backdrop"
-            tabIndex={-1}
-            aria-label={t('common.close')}
-            onClick={close}
-          />
+        <button
+          type="button"
+          className="notebook-switcher-backdrop"
+          tabIndex={-1}
+          aria-label={t('common.close')}
+          onClick={close}
+        />
+      )}
+      <MenuPresence>
+        {open && (
           <div
             id={id}
             className="notebook-switcher-panel"
@@ -116,8 +119,8 @@ export function CurrentNotebook({
               </Link>
             </div>
           </div>
-        </>
-      )}
+        )}
+      </MenuPresence>
     </div>
   )
 }

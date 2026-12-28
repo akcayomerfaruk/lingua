@@ -99,6 +99,7 @@ body:has(.reading-page) {
 .reading-pick-list {
   max-height: 260px;
   overflow-y: auto;
+  scroll-padding-block: 12px;
   border-block: 1px solid var(--color-slate-200);
 }
 .reading-pick-list label {
@@ -437,7 +438,6 @@ body:has(.reading-page) {
 }
 .reading-topic-choice {
   display: grid;
-  gap: 16px;
 }
 .reading-topic-heading {
   display: flex;
@@ -450,6 +450,7 @@ body:has(.reading-page) {
 }
 .reading-topic-input {
   width: 100%;
+  margin-top: 16px;
   padding: 14px 16px;
   border: 1px solid var(--color-slate-200);
   border-radius: var(--radius-control);
@@ -464,18 +465,25 @@ body:has(.reading-page) {
 }
 .reading-sources {
   display: grid;
-  gap: 16px;
   border-top: 1px solid var(--color-slate-200);
   padding-top: 24px;
 }
-/* A row for each kind of entry: its name and switch at the side, its choices beside them. */
+.reading-sources > .reading-muted,
+.reading-source-cards {
+  margin-top: 16px;
+}
+.reading-source-notebook .reading-source-required {
+  padding-top: 16px;
+}
+/* A row for each kind of entry: its name, switch and chosen entries at the side, its choices beside them. */
 .reading-source-cards {
   border: 1px solid var(--color-slate-200);
   border-radius: var(--radius-box);
 }
-.reading-source-card {
+.reading-source-card-body {
   display: grid;
   grid-template-columns: 11rem minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   align-items: start;
   gap: 12px 24px;
   min-width: 0;
@@ -484,15 +492,29 @@ body:has(.reading-page) {
 .reading-source-card + .reading-source-card {
   border-top: 1px solid var(--color-slate-200);
 }
-.reading-source-card > header {
+.reading-source-card-body > header {
+  grid-area: 1 / 1;
+  min-height: 38px;
   display: flex;
-  grid-row: 1 / span 3;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
-.reading-source-card > :not(header) {
+.reading-source-card-body > :not(header) {
   grid-column: 2;
+}
+.reading-source-card-body > .reading-picked {
+  grid-area: 2 / 1;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+}
+.reading-source-card-body > .reading-picks {
+  grid-row: 2;
+}
+.reading-source-card-body > p {
+  align-self: center;
 }
 .reading-source-card h3 {
   font: var(--text-lg) var(--font-serif);
@@ -524,6 +546,7 @@ body:has(.reading-page) {
   border-radius: var(--radius-card);
   background: var(--color-slate-200);
   flex-shrink: 0;
+  transition: background-color 0.18s;
 }
 .reading-include-toggle i::after {
   content: '';
@@ -543,22 +566,9 @@ body:has(.reading-page) {
 .reading-include-toggle[aria-checked='true'] i::after {
   transform: translateX(12px);
 }
-.reading-selection-mode {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.reading-selection-mode button {
-  padding: 8px 10px;
-  border: 1px solid var(--color-slate-200);
-  border-radius: var(--radius-control);
+.reading-selection-mode.segmented > button {
+  padding: 6px 12px;
   font-size: var(--text-xs);
-  color: var(--color-slate-500);
-}
-.reading-selection-mode .is-active {
-  border-color: var(--color-sage-300);
-  color: var(--color-sage-800);
-  background: var(--color-sage-50);
 }
 .reading-picks {
   display: grid;
@@ -630,15 +640,25 @@ body:has(.reading-page) {
   background: var(--color-paper);
 }
 @media (max-width: 40rem) {
-  .reading-source-card {
-    grid-template-columns: minmax(0, 1fr);
+  .reading-source-card-body {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
     padding: 16px;
   }
-  .reading-source-card > :not(header) {
-    grid-column: 1;
+  .reading-source-card-body > p {
+    align-self: stretch;
+  }
+  /* The choice comes first, then what was chosen and the list to choose from. */
+  .reading-source-card-body > .reading-picked {
+    order: 1;
+  }
+  .reading-source-card-body > .reading-picks {
+    order: 2;
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .reading-include-toggle i,
   .reading-include-toggle i::after {
     transition: none;
   }
@@ -662,13 +682,6 @@ body:has(.reading-page) {
     max-height: 90dvh;
     max-width: none;
     border-radius: var(--radius-card) var(--radius-card) 0 0;
-  }
-  .reading-pick-list label {
-    flex-wrap: wrap;
-  }
-  .reading-pick-list span {
-    margin-left: 29px;
-    width: 100%;
   }
   .reading-selection-button {
     left: 50% !important;
@@ -742,9 +755,6 @@ body:has(.studio-sound-setup) {
   .study-tabbed > .study-tabs + section:is(.studio-paper, .reading-setup),
   .study-tabbed > .study-page-heading + section:is(.studio-paper, .reading-setup) {
     padding-top: 2px;
-  }
-  .study-tabbed .reading-topic-choice {
-    gap: 0;
   }
   .study-tabbed .reading-topic-input {
     margin-block: 12px;

@@ -243,12 +243,22 @@
     "saveError": "No se pudo guardar. Tus datos se conservan.",
     "emptyWeek": "Aún no hay actividad de estudio registrada esta semana.",
     "daySummary": "{{date}}: {{learned}} aprendidos, {{reviewed}} repasados, {{practiced}} sesiones de práctica.",
-    "startTitle": "El estudio de hoy está listo",
-    "startNext": "Siguiente: {{title}}",
     "start": "Empezar",
     "idleTitle": "Hoy no hay nada pendiente",
     "idleHint": "Elige una palabra de tu cuaderno o añade algo nuevo.",
-    "idleAction": "Elegir una palabra"
+    "idleAction": "Elegir una palabra",
+    "nextReview": "Siguiente, repasar",
+    "nextLearning": "Siguiente, aprender",
+    "openHere": "Tu cuaderno está abierto donde lo dejaste.",
+    "order": "Primero los repasos, luego lo nuevo.",
+    "pileWords_one": "{{count}} palabra",
+    "pileWords_other": "{{count}} palabras",
+    "pileTopics_one": "{{count}} tema",
+    "pileTopics_other": "{{count}} temas",
+    "pileOpen_one": "En el cuaderno",
+    "pileOpen_other": "La primera, en el cuaderno",
+    "pileFirst_one": "{{title}}",
+    "pileFirst_other": "Primero: {{title}}"
   },
   "picker": {
     "search": "Buscar en tus cuadernos…",
@@ -503,22 +513,11 @@
     "moreTopic": "Nivel, etiquetas"
   },
   "todayAgenda": {
-    "review": "Pendientes de repaso",
-    "learning": "En aprendizaje",
-    "word_review": "Palabras",
-    "topic_review": "Temas",
-    "word_learning": "Palabras",
-    "topic_learning": "Temas",
-    "count": "{{count}} entradas",
-    "empty_word_review": "No hay palabras para repasar hoy.",
-    "empty_topic_review": "No hay temas para repasar hoy.",
     "empty_word_learning": "No hay palabras en aprendizaje.",
     "empty_topic_learning": "No hay temas en aprendizaje.",
     "repeat": "Repasar",
     "learn": "Aprender",
-    "showAll": "Ver todo",
-    "none_review": "Hoy no hay nada que repasar.",
-    "none_learning": "Ahora mismo no estás aprendiendo nada."
+    "showAll": "Ver todo"
   },
   "studySelection": {
     "allLevels": "Todos los niveles",

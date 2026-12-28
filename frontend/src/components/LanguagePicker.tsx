@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next'
 import type { LangRef } from '../api/languages'
 import type { LanguageBrief } from '../types'
 import { langName } from '../lib/langName'
+import { useFieldMenu } from '../hooks/useFieldMenu'
 import { normalizeLanguageSearch } from '../lib/languageSearch'
+import { MenuPresence } from './MenuPresence'
 import { NavigationIcon } from './NavigationIcon'
 import { NotebookChevron } from './NotebookChevron'
 import SearchField from './SearchField'
@@ -34,7 +36,10 @@ export function LanguagePicker({
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const trigger = useRef<HTMLButtonElement>(null)
+  const root = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
   const results = useRef<HTMLDivElement>(null)
+  useFieldMenu(open && !disabled, root, trigger, panel)
   const selected = options.find((option) => option.id === value?.id)
   const filtered = options.filter((option) =>
     normalizeLanguageSearch(
@@ -64,6 +69,7 @@ export function LanguagePicker({
 
   return (
     <div
+      ref={root}
       className="notebook-language-picker"
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
@@ -119,73 +125,80 @@ export function LanguagePicker({
         )}
         <NotebookChevron />
       </button>
-      {open && !disabled && (
-        <div id={`${id}-options`} className="menu-panel notebook-language-options">
-          <SearchField
-            autoFocus={matchMedia('(pointer: fine)').matches}
-            role="combobox"
-            aria-autocomplete="list"
-            aria-expanded="true"
-            aria-controls={`${id}-list`}
-            aria-activedescendant={filtered[active] ? `${id}-option-${active}` : undefined}
-            aria-label={t('notebookLibrary.searchLanguage')}
-            placeholder={t('notebookLibrary.searchLanguage')}
-            autoComplete="off"
-            name={`${id}-search`}
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value)
-              setActive(0)
-            }}
-            onKeyDown={(event) => {
-              if (event.nativeEvent.isComposing) return
-              if (event.key === 'Enter') {
-                event.preventDefault()
-                choose(active)
-              } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
-                event.preventDefault()
-                if (filtered.length)
-                  setActive((index) =>
-                    event.key === 'Home'
-                      ? 0
-                      : event.key === 'End'
-                        ? filtered.length - 1
-                        : (index + (event.key === 'ArrowDown' ? 1 : -1) + filtered.length) %
-                          filtered.length,
-                  )
-              }
-            }}
-          />
+      <MenuPresence>
+        {open && !disabled && (
           <div
-            ref={results}
-            id={`${id}-list`}
-            role="listbox"
-            aria-label={labelText ?? t('languages.helperLangs')}
-            className="notebook-language-results"
+            ref={panel}
+            id={`${id}-options`}
+            popover="manual"
+            className="menu-panel field-menu notebook-language-options"
           >
-            {filtered.map((option, index) => (
-              <button
-                type="button"
-                role="option"
-                tabIndex={-1}
-                key={option.id}
-                id={`${id}-option-${index}`}
-                data-index={index}
-                className={`menu-option ${index === active ? 'is-highlighted' : ''} ${option.id === value?.id ? 'is-selected' : ''}`}
-                aria-selected={option.id === value?.id}
-                onPointerDown={(event) => event.preventDefault()}
-                onPointerMove={() => setActive(index)}
-                onClick={() => choose(index)}
-              >
-                <span className="notebook-language-code">{option.code.toUpperCase()}</span>
-                <span>{langName(t, option.code, option.name)}</span>
-                {option.id === value?.id && <NavigationIcon name="check" />}
-              </button>
-            ))}
-            {!filtered.length && <p role="status">{t('usability.noMatches')}</p>}
+            <SearchField
+              autoFocus={matchMedia('(pointer: fine)').matches}
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded="true"
+              aria-controls={`${id}-list`}
+              aria-activedescendant={filtered[active] ? `${id}-option-${active}` : undefined}
+              aria-label={t('notebookLibrary.searchLanguage')}
+              placeholder={t('notebookLibrary.searchLanguage')}
+              autoComplete="off"
+              name={`${id}-search`}
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value)
+                setActive(0)
+              }}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  choose(active)
+                } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+                  event.preventDefault()
+                  if (filtered.length)
+                    setActive((index) =>
+                      event.key === 'Home'
+                        ? 0
+                        : event.key === 'End'
+                          ? filtered.length - 1
+                          : (index + (event.key === 'ArrowDown' ? 1 : -1) + filtered.length) %
+                            filtered.length,
+                    )
+                }
+              }}
+            />
+            <div
+              ref={results}
+              id={`${id}-list`}
+              role="listbox"
+              aria-label={labelText ?? t('languages.helperLangs')}
+              className="notebook-language-results"
+            >
+              {filtered.map((option, index) => (
+                <button
+                  type="button"
+                  role="option"
+                  tabIndex={-1}
+                  key={option.id}
+                  id={`${id}-option-${index}`}
+                  data-index={index}
+                  className={`menu-option ${index === active ? 'is-highlighted' : ''} ${option.id === value?.id ? 'is-selected' : ''}`}
+                  aria-selected={option.id === value?.id}
+                  onPointerDown={(event) => event.preventDefault()}
+                  onPointerMove={() => setActive(index)}
+                  onClick={() => choose(index)}
+                >
+                  <span className="notebook-language-code">{option.code.toUpperCase()}</span>
+                  <span>{langName(t, option.code, option.name)}</span>
+                  {option.id === value?.id && <NavigationIcon name="check" />}
+                </button>
+              ))}
+              {!filtered.length && <p role="status">{t('usability.noMatches')}</p>}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </MenuPresence>
     </div>
   )
 }

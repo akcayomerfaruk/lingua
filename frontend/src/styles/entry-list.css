@@ -60,13 +60,6 @@
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
 }
-.notebook-list {
-  transition: opacity 0.15s;
-}
-.notebook-list.is-stale {
-  opacity: 0.55;
-  transition-delay: 0.15s;
-}
 
 /* Labels: the order is changed by the grip, the page beside it belongs to the chosen one. */
 .label-list {
@@ -93,6 +86,9 @@
   border-radius: var(--radius-control);
   background: var(--color-white);
   box-shadow: var(--shadow-raised);
+}
+.label-list button:focus-visible {
+  outline-offset: -2px;
 }
 .label-row {
   flex: 1;

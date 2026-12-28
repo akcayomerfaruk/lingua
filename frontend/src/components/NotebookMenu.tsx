@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useNotebookPopover } from '../hooks/useNotebookPopover'
+import { MenuPresence } from './MenuPresence'
 import { NavigationIcon } from './NavigationIcon'
 import { NotebookChevron } from './NotebookChevron'
 
@@ -47,16 +48,18 @@ export function NotebookMenu({
         {trigger}
         {chevron}
       </button>
-      {open && (
-        <div
-          id={id}
-          className={`menu-panel notebook-popover ${panelClass}`}
-          role={panelLabel ? 'group' : undefined}
-          aria-label={panelLabel}
-        >
-          {typeof children === 'function' ? children(close) : children}
-        </div>
-      )}
+      <MenuPresence>
+        {open && (
+          <div
+            id={id}
+            className={`menu-panel notebook-popover ${panelClass}`}
+            role={panelLabel ? 'group' : undefined}
+            aria-label={panelLabel}
+          >
+            {typeof children === 'function' ? children(close) : children}
+          </div>
+        )}
+      </MenuPresence>
     </div>
   )
 }

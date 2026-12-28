@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { useSlidingIndicator } from '../hooks/useSlidingIndicator'
 import { LIST_PAGE_SIZES, type ListPageSize } from '../lib/pageSizes'
 import { NavigationIcon } from './NavigationIcon'
 import { PageSizeSelect } from './PageSizeSelect'
@@ -26,6 +27,7 @@ export function ListPagination({
   onPageSize?: (size: ListPageSize) => void
 }) {
   const { t } = useTranslation()
+  const row = useSlidingIndicator<HTMLElement>(`${page}/${totalPages}`, currentPage)
   const start = (shownPage - 1) * pageSize + 1
   const end = Math.min(total, shownPage * pageSize)
   let first = Math.max(1, page - 2)
@@ -48,7 +50,8 @@ export function ListPagination({
         </div>
       )}
       {totalPages > 1 && (
-        <nav aria-label={t(`${kind}.pagination`)}>
+        <nav ref={row} aria-label={t(`${kind}.pagination`)}>
+          <span className="pager-indicator" aria-hidden="true" />
           <button
             type="button"
             className="btn-icon pager-arrow"
@@ -90,6 +93,10 @@ export function ListPagination({
   )
 }
 
+function currentPage(row: HTMLElement) {
+  return row.querySelector<HTMLElement>('[aria-current="page"]')
+}
+
 function PageButton({
   value,
   current,
@@ -105,7 +112,7 @@ function PageButton({
       onClick={() => onPage(value)}
       disabled={value === current}
       aria-current={value === current ? 'page' : undefined}
-      className={`pager-page grid h-8 min-w-8 place-items-center rounded-lg px-2 text-sm font-medium transition ${value === current ? 'cursor-default bg-sage-600 text-white' : 'cursor-pointer text-slate-500 hover:bg-sage-50 hover:text-sage-700'}`}
+      className={`pager-page grid h-8 min-w-8 place-items-center rounded-lg px-2 text-sm font-medium transition ${value === current ? 'cursor-default text-white' : 'cursor-pointer text-slate-500 hover:bg-sage-50 hover:text-sage-700'}`}
     >
       {value}
     </button>

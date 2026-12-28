@@ -246,6 +246,10 @@ test('manual word selection reaches later pages and preserves selections', async
   const words = page.locator('.reading-source-card').first()
   await words.getByRole('button', { name: en.reading.options.manual, exact: true }).click()
   await words.getByRole('checkbox').first().check()
+  // The chosen words stand beside the list, so choosing one does not push the list down.
+  const chosen = (await words.locator('.reading-picked-chips').boundingBox())!
+  const list = (await words.locator('.reading-pick-list').boundingBox())!
+  expect(chosen.x + chosen.width).toBeLessThanOrEqual(list.x)
   for (let i = 0; i < 4; i++)
     await words.getByRole('button', { name: en.words.nextPage, exact: true }).click()
   await expect(words.locator('.reading-pick-list')).toContainText('Selection 104')
@@ -255,6 +259,41 @@ test('manual word selection reaches later pages and preserves selections', async
   await expect(words.locator('.reading-pick-list')).toContainText('Selection 104')
   await expect(words.getByRole('checkbox').last()).toBeChecked()
   await expect(words.locator('.reading-picked-chips')).toContainText('Selection 0')
+})
+
+test('a choice opens and closes its content by gliding', async ({ page, nb }) => {
+  await page.goto(`${nb.base}/study/writing`)
+  await expect(page.locator('.study-setup-actions')).toBeVisible()
+  // Each motion is recorded with its first and last height, whatever the speed of the machine.
+  await page.evaluate(() => {
+    const heights = ((window as unknown as { heights: number[][] }).heights = [] as number[][])
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (keyframes, options) {
+      if (Array.isArray(keyframes))
+        heights.push(keyframes.map((frame) => Math.round(parseFloat(String(frame.height)))))
+      return animate.call(this, keyframes, options)
+    }
+  })
+  await page.getByRole('button', { name: en.reading.topicCustom, exact: true }).click()
+  const field = page.locator('#custom-topic')
+  await expect(field).toBeVisible()
+  await expect
+    .poll(() =>
+      field.evaluate(
+        (element) => element.closest('div[class]')!.parentElement!.getAnimations().length,
+      ),
+    )
+    .toBe(0)
+  await page.getByRole('button', { name: en.reading.topicAutomatic, exact: true }).click()
+  await expect(field).toHaveCount(0)
+  const heights = await page.evaluate(() => (window as unknown as { heights: number[][] }).heights)
+  expect(heights).toHaveLength(2)
+  const open = heights[0][1]
+  expect(open).toBeGreaterThan(40)
+  expect(heights).toEqual([
+    [0, open],
+    [open, 0],
+  ])
 })
 
 test('failed carry shows retry and preserves the writing draft', async ({ page, nb }) => {

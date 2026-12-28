@@ -103,9 +103,6 @@
 .notebook-course-dialog .notebook-language-placeholder {
   font: 400 var(--text-sm)/1.5 var(--font-sans);
 }
-.notebook-course-dialog .notebook-language-results {
-  position: relative;
-}
 .notebook-course-dialog .notebook-color-picker label {
   min-height: 44px;
   border-radius: var(--radius-control);

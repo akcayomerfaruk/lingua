@@ -418,16 +418,15 @@ export function TopicsPage() {
             <p role="status" className="sr-only">
               {isFetching ? t('library.updating') : t('topics.resultCount', { n: total })}
             </p>
-            <LoadingBar active={isFetching || exporting} label={t('library.updating')} />
+            <LoadingBar
+              active={isFetching || exporting}
+              label={t('library.updating')}
+              delay={500}
+            />
             {total === 0 ? (
               <MessageArtwork art={hasFilters ? 'search' : 'topics'} />
             ) : (
-              <ul
-                className={`notebook-list ${isPlaceholderData ? 'is-stale' : ''}`}
-                data-list-start
-                tabIndex={-1}
-                aria-busy={isFetching}
-              >
+              <ul className="notebook-list" data-list-start tabIndex={-1} aria-busy={isFetching}>
                 {visible.map((topic) => (
                   <TopicListRow
                     key={topic.id}

@@ -243,12 +243,22 @@
     "saveError": "Enregistrement impossible. Vos saisies sont conservées.",
     "emptyWeek": "Aucune activité d’étude enregistrée cette semaine.",
     "daySummary": "{{date}} : {{learned}} appris, {{reviewed}} révisés, {{practiced}} séances de pratique.",
-    "startTitle": "Le travail du jour est prêt",
-    "startNext": "À suivre : {{title}}",
     "start": "Commencer",
     "idleTitle": "Rien ne vous attend aujourd’hui",
     "idleHint": "Choisissez un mot de votre cahier ou ajoutez quelque chose.",
-    "idleAction": "Choisir un mot"
+    "idleAction": "Choisir un mot",
+    "nextReview": "À suivre, à réviser",
+    "nextLearning": "À suivre, à apprendre",
+    "openHere": "Votre carnet est ouvert là où vous l’avez laissé.",
+    "order": "D’abord les révisions, puis les nouveautés.",
+    "pileWords_one": "{{count}} mot",
+    "pileWords_other": "{{count}} mots",
+    "pileTopics_one": "{{count}} sujet",
+    "pileTopics_other": "{{count}} sujets",
+    "pileOpen_one": "Ouvert dans le carnet",
+    "pileOpen_other": "Le premier est dans le carnet",
+    "pileFirst_one": "{{title}}",
+    "pileFirst_other": "D’abord : {{title}}"
   },
   "picker": {
     "search": "Rechercher un carnet…",
@@ -503,22 +513,11 @@
     "moreTopic": "Niveau, étiquettes"
   },
   "todayAgenda": {
-    "review": "À réviser",
-    "learning": "En apprentissage",
-    "word_review": "Mots",
-    "topic_review": "Sujets",
-    "word_learning": "Mots",
-    "topic_learning": "Sujets",
-    "count": "{{count}} entrées",
-    "empty_word_review": "Aucun mot à réviser aujourd’hui.",
-    "empty_topic_review": "Aucun sujet à réviser aujourd’hui.",
     "empty_word_learning": "Aucun mot en cours d’apprentissage.",
     "empty_topic_learning": "Aucun sujet en cours d’apprentissage.",
     "repeat": "Réviser",
     "learn": "Apprendre",
-    "showAll": "Tout afficher",
-    "none_review": "Rien à réviser aujourd’hui.",
-    "none_learning": "Aucun apprentissage en cours."
+    "showAll": "Tout afficher"
   },
   "studySelection": {
     "allLevels": "Tous les niveaux",

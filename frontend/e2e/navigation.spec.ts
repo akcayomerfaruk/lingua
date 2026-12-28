@@ -177,7 +177,7 @@ for (const variant of [
     await expect(page.locator('.desk-quick')).toBeVisible()
     // The card that waits for the agenda is a little lower on phones, so the footer is measured after it.
     await expect(page.locator('.today-start:not(.is-loading)')).toBeVisible()
-    await expect(page.locator('.today-agenda-groups')).toHaveCount(0)
+    await expect(page.locator('.today-piles')).toHaveCount(0)
     await expect(page.locator('.today-week-strip')).toBeVisible()
     if (variant.name === 'desktop') {
       await page.locator('.notebook-switcher-trigger').click()
@@ -353,7 +353,10 @@ test('the responsive notebook menu switches sections safely and opens the existi
   await creation.getByRole('option', { name: /German/ }).click()
   await page.goBack()
   await expect(page).toHaveURL(english + '/today')
-  await expect(creation.locator('[data-language-field="target"] button')).toContainText('German')
+  await expect(creation.getByRole('option')).toHaveCount(0)
+  await expect(
+    creation.locator('[data-language-field="target"] .notebook-language-trigger'),
+  ).toContainText('German')
   await creation.getByRole('button', { name: 'Cancel', exact: true }).click()
   await page
     .getByRole('dialog', { name: 'Are you sure?' })

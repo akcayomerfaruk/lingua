@@ -4,6 +4,7 @@ import { SUPPORTED_LANGS, setUiLang } from '../i18n'
 import { NavigationIcon } from './NavigationIcon'
 import { NotebookChevron } from './NotebookChevron'
 import { MenuOption, NotebookMenu } from './NotebookMenu'
+import { SmoothHeight } from './SmoothHeight'
 
 const languageNames: Record<string, string> = {
   en: 'English',
@@ -49,7 +50,9 @@ export function UiLangMenuItem({ onPick }: { onPick: () => void }) {
         <small lang={current}>{languageNames[current] ?? current}</small>
         <NotebookChevron />
       </button>
-      {open && <UiLangOptions onPick={onPick} />}
+      <SmoothHeight open={open}>
+        <UiLangOptions onPick={onPick} />
+      </SmoothHeight>
     </section>
   )
 }

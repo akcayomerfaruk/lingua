@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { visibleBottom } from '../lib/menuPlacement'
+import { useFieldMenu } from '../hooks/useFieldMenu'
+import { MenuPresence } from './MenuPresence'
 import { NavigationIcon } from './NavigationIcon'
 import { NotebookChevron } from './NotebookChevron'
 
@@ -32,11 +33,12 @@ export function SearchableSelect({
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState<string | null>(null)
   const [active, setActive] = useState(0)
-  const [placement, setPlacement] = useState({ up: false, height: 240 })
   const selectedLabel = value ? (options.find((option) => option.value === value)?.label ?? '') : ''
   const filtered = options.filter((option) =>
     normalize(option.label).includes(normalize(query ?? '')),
   )
+
+  useFieldMenu(open, root, input, list)
 
   useEffect(() => {
     if (!open) return
@@ -51,12 +53,6 @@ export function SearchableSelect({
   }, [active, open, query])
 
   function expand() {
-    const rect = input.current!.getBoundingClientRect()
-    const boundary = root.current?.closest('.entry-dialog-body')?.getBoundingClientRect()
-    const above = rect.top - Math.max(8, boundary?.top ?? 8)
-    const below = Math.min(visibleBottom() - 8, boundary?.bottom ?? Infinity) - rect.bottom
-    const up = below < Math.min(240, options.length * 42 + 12) && above > below
-    setPlacement({ up, height: Math.max(44, Math.min(240, (up ? above : below) - 8)) })
     setActive(
       Math.max(
         0,
@@ -144,36 +140,38 @@ export function SearchableSelect({
         }}
       />
       <NotebookChevron />
-      {open && (
-        <div
-          ref={list}
-          id={`${id}-list`}
-          role="listbox"
-          aria-label={label}
-          className={`menu-panel searchable-select-menu ${placement.up ? 'opens-up' : ''}`}
-          style={{ maxHeight: placement.height }}
-        >
-          {filtered.map((option, index) => (
-            <button
-              key={option.value}
-              id={`${id}-option-${index}`}
-              type="button"
-              role="option"
-              tabIndex={-1}
-              aria-selected={option.value === value}
-              data-index={index}
-              className={`menu-option ${index === active ? 'is-highlighted' : ''} ${option.value === value ? 'is-selected' : ''}`}
-              onPointerDown={(event) => event.preventDefault()}
-              onPointerMove={() => setActive(index)}
-              onClick={() => choose(index)}
-            >
-              <span>{option.label}</span>
-              {option.value === value && <NavigationIcon name="check" />}
-            </button>
-          ))}
-          {!filtered.length && <p role="status">{t('usability.noMatches')}</p>}
-        </div>
-      )}
+      <MenuPresence>
+        {open && (
+          <div
+            ref={list}
+            id={`${id}-list`}
+            role="listbox"
+            aria-label={label}
+            popover="manual"
+            className="menu-panel field-menu"
+          >
+            {filtered.map((option, index) => (
+              <button
+                key={option.value}
+                id={`${id}-option-${index}`}
+                type="button"
+                role="option"
+                tabIndex={-1}
+                aria-selected={option.value === value}
+                data-index={index}
+                className={`menu-option ${index === active ? 'is-highlighted' : ''} ${option.value === value ? 'is-selected' : ''}`}
+                onPointerDown={(event) => event.preventDefault()}
+                onPointerMove={() => setActive(index)}
+                onClick={() => choose(index)}
+              >
+                <span>{option.label}</span>
+                {option.value === value && <NavigationIcon name="check" />}
+              </button>
+            ))}
+            {!filtered.length && <p role="status">{t('usability.noMatches')}</p>}
+          </div>
+        )}
+      </MenuPresence>
     </div>
   )
 }

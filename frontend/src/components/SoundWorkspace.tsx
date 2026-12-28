@@ -10,7 +10,9 @@ import { useConfirm } from '../hooks/useConfirm'
 import { usePracticeSession } from '../hooks/usePracticeSession'
 import { TransientNotice } from './TransientNotice'
 import { StudyBackControl } from './StudyBackControl'
+import { useSlidingIndicator } from '../hooks/useSlidingIndicator'
 import { ReadingSelect } from './ReadingSelect'
+import { SmoothHeight } from './SmoothHeight'
 import { ChatLexicon } from './ChatLexicon'
 import { PracticeFinishDialog } from './PracticeFinishDialog'
 import '../sound.css'
@@ -84,6 +86,7 @@ export function SoundWorkspace({
       : t('sound.sentence', { n: (sound?.segments.findIndex((s) => s.id === scope) ?? 0) + 1 })
   const takePath = `${practicePath(courseId)}/${initial.id}/recordings`
   const referenceTitle = session.state.material?.title
+  const scopesRow = useSlidingIndicator<HTMLDivElement>(`${scope}:${sound?.segments.length ?? 0}`)
   const partIndex = sound?.segments.findIndex((s) => s.id === scope) ?? -1
   function stopPlayback() {
     if (loopTimer.current) clearTimeout(loopTimer.current)
@@ -386,7 +389,13 @@ export function SoundWorkspace({
         side={
           <>
             {segments.length > 0 && (
-              <div className="sound-scopes" role="group" aria-label={t('sound.choosePart')}>
+              <div
+                ref={scopesRow}
+                className="sound-scopes"
+                role="group"
+                aria-label={t('sound.choosePart')}
+              >
+                <span className="sound-scopes-indicator" aria-hidden="true" />
                 <button
                   disabled={locked || !!pending}
                   aria-pressed={scope === 'all'}
@@ -423,7 +432,7 @@ export function SoundWorkspace({
                   />
                   {t('sound.repeatPart')}
                 </label>
-                {repeat && (
+                <SmoothHeight open={repeat} className="sound-gap">
                   <ReadingSelect
                     label={t('sound.pauseBetween')}
                     value={String(gap)}
@@ -433,7 +442,7 @@ export function SoundWorkspace({
                       label: t('sound.seconds', { count: v }),
                     }))}
                   />
-                )}
+                </SmoothHeight>
               </div>
             )}
             {mode === 'pronunciation' && (

@@ -1,14 +1,4 @@
-/* Today's notebook entries: four independent, bounded card stacks. */
-.today-agenda {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-  align-items: stretch;
-}
-.today-agenda-groups {
-  display: grid;
-  gap: 32px;
-}
+/* The mark of the open notebook on its cover. */
 .desk-cover .notebook-current-check {
   display: block;
   margin: 7px auto 0;

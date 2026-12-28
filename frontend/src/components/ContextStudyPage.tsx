@@ -271,7 +271,7 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
     }
     // Translation changes must not reopen a finished lesson or discard its state.
   }, [id, kind, lessonId, entryId, isLesson, isWord, qc, openingRequest])
-  function update(values: Record<string, string | null>, replace = false) {
+  function update(values: Record<string, string | null>, replace = false, turning = false) {
     setParams(
       (current) => {
         const next = new URLSearchParams(current)
@@ -281,7 +281,8 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
         }
         return next
       },
-      { replace, state: location.state },
+      // Only turning a page leads to the top; what is done afterwards stays in place.
+      { replace, state: { ...location.state, listStart: turning } },
     )
   }
   const pickerParams = new URLSearchParams(params)
@@ -313,7 +314,7 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
   function changePage(value: number) {
     focusPage.current = true
     grid.current?.focus({ preventScroll: true })
-    update({ page: value > 1 ? String(value) : null })
+    update({ page: value > 1 ? String(value) : null }, false, true)
   }
   function onEntryCreated(term: string) {
     if (mode === 'learn') savedTerm.current = term
@@ -401,7 +402,7 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
               <LoadingState label={t('common.loading')} />
             </section>
           ) : (
-            <section className="studio-paper vocabulary-picker">
+            <section key={mode} className="studio-paper vocabulary-picker content-appear">
               <div className="path-heading">
                 <div>
                   <h2>{t(isWord ? 'path.chooseWord' : 'path.chooseTopic')}</h2>
@@ -456,8 +457,18 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
                   )}
                 </div>
               </div>
-              <LoadingBar active={fetching && !entries.isPending} label={t('common.loading')} />
-              <div ref={grid} tabIndex={-1} className="study-picker-grid" aria-busy={fetching}>
+              <LoadingBar
+                active={fetching && !entries.isPending}
+                label={t('common.loading')}
+                delay={500}
+              />
+              <div
+                ref={grid}
+                data-list-start
+                tabIndex={-1}
+                className="study-picker-grid"
+                aria-busy={fetching}
+              >
                 {entries.isPending ? (
                   <LoadingState label={t('common.loading')} />
                 ) : entries.isError ? (

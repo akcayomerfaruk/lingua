@@ -5,6 +5,7 @@ import { useNotebookPopover } from '../hooks/useNotebookPopover'
 import { LabelColorPalette } from './LabelColorPalette'
 import { NavigationIcon } from './NavigationIcon'
 import { labelColor, LABEL_COLOR_OPTIONS, LABEL_PALETTE } from './labelColors'
+import { SmoothHeight } from './SmoothHeight'
 import { ErrorNotice } from './ErrorNotice'
 
 export function EntryLabelPicker({
@@ -158,7 +159,7 @@ export function EntryLabelPicker({
           {t('labels.new')}
         </button>
       </div>
-      {adding && (
+      <SmoothHeight open={adding}>
         <div className="entry-label-create">
           <div className="entry-label-name">
             <label className="field-label" htmlFor={nameId}>
@@ -226,7 +227,7 @@ export function EntryLabelPicker({
             {t('labels.add')}
           </button>
         </div>
-      )}
+      </SmoothHeight>
       {labels.isError && (
         <ErrorNotice onRetry={() => void labels.refetch()}>{t('desk.loadError')}</ErrorNotice>
       )}

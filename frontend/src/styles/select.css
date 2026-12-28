@@ -14,18 +14,3 @@
   pointer-events: none;
   color: var(--color-slate-500);
 }
-.searchable-select-menu {
-  position: absolute;
-  z-index: 60;
-  inset-inline: 0;
-  top: calc(100% + 6px);
-}
-.searchable-select-menu.opens-up {
-  top: auto;
-  bottom: calc(100% + 6px);
-}
-.searchable-select-menu p {
-  padding: 10px;
-  color: var(--color-slate-500);
-  font-size: var(--text-sm);
-}

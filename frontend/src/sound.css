@@ -21,6 +21,8 @@
 }
 /* The sentences: one is worked on at a time. */
 .sound-scopes {
+  position: relative;
+  isolation: isolate;
   display: grid;
   gap: 4px;
   max-height: 260px;
@@ -29,6 +31,30 @@
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
+}
+.sound-scopes-indicator {
+  position: absolute;
+  z-index: -1;
+  left: var(--tab-left, 0);
+  top: var(--tab-top, 0);
+  width: var(--tab-width, 0);
+  height: var(--tab-height, 0);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--color-white) 75%, transparent);
+  pointer-events: none;
+  visibility: hidden;
+}
+.sound-scopes[data-indicator-ready] > .sound-scopes-indicator {
+  visibility: visible;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sound-scopes[data-indicator-animate] > .sound-scopes-indicator {
+    transition:
+      left 0.25s cubic-bezier(0.2, 0.7, 0.2, 1),
+      top 0.25s cubic-bezier(0.2, 0.7, 0.2, 1),
+      width 0.25s cubic-bezier(0.2, 0.7, 0.2, 1),
+      height 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
 }
 .sound-scopes > button {
   min-height: 42px;
@@ -43,7 +69,7 @@
   background: color-mix(in srgb, var(--color-white) 45%, transparent);
 }
 .sound-scopes > button[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--color-white) 75%, transparent);
+  background: none;
   color: var(--study-page-ink, var(--spread-clay-dark));
   font-weight: 500;
 }
@@ -60,7 +86,9 @@
 }
 .sound-loop {
   display: grid;
-  gap: 10px;
+}
+.sound-gap {
+  padding-top: 10px;
 }
 .sound-workspace .sound-repeat {
   display: flex;

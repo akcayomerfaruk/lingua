@@ -56,12 +56,27 @@ test('filters leave one step in history and turning a page returns to its start'
   await page.keyboard.press('Escape')
   await expect(page.locator('.notebook-list > li')).toHaveCount(10)
 
+  // The word on the right stays until the next one is there; no hint flashes in between.
+  await page.route('**/words/*', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await route.continue()
+  })
+  await page.evaluate((hint) => {
+    const seen = ((window as unknown as { hints: number }).hints = 0)
+    new MutationObserver(() => {
+      if (document.querySelector('.notebook-detail-panel')?.textContent?.includes(hint))
+        (window as unknown as { hints: number }).hints = seen + 1
+    }).observe(document.body, { subtree: true, childList: true, characterData: true })
+  }, en.notebook.selectHint)
+  await page.setViewportSize({ width: 1280, height: 600 })
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
   await page.getByRole('button', { name: en.words.nextPage }).click()
   await expect(page.locator('.notebook-list > li')).toHaveCount(4)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  const first = await page.locator('.notebook-list .notebook-row-term > span').first().textContent()
+  await expect(page.locator('.notebook-detail-panel h2').first()).toHaveText(first!)
+  expect(await page.evaluate(() => (window as unknown as { hints: number }).hints)).toBe(0)
   await expect(page.locator('.notebook-list')).toBeFocused()
-  await expect
-    .poll(() => page.locator('.notebook-list').evaluate((list) => list.getBoundingClientRect().top))
-    .toBeGreaterThanOrEqual(0)
   await back(page, /B2/)
   await expect(page.locator('.notebook-list > li')).toHaveCount(10)
   await back(page, /\/today$/)
@@ -783,7 +798,10 @@ test('opening a part of an entry grows smoothly and moves nothing sideways', asy
   const height = () => part.evaluate((element) => element.getBoundingClientRect().height)
   const closed = await height()
   expect(await entry.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(false)
-  // Every frame between closed and open is recorded.
+  // Slowed down, so that a slow machine also paints heights between closed and open.
+  await page.addStyleTag({
+    content: 'details::details-content { transition-duration: 2s !important }',
+  })
   await part.evaluate((element) => {
     const frames = ((window as unknown as { frames: number[] }).frames = [] as number[])
     const record = () => {
@@ -793,12 +811,12 @@ test('opening a part of an entry grows smoothly and moves nothing sideways', asy
     record()
   })
   await part.locator('summary').click()
-  await expect.poll(height).toBeGreaterThan(closed + 100)
   await expect
-    .poll(() => entry.evaluate((element) => element.scrollHeight > element.clientHeight))
-    .toBe(true)
-  await page.waitForTimeout(350)
+    .poll(() => part.evaluate((element) => getComputedStyle(element, '::details-content').opacity))
+    .toBe('1')
+  expect(await entry.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true)
   const open = await height()
+  expect(open).toBeGreaterThan(closed + 100)
   const frames = await page.evaluate(() => (window as unknown as { frames: number[] }).frames)
   expect(frames.filter((value) => value > closed + 1 && value < open - 1).length).toBeGreaterThan(2)
   expect(await right()).toEqual(before)
@@ -858,4 +876,57 @@ test('two filters chosen in quick succession are both kept', async ({ page, nb }
     [first, second],
   )
   await expect(page).toHaveURL(/status=new&status=learning/)
+})
+
+test('lists and tooltips stand above the page: they move nothing and are never cut off', async ({
+  page,
+  nb,
+}) => {
+  await nb.addWord('humid', 'nemli')
+  const visible = (selector: string) =>
+    page.locator(selector).evaluate((element) => {
+      const box = element.getBoundingClientRect()
+      const bar = document.querySelector('.notebook-masthead')!.getBoundingClientRect()
+      const dialog = document.querySelector('[aria-modal="true"]')
+      // elementFromPoint does not see a tooltip, so its layer and place are checked instead.
+      return (
+        element.matches(':popover-open') &&
+        box.top >= (dialog ? 0 : bar.bottom) &&
+        box.left >= 0 &&
+        box.right <= document.documentElement.clientWidth &&
+        box.bottom <= window.innerHeight
+      )
+    })
+
+  // The languages of a new notebook open over the form instead of pushing it down.
+  for (const size of [
+    { width: 1280, height: 800 },
+    { width: 1280, height: 520 },
+    { width: 390, height: 700 },
+  ]) {
+    await page.setViewportSize(size)
+    await page.goto('/languages?create=1')
+    const next = page.locator('[data-language-field="native"]')
+    const before = await next.boundingBox()
+    await page.locator('.notebook-language-trigger').first().click()
+    await expect(page.locator('.notebook-language-options')).toBeVisible()
+    expect(await next.boundingBox()).toEqual(before)
+    expect(await visible('.notebook-language-options')).toBe(true)
+  }
+
+  // A list that opens upwards stops below the top bar.
+  await page.setViewportSize({ width: 1200, height: 520 })
+  await page.goto(`${nb.base}/study/writing`)
+  await expect(page.locator('.study-setup-actions')).toBeVisible()
+  await page.locator('.reading-select-trigger').first().click()
+  await expect(page.locator('.field-menu')).toBeVisible()
+  expect(await visible('.field-menu')).toBe(true)
+
+  // The speech button at the top of the entry shows its whole name.
+  await page.goto(`${nb.base}/words`)
+  await page.locator('.entry-detail .speech-control').first().hover()
+  await expect(page.locator('.app-tooltip')).toHaveText(en.words.speak)
+  expect(await visible('.app-tooltip')).toBe(true)
+  await page.mouse.move(2, 300)
+  await expect(page.locator('.app-tooltip')).toHaveCount(0)
 })

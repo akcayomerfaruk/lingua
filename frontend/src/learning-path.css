@@ -605,14 +605,6 @@
     font-weight: 400;
     text-align: start;
   }
-  .study-search-options .reading-select-menu {
-    inset-inline: 0 auto;
-    width: max-content;
-    min-width: 11rem;
-  }
-  .study-search-options > .reading-select + .reading-select .reading-select-menu {
-    inset-inline: auto 0;
-  }
   .study-tabbed > .study-tabs + section.studio-paper.vocabulary-picker {
     gap: 10px;
     padding-top: 18px;
@@ -1156,10 +1148,6 @@
   background: var(--color-sage-100);
   border-color: var(--color-sage-400);
   color: var(--color-sage-800);
-}
-.lesson-example-grid .speech-control::after {
-  inset-inline-start: auto;
-  inset-inline-end: 0;
 }
 .lesson-intro-bar {
   position: sticky;

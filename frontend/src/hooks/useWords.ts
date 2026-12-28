@@ -1,4 +1,5 @@
 import {
+  hashKey,
   keepPreviousData,
   queryOptions,
   useMutation,
@@ -56,11 +57,18 @@ export function wordDetailKey(languageId: number, wordId: number | null) {
   return [...base(languageId), 'detail', wordId] as const
 }
 
-export function useWordDetail(languageId: number, wordId: number | null) {
+/** With `keepShown` the word on screen stays until the next one of the same notebook has arrived. */
+export function useWordDetail(languageId: number, wordId: number | null, keepShown = false) {
   return useQuery({
     queryKey: wordDetailKey(languageId, wordId),
     queryFn: () => wordsApi.get(languageId, wordId!),
     enabled: languageId > 0 && wordId != null,
+    placeholderData: (shown, query) =>
+      keepShown &&
+      wordId != null &&
+      query?.queryHash === hashKey(wordDetailKey(languageId, shown?.id ?? null))
+        ? shown
+        : undefined,
   })
 }
 

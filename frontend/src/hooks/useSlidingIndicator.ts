@@ -22,8 +22,14 @@ export function useSlidingIndicator<T extends HTMLElement>(
       }
       const rect = active.getBoundingClientRect()
       const origin = element.getBoundingClientRect()
-      element.style.setProperty('--tab-left', `${rect.left - origin.left - element.clientLeft}px`)
-      element.style.setProperty('--tab-top', `${rect.top - origin.top - element.clientTop}px`)
+      element.style.setProperty(
+        '--tab-left',
+        `${rect.left - origin.left - element.clientLeft + element.scrollLeft}px`,
+      )
+      element.style.setProperty(
+        '--tab-top',
+        `${rect.top - origin.top - element.clientTop + element.scrollTop}px`,
+      )
       element.style.setProperty('--tab-width', `${rect.width}px`)
       element.style.setProperty('--tab-height', `${rect.height}px`)
       element.dataset.indicatorReady = 'true'

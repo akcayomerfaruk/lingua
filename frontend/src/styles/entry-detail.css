@@ -272,30 +272,6 @@
   align-items: center;
   justify-content: center;
 }
-.speech-control::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  bottom: calc(100% + 7px);
-  inset-inline-end: 0;
-  z-index: 60;
-  width: max-content;
-  max-width: 220px;
-  padding: 6px 9px;
-  border: 1px solid var(--color-sage-200);
-  border-radius: var(--radius-control);
-  background: var(--color-white);
-  color: var(--color-slate-700);
-  font: 400 var(--text-xs)/1.4 var(--font-sans);
-  white-space: normal;
-  text-align: start;
-  box-shadow: var(--shadow-rest);
-  pointer-events: none;
-  visibility: hidden;
-}
-.speech-control:hover::after,
-.speech-control:focus-visible::after {
-  visibility: visible;
-}
 .speech-control:focus-visible {
   outline: 2px solid var(--color-sage-600);
   outline-offset: 2px;

@@ -4,9 +4,22 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { learningPathApi, type AgendaGroup, type AgendaPage } from '../api/learningPath'
 import { localDayKey } from '../lib/localDayKey'
+import type { Language } from '../types'
 import { NavigationIcon } from './NavigationIcon'
 
-export function ContextAgenda({ courseId, base }: { courseId: number; base: string }) {
+// Reviews lose value when they wait, so they come before new material.
+const GROUPS: AgendaGroup[] = ['word_review', 'topic_review', 'word_learning', 'topic_learning']
+
+const isWord = (group: AgendaGroup) => group.startsWith('word_')
+const isReview = (group: AgendaGroup) => group.endsWith('_review')
+
+function studyUrl(base: string, group: AgendaGroup, id?: number) {
+  const list = `${base}/study/${isWord(group) ? 'vocabulary' : 'topics'}?mode=${isReview(group) ? 'review' : 'learn'}`
+  return id === undefined ? list : `${list}&${isWord(group) ? 'word' : 'topic'}=${id}`
+}
+
+/** What waits today: the next entry lies open in the notebook, the rest is in piles beside it. */
+export function ContextAgenda({ course, base }: { course: Language; base: string }) {
   const { t } = useTranslation()
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
@@ -16,211 +29,172 @@ export function ContextAgenda({ courseId, base }: { courseId: number; base: stri
   const day = localDayKey(now)
   const queries = useQueries({
     queries: GROUPS.map((group) => ({
-      queryKey: ['languages', courseId, 'agenda', group, day, 1, 1],
-      queryFn: () => learningPathApi.agenda(courseId, group),
+      queryKey: ['languages', course.id, 'agenda', group, day, 1, 1],
+      queryFn: () => learningPathApi.agenda(course.id, group),
     })),
   })
   if (queries.some((query) => query.isError))
     return (
       <div role="alert" className="today-start">
-        <p className="today-start-next">{t('desk.loadError')}</p>
-        <button
-          type="button"
-          className="btn-secondary spread-action"
-          onClick={() => queries.forEach((query) => void query.refetch())}
-        >
-          {t('insights.retry')}
-        </button>
+        <div className="today-start-pages">
+          <div className="today-start-copy">
+            <p className="today-start-detail">{t('desk.loadError')}</p>
+          </div>
+          <div className="today-start-side">
+            <button
+              type="button"
+              className="btn-secondary spread-action"
+              onClick={() => queries.forEach((query) => void query.refetch())}
+            >
+              {t('insights.retry')}
+            </button>
+          </div>
+        </div>
       </div>
     )
   if (queries.some((query) => !query.data))
     return (
       <div role="status" className="today-start is-loading">
-        {t('common.loading')}
+        <div className="today-start-pages">
+          <div className="today-start-copy">{t('common.loading')}</div>
+          <div className="today-start-side" />
+        </div>
       </div>
     )
   const pages = Object.fromEntries(
     GROUPS.map((group, index) => [group, queries[index].data]),
   ) as Record<AgendaGroup, AgendaPage>
-  const kinds = (['review', 'learning'] as const).map((kind) => {
-    const groups = [`word_${kind}`, `topic_${kind}`] as AgendaGroup[]
-    return { kind, groups, total: groups.reduce((sum, group) => sum + pages[group].total, 0) }
-  })
+  const next = GROUPS.find((group) => pages[group].items.length > 0)
   return (
     <>
-      <TodayStart base={base} pages={pages} review={kinds[0].total} learning={kinds[1].total} />
-      {kinds.some(({ total }) => total > 0) && (
-        <div className="today-agenda-groups">
-          {kinds.map(({ kind, groups, total }) => (
-            <section
-              key={kind}
-              className={`today-agenda-group is-${kind}`}
-              aria-labelledby={`today-${kind}`}
-            >
-              <h2 id={`today-${kind}`} className="notebook-section-title">
-                {t(kind === 'review' ? 'todayAgenda.repeat' : 'todayAgenda.learn')}
-              </h2>
-              {total === 0 ? (
-                <p className="today-agenda-empty">{t(`todayAgenda.none_${kind}`)}</p>
-              ) : (
-                <div className="today-agenda">
-                  {groups.map((group) => (
-                    <AgendaSection key={group} base={base} group={group} page={pages[group]} />
-                  ))}
-                </div>
-              )}
-            </section>
-          ))}
-        </div>
-      )}
+      <OpenNotebook course={course} base={base} group={next} item={next && pages[next].items[0]} />
+      {(['review', 'learning'] as const).map((kind) => {
+        const waiting = GROUPS.filter(
+          (group) => isReview(group) === (kind === 'review') && pages[group].total > 0,
+        )
+        return (
+          waiting.length > 0 && (
+            <ul key={kind} className={`today-piles is-${kind}`}>
+              {waiting.map((group) => (
+                <Pile
+                  key={group}
+                  base={base}
+                  group={group}
+                  page={pages[group]}
+                  isOpen={group === next}
+                />
+              ))}
+            </ul>
+          )
+        )
+      })}
     </>
   )
 }
 
-// Reviews lose value when they wait, so they come before new material.
-const GROUPS: AgendaGroup[] = ['word_review', 'topic_review', 'word_learning', 'topic_learning']
-
-function studyUrl(base: string, group: AgendaGroup, id?: number) {
-  const isWord = group.startsWith('word_')
-  const list = `${base}/study/${isWord ? 'vocabulary' : 'topics'}?mode=${group.endsWith('_review') ? 'review' : 'learn'}`
-  return id === undefined ? list : `${list}&${isWord ? 'word' : 'topic'}=${id}`
-}
-
-function TodayStart({
+function OpenNotebook({
+  course,
   base,
-  pages,
-  review,
-  learning,
+  group,
+  item,
 }: {
+  course: Language
   base: string
-  pages: Record<AgendaGroup, AgendaPage>
-  review: number
-  learning: number
+  group?: AgendaGroup
+  item?: AgendaPage['items'][number]
 }) {
   const { t } = useTranslation()
-  const group = GROUPS.find((name) => pages[name].items.length > 0)
-  const next = group && pages[group].items[0]
+  if (!group || !item)
+    return (
+      <section className="today-start is-idle" aria-labelledby="today-start">
+        <div className="today-start-pages">
+          <div className="today-start-copy">
+            <h2 id="today-start">{t('desk.idleTitle')}</h2>
+          </div>
+          <div className="today-start-side">
+            <p className="today-start-detail">{t('desk.idleHint')}</p>
+            <Link
+              className="btn-primary spread-action"
+              state={{ from: 'today' }}
+              to={studyUrl(base, 'word_learning')}
+            >
+              {t('desk.idleAction')}
+              <NavigationIcon name="forward" />
+            </Link>
+          </div>
+        </div>
+      </section>
+    )
   return (
     <section className="today-start" aria-labelledby="today-start">
-      <div className="today-start-copy">
-        <h2 id="today-start">{t(next ? 'desk.startTitle' : 'desk.idleTitle')}</h2>
-        {next ? (
-          <>
-            <p className="today-start-next">{t('desk.startNext', { title: next.title })}</p>
-            <ul className="today-start-counts">
-              {review > 0 && (
-                <li className="is-review">
-                  {t('todayAgenda.repeat')} <strong>{review}</strong>
-                </li>
-              )}
-              {learning > 0 && (
-                <li className="is-learning">
-                  {t('todayAgenda.learn')} <strong>{learning}</strong>
-                </li>
-              )}
-            </ul>
-          </>
-        ) : (
-          <p className="today-start-next">{t('desk.idleHint')}</p>
-        )}
+      <div className="today-start-pages">
+        <div className="today-start-copy">
+          <p className="today-start-label">
+            {t(isReview(group) ? 'desk.nextReview' : 'desk.nextLearning')}
+          </p>
+          <h2
+            id="today-start"
+            lang={course.target_language.code}
+            className={item.title.length > 16 ? 'is-long' : undefined}
+          >
+            {item.title}
+          </h2>
+          {item.detail && <p className="today-start-detail">{item.detail}</p>}
+          {item.level && <span className="notebook-entry-chip">{item.level}</span>}
+        </div>
+        <div className="today-start-side">
+          <p className="today-start-note">{t('desk.openHere')}</p>
+          <p className="today-start-order">{t('desk.order')}</p>
+          <Link
+            className="btn-primary spread-action"
+            state={{ from: 'today' }}
+            to={studyUrl(base, group, item.id)}
+          >
+            {t('desk.start')}
+            <NavigationIcon name="forward" />
+          </Link>
+        </div>
       </div>
-      <Link
-        className="btn-primary spread-action"
-        state={{ from: 'today' }}
-        to={group && next ? studyUrl(base, group, next.id) : studyUrl(base, 'word_learning')}
-      >
-        {t(next ? 'desk.start' : 'desk.idleAction')}
-        <NavigationIcon name="forward" />
-      </Link>
     </section>
   )
 }
 
-function AgendaSection({
+function Pile({
   base,
   group,
-  page,
+  page: { total, items },
+  isOpen,
 }: {
   base: string
   group: AgendaGroup
   page: AgendaPage
+  isOpen: boolean
 }) {
   const { t } = useTranslation()
-  const {
-    total,
-    items: [preview],
-  } = page
-  const headingId = `today-${group}`
-  const review = group.endsWith('_review')
   return (
-    <section
-      className={`today-agenda-section ${review ? 'is-review' : 'is-learning'} ${total === 0 ? 'is-empty' : ''}`}
-      aria-labelledby={headingId}
-    >
-      <header>
-        <div className="today-agenda-label">
-          <h3 id={headingId}>{t(`todayAgenda.${group}`)}</h3>
-          <span
-            className="today-agenda-count"
-            aria-label={t('todayAgenda.count', { count: total })}
-          >
-            {total}
+    <li>
+      <Link
+        className="today-pile"
+        data-group={group}
+        data-stack={Math.min(2, total - 1)}
+        state={{ from: 'today' }}
+        to={studyUrl(base, group)}
+      >
+        <span className="today-pile-card">
+          <span className="today-pile-action">
+            {t(isReview(group) ? 'todayAgenda.repeat' : 'todayAgenda.learn')}
+            <NavigationIcon name={isWord(group) ? 'words' : 'topics'} />
           </span>
-        </div>
-        {total > 0 && (
-          <Link className="today-show-all" to={studyUrl(base, group)} state={{ from: 'today' }}>
-            {t('todayAgenda.showAll')}
-          </Link>
-        )}
-      </header>
-      {total === 0 && <p className="today-agenda-empty">{t(`todayAgenda.empty_${group}`)}</p>}
-      {preview && (
-        <div className="deck" data-stack={Math.min(2, total - 1)}>
-          <AgendaCard item={preview} base={base} group={group} />
-        </div>
-      )}
-    </section>
-  )
-}
-
-function AgendaCard({
-  item,
-  base,
-  group,
-}: {
-  item: AgendaPage['items'][number]
-  base: string
-  group: AgendaGroup
-}) {
-  const { t } = useTranslation()
-  const isWord = group.startsWith('word_')
-  const isReview = group.endsWith('_review')
-  const action = t(isReview ? 'todayAgenda.repeat' : 'todayAgenda.learn')
-  const to = studyUrl(base, group, item.id)
-  const className = `today-entry-card ${isWord ? 'is-word' : 'is-topic'} ${isReview ? 'is-review-card' : 'is-learning-card'}`
-  const copy = (
-    <>
-      {item.level && <span className="notebook-entry-chip today-entry-level">{item.level}</span>}
-      <div className="today-entry-copy">
-        <strong>{item.title}</strong>
-        {item.detail && <p>{item.detail}</p>}
-      </div>
-    </>
-  )
-  return (
-    <article className={className}>
-      {copy}
-      <div className="today-entry-bottom">
-        <Link
-          className="today-entry-action"
-          aria-label={`${action}: ${item.title}`}
-          to={to}
-          state={{ from: 'today' }}
-        >
-          {action}
-          <NavigationIcon name="forward" />
-        </Link>
-      </div>
-    </article>
+          <span className="today-pile-count">
+            {t(isWord(group) ? 'desk.pileWords' : 'desk.pileTopics', { count: total })}
+          </span>
+          <span className="today-pile-first">
+            {isOpen
+              ? t('desk.pileOpen', { count: total })
+              : items[0] && t('desk.pileFirst', { count: total, title: items[0].title })}
+          </span>
+        </span>
+      </Link>
+    </li>
   )
 }

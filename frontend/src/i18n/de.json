@@ -243,12 +243,22 @@
     "saveError": "Speichern fehlgeschlagen. Deine Eingaben bleiben erhalten.",
     "emptyWeek": "Diese Woche wurde noch keine Lernaktivität erfasst.",
     "daySummary": "{{date}}: {{learned}} gelernt, {{reviewed}} wiederholt, {{practiced}} Übungseinheiten.",
-    "startTitle": "Dein Lernstoff für heute ist bereit",
-    "startNext": "Als Nächstes: {{title}}",
     "start": "Starten",
     "idleTitle": "Heute wartet nichts",
     "idleHint": "Wähle ein Wort aus deinem Heft oder füge etwas Neues hinzu.",
-    "idleAction": "Wort wählen"
+    "idleAction": "Wort wählen",
+    "nextReview": "Als Nächstes wiederholen",
+    "nextLearning": "Als Nächstes lernen",
+    "openHere": "Dein Heft liegt da, wo du aufgehört hast.",
+    "order": "Erst wiederholen, dann Neues.",
+    "pileWords_one": "{{count}} Wort",
+    "pileWords_other": "{{count}} Wörter",
+    "pileTopics_one": "{{count}} Thema",
+    "pileTopics_other": "{{count}} Themen",
+    "pileOpen_one": "Im Heft aufgeschlagen",
+    "pileOpen_other": "Erster Eintrag im Heft",
+    "pileFirst_one": "{{title}}",
+    "pileFirst_other": "Zuerst: {{title}}"
   },
   "picker": {
     "search": "Hefte durchsuchen…",
@@ -503,22 +513,11 @@
     "moreTopic": "Niveau, Labels"
   },
   "todayAgenda": {
-    "review": "Zur Wiederholung fällig",
-    "learning": "Wird gelernt",
-    "word_review": "Wörter",
-    "topic_review": "Themen",
-    "word_learning": "Wörter",
-    "topic_learning": "Themen",
-    "count": "{{count}} Einträge",
-    "empty_word_review": "Heute sind keine Wörter fällig.",
-    "empty_topic_review": "Heute sind keine Themen fällig.",
     "empty_word_learning": "Zurzeit werden keine Wörter gelernt.",
     "empty_topic_learning": "Zurzeit werden keine Themen gelernt.",
     "repeat": "Wiederholen",
     "learn": "Lernen",
-    "showAll": "Alle anzeigen",
-    "none_review": "Heute gibt es nichts zu wiederholen.",
-    "none_learning": "Zurzeit lernst du nichts Neues."
+    "showAll": "Alle anzeigen"
   },
   "studySelection": {
     "allLevels": "Alle Niveaus",

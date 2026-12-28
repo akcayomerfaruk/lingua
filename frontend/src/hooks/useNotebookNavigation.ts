@@ -1,4 +1,3 @@
-import { visibleTop } from '../lib/menuPlacement'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useLocation, useNavigationType } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -21,7 +20,7 @@ function lessonTarget(path: string, search: string) {
     .join('')
 }
 
-/** Where turning a page of a list leads: its first entry, unless that is already in view. */
+/** Turning a page of a list leads to the top of the screen and moves the focus to the list. */
 function listStart(state: unknown, pathname: string) {
   if (!(state as { listStart?: boolean } | null)?.listStart) return null
   return currentPageMain(pathname)?.querySelector<HTMLElement>('[data-list-start]') ?? null
@@ -100,20 +99,9 @@ export function useNotebookNavigation(pathname: string) {
       : (pickerPosition ??
         (navigationType === 'POP'
           ? (savedScrollPosition(key, pathname + search) ?? { x: 0, y: 0 })
-          : list
-            ? {
-                x: window.scrollX,
-                y: Math.max(
-                  0,
-                  Math.min(
-                    window.scrollY,
-                    window.scrollY + list.getBoundingClientRect().top - visibleTop() - 24,
-                  ),
-                ),
-              }
-            : queryOnly && !entry
-              ? { x: window.scrollX, y: window.scrollY }
-              : { x: 0, y: 0 }))
+          : queryOnly && !entry && !list
+            ? { x: window.scrollX, y: window.scrollY }
+            : { x: 0, y: 0 }))
     list?.focus({ preventScroll: true })
     const opening = !initial && from === '/languages' && !!notebookSlug(to)
     const creating = to === '/languages' && new URLSearchParams(search).get('create') === '1'

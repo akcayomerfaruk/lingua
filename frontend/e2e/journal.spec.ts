@@ -206,7 +206,10 @@ test('study journal keeps daily details first, a wide chart and all periods visi
   expect((await chart.boundingBox())!.y).toBeCloseTo(chartTop, 0)
 })
 
-test('review cards present a start action without a scheduled date', async ({ page, nb }) => {
+test('piles and review cards open the due entries without a scheduled date', async ({
+  page,
+  nb,
+}) => {
   const reviewDate = '2024-11-22'
   const word = {
     id: 81,
@@ -238,18 +241,18 @@ test('review cards present a start action without a scheduled date', async ({ pa
     ['word', word],
     ['topic', topic],
   ] as const) {
-    const section = page
-      .locator('.today-agenda-section')
-      .filter({ has: page.locator(`#today-${group}_review`) })
-    const action = { name: `${en.todayAgenda.repeat}: ${item.name}`, exact: true }
-    const card = section.locator('.today-entry-card')
-    await expect(card.getByRole('link', action)).toBeVisible()
-    await expect(card.getByRole('button')).toHaveCount(0)
-    await expect(section.getByRole('link', { name: en.todayAgenda.showAll })).toHaveAttribute(
+    const pile = page.locator(`.today-pile[data-group="${group}_review"]`)
+    await expect(pile).toContainText(en.todayAgenda.repeat)
+    await expect(pile).toContainText(group === 'word' ? '2 words' : '2 topics')
+    // The first due entry lies open in the notebook; the other pile names its own.
+    await expect(pile).toContainText(
+      group === 'word' ? en.desk.pileOpen_other : `First: ${item.name}`,
+    )
+    await expect(pile).toHaveAttribute(
       'href',
       new RegExp(`/study/${group === 'word' ? 'vocabulary' : 'topics'}\\?mode=review$`),
     )
-    await expect(card.locator('time')).toHaveCount(0)
+    await expect(pile.locator('time')).toHaveCount(0)
   }
 
   await page.route('**/api/**/words?**', (route) =>
@@ -316,7 +319,7 @@ test('today keeps adding on top and says plainly when nothing is waiting', async
     'href',
     /\/study\/vocabulary\?mode=learn$/,
   )
-  await expect(page.locator('.today-agenda-group')).toHaveCount(0)
+  await expect(page.locator('.today-piles')).toHaveCount(0)
 })
 
 test('today starts with the oldest promise: reviews first, then new material', async ({
@@ -349,22 +352,22 @@ test('today starts with the oldest promise: reviews first, then new material', a
   failing = false
   await start.getByRole('button', { name: en.insights.retry }).click()
   await expect(start).toContainText('Due topic')
-  await expect(start.locator('.is-review strong')).toHaveText('2')
-  await expect(start.locator('.is-learning strong')).toHaveText('3')
+  await expect(page.locator('.today-piles.is-review > li')).toHaveCount(1)
+  await expect(page.locator('.today-piles.is-review')).toContainText('2 topics')
+  await expect(page.locator('.today-piles.is-learning')).toContainText('3 words')
   await expect(start.getByRole('link', { name: en.desk.start, exact: true })).toHaveAttribute(
     'href',
     /\/study\/topics\?mode=review&topic=7$/,
   )
-  await expect(page.locator('.today-agenda-section.is-empty')).toHaveCount(2)
+  await expect(page.locator('.today-pile')).toHaveCount(2)
   agenda.topic_review = nothing as typeof agenda.topic_review
   await page.reload()
   await expect(start.getByRole('link', { name: en.desk.start, exact: true })).toHaveAttribute(
     'href',
     /\/study\/vocabulary\?mode=learn&word=5$/,
   )
-  await expect(page.locator('.today-agenda-group.is-review')).toContainText(
-    en.todayAgenda.none_review,
-  )
+  // Nothing to review, so no pile lies on that side.
+  await expect(page.locator('.today-piles.is-review')).toHaveCount(0)
 })
 
 test('today opens matching study lists and shares a safe quick-add panel on desktop and mobile', async ({
@@ -382,31 +385,20 @@ test('today opens matching study lists and shares a safe quick-add panel on desk
   await nb.addTopic('new topic', 'Konu açıklaması')
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(url + '/today')
-  const count = (group: string) =>
-    page.locator(`[aria-labelledby="today-${group}"] .today-agenda-count`)
-  await expect(page.locator('.today-agenda-group.is-review')).toContainText(
-    en.todayAgenda.none_review,
-  )
-  for (const [group, route, total] of [
-    ['word_learning', 'vocabulary', 2],
-    ['topic_learning', 'topics', 1],
+  const pile = (group: string) => page.locator(`.today-pile[data-group="${group}"]`)
+  await expect(page.locator('.today-piles.is-review')).toHaveCount(0)
+  for (const [group, route, total, text] of [
+    ['word_learning', 'vocabulary', 2, '2 words'],
+    ['topic_learning', 'topics', 1, '1 topic'],
   ] as const) {
-    await expect(count(group)).toHaveText(String(total))
-    await page
-      .locator(`[aria-labelledby="today-${group}"]`)
-      .getByRole('link', { name: en.todayAgenda.showAll })
-      .click()
+    await expect(pile(group)).toContainText(text)
+    await pile(group).click()
     await expect(page).toHaveURL(url + `/study/${route}?mode=learn`)
     await expect(page.locator('.study-picker-fiche')).toHaveCount(total)
     await page.getByRole('link', { name: en.quickAdd.backToday, exact: true }).click()
     await expect(page).toHaveURL(url + '/today')
   }
-  const frontCard = page.locator('[aria-labelledby="today-word_learning"] .today-entry-card')
-  await expect(frontCard.locator('.today-entry-action')).toHaveAttribute(
-    'href',
-    /mode=learn&word=\d+$/,
-  )
-  await frontCard.click({ position: { x: 30, y: 30 } })
+  await page.locator('.today-start').getByRole('link', { name: en.desk.start, exact: true }).click()
   await expect(page).toHaveURL(/\/study\/vocabulary\?mode=learn&word=\d+$/)
   await page.getByRole('link', { name: en.quickAdd.backToday, exact: true }).click()
   await expect(page).toHaveURL(url + '/today')
@@ -425,7 +417,7 @@ test('today opens matching study lists and shares a safe quick-add panel on desk
   await expect(dialog).toBeHidden()
   await expect(wordButton).toBeFocused()
   await expect(page).toHaveURL(url + '/today')
-  await expect(count('word_learning')).toHaveText('3')
+  await expect(pile('word_learning')).toContainText('3 words')
   const toast = page
     .locator('.operation-notification-card')
     .filter({ hasText: 'quick capture word' })
@@ -523,92 +515,59 @@ test('notebook overview pages and agenda links share the responsive layout', asy
     await page.setViewportSize({ width, height: 900 })
     await page.goto(`${path}/today`)
     await expect(page.locator('.today-week-empty')).toHaveText('Bu hafta henüz çalışma kaydı yok.')
-    await expect(page.locator('.desk-week')).toHaveCount(0)
+    await expect(page.locator('.today-week-numbers')).toHaveCount(0)
     await expect(page.locator('.today-week-strip .is-today')).toHaveCount(1)
-    const preview = page.locator('.today-agenda-section .today-entry-card').first()
-    await expect(preview).toHaveCSS('text-align', 'start')
-    expect((await preview.boundingBox())!.height).toBeGreaterThanOrEqual(160)
-    expect((await preview.boundingBox())!.height).toBeLessThanOrEqual(180)
-    const todayTitles = page.locator('.today-agenda-group h2, .today-week-heading h2')
-    await expect(todayTitles.first()).toHaveCSS('font-size', width <= 760 ? '24px' : '28px')
-    expect(
-      await todayTitles.evaluateAll((elements) =>
-        elements.every((el) => getComputedStyle(el, '::before').content === 'none'),
-      ),
-    ).toBeTruthy()
-    const subheading = page.locator('#today-word_review')
-    await expect(subheading).toHaveCSS('font-weight', '600')
-    await expect(subheading).toHaveCSS('font-size', '16px')
-    expect(await subheading.evaluate((el) => getComputedStyle(el, '::after').content)).toBe('none')
-    await expect(page.locator('.today-agenda').first()).toHaveCSS('margin-top', '16px')
-    await expect(page.locator('.today-agenda-section > header').first()).toHaveCSS(
-      'margin-bottom',
-      '12px',
-    )
+    // The strip opens the journal wherever it is pressed.
+    await expect(page.locator('.today-week-link')).toHaveAttribute('href', `${path}/stats`)
 
-    const step = width === 1440 ? 6 : 5
     for (const [group, total] of Object.entries(agendaTotals)) {
-      const section = page.locator(`.today-agenda-section[aria-labelledby="today-${group}"]`)
-      const stack = Math.min(total - 1, 2)
-      const deck = section.locator('.deck')
-      await expect(section.locator('.today-agenda-count')).toHaveText(String(total))
-      await expect(deck).toHaveAttribute('data-stack', String(stack))
-      const layers = await deck.evaluate((el) => {
-        const front = getComputedStyle(el.querySelector('.today-entry-card')!)
-        return ['::before', '::after'].map((pseudo) => {
-          const style = getComputedStyle(el, pseudo)
-          return style.content === 'none'
-            ? null
-            : {
-                transform: style.transform,
-                sameSize: style.width === front.width && style.height === front.height,
-                sameRadius: style.borderRadius === front.borderRadius,
-                pointerEvents: style.pointerEvents,
-              }
-        })
-      })
-      expect(layers).toEqual(
-        [step, 2 * step].map((offset, index) =>
-          index < stack
-            ? {
-                transform: `matrix(1, 0, 0, 1, ${offset}, ${offset})`,
-                sameSize: true,
-                sameRadius: true,
-                pointerEvents: 'none',
-              }
-            : null,
+      const pile = page.locator(`.today-pile[data-group="${group}"]`)
+      await expect(pile.locator('.today-pile-count')).toHaveText(
+        `${total} ${group.startsWith('word') ? 'kelime' : 'konu'}`,
+      )
+      // One card for one entry, up to two more under it.
+      expect(
+        await pile.evaluate((el) =>
+          ['::before', '::after'].map((part) => getComputedStyle(el, part).content !== 'none'),
         ),
-      )
+      ).toEqual([total > 1, total > 2])
     }
-    const reviewDeck = page.locator(
-      '.today-agenda-section[aria-labelledby="today-word_review"] .deck',
-    )
-    await reviewDeck.hover()
-    const transform = (pseudo: string) =>
-      reviewDeck.evaluate((el, part) => getComputedStyle(el, part).transform, pseudo)
+    // Nothing on the desk covers something else.
+    expect(
+      await page
+        .locator('.today-heading h1, .today-start, .today-pile, .today-note, .today-week')
+        .evaluateAll((things) => {
+          const boxes = things.map((el) => el.getBoundingClientRect())
+          return boxes.filter((a, i) =>
+            boxes.some(
+              (b, j) =>
+                j > i &&
+                Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+                Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1,
+            ),
+          ).length
+        }),
+    ).toBe(0)
+    const start = (await page.locator('.today-start').boundingBox())!
+    const review = (await page.locator('.today-piles.is-review').boundingBox())!
+    const learning = (await page.locator('.today-piles.is-learning').boundingBox())!
     if (width === 1440) {
-      await expect(reviewDeck.locator('.today-entry-card')).toHaveCSS(
-        'transform',
-        'matrix(1, 0, 0, 1, 0, -3)',
-      )
-      await expect.poll(() => transform('::before')).toBe('matrix(1, 0, 0, 1, 8, 8)')
-      await expect.poll(() => transform('::after')).toBe('matrix(1, 0, 0, 1, 16, 16)')
-      await page.emulateMedia({ reducedMotion: 'reduce' })
-      await expect(reviewDeck.locator('.today-entry-card')).toHaveCSS('transform', 'none')
-      await expect.poll(() => transform('::after')).toBe('matrix(1, 0, 0, 1, 12, 12)')
-      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      expect(review.x + review.width).toBeLessThan(start.x)
+      expect(learning.x).toBeGreaterThan(start.x + start.width)
     } else {
-      await expect(reviewDeck.locator('.today-entry-card')).toHaveCSS('transform', 'none')
-      expect(await transform('::after')).toBe('matrix(1, 0, 0, 1, 10, 10)')
+      expect(review.y).toBeGreaterThan(start.y + start.height)
+      expect(learning.y).toBeGreaterThan(review.y + review.height)
     }
     await page.mouse.move(1, 1)
     expect(await noOverflow()).toBeTruthy()
-    await expect(
-      page.locator('.today-agenda-section[aria-labelledby="today-word_learning"] .today-show-all'),
-    ).toHaveAttribute('href', `${path}/study/vocabulary?mode=learn`)
-    await expect(
-      page.locator('.today-agenda-section[aria-labelledby="today-topic_review"] .today-show-all'),
-    ).toHaveAttribute('href', `${path}/study/topics?mode=review`)
+    await expect(page.locator('.today-pile[data-group="word_learning"]')).toHaveAttribute(
+      'href',
+      `${path}/study/vocabulary?mode=learn`,
+    )
+    await expect(page.locator('.today-pile[data-group="topic_review"]')).toHaveAttribute(
+      'href',
+      `${path}/study/topics?mode=review`,
+    )
 
     const studyDesign = new Map<string, { search: string; card: string }>()
     const searchDesign = (el: Element) => {
@@ -709,7 +668,8 @@ test('notebook overview pages and agenda links share the responsive layout', asy
           const full = page.viewportSize()!
           await page.setViewportSize({ width, height: 420 })
           await page.evaluate(() => window.scrollTo(0, 200))
-          await expect.poll(async () => (await panel.boundingBox())?.y).toBe(80)
+          // Its text starts at 80; the 6px above are room for the focus ring.
+          await expect.poll(async () => (await panel.boundingBox())?.y).toBe(74)
           await page.evaluate(() => window.scrollTo(0, 0))
           await page.setViewportSize(full)
         } else await expect(panel).toBeHidden()

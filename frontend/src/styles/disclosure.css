@@ -29,3 +29,45 @@
     }
   }
 }
+
+/* SmoothHeight measures its content with the margins inside. */
+.smooth-height-content {
+  display: flow-root;
+}
+/* What a tab or a choice brings appears softly; the highlight of the choice slides. */
+/* Entries that were not in the list before: a new page, a filter, an added one. */
+.notebook-list > li,
+.study-picker-grid > article,
+.reading-pick-list > label,
+.timeline > li,
+.content-appear {
+  animation: content-appear 0.24s ease-out;
+}
+@keyframes content-appear {
+  from {
+    opacity: 0;
+  }
+}
+/* Choices that keep a box of their own change color softly. */
+:is(
+  .notebook-filter-chip,
+  .entry-label-options > button,
+  .import-choice > button,
+  .explanation-guess button,
+  .label-row,
+  .sound-take
+) {
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .notebook-list > li,
+  .study-picker-grid > article,
+  .reading-pick-list > label,
+  .timeline > li,
+  .content-appear {
+    animation: none;
+  }
+}

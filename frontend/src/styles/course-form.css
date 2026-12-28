@@ -147,12 +147,10 @@
   font: var(--text-lg) var(--font-serif);
   color: var(--color-slate-500);
 }
-.notebook-language-options {
-  margin-top: 8px;
-  box-shadow: none;
-}
 .notebook-language-results {
-  max-height: 220px;
+  position: relative;
+  flex: 0 1 220px;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-block: 4px;

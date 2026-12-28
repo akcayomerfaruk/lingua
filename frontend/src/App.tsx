@@ -6,6 +6,7 @@ import { Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-r
 import { WorkspaceLayout } from './components/WorkspaceLayout'
 import { AccountMenu } from './components/AccountMenu'
 import { UiLangDropdown } from './components/UiLangDropdown'
+import { Tooltips } from './components/Tooltips'
 import { NotebookShell } from './components/NotebookShell'
 import { CreateNotebookDialog } from './components/CreateNotebookDialog'
 import { PageSkeleton } from './components/LoadingBar'
@@ -123,6 +124,7 @@ function NotebookLayout({
           <Outlet />
         </main>
       </Suspense>
+      <Tooltips />
       <footer className="notebook-container notebook-footer">{t('notebook.footer')}</footer>
       {inlineCreateOpen && (
         <CreateNotebookDialog

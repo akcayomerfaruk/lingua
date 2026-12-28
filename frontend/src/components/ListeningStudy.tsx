@@ -298,7 +298,7 @@ export function ListeningStudy({
               { value: 'text' as const, label: t('listening.transcript') },
             ]}
           />
-          <div hidden={tab !== 'questions'}>
+          <div hidden={tab !== 'questions'} className="content-appear">
             <StudyQuestions
               id="listening-questions"
               questions={material.questions}
@@ -322,7 +322,7 @@ export function ListeningStudy({
             tabIndex={0}
             lang={targetCode}
             dir="auto"
-            className="reading-passage listening-source"
+            className="reading-passage listening-source content-appear"
           >
             {renderStudyPassage(material.passage, evidence?.quote)}
           </div>

@@ -243,7 +243,7 @@ export function ListeningSetup({ courseId, base }: { courseId: number; base: str
             </Link>
           </StudyPageHeading>
           <section className="reading-setup" id="listening-setup">
-            <fieldset>
+            <fieldset key={entry} className="content-appear">
               {own ? (
                 <OwnPassageFields
                   title={title}

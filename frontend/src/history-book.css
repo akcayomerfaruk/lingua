@@ -213,8 +213,4 @@
     border: 0;
     background: none;
   }
-  .history-tools .reading-select-menu {
-    inset-inline: auto 0;
-    width: max-content;
-  }
 }

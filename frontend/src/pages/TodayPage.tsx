@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLanguages } from '../hooks/useLanguages'
 import { useDailyStats } from '../hooks/useStats'
@@ -9,6 +9,7 @@ import { localDayKey } from '../lib/localDayKey'
 import { LoadingState } from '../components/LoadingBar'
 import type { Language } from '../types'
 import { ContextAgenda } from '../components/ContextAgenda'
+import { DeskCup, DeskPencil } from '../components/DeskDecor'
 import { NavigationIcon } from '../components/NavigationIcon'
 import { QuickAddPanel, type QuickAddKind } from '../components/QuickAddPanel'
 import '@fontsource/inter/latin-600.css'
@@ -48,7 +49,7 @@ export function TodayPage() {
   )
 }
 
-function TodayHeading({ children }: { children?: ReactNode }) {
+function TodayHeading() {
   const { t, i18n } = useTranslation()
   const today = new Date()
   return (
@@ -63,7 +64,6 @@ function TodayHeading({ children }: { children?: ReactNode }) {
         </time>
         <h1 className="desk-title">{t('desk.title')}</h1>
       </div>
-      {children}
     </header>
   )
 }
@@ -85,86 +85,80 @@ function DeskCourse({ course }: { course: Language }) {
   const busiest = Math.max(1, ...week.map((d) => d.learned + d.reviewed + d.practiced))
   const activeDays = week.filter((d) => d.learned + d.reviewed + d.practiced > 0).length
   return (
-    <>
-      <TodayHeading>
+    <div className="today-desk">
+      <TodayHeading />
+      <DeskCup />
+      <div className="today-work">
+        <ContextAgenda course={course} base={base} />
+      </div>
+      <div className="today-tools">
         <div className="desk-quick">
-          <button
-            type="button"
-            className="btn-secondary spread-action"
-            onClick={() => setAdding('word')}
-          >
+          <button type="button" className="today-note" onClick={() => setAdding('word')}>
             <NavigationIcon name="plus" />
-            {t('words.add')}
+            <span>{t('words.add')}</span>
           </button>
-          <button
-            type="button"
-            className="btn-secondary spread-action"
-            onClick={() => setAdding('topic')}
-          >
+          <button type="button" className="today-note" onClick={() => setAdding('topic')}>
             <NavigationIcon name="plus" />
-            {t('topics.add')}
+            <span>{t('topics.add')}</span>
           </button>
         </div>
-      </TodayHeading>
+        <section className="today-week" aria-labelledby="today-week">
+          <div className="today-week-heading">
+            <h2 id="today-week">{t('desk.week')}</h2>
+            <Link className="today-week-link" to={`${base}/stats`} aria-label={t('desk.journal')}>
+              <NavigationIcon name="forward" />
+            </Link>
+          </div>
+          {stats.data && (
+            <div className="today-week-strip" aria-label={t('usability.weekHint')}>
+              {Array.from({ length: 7 }, (_, i) => {
+                const date = new Date(since)
+                date.setDate(date.getDate() + i)
+                const row = week.find(
+                  (d) => new Date(`${d.day}T00:00:00`).getTime() === date.getTime(),
+                )
+                const amount = row ? row.learned + row.reviewed + row.practiced : 0
+                const iso = localDayKey(date)
+                return (
+                  <div key={iso} className={i === 6 ? 'is-today' : undefined}>
+                    <span
+                      className="today-week-column"
+                      role="img"
+                      aria-label={daySummary(t, date.toLocaleDateString(i18n.language), row)}
+                    >
+                      {amount > 0 && <i style={{ height: `${(amount / busiest) * 100}%` }} />}
+                    </span>
+                    <time dateTime={iso} aria-current={i === 6 ? 'date' : undefined}>
+                      {date.toLocaleDateString(i18n.language, { weekday: 'short' })}
+                    </time>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+          {stats.data &&
+            (activeDays > 0 ? (
+              <ul className="today-week-numbers">
+                <li>
+                  <strong>{learned}</strong> {t('stats.learned')}
+                </li>
+                <li>
+                  <strong>{reviewed}</strong> {t('desk.reviews')}
+                </li>
+                <li>
+                  <strong>{activeDays}</strong> {t('desk.activeDays')}
+                </li>
+              </ul>
+            ) : (
+              <p className="today-week-empty">{t('desk.emptyWeek')}</p>
+            ))}
+          {stats.isError && (
+            <ErrorNotice onRetry={() => void stats.refetch()}>{t('desk.loadError')}</ErrorNotice>
+          )}
+        </section>
+        <DeskPencil />
+      </div>
       {adding && <QuickAddPanel kind={adding} course={course} onClose={() => setAdding(null)} />}
-      <ContextAgenda courseId={course.id} base={base} />
-      <section className="today-week">
-        <div className="today-week-heading">
-          <h2 className="notebook-section-title">{t('desk.week')}</h2>
-          <Link className="today-show-all desk-journal-button" to={`${base}/stats`}>
-            {t('desk.journal')}
-          </Link>
-        </div>
-        {activeDays > 0 && (
-          <div className="desk-week">
-            <div>
-              <strong>{learned}</strong>
-              <span>{t('stats.learned')}</span>
-            </div>
-            <div>
-              <strong>{reviewed}</strong>
-              <span>{t('desk.reviews')}</span>
-            </div>
-            <div>
-              <strong>{activeDays}</strong>
-              <span>{t('desk.activeDays')}</span>
-            </div>
-          </div>
-        )}
-        {stats.data && activeDays === 0 && (
-          <p className="today-week-empty">{t('desk.emptyWeek')}</p>
-        )}
-        {stats.data && (
-          <div className="today-week-strip" aria-label={t('usability.weekHint')}>
-            {Array.from({ length: 7 }, (_, i) => {
-              const date = new Date(since)
-              date.setDate(date.getDate() + i)
-              const row = week.find(
-                (d) => new Date(`${d.day}T00:00:00`).getTime() === date.getTime(),
-              )
-              const amount = row ? row.learned + row.reviewed + row.practiced : 0
-              const iso = localDayKey(date)
-              return (
-                <div key={iso} className={i === 6 ? 'is-today' : undefined}>
-                  <span
-                    className="today-week-column"
-                    role="img"
-                    aria-label={daySummary(t, date.toLocaleDateString(i18n.language), row)}
-                  >
-                    {amount > 0 && <i style={{ height: `${(amount / busiest) * 100}%` }} />}
-                  </span>
-                  <time dateTime={iso} aria-current={i === 6 ? 'date' : undefined}>
-                    {date.toLocaleDateString(i18n.language, { weekday: 'short' })}
-                  </time>
-                </div>
-              )
-            })}
-          </div>
-        )}
-        {stats.isError && (
-          <ErrorNotice onRetry={() => void stats.refetch()}>{t('desk.loadError')}</ErrorNotice>
-        )}
-      </section>
-    </>
+    </div>
   )
 }

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { usePhone } from '../hooks/useWideScreen'
 import { ReadingSelect } from './ReadingSelect'
 import { SegmentedControl } from './SegmentedControl'
+import { SmoothHeight } from './SmoothHeight'
 
 /** The topic is left to the AI or written here. On a phone the choice is one line like the others. */
 export function TopicField({
@@ -43,7 +44,7 @@ export function TopicField({
           />
         </div>
       )}
-      {custom && (
+      <SmoothHeight open={custom}>
         <input
           id="custom-topic"
           className="reading-topic-input"
@@ -53,7 +54,7 @@ export function TopicField({
           onChange={(event) => onChange(event.target.value)}
           placeholder={t('reading.topicPlaceholder')}
         />
-      )}
+      </SmoothHeight>
     </section>
   )
 }

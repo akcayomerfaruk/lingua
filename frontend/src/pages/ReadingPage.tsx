@@ -318,7 +318,7 @@ export function ReadingPage({
             </Link>
           </StudyPageHeading>
           <section className="reading-setup" id="reading-setup">
-            <fieldset>
+            <fieldset key={entry} className="content-appear">
               {entry === 'own' ? (
                 <OwnPassageFields
                   title={ownTitle}

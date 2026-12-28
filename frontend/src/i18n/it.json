@@ -243,12 +243,22 @@
     "saveError": "Salvataggio non riuscito. I dati inseriti sono conservati.",
     "emptyWeek": "Nessuna attività di studio registrata questa settimana.",
     "daySummary": "{{date}}: {{learned}} appresi, {{reviewed}} ripassati, {{practiced}} sessioni di pratica.",
-    "startTitle": "Lo studio di oggi è pronto",
-    "startNext": "Prossimo: {{title}}",
     "start": "Inizia",
     "idleTitle": "Oggi non c’è nulla in attesa",
     "idleHint": "Scegli una parola dal quaderno o aggiungi qualcosa di nuovo.",
-    "idleAction": "Scegli una parola"
+    "idleAction": "Scegli una parola",
+    "nextReview": "Prossimo, da ripassare",
+    "nextLearning": "Prossimo, da imparare",
+    "openHere": "Il quaderno è aperto dove l’hai lasciato.",
+    "order": "Prima i ripassi, poi le voci nuove.",
+    "pileWords_one": "{{count}} parola",
+    "pileWords_other": "{{count}} parole",
+    "pileTopics_one": "{{count}} argomento",
+    "pileTopics_other": "{{count}} argomenti",
+    "pileOpen_one": "Aperta nel quaderno",
+    "pileOpen_other": "Prima voce nel quaderno",
+    "pileFirst_one": "{{title}}",
+    "pileFirst_other": "Prima: {{title}}"
   },
   "picker": {
     "search": "Cerca nei quaderni…",
@@ -503,22 +513,11 @@
     "moreTopic": "Livello, etichette"
   },
   "todayAgenda": {
-    "review": "Da ripassare",
-    "learning": "In apprendimento",
-    "word_review": "Parole",
-    "topic_review": "Argomenti",
-    "word_learning": "Parole",
-    "topic_learning": "Argomenti",
-    "count": "{{count}} voci",
-    "empty_word_review": "Nessuna parola da ripassare oggi.",
-    "empty_topic_review": "Nessun argomento da ripassare oggi.",
     "empty_word_learning": "Nessuna parola in apprendimento.",
     "empty_topic_learning": "Nessun argomento in apprendimento.",
     "repeat": "Ripassa",
     "learn": "Impara",
-    "showAll": "Mostra tutto",
-    "none_review": "Oggi non c’è nulla da ripassare.",
-    "none_learning": "Al momento non stai imparando nulla."
+    "showAll": "Mostra tutto"
   },
   "studySelection": {
     "allLevels": "Tutti i livelli",

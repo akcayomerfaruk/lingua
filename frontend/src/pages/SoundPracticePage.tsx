@@ -135,7 +135,7 @@ function SoundSession({ mode }: { mode: 'shadowing' | 'pronunciation' }) {
         <section className="studio-paper" id="sound-setup">
           <fieldset className="studio-setup-fields" disabled={busy}>
             {entry === 'own' ? (
-              <label className="reading-own-paper">
+              <label className="reading-own-paper content-appear">
                 <span className="reading-own-heading">{t('path.soundText')}</span>
                 <textarea
                   className="reading-own-text ruled"
@@ -148,7 +148,7 @@ function SoundSession({ mode }: { mode: 'shadowing' | 'pronunciation' }) {
                 <small>{text.length}/3000</small>
               </label>
             ) : (
-              <div className="studio-menu-grid">
+              <div className="studio-menu-grid content-appear">
                 <ReadingSelect
                   label={t('studio.level')}
                   value={level}
