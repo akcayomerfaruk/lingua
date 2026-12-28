@@ -290,11 +290,11 @@
   width: 64%;
 }
 
-/* From a tablet up the header stays. A part of it slides out of view, so it gets lower without moving the page. */
+/* From a tablet up the header stays where it is. --masthead-stuck is what it covers of a scrolled page. */
 @media (min-width: 47.5625rem) {
   :root {
     --masthead-height: 76px;
-    --masthead-stuck: 60px;
+    --masthead-stuck: 68px;
   }
   :root:has(.desk-navigation) {
     --masthead-height: 128px;
@@ -305,7 +305,7 @@
   .notebook-masthead {
     position: sticky;
     z-index: 30;
-    top: -8px;
+    top: 0;
   }
   .notebook-masthead[data-scrolled] {
     background: linear-gradient(var(--color-paper) calc(100% - 8px), transparent 0);
@@ -332,6 +332,9 @@
 }
 /* The menu is on its own row here: only that row stays. */
 @media (47.5625rem <= width < 77.5rem) {
+  :root:has(.desk-navigation) {
+    --masthead-stuck: 60px;
+  }
   .notebook-masthead:has(.desk-navigation) {
     top: -64px;
   }

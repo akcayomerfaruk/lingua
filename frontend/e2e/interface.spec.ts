@@ -878,6 +878,25 @@ test('two filters chosen in quick succession are both kept', async ({ page, nb }
   await expect(page).toHaveURL(/status=new&status=learning/)
 })
 
+test('the top bar stays exactly where it is while the page scrolls', async ({ page, nb }) => {
+  await page.setViewportSize({ width: 1440, height: 520 })
+  await page.goto(`${nb.base}/today`)
+  await expect(page.locator('.today-start:not(.is-loading)')).toBeVisible()
+  const places = () =>
+    page
+      .locator(
+        '.notebook-brand, .notebook-switcher-trigger, .desk-nav-item, .account-menu > button',
+      )
+      .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().top))
+  const before = await places()
+  expect(before.length).toBeGreaterThan(6)
+  for (const distance of [4, 200]) {
+    await page.evaluate((top) => window.scrollTo(0, top), distance)
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(distance)
+    expect(await places()).toEqual(before)
+  }
+})
+
 test('lists and tooltips stand above the page: they move nothing and are never cut off', async ({
   page,
   nb,
@@ -907,6 +926,9 @@ test('lists and tooltips stand above the page: they move nothing and are never c
     await page.setViewportSize(size)
     await page.goto('/languages?create=1')
     const next = page.locator('[data-language-field="native"]')
+    await expect(next).toBeVisible()
+    // Measured only once the dialog has finished opening.
+    await page.evaluate(() => Promise.all(document.getAnimations().map((item) => item.finished)))
     const before = await next.boundingBox()
     await page.locator('.notebook-language-trigger').first().click()
     await expect(page.locator('.notebook-language-options')).toBeVisible()

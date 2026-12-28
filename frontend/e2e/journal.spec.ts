@@ -668,8 +668,8 @@ test('notebook overview pages and agenda links share the responsive layout', asy
           const full = page.viewportSize()!
           await page.setViewportSize({ width, height: 420 })
           await page.evaluate(() => window.scrollTo(0, 200))
-          // Its text starts at 80; the 6px above are room for the focus ring.
-          await expect.poll(async () => (await panel.boundingBox())?.y).toBe(74)
+          // Its text starts at 88; the 6px above are room for the focus ring.
+          await expect.poll(async () => (await panel.boundingBox())?.y).toBe(82)
           await page.evaluate(() => window.scrollTo(0, 0))
           await page.setViewportSize(full)
         } else await expect(panel).toBeHidden()
