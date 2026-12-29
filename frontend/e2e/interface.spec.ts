@@ -950,7 +950,7 @@ test('lists and tooltips stand above the page: they move nothing and are never c
   // A list that opens upwards stops below the top bar.
   await page.setViewportSize({ width: 1200, height: 520 })
   await page.goto(`${nb.base}/study/writing`)
-  await expect(page.locator('.study-setup-actions')).toBeVisible()
+  await expect(page.locator('.reading-setup-footer')).toBeVisible()
   await page.locator('.reading-select-trigger').first().click()
   await expect(page.locator('.field-menu')).toBeVisible()
   expect(await visible('.field-menu')).toBe(true)

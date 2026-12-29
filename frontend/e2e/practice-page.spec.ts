@@ -241,7 +241,6 @@ test('manual word selection reaches later pages and preserves selections', async
     })
   })
   await page.goto(`${nb.base}/study/writing`)
-  await expect(page.locator('.reading-sources')).toContainText(en.reading.freeHint_writing)
   await page.getByRole('button', { name: en.studio.sources.notebook, exact: true }).click()
   const words = page.locator('.reading-source-card').first()
   await words.getByRole('button', { name: en.reading.options.manual, exact: true }).click()
@@ -261,9 +260,63 @@ test('manual word selection reaches later pages and preserves selections', async
   await expect(words.locator('.reading-picked-chips')).toContainText('Selection 0')
 })
 
+test('writing, chat and speaking ask for the notebook like reading does', async ({ page, nb }) => {
+  for (const mode of ['writing', 'chat', 'speaking'] as const) {
+    await page.goto(`${nb.base}/study/${mode}`)
+    const start = page.getByRole('button', { name: en.studio.start[mode], exact: true })
+    await expect(start).toBeEnabled()
+    await expect(page.locator('.studio-paper p')).toHaveCount(0)
+    await page.getByRole('button', { name: en.studio.sources.notebook, exact: true }).click()
+    const cards = page.locator('.reading-source-card')
+    await expect(cards.locator('.reading-source-limit')).toHaveText([
+      en.reading.autoWordsLimit.replace('{{count}}', '20'),
+      en.reading.autoTopicsLimit.replace('{{count}}', '5'),
+    ])
+    await expect(start).toBeEnabled()
+    await cards
+      .getByRole('button', { name: en.reading.options.manual, exact: true })
+      .first()
+      .click()
+    await expect(cards.first()).toContainText(en.reading.selectWord)
+    await expect(start).toBeDisabled()
+    for (const toggle of await cards.getByRole('switch').all()) await toggle.click()
+    await expect(page.getByText(en.reading.enableSource, { exact: true })).toBeVisible()
+    await expect(start).toBeDisabled()
+  }
+})
+
+test('a writing task is awaited on its own page and can be given up', async ({ page, nb }) => {
+  let release = () => {}
+  let generated = 0
+  await page.route('**/practice/*/actions', async (route) => {
+    if (route.request().postDataJSON().action !== 'generate') return route.continue()
+    generated++
+    await new Promise<void>((resolve) => (release = resolve))
+    await route.continue().catch(() => {})
+  })
+  await page.goto(`${nb.base}/study/writing`)
+  await page.getByRole('button', { name: en.reading.topicCustom, exact: true }).click()
+  await page.locator('#custom-topic').fill('A day in the mountains')
+  const start = page.getByRole('button', { name: en.studio.start.writing, exact: true })
+  await start.click()
+  const waiting = page.locator('.preparing')
+  await expect(waiting.getByRole('status')).toContainText(en.writingReview.preparing)
+  await expect(page.locator('.studio-paper')).toHaveCount(0)
+  await expect.poll(() => generated).toBe(1)
+  await page.getByRole('button', { name: en.common.back, exact: true }).click()
+  await expect(page.locator('#custom-topic')).toHaveValue('A day in the mountains')
+  release()
+  await expect(start).toBeEnabled()
+  await expect(page).toHaveURL(/\/study\/writing$/)
+  await start.click()
+  await expect.poll(() => generated).toBe(2)
+  release()
+  await expect(page.locator('.writing-task-prompt')).toBeVisible()
+})
+
 test('a choice opens and closes its content by gliding', async ({ page, nb }) => {
   await page.goto(`${nb.base}/study/writing`)
-  await expect(page.locator('.study-setup-actions')).toBeVisible()
+  await expect(page.locator('.reading-setup-footer')).toBeVisible()
   // Each motion is recorded with its first and last height, whatever the speed of the machine.
   await page.evaluate(() => {
     const heights = ((window as unknown as { heights: number[][] }).heights = [] as number[][])

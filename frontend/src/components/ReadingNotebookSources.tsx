@@ -11,9 +11,7 @@ import { useTopics } from '../hooks/useTopics'
 export function ReadingNotebookSources({
   courseId,
   sources,
-  mode = 'reading',
 }: {
-  mode?: string
   courseId: number
   sources: NotebookSources
 }) {
@@ -50,19 +48,8 @@ export function ReadingNotebookSources({
           label: t(`studio.sources.${value}`),
         }))}
       />
-      {mode !== 'reading' && (
-        <p key={source} className="reading-muted content-appear">
-          {t(
-            source === 'free'
-              ? ['writing', 'chat', 'speaking'].includes(mode)
-                ? `reading.freeHint_${mode}`
-                : 'reading.freeHint'
-              : 'reading.chooseNotebook',
-          )}
-        </p>
-      )}
       <SmoothHeight open={source === 'notebook'} className="reading-source-notebook">
-        <SmoothHeight open={mode === 'reading' && wordMode === 'none' && topicMode === 'none'}>
+        <SmoothHeight open={wordMode === 'none' && topicMode === 'none'}>
           <p className="reading-source-required">{t('reading.enableSource')}</p>
         </SmoothHeight>
         <div className="reading-source-cards">
@@ -108,17 +95,11 @@ export function ReadingNotebookSources({
                         }))}
                       />
                       {selection === 'auto' ? (
-                        mode === 'reading' ? (
-                          <span className="reading-source-limit content-appear">
-                            {t(isWord ? 'reading.autoWordsLimit' : 'reading.autoTopicsLimit', {
-                              count: max,
-                            })}
-                          </span>
-                        ) : (
-                          <p className="reading-muted content-appear">
-                            {t('reading.autoCount', { count: max })}
-                          </p>
-                        )
+                        <span className="reading-source-limit content-appear">
+                          {t(isWord ? 'reading.autoWordsLimit' : 'reading.autoTopicsLimit', {
+                            count: max,
+                          })}
+                        </span>
                       ) : (
                         <>
                           <div className="reading-picked content-appear">
@@ -130,7 +111,7 @@ export function ReadingNotebookSources({
                                 </button>
                               )}
                             </div>
-                            {mode === 'reading' && !ids.length && (
+                            {!ids.length && (
                               <p className="reading-source-required">
                                 {t(isWord ? 'reading.selectWord' : 'reading.selectTopic')}
                               </p>

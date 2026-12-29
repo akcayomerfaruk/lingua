@@ -1,3 +1,5 @@
+import { BackControl } from '../components/BackControl'
+import { Preparing } from '../components/Preparing'
 import { TopicField } from '../components/SetupFields'
 import { StudyBackControl } from '../components/StudyBackControl'
 import { StudyPageHeading } from '../components/StudyPageHeading'
@@ -149,62 +151,72 @@ function PracticeSetup({ mode, courseId }: { mode: PracticeMode; courseId: numbe
   const [writingFormat, setWritingFormat] = useState('essay')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const mounted = useRef(true)
   const entering = useRef(false)
-  const hasHistory = isArchivableMode(mode)
-  useEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-    }
-  }, [])
+  // Raised when a start is given up; what still arrives for it is then thrown away.
+  const run = useRef(0)
+  useEffect(
+    () => () => {
+      run.current++
+    },
+    [],
+  )
+  function giveUp() {
+    run.current++
+    setBusy(false)
+  }
   async function start() {
     if (busy) return
     if (customTopic && !topic.trim()) {
       setError(t('listening.topicRequired'))
       return
     }
+    const currentRun = ++run.current
+    const givenUp = () => run.current !== currentRun
+    let created: PracticeSession | undefined
+    const enter = (state?: object) => {
+      entering.current = true
+      navigate(`${base}/study/${mode}/${created!.id}`, { state })
+    }
     setBusy(true)
     setError('')
-    let created: PracticeSession | undefined
+    if (mode === 'writing') window.scrollTo({ top: 0 })
     try {
-      const result = await practiceApi.create(courseId, {
+      created = await practiceApi.create(courseId, {
         mode,
         ...sources.request,
         level,
         topic: customTopic ? topic : '',
         writing_format: mode === 'chat' ? null : writingFormat,
       })
-      created = result
-      if (!mounted.current) {
-        discardUnopenedPractice(courseId, result.id)
-        return
-      }
-      if (mode === 'writing') await practiceApi.action(courseId, result, 'generate')
-      if (!mounted.current) {
-        discardUnopenedPractice(courseId, result.id)
-        return
-      }
-      entering.current = true
-      navigate(`${base}/study/${mode}/${result.id}`)
-    } catch (e) {
-      if (!mounted.current) {
+      if (mode === 'writing' && !givenUp()) await practiceApi.action(courseId, created, 'generate')
+      if (givenUp()) discardUnopenedPractice(courseId, created.id)
+      else enter()
+    } catch (cause) {
+      if (givenUp()) {
         if (created) discardUnopenedPractice(courseId, created.id)
-        return
+      } else if (created) {
+        // The page is there without its task, says why and can ask for it again.
+        const code = cause instanceof ApiError && cause.code
+        enter({ preparationError: code || 'provider_unavailable' })
+      } else {
+        setError(t('studio.error'))
+        setBusy(false)
       }
-      if (mode === 'writing' && created) {
-        entering.current = true
-        navigate(`${base}/study/${mode}/${created.id}`, {
-          state: {
-            preparationError:
-              e instanceof ApiError ? (e.code ?? 'provider_unavailable') : 'provider_unavailable',
-          },
-        })
-      } else setError(t('studio.error'))
-    } finally {
-      if (mounted.current) setBusy(false)
     }
   }
+  if (busy && mode === 'writing')
+    return (
+      <div className="studio-setup" data-study-mode={mode}>
+        <BackControl className="study-back" onClick={giveUp}>
+          {t('common.back')}
+        </BackControl>
+        <Preparing
+          art="history"
+          title={t('studio.modes.writing')}
+          text={t('writingReview.preparing')}
+        />
+      </div>
+    )
   return (
     <div className="studio-setup study-preparation" data-study-mode={mode}>
       <StudyBackControl to={`${base}/study`} />
@@ -215,20 +227,18 @@ function PracticeSetup({ mode, courseId }: { mode: PracticeMode; courseId: numbe
           description={t(`studio.descriptions.${mode}`)}
           icon={mode}
         >
-          {hasHistory && (
-            <Link
-              className="btn-secondary spread-action"
-              to={`${base}/study/${mode}/history`}
-              aria-disabled={busy || undefined}
-              tabIndex={busy ? -1 : undefined}
-              onClick={(event) => {
-                if (busy) event.preventDefault()
-              }}
-            >
-              <NavigationIcon name="journal" />
-              {t('practiceArchive.title', { mode: t(`studio.modes.${mode}`) })}
-            </Link>
-          )}
+          <Link
+            className="btn-secondary spread-action"
+            to={`${base}/study/${mode}/history`}
+            aria-disabled={busy || undefined}
+            tabIndex={busy ? -1 : undefined}
+            onClick={(event) => {
+              if (busy) event.preventDefault()
+            }}
+          >
+            <NavigationIcon name="journal" />
+            {t('practiceArchive.title', { mode: t(`studio.modes.${mode}`) })}
+          </Link>
         </StudyPageHeading>
         <section className="studio-paper">
           <fieldset className="studio-setup-fields" disabled={busy}>
@@ -260,26 +270,17 @@ function PracticeSetup({ mode, courseId }: { mode: PracticeMode; courseId: numbe
                 />
               )}
             </div>
-            <ReadingNotebookSources mode={mode} courseId={courseId} sources={sources} />
+            <ReadingNotebookSources courseId={courseId} sources={sources} />
             {error && <ErrorNotice>{error}</ErrorNotice>}
-            <footer className="study-setup-actions">
-              <p className="studio-note" role={busy ? 'status' : undefined}>
-                {t(
-                  mode === 'writing'
-                    ? busy
-                      ? 'writingReview.preparing'
-                      : level === 'auto'
-                        ? 'writingReview.autoLevelHint'
-                        : 'studio.independent'
-                    : 'studio.independent',
-                )}
-              </p>
+            <footer className="reading-setup-footer">
               <button
+                type="button"
                 className="btn-primary spread-action"
-                disabled={busy}
+                disabled={sources.incomplete}
                 onClick={() => void start()}
               >
                 {t(busy ? 'common.loading' : `studio.start.${mode}`)}
+                <NavigationIcon name="forward" />
               </button>
             </footer>
           </fieldset>
