@@ -8,11 +8,11 @@
 		<version>4.2.1</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
-	<groupId>com.lingua</groupId>
-	<artifactId>lingua-server</artifactId>
+	<groupId>com.vocafolio</groupId>
+	<artifactId>vocafolio-server</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>lingua-server</name>
-	<description>Lingua backend</description>
+	<name>vocafolio-server</name>
+	<description>Vocafolio backend</description>
 	<properties>
 		<java.version>21</java.version>
 	</properties>

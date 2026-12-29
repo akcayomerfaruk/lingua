@@ -14,7 +14,7 @@ function New-VocafolioBackup([string]$Reason = 'manual', [string]$Container = $D
     $inside = "/tmp/$name"
     $partial = Join-Path $BackupDir "$name.partial"
     try {
-        Invoke-Docker exec $Container pg_dump -U lingua -d lingua -Fc -f $inside
+        Invoke-Docker exec $Container pg_dump -U vocafolio -d vocafolio -Fc -f $inside
         # Reads the whole file, so a damaged copy is noticed now and not on the day it is needed.
         Invoke-Docker exec $Container pg_restore -f /dev/null $inside
         Invoke-Docker cp -q "${Container}:$inside" $partial
@@ -62,16 +62,17 @@ function Test-BackupDue {
 }
 
 # Fills a second database first; the current one is replaced only after that worked.
+# Older backups belong to a database user of another name, so the owner in the file is ignored.
 function Restore-VocafolioBackup([string]$File, [string]$Container = $DatabaseContainer) {
-    $inside = '/tmp/lingua-restore.dump'
+    $inside = '/tmp/vocafolio-restore.dump'
     try {
         Invoke-Docker cp -q $File "${Container}:$inside"
-        Invoke-Docker exec $Container dropdb -U lingua --if-exists lingua_restore
-        Invoke-Docker exec $Container createdb -U lingua lingua_restore
-        Invoke-Docker exec $Container pg_restore -U lingua -d lingua_restore --single-transaction --exit-on-error $inside
-        $swap = 'begin; alter database lingua rename to lingua_replaced; alter database lingua_restore rename to lingua; commit;'
-        Invoke-Docker exec $Container psql -U lingua -d postgres -q -v ON_ERROR_STOP=1 -c $swap
-        Invoke-Docker exec $Container dropdb -U lingua lingua_replaced
+        Invoke-Docker exec $Container dropdb -U vocafolio --if-exists vocafolio_restore
+        Invoke-Docker exec $Container createdb -U vocafolio vocafolio_restore
+        Invoke-Docker exec $Container pg_restore -U vocafolio -d vocafolio_restore --no-owner --single-transaction --exit-on-error $inside
+        $swap = 'begin; alter database vocafolio rename to vocafolio_replaced; alter database vocafolio_restore rename to vocafolio; commit;'
+        Invoke-Docker exec $Container psql -U vocafolio -d postgres -q -v ON_ERROR_STOP=1 -c $swap
+        Invoke-Docker exec $Container dropdb -U vocafolio vocafolio_replaced
     }
     finally { & docker exec $Container rm -f $inside }
 }

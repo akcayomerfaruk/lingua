@@ -12,15 +12,15 @@ server:
 
 spring:
   application:
-    name: lingua-server
+    name: vocafolio-server
   config:
     # The key file in the repository root; environment variables win over it.
     import: "optional:file:../.env[.properties]"
   datasource:
     # Defaults match compose.yaml and are for local development only.
-    url: ${LINGUA_DB_URL:jdbc:postgresql://localhost:5432/lingua}
-    username: ${LINGUA_DB_USER:lingua}
-    password: ${LINGUA_DB_PASSWORD:lingua}
+    url: ${VOCAFOLIO_DB_URL:jdbc:postgresql://localhost:5432/vocafolio}
+    username: ${VOCAFOLIO_DB_USER:vocafolio}
+    password: ${VOCAFOLIO_DB_PASSWORD:vocafolio}
     hikari:
       # Fail fast instead of holding requests for the default 30 seconds.
       connection-timeout: 5000
@@ -55,7 +55,7 @@ management:
     health:
       show-details: never
 
-lingua:
+vocafolio:
   notebooks:
     # Every minute.
     cleanup-cron: "0 * * * * *"
@@ -84,4 +84,4 @@ lingua:
       - gemini-3.8-live
     # Calls per user and day, audio included. A new lesson takes two to four, a listening three to eight,
     # a live conversation one for every connection.
-    daily-call-limit: ${LINGUA_AI_DAILY_LIMIT:100}
+    daily-call-limit: ${VOCAFOLIO_AI_DAILY_LIMIT:100}

@@ -23,16 +23,16 @@ Environment variables take precedence.
 |---|---|---|
 | `GEMINI_API_KEY` | empty | Required for the AI features |
 | `AI_TEXT_MODEL` | first model in the list | Text model used when none is selected in Settings |
-| `LINGUA_AI_DAILY_LIMIT` | `100` | AI calls per user per day |
-| `LINGUA_DB_URL` | `jdbc:postgresql://localhost:5432/lingua` | Database URL |
-| `LINGUA_DB_USER` | `lingua` | Database user |
-| `LINGUA_DB_PASSWORD` | `lingua` | Database password, for local development only |
+| `VOCAFOLIO_AI_DAILY_LIMIT` | `100` | AI calls per user per day |
+| `VOCAFOLIO_DB_URL` | `jdbc:postgresql://localhost:5432/vocafolio` | Database URL |
+| `VOCAFOLIO_DB_USER` | `vocafolio` | Database user |
+| `VOCAFOLIO_DB_PASSWORD` | `vocafolio` | Database password, for local development only |
 
 The model lists are in `src/main/resources/application.yaml`.
 
 ## Structure
 
-The code is organized by feature under `com.lingua`:
+The code is organized by feature under `com.vocafolio`:
 
 | Package | Responsibility |
 |---|---|
