@@ -209,7 +209,7 @@ test('permission denial, cancelled late permission and expiry release all microp
   })
   await page.getByRole('button', { name: en.path.record, exact: true }).click()
   await expect(page.getByRole('button', { name: en.path.stop, exact: true })).toBeVisible()
-  await page.evaluate(() => window.dispatchEvent(new Event('lingua:practice-expired')))
+  await page.evaluate(() => window.dispatchEvent(new Event('vocafolio:practice-expired')))
   await expect
     .poll(() =>
       page.evaluate(() =>

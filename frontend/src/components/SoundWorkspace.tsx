@@ -118,7 +118,7 @@ export function SoundWorkspace({
         setError(t('reliability.expired'))
       }
     }
-    window.addEventListener('lingua:practice-expired', expire)
+    window.addEventListener('vocafolio:practice-expired', expire)
     const pageExit = () => {
       capture.cancel()
       stopPlayback()
@@ -126,7 +126,7 @@ export function SoundWorkspace({
     window.addEventListener('pagehide', pageExit)
     const cached = urls.current
     return () => {
-      window.removeEventListener('lingua:practice-expired', expire)
+      window.removeEventListener('vocafolio:practice-expired', expire)
       window.removeEventListener('pagehide', pageExit)
       capture.cancel()
       stopPlayback()

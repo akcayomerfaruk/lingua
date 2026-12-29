@@ -98,7 +98,7 @@ export function ImportTopicsModal({
       onConfirm={() => void submit()}
       onTemplate={() =>
         downloadCsv(
-          'lingua-topics-template.csv',
+          'vocafolio-topics-template.csv',
           toCsv([
             ['title', 'description', 'level', 'labels'],
             ['', '', '', '[]'],

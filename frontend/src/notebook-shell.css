@@ -352,6 +352,19 @@
   }
 }
 
+/* Just wide enough for one line: the logo gives way, so that the notebook name is not cut. */
+@media (77.5rem <= width < 90rem) {
+  .notebook-header:has(.desk-navigation) {
+    column-gap: 14px;
+  }
+  .notebook-header:has(.desk-navigation) .notebook-brand {
+    font-size: var(--text-2xl);
+  }
+  .notebook-header-identity {
+    gap: 14px;
+  }
+}
+
 @media (width >= 97.5rem) {
   .notebook-header:has(.desk-navigation) {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -383,6 +396,13 @@
   }
   .notebook-header .notebook-brand {
     font-size: var(--text-title);
+  }
+  /* The mark is enough on a phone; the sign-in page still spells the name out. */
+  .notebook-header:not(.account-header) .notebook-brand-name {
+    display: none;
+  }
+  .notebook-header:not(.account-header) .notebook-brand-mark {
+    height: 28px;
   }
   /* The name of the notebook and the account stand on the desk itself, without a frame. */
   .notebook-header .nav-control {

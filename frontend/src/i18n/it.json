@@ -239,7 +239,7 @@
     "activeDays": "Giorni attivi",
     "loadError": "Caricamento non riuscito. Controlla la connessione e aggiorna.",
     "notebooksLoadTitle": "Impossibile caricare i tuoi quaderni",
-    "notebooksLoadHint": "Assicurati che Lingua sia in esecuzione, poi riprova.",
+    "notebooksLoadHint": "Assicurati che Vocafolio sia in esecuzione, poi riprova.",
     "saveError": "Salvataggio non riuscito. I dati inseriti sono conservati.",
     "emptyWeek": "Nessuna attività di studio registrata questa settimana.",
     "daySummary": "{{date}}: {{learned}} appresi, {{reviewed}} ripassati, {{practiced}} sessioni di pratica.",

@@ -54,7 +54,7 @@
 
   .ai-suggest-trail span {
     @apply h-1 w-1 rounded-full bg-sage-400;
-    animation: lingua-ai-dot 0.9s ease-in-out infinite;
+    animation: vocafolio-ai-dot 0.9s ease-in-out infinite;
   }
 
   .ai-suggest-trail span:nth-child(2) {
@@ -67,7 +67,7 @@
 }
 
 /* Modal animasyonlari */
-@keyframes lingua-fade-in {
+@keyframes vocafolio-fade-in {
   from {
     opacity: 0;
   }
@@ -76,7 +76,7 @@
   }
 }
 
-@keyframes lingua-pop-in {
+@keyframes vocafolio-pop-in {
   from {
     opacity: 0;
     transform: translateY(10px) scale(0.97);
@@ -88,14 +88,14 @@
 }
 
 .animate-overlay {
-  animation: lingua-fade-in 0.15s ease-out;
+  animation: vocafolio-fade-in 0.15s ease-out;
 }
 
 .animate-panel {
-  animation: lingua-pop-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: vocafolio-pop-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@keyframes lingua-ai-dot {
+@keyframes vocafolio-ai-dot {
   0%,
   100% {
     opacity: 0.35;

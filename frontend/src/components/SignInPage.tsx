@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api/client'
 import { accountApi, type Account } from '../api/account'
 import { useDocumentTitle } from '../hooks/usePageTitle'
+import { Brand } from './Brand'
 import { UiLangDropdown } from './UiLangDropdown'
 import '../notebook-message.css'
 import '../account.css'
@@ -63,7 +64,9 @@ export function SignInPage({
     <div className="notebook-app min-h-screen">
       <header className="notebook-masthead">
         <div className="notebook-container notebook-header account-header">
-          <span className="notebook-brand">lingua</span>
+          <span className="notebook-brand">
+            <Brand />
+          </span>
           <UiLangDropdown />
         </div>
       </header>

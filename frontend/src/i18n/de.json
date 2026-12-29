@@ -239,7 +239,7 @@
     "activeDays": "Aktive Tage",
     "loadError": "Laden fehlgeschlagen. Prüfe die Verbindung und lade neu.",
     "notebooksLoadTitle": "Hefte konnten nicht geladen werden",
-    "notebooksLoadHint": "Stell sicher, dass Lingua läuft, und versuch es erneut.",
+    "notebooksLoadHint": "Stell sicher, dass Vocafolio läuft, und versuch es erneut.",
     "saveError": "Speichern fehlgeschlagen. Deine Eingaben bleiben erhalten.",
     "emptyWeek": "Diese Woche wurde noch keine Lernaktivität erfasst.",
     "daySummary": "{{date}}: {{learned}} gelernt, {{reviewed}} wiederholt, {{practiced}} Übungseinheiten.",

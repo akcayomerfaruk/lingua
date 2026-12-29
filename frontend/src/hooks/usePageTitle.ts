@@ -28,7 +28,7 @@ studyKeys.vocabulary = 'studio.modes.words'
 
 /** Names the browser tab, most specific part first. */
 export function useDocumentTitle(...parts: (string | undefined)[]) {
-  const title = [...parts.filter(Boolean), 'Lingua'].join(' · ')
+  const title = [...parts.filter(Boolean), 'Vocafolio'].join(' · ')
   useEffect(() => {
     document.title = title
   }, [title])

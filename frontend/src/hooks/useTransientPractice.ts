@@ -36,7 +36,7 @@ export function useTransientPractice(course: number, id: number | undefined) {
     const beat = () => {
       void sendHeartbeat(course, id)
         .then((response) => {
-          if (response.status === 404) window.dispatchEvent(new Event('lingua:practice-expired'))
+          if (response.status === 404) window.dispatchEvent(new Event('vocafolio:practice-expired'))
         })
         .catch(() => {})
     }

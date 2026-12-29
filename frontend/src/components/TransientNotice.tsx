@@ -24,10 +24,10 @@ export function TransientNotice({
     }
     const expire = () => setExpired(true)
     window.addEventListener('beforeunload', warn)
-    window.addEventListener('lingua:practice-expired', expire)
+    window.addEventListener('vocafolio:practice-expired', expire)
     return () => {
       window.removeEventListener('beforeunload', warn)
-      window.removeEventListener('lingua:practice-expired', expire)
+      window.removeEventListener('vocafolio:practice-expired', expire)
     }
   }, [active, allowLeave])
   return (

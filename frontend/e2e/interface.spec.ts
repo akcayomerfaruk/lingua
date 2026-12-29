@@ -290,6 +290,32 @@ test('the interface language stands beside the account menu, on a phone inside i
   await expect(page.locator('.account-menu .menu-panel')).toHaveCount(0)
 })
 
+test('a phone shows only the mark of the app, still named and easy to tap', async ({
+  page,
+  browser,
+  nb,
+}) => {
+  const home = page.getByRole('link', { name: 'Vocafolio', exact: true })
+  const name = page.locator('.notebook-brand-name')
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await page.goto(`${nb.base}/words`)
+  await expect(name).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 800 })
+  await expect(name).toBeHidden()
+  await expect(home).toBeVisible()
+  await home.click()
+  await expect(page).toHaveURL(/\/languages$/)
+
+  const visitor = await browser.newContext({ viewport: { width: 390, height: 800 } })
+  try {
+    const signIn = await visitor.newPage()
+    await signIn.goto(new URL('/', page.url()).href)
+    await expect(signIn.locator('.notebook-brand-name')).toBeVisible()
+  } finally {
+    await visitor.close()
+  }
+})
+
 test('ruled paper looks the same while it is written on', async ({ page, nb }) => {
   for (const area of ['reading', 'listening', 'shadowing', 'pronunciation']) {
     await page.goto(`${nb.base}/study/${area}`)
@@ -355,11 +381,11 @@ test('on a phone the account menu holds the settings and signing out', async ({ 
 
 test('the tab names the open page and notebook', async ({ page, nb }) => {
   await page.goto(`${nb.base}/words`)
-  await expect(page).toHaveTitle(/^Words · .+ · Lingua$/)
+  await expect(page).toHaveTitle(/^Words · .+ · Vocafolio$/)
   await page.getByRole('link', { name: en.nav.topics, exact: true }).click()
-  await expect(page).toHaveTitle(/^Topics · .+ · Lingua$/)
+  await expect(page).toHaveTitle(/^Topics · .+ · Vocafolio$/)
   await page.goto('/settings')
-  await expect(page).toHaveTitle('Settings · Lingua')
+  await expect(page).toHaveTitle('Settings · Vocafolio')
 })
 
 test('the sign-in page follows the browser language until one is chosen', async ({ browser }) => {
@@ -367,7 +393,7 @@ test('the sign-in page follows the browser language until one is chosen', async 
   const page = await context.newPage()
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Giriş yap' })).toBeVisible()
-  await expect(page).toHaveTitle('Giriş yap · Lingua')
+  await expect(page).toHaveTitle('Giriş yap · Vocafolio')
   await page.evaluate(() => localStorage.setItem('lingua.uiLang', 'de'))
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Anmelden' })).toBeVisible()

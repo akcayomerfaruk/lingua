@@ -5,6 +5,7 @@ import { useLanguages } from '../hooks/useLanguages'
 import { useSlidingIndicator } from '../hooks/useSlidingIndicator'
 import { courseSlug, findCourseBySlug } from '../lib/courseSlug'
 import { BackendStatus } from './BackendStatus'
+import { Brand } from './Brand'
 import { CurrentNotebook } from './CurrentNotebook'
 import { NavigationIcon } from './NavigationIcon'
 import '../notebook-shell.css'
@@ -83,8 +84,8 @@ export function NotebookShell({
     <header ref={header} className="notebook-masthead">
       <div className="notebook-container notebook-header">
         <div className="notebook-header-identity">
-          <Link to="/languages" className="notebook-brand" aria-label="Lingua">
-            lingua
+          <Link to="/languages" className="notebook-brand" aria-label="Vocafolio">
+            <Brand />
           </Link>
           {selected && courses && (
             <CurrentNotebook

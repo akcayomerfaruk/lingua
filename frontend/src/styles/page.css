@@ -15,9 +15,21 @@
   padding-block-start: env(safe-area-inset-top);
 }
 .notebook-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
   font: var(--text-title)/1 var(--font-serif);
   letter-spacing: -0.055em;
   color: var(--color-slate-800);
+}
+.notebook-brand-mark {
+  flex: none;
+  height: 0.86em;
+  fill: none;
+  stroke: var(--color-sage-700);
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .notebook-app {
   display: flex;

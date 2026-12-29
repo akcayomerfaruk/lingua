@@ -221,7 +221,7 @@ export function ImportWordsModal({
       onConfirm={confirm}
       onTemplate={() =>
         downloadCsv(
-          'lingua-words-template.csv',
+          'vocafolio-words-template.csv',
           toCsv([schema.headers, schema.headers.map(() => '')]),
         )
       }

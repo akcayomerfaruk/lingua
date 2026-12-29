@@ -239,7 +239,7 @@
     "activeDays": "Çalışılan gün",
     "loadError": "Bilgiler yüklenemedi. Bağlantını kontrol edip sayfayı yenile.",
     "notebooksLoadTitle": "Defterler yüklenemedi",
-    "notebooksLoadHint": "Lingua’nın çalıştığından emin ol, ardından yeniden dene.",
+    "notebooksLoadHint": "Vocafolio’nun çalıştığından emin ol, ardından yeniden dene.",
     "saveError": "Kaydedilemedi. Yeniden dene; girdiğin bilgiler korunuyor.",
     "emptyWeek": "Bu hafta henüz çalışma kaydı yok.",
     "daySummary": "{{date}}: {{learned}} öğrenilen, {{reviewed}} tekrar edilen, {{practiced}} çalışma.",

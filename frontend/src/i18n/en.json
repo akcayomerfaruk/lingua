@@ -239,7 +239,7 @@
     "activeDays": "Active days",
     "loadError": "Could not load this information. Check the connection and refresh.",
     "notebooksLoadTitle": "Couldn’t load your notebooks",
-    "notebooksLoadHint": "Make sure Lingua is running, then try again.",
+    "notebooksLoadHint": "Make sure Vocafolio is running, then try again.",
     "saveError": "Could not save. Try again; your entries are preserved.",
     "emptyWeek": "No study activity recorded this week yet.",
     "daySummary": "{{date}}: {{learned}} learned, {{reviewed}} reviewed, {{practiced}} practice sessions.",

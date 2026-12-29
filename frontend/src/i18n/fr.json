@@ -239,7 +239,7 @@
     "activeDays": "Jours actifs",
     "loadError": "Chargement impossible. Vérifiez la connexion et actualisez.",
     "notebooksLoadTitle": "Impossible de charger vos carnets",
-    "notebooksLoadHint": "Vérifiez que Lingua est en cours d’exécution, puis réessayez.",
+    "notebooksLoadHint": "Vérifiez que Vocafolio est en cours d’exécution, puis réessayez.",
     "saveError": "Enregistrement impossible. Vos saisies sont conservées.",
     "emptyWeek": "Aucune activité d’étude enregistrée cette semaine.",
     "daySummary": "{{date}} : {{learned}} appris, {{reviewed}} révisés, {{practiced}} séances de pratique.",

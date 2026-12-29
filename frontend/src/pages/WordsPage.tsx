@@ -196,7 +196,7 @@ export function WordsPage() {
       })
       const date = new Date().toISOString().slice(0, 10)
       downloadCsv(
-        `lingua-${course?.code ?? 'words'}-words-${date}.csv`,
+        `vocafolio-${course?.code ?? 'words'}-words-${date}.csv`,
         toCsv([schema.headers, ...rows]),
       )
     } catch {
