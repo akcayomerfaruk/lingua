@@ -1,6 +1,6 @@
-# Lingua Backend
+# Vocafolio Backend
 
-The REST API for Lingua, built with Java 21, Spring Boot 4 and PostgreSQL 18. See the
+The REST API for Vocafolio, built with Java 21, Spring Boot 4 and PostgreSQL 18. See the
 [main README](../README.md) for an overview and installation.
 
 ## Running
@@ -63,15 +63,15 @@ the real AI service.
 
 ## Backups
 
-`start-lingua.bat` makes a new automatic backup if the last one is more than 24 hours old, and keeps the
+`start-vocafolio.bat` makes a new automatic backup if the last one is more than 24 hours old, and keeps the
 last five in `backups/`. Manual backups are never deleted automatically. In the repository root:
 
 ```powershell
 # Create a backup
-powershell -ExecutionPolicy Bypass -File scripts\backup-lingua.ps1
+powershell -ExecutionPolicy Bypass -File scripts\backup-vocafolio.ps1
 
-# Restore a backup (close the Lingua Backend window first)
-powershell -ExecutionPolicy Bypass -File scripts\restore-lingua.ps1 -File backups\FILE.dump
+# Restore a backup (close the Vocafolio Backend window first)
+powershell -ExecutionPolicy Bypass -File scripts\restore-vocafolio.ps1 -File backups\FILE.dump
 ```
 
 Restoring replaces the whole database, so the script asks you to type `EVET` (Turkish for "yes"). It first

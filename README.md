@@ -1,11 +1,11 @@
-# Lingua
+# Vocafolio
 
-[![Backend](https://github.com/akcayomerfaruk/lingua/actions/workflows/backend.yml/badge.svg)](https://github.com/akcayomerfaruk/lingua/actions/workflows/backend.yml)
-[![Frontend](https://github.com/akcayomerfaruk/lingua/actions/workflows/frontend.yml/badge.svg)](https://github.com/akcayomerfaruk/lingua/actions/workflows/frontend.yml)
+[![Backend](https://github.com/akcayomerfaruk/vocafolio/actions/workflows/backend.yml/badge.svg)](https://github.com/akcayomerfaruk/vocafolio/actions/workflows/backend.yml)
+[![Frontend](https://github.com/akcayomerfaruk/vocafolio/actions/workflows/frontend.yml/badge.svg)](https://github.com/akcayomerfaruk/vocafolio/actions/workflows/frontend.yml)
 
 A web app for language learners that runs on your own computer. It brings together personal word and
 topic notebooks, spaced repetition and AI-assisted practice. There is no fixed curriculum: you decide
-what to study, and Lingua keeps your notes and review schedule.
+what to study, and Vocafolio keeps your notes and review schedule.
 
 | Today | Words |
 | :---: | :---: |
@@ -27,7 +27,7 @@ The pictures show example data.
 - **Words and topics:** Meanings in several languages, pronunciation, labels, search, filters, and CSV import and export.
 - **Lessons:** Recognition, word ordering and sentence writing. An unfinished lesson continues where you left off.
 - **Spaced repetition:** Learned items come back at intervals of 1, 3, 7, 14 and 30 days.
-- **AI-assisted practice:** Reading, listening, writing, chat, live speaking, shadowing and pronunciation.
+- **AI-assisted practice:** Reading, listening, writing, chat, live speaking, shadowing and pronunciation. Writing, chat and speaking are saved as you go, so you can continue them later.
 - **Statistics:** 7, 30 and 90-day views, a study calendar and daily details.
 - **Accounts:** Users see only their own notebooks.
 
@@ -52,8 +52,8 @@ The start and backup scripts are for Windows. You need:
 - Docker Desktop
 
 ```powershell
-git clone https://github.com/akcayomerfaruk/lingua.git
-cd lingua
+git clone https://github.com/akcayomerfaruk/vocafolio.git
+cd vocafolio
 npm.cmd --prefix frontend ci
 Copy-Item .env.example .env
 ```
@@ -64,7 +64,7 @@ To use the AI features, add a [Google AI Studio](https://aistudio.google.com/api
 ## Running the app
 
 ```powershell
-.\start-lingua.bat
+.\start-vocafolio.bat
 ```
 
 The script starts the database, the backend and the frontend, then opens <http://127.0.0.1:5173> in
@@ -72,7 +72,7 @@ your browser. Create an account the first time you open it. To stop the app, clo
 the script opened.
 
 It serves the built interface, which is the fastest. To work on the interface, use
-`.\start-lingua-dev.bat` instead: it runs the development server, where changes appear as you save.
+`.\start-vocafolio-dev.bat` instead: it runs the development server, where changes appear as you save.
 
 ## Project structure
 

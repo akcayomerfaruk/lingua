@@ -1,6 +1,6 @@
-# Lingua Frontend
+# Vocafolio Frontend
 
-The user interface for Lingua, built with React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Query,
+The user interface for Vocafolio, built with React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Query,
 React Router and i18next. See the [main README](../README.md) for an overview and installation.
 
 ## Running
@@ -44,7 +44,7 @@ every file.
 ## Browser tests
 
 The tests run in Microsoft Edge and need Java 21 and Docker. Playwright starts the backend on port 8022, with
-a temporary database and fake AI, and the interface on port 5179. A running copy of Lingua is not affected.
+a temporary database and fake AI, and the interface on port 5179. A running copy of Vocafolio is not affected.
 
 ```powershell
 # One file
