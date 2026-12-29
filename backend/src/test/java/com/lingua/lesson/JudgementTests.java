@@ -65,7 +65,7 @@ class JudgementTests {
 	void onlyASmallMistakeBesideTheStudiedWordIsForgiven() {
 		var order = issue(IssueKind.GRAMMAR, Severity.ERROR);
 		var forgiven = judgement(checks(Meaning.COMPLETE, Grammar.INCORRECT, Focus.MET, Mistake.SMALL),
-				Verdict.TRY_AGAIN, "x", order).forgivingSmallMistake();
+				Verdict.TRY_AGAIN, "x", order).forgiving(false);
 		assertThat(forgiven.verdict()).isEqualTo(Verdict.FOCUS_CORRECT);
 		assertThat(forgiven.verdict().accepted()).isTrue();
 		assertThat(forgiven.issues()).as("the correction is still shown").containsExactly(order);
@@ -74,9 +74,17 @@ class JudgementTests {
 				checks(Meaning.COMPLETE, Grammar.INCORRECT, Focus.MET, null),
 				checks(Meaning.COMPLETE, Grammar.INCORRECT, Focus.MISSING, Mistake.SMALL),
 				checks(Meaning.DIFFERENT, Grammar.CORRECT, Focus.MET, Mistake.SMALL))) {
-			assertThat(judgement(checks, Verdict.TRY_AGAIN, "x", order).forgivingSmallMistake().verdict())
+			assertThat(judgement(checks, Verdict.TRY_AGAIN, "x", order).forgiving(true).verdict())
 				.as(checks.toString()).isEqualTo(Verdict.TRY_AGAIN);
 		}
+	}
+
+	@Test
+	void severalSmallMistakesAreForgivenOnlyWhereAllowed() {
+		var several = judgement(checks(Meaning.INCOMPLETE, Grammar.INCORRECT, Focus.MET, Mistake.SEVERAL),
+				Verdict.TRY_AGAIN, "x", issue(IssueKind.GRAMMAR, Severity.ERROR), issue(IssueKind.MEANING, Severity.ERROR));
+		assertThat(several.forgiving(true).verdict()).isEqualTo(Verdict.FOCUS_CORRECT);
+		assertThat(several.forgiving(false).verdict()).isEqualTo(Verdict.TRY_AGAIN);
 	}
 
 	private static Checks checks(Meaning meaning, Grammar grammar, Focus focus, Mistake mistake) {
@@ -84,7 +92,7 @@ class JudgementTests {
 	}
 
 	private static Judgement judgement(Checks checks, Verdict verdict, String corrected, Issue... issues) {
-		return new Judgement(checks, List.copyOf(Arrays.asList(issues)), verdict, "", corrected, "");
+		return new Judgement(checks, List.copyOf(Arrays.asList(issues)), verdict, "", corrected, "", List.of());
 	}
 
 	private static Issue issue(IssueKind kind, Severity severity) {

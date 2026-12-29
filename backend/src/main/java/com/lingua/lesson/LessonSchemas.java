@@ -25,12 +25,13 @@ final class LessonSchemas {
 			object("language", oneOf("target", "other"), "meaning",
 					oneOf("complete", "incomplete", "different", "uncertain"), "grammar",
 					oneOf("correct", "minor_error", "incorrect", "uncertain"), "focus",
-					oneOf("met", "missing", "uncertain"), "mistake", oneOf("none", "small", "serious")),
+					oneOf("met", "missing", "uncertain"), "mistake", oneOf("none", "small", "several", "serious")),
 			"issues",
 			list(object("kind", oneOf("meaning", "grammar", "spelling", "focus"), "severity", oneOf("note", "error"),
-					"original", TEXT, "replacement", TEXT, "explanation", TEXT), 0, 3),
+					"original", TEXT, "replacement", TEXT, "explanation", TEXT), 0, 5),
 			"verdict", oneOf("correct", "valid_alternative", "try_again", "uncertain"), "explanation", TEXT,
-			"corrected", TEXT, "retry_hint", TEXT);
+			"corrected", TEXT, "retry_hint", TEXT, "suggestions",
+			list(object("kind", oneOf("word", "topic"), "name", TEXT, "quote", TEXT), 0, 2));
 
 	static final Map<String, Object> JUDGEMENT_REVIEW = object("valid", Map.of("type", "boolean"), "issues",
 			list(TEXT, 0, 5));

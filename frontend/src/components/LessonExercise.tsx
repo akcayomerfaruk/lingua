@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { ContextLesson, LessonFeedback } from '../api/learningPath'
 import type { LessonAct } from './NotebookLesson'
 import { SpeakButton } from './SpeakButton'
+import { LessonSuggestions } from './LessonSuggestions'
 import { useLessonDraft } from '../hooks/useLessonDraft'
 import { langNameWithin } from '../lib/langName'
 import { focusStudy } from '../lib/studyFocus'
@@ -42,12 +43,14 @@ function FeedbackDetails({
 }
 
 export function LessonExercise({
+  courseId,
   lesson,
   langCode,
   busyAction,
   act,
   hint,
 }: {
+  courseId: number
   lesson: ContextLesson
   langCode: string
   busyAction: string | null
@@ -211,6 +214,15 @@ export function LessonExercise({
                   <SpeakButton text={result.answer} langCode={langCode} variant="lesson" />
                 </div>
               )
+            )}
+            {!!feedback?.suggestions?.length && feedback.expected && (
+              <LessonSuggestions
+                courseId={courseId}
+                suggestions={feedback.suggestions}
+                sentence={feedback.expected}
+                target={langCode}
+                disabled={busy}
+              />
             )}
           </section>
         </>

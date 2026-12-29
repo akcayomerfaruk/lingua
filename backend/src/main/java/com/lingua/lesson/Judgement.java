@@ -4,16 +4,21 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.lingua.entry.EntryKind;
 
-/** The AI's opinion of an answer. Texts are in the native language. */
+/**
+ * The AI's opinion of an answer. Texts are in the native language.
+ * @param suggestions what the mistakes show to be worth adding to the notebook
+ */
 record Judgement(Checks checks, List<Issue> issues, Verdict verdict, String explanation, String corrected,
-		String retryHint) {
+		String retryHint, List<Suggestion> suggestions) {
 
 	Judgement {
 		issues = issues == null ? List.of() : List.copyOf(issues);
 		explanation = explanation == null ? "" : explanation.strip();
 		corrected = corrected == null ? "" : corrected.strip();
 		retryHint = retryHint == null ? "" : retryHint.strip();
+		suggestions = suggestions == null ? List.of() : List.copyOf(suggestions);
 	}
 
 	enum Verdict {
@@ -24,7 +29,7 @@ record Judgement(Checks checks, List<Issue> issues, Verdict verdict, String expl
 		@JsonProperty("valid_alternative")
 		VALID_ALTERNATIVE,
 
-		/** Set by {@link #forgivingSmallMistake()}, never by the AI. */
+		/** Set by {@link #forgiving}, never by the AI. */
 		@JsonProperty("focus_correct")
 		FOCUS_CORRECT,
 
@@ -60,7 +65,7 @@ record Judgement(Checks checks, List<Issue> issues, Verdict verdict, String expl
 
 	}
 
-	/** The worst mistake; a small one lies outside the studied word or structure and hides nothing. */
+	/** The mistakes as a whole; small and several ones lie outside the studied word or structure and hide nothing. */
 	enum Mistake {
 
 		@JsonProperty("none")
@@ -68,6 +73,9 @@ record Judgement(Checks checks, List<Issue> issues, Verdict verdict, String expl
 
 		@JsonProperty("small")
 		SMALL,
+
+		@JsonProperty("several")
+		SEVERAL,
 
 		@JsonProperty("serious")
 		SERIOUS
@@ -153,10 +161,17 @@ record Judgement(Checks checks, List<Issue> issues, Verdict verdict, String expl
 	record Issue(IssueKind kind, Severity severity, String original, String replacement, String explanation) {
 	}
 
+	/**
+	 * @param name of the entry: a word in its dictionary form, or the title of a topic
+	 * @param quote the words of the right sentence that show it
+	 */
+	record Suggestion(EntryKind kind, String name, String quote) {
+	}
+
 	static Judgement exactAnswer() {
 		return new Judgement(
 				new Checks(Language.TARGET, Meaning.COMPLETE, Grammar.CORRECT, Focus.MET, Mistake.NONE), List.of(),
-				Verdict.CORRECT, "", "", "");
+				Verdict.CORRECT, "", "", "", List.of());
 	}
 
 	static Judgement uncertain() {
@@ -169,20 +184,34 @@ record Judgement(Checks checks, List<Issue> issues, Verdict verdict, String expl
 
 	private static Judgement undecided(Language language, Verdict verdict) {
 		return new Judgement(new Checks(language, Meaning.UNCERTAIN, Grammar.UNCERTAIN, Focus.UNCERTAIN, null),
-				List.of(), verdict, "", "", "");
+				List.of(), verdict, "", "", "", List.of());
 	}
 
 	boolean inOtherLanguage() {
 		return checks != null && checks.language() == Language.OTHER;
 	}
 
-	/** Who uses the studied word or structure rightly has learned it, even if something small beside it is off. */
-	Judgement forgivingSmallMistake() {
-		boolean forgivable = verdict == Verdict.TRY_AGAIN && checks.mistake() == Mistake.SMALL
+	/**
+	 * Who uses the studied word or structure rightly has learned it, even if something beside it is off.
+	 * @param several whether more than one small mistake can be forgiven
+	 */
+	Judgement forgiving(boolean several) {
+		boolean forgivable = verdict == Verdict.TRY_AGAIN
+				&& (checks.mistake() == Mistake.SMALL || (several && checks.mistake() == Mistake.SEVERAL))
 				&& checks.focus() == Focus.MET
 				&& (checks.meaning() == Meaning.COMPLETE || checks.meaning() == Meaning.INCOMPLETE)
 				&& !has(IssueKind.FOCUS);
-		return forgivable ? new Judgement(checks, issues, Verdict.FOCUS_CORRECT, explanation, corrected, "") : this;
+		return forgivable
+				? new Judgement(checks, issues, Verdict.FOCUS_CORRECT, explanation, corrected, "", suggestions) : this;
+	}
+
+	/** The right sentence that is closest to the answer. */
+	String expected(Exercise exercise) {
+		return corrected.isEmpty() ? exercise.sentence() : corrected;
+	}
+
+	Judgement withSuggestions(List<Suggestion> suggestions) {
+		return new Judgement(checks, issues, verdict, explanation, corrected, retryHint, suggestions);
 	}
 
 	/** A spelling slip that changes neither meaning nor grammar never costs a point. */
@@ -200,7 +229,7 @@ record Judgement(Checks checks, List<Issue> issues, Verdict verdict, String expl
 					issue.explanation()))
 			.toList();
 		return new Judgement(checks, notes, verdict == Verdict.CORRECT ? verdict : Verdict.VALID_ALTERNATIVE,
-				explanation, corrected, "");
+				explanation, corrected, "", suggestions);
 	}
 
 	/** False if fields are missing or the verdict does not follow from the checks and issues. */

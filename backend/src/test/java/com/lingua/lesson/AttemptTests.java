@@ -94,7 +94,7 @@ class AttemptTests {
 		Judgement small = new Judgement(
 				new Judgement.Checks(Judgement.Language.TARGET, Judgement.Meaning.COMPLETE,
 						Judgement.Grammar.INCORRECT, Judgement.Focus.MET, Judgement.Mistake.SMALL),
-				List.of(), Judgement.Verdict.TRY_AGAIN, "Sıra yanlış", "", "Sıraya bak");
+				List.of(), Judgement.Verdict.TRY_AGAIN, "Sıra yanlış", "", "Sıraya bak", List.of());
 
 		Attempt first = Attempt.fresh().next(EXERCISES).answer("wrong", small, exercise, List.of());
 		assertThat(first.question().retry()).isNotNull();
@@ -106,6 +106,22 @@ class AttemptTests {
 		assertThat(second.question().needsReplacement()).isFalse();
 		assertThat(second.question().result().judgement().verdict()).isEqualTo(Judgement.Verdict.FOCUS_CORRECT);
 		assertThat(second.question().result().expected()).isEqualTo(exercise.sentence());
+	}
+
+	@Test
+	void severalMistakesBesideTheWordCountAsRightOnlyWhenWriting() {
+		Judgement several = new Judgement(
+				new Judgement.Checks(Judgement.Language.TARGET, Judgement.Meaning.COMPLETE,
+						Judgement.Grammar.INCORRECT, Judgement.Focus.MET, Judgement.Mistake.SEVERAL),
+				List.of(), Judgement.Verdict.TRY_AGAIN, "", "", "", List.of());
+
+		Exercise exercise = EXERCISES.write().getFirst();
+		Attempt written = writing().answer("wrong", several, exercise, List.of()).answer("wrong", several, exercise, List.of());
+		assertThat(written.written()).isEqualTo(1);
+		Attempt arranged = Attempt.fresh().next(EXERCISES)
+			.answer("wrong", several, exercise, List.of())
+			.answer("wrong", several, exercise, List.of());
+		assertThat(arranged.arranged()).isZero();
 	}
 
 	@Test
@@ -137,7 +153,7 @@ class AttemptTests {
 	}
 
 	private static Judgement wrong(String cue, String corrected) {
-		return new Judgement(RIGHT.checks(), List.of(), Judgement.Verdict.TRY_AGAIN, "", corrected, cue);
+		return new Judgement(RIGHT.checks(), List.of(), Judgement.Verdict.TRY_AGAIN, "", corrected, cue, List.of());
 	}
 
 	private static List<Exercise> exercises(String name) {

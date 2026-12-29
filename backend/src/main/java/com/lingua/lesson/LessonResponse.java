@@ -53,8 +53,8 @@ record LessonResponse(Long id, EntryKind kind, Long entryId, Long version, UUID 
 		Help help = question.help() == null ? new Help(0, null, null) : question.help();
 		Hint hint = help.hint() != null && help.used() < Hint.STEPS ? help.hint().firstStep() : help.hint();
 		return new ExerciseView(question.id(), exercise.translation(), question.tokens(), help.used(),
-				question.helpLeft(), help.placed(), hint, question.revealed() ? exercise.sentence() : null, question.retry(), question.uncounted(),
-				question.result());
+				question.helpLeft(), help.placed(), hint, question.revealed() ? exercise.sentence() : null,
+				question.retry(), question.uncounted(), question.result());
 	}
 
 }

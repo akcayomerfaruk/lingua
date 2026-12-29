@@ -38,9 +38,13 @@ class LessonWriter {
 		this.ai = ai;
 	}
 
-	/** What to write about. {@code previousSentences} must not appear again. */
+	/**
+	 * What to write about.
+	 * @param previousSentences must not appear again
+	 * @param words how long the sentences of the exercises should be
+	 */
 	record Task(NotebookInfo notebook, EntryKind kind, LessonSource source, LessonPart part,
-			List<String> previousSentences) {
+			List<String> previousSentences, WordRange words) {
 	}
 
 	private record Review(Boolean valid, List<String> issues, List<String> nativeTexts) {
@@ -54,7 +58,8 @@ class LessonWriter {
 			List<String> problems;
 			try {
 				draft = generate(userId, model, task, input);
-				return review(userId, model, task, DraftCheck.check(draft, task.part(), task.previousSentences()));
+				draft = DraftCheck.check(draft, task.part(), task.previousSentences(), task.words());
+				return review(userId, model, task, draft);
 			}
 			catch (RejectedDraftException ex) {
 				problems = ex.getProblems();
@@ -105,6 +110,7 @@ class LessonWriter {
 
 	private static Map<String, Object> context(Task task) {
 		Map<String, Object> context = LessonContext.of(task.notebook(), task.kind(), task.source());
+		context.put("exercise_words", task.words());
 		context.put("previous_sentences", task.previousSentences());
 		return context;
 	}

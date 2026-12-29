@@ -1,6 +1,7 @@
 import { useCallback, type RefObject } from 'react'
 import { readingApi } from '../api/reading'
-import { TextLexicon, type LexiconSource } from './TextLexicon'
+import type { LexiconSource } from '../hooks/useLexicon'
+import { TextLexicon } from './TextLexicon'
 
 /** Only marked target-language sentences can become dictionary context, never unsolved tiles. */
 export function LessonLexicon({

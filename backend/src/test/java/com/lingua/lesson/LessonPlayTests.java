@@ -239,6 +239,31 @@ class LessonPlayTests {
 	}
 
 	@Test
+	void whatAMistakeShowsIsSuggestedForTheNotebookOnceTheQuestionIsDecided() throws Exception {
+		user.word("Nero", "siyah", "");
+		String suggested = "{\"kind\": \"%s\", \"name\": \"%s\", \"quote\": \"%s\"}";
+		var question = act(open(), "next");
+		for (List<String> refused : List.of(List.of("word", "gatto", "gatto"), List.of("word", "nero", "nero"),
+				List.of("word", "cane", "cane"), List.of("word", "gat", "gat"))) {
+			ai.answer("judge_answer", request -> withSuggestions(suggested.formatted(refused.toArray())));
+			var decided = answer(answer(question, wrongOrder(question)), wrongOrder(question));
+			List<Object> suggestions = json(decided, "$.exercise.result.judgement.suggestions");
+			assertThat(suggestions).as(refused.toString()).isEmpty();
+			question = act(decided, "next");
+		}
+
+		ai.answer("judge_answer", request -> withSuggestions(suggested.formatted("topic", "Tanımlık", "Il gatto")));
+		var first = answer(question, wrongOrder(question));
+		assertThat(first.body()).as("the first mistake gives nothing away").doesNotContain("Tanımlık");
+		assertThat(this.<List<Object>>json(answer(first, wrongOrder(first)), "$.exercise.result.judgement.suggestions"))
+			.containsExactly(Map.of("kind", "topic", "name", "Tanımlık", "quote", "Il gatto"));
+	}
+
+	private static String withSuggestions(String suggestions) {
+		return WRONG.strip().replaceFirst("}$", ", \"suggestions\": [" + suggestions + "]}");
+	}
+
+	@Test
 	void anAnswerInTheNativeLanguageIsNeverRight() throws Exception {
 		// Whatever the judge says about the meaning, the language comes first.
 		ai.answer("judge_answer", request -> """

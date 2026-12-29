@@ -65,7 +65,9 @@ public class BrowserLessons {
 			 "issues": [{"kind": "meaning", "severity": "error", "original": "gatto", "replacement": "gatto nero",
 			             "explanation": "The colour is missing"}],
 			 "verdict": "try_again", "explanation": "Black is missing", "corrected": "Il gatto nero",
-			 "retry_hint": "Think of the colour"}""";
+			 "retry_hint": "Think of the colour",
+			 "suggestions": [{"kind": "word", "name": "nero", "quote": "nero"},
+			                 {"kind": "topic", "name": "Place of the adjective", "quote": "gatto nero"}]}""";
 
 	private static final String SMALL_MISTAKE = """
 			{"checks": {"language": "target", "meaning": "complete", "grammar": "incorrect", "focus": "met",

@@ -372,6 +372,7 @@ export function NotebookLesson({
           exercise && (
             <LessonExercise
               key={`exercise:${lesson.attempt_id}:${lessonQuestion(lesson)}`}
+              courseId={courseId}
               lesson={lesson}
               langCode={langCode}
               busyAction={busyAction}

@@ -173,6 +173,18 @@ test('mistakes, hints, shown answers and restart', async ({ page }) => {
   await write(page, 'Il gatto')
   await expect(page.locator('.study-result.is-incorrect')).toContainText('The colour is missing')
   await expect(page.locator('.study-result-reference')).toContainText('Il gatto nero')
+
+  // What was missing can go straight into the notebook, but only if it is asked for.
+  const suggestions = page.locator('.lesson-suggestions')
+  await expect(suggestions.getByRole('button')).toHaveCount(2)
+  await expect(suggestions).toContainText('Place of the adjective')
+  const missing = suggestions.getByRole('button', { name: 'nero' })
+  await missing.click()
+  await expect(page.getByRole('dialog')).toContainText('siyah')
+  await page.getByRole('dialog').getByRole('button', { name: 'Add to collection' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /^Save/ }).click()
+  await expect(missing).toBeDisabled()
+  await expect(missing).toContainText('Added')
   await next(page).click()
   await expect(page.locator('.study-writing-input')).toHaveValue('')
 
@@ -297,7 +309,7 @@ test('topics: picker, search and lesson', async ({ page }) => {
   const id = await createNotebook(page, 'Italian', 'Turkish')
   for (const [title, level] of [
     ['Articoli', 'A1'],
-    ['Verbi', 'B1'],
+    ['Verbi', 'A2'],
   ]) {
     await inOtherTab(page, 'POST', `/api/notebooks/${id}/topics`, {
       title,

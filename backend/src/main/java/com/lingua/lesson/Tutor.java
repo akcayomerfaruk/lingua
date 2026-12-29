@@ -39,6 +39,7 @@ class Tutor {
 	Judgement judge(Long userId, String model, NotebookInfo notebook, Lesson lesson, Exercise exercise, String answer) {
 		Map<String, Object> input = input(notebook, lesson, exercise);
 		input.put("reference", exercise.sentence());
+		input.put("task", lesson.getAttempt().stage());
 		input.put("answer", answer);
 		for (int round = 1; round <= ROUNDS; round++) {
 			Judgement judgement = null;
@@ -81,7 +82,7 @@ class Tutor {
 			String answer, Judgement judgement) {
 		Map<String, Object> input = input(notebook, lesson, exercise);
 		input.put("answer", answer);
-		input.put("feedback", judgement);
+		input.put("feedback", judgement.withSuggestions(List.of()));
 		Review review = ai.generate(userId, new AiRequest<>("review_judgement", model, LessonPrompts.JUDGEMENT_REVIEW,
 				input, LessonSchemas.JUDGEMENT_REVIEW, Review.class, TIMEOUT));
 		List<String> issues = review.issues() == null ? List.of() : review.issues();

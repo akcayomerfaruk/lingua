@@ -44,6 +44,14 @@ final class Sentences {
 		return false;
 	}
 
+	/** Whether {@code quote} stands in {@code text} exactly like this, not as a part of a longer word. */
+	static boolean quotes(String text, String quote) {
+		return !quote.isBlank() && Pattern
+			.compile("(?<![\\p{L}\\p{N}])" + Pattern.quote(quote) + "(?![\\p{L}\\p{N}])")
+			.matcher(text)
+			.find();
+	}
+
 	private static List<String> words(String text) {
 		return WORD.matcher(key(text)).results().map(MatchResult::group).toList();
 	}

@@ -398,6 +398,35 @@
   display: grid;
   gap: 8px;
 }
+.lesson-suggestions {
+  border-top: 1px solid var(--color-sand-100);
+  padding-top: 18px;
+  display: grid;
+  gap: 10px;
+}
+.lesson-suggestions > h3 {
+  margin: 0;
+}
+.lesson-suggestions > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lesson-suggestions .btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.lesson-suggestions small {
+  color: var(--color-slate-500);
+  font-weight: 400;
+}
 .study-result.is-revealed {
   gap: 14px;
 }

@@ -1,6 +1,7 @@
 import { useCallback, type RefObject } from 'react'
 import { practiceApi } from '../api/practice'
-import { TextLexicon, type LexiconSource } from './TextLexicon'
+import type { LexiconSource } from '../hooks/useLexicon'
+import { TextLexicon } from './TextLexicon'
 
 /** Looks up expressions in stored messages; the server reads the message itself. */
 export function ChatLexicon({

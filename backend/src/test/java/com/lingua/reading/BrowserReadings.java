@@ -81,6 +81,13 @@ public final class BrowserReadings {
 		if ("gatto".equals(selection)) {
 			return analysis("word", true, "gatto", "kedi", "noun", sentences.getFirst(), "");
 		}
+		if ("nero".equals(selection)) {
+			return analysis("word", true, "nero", "siyah", "adjective", sentences.getFirst(), "");
+		}
+		if ("gatto nero".equals(selection)) {
+			return analysis("topic", true, "Place of the adjective", "Sıfatın yeri", "", sentences.getFirst(),
+					"Sıfat çoğunlukla ismin ardından gelir.");
+		}
 		if ("sorella".equals(selection)) {
 			return analysis("word", true, "sorella", "kız kardeş", "noun", sentences.getFirst(), "", "anne",
 					"komşu");

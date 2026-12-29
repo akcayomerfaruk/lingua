@@ -494,14 +494,16 @@
     "finishStage": "Completa la sezione",
     "wordRight": "Hai usato bene la parola",
     "topicRight": "Hai applicato bene l’argomento",
-    "focusRightHint": "La frase ha bisogno di una piccola correzione; conta per i tuoi progressi.",
+    "focusRightHint": "La frase corretta è qui sotto; la risposta conta per i tuoi progressi.",
     "writeInLanguage": "Scrivi la frase in {{language}}.",
     "writeInLanguageHint": "Questa risposta non è stata contata. Il tuo testo è ancora qui: modificalo e ricontrolla.",
     "sideWords": "Altre parole utili",
     "wordPlaced": "{{word}} è al suo posto.",
     "rightWords": "Le parole verdi sono al posto giusto.",
     "hintsLeft_one": "{{count}} rimasto",
-    "hintsLeft_other": "{{count}} rimasti"
+    "hintsLeft_other": "{{count}} rimasti",
+    "suggestions": "Aggiungi al quaderno",
+    "suggestionAdded": "Aggiunto"
   },
   "quickAdd": {
     "more": "Altri campi",

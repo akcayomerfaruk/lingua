@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import com.lingua.entry.EntryKind;
+import com.lingua.entry.NotebookEntries;
 import com.lingua.notebook.NotebookAccess;
 import com.lingua.notebook.NotebookInfo;
 
@@ -25,11 +27,15 @@ class LessonPlay {
 
 	private final Tutor tutor;
 
-	LessonPlay(NotebookAccess notebooks, LessonStore store, LessonWriter writer, Tutor tutor) {
+	private final NotebookEntries entries;
+
+	LessonPlay(NotebookAccess notebooks, LessonStore store, LessonWriter writer, Tutor tutor,
+			NotebookEntries entries) {
 		this.notebooks = notebooks;
 		this.store = store;
 		this.writer = writer;
 		this.tutor = tutor;
+		this.entries = entries;
 	}
 
 	LessonResponse act(Long userId, Long notebookId, Long lessonId, LessonActionRequest request) {
@@ -69,7 +75,8 @@ class LessonPlay {
 		known.addAll(exercises.sentences());
 		boolean arranging = attempt.stage() == Stage.ARRANGE;
 		LessonDraft draft = writer.write(userId, model, new LessonWriter.Task(notebook, lesson.getKind(),
-				lesson.getSource(), arranging ? LessonPart.ONE_ARRANGE : LessonPart.ONE_WRITE, known));
+				lesson.getSource(), arranging ? LessonPart.ONE_ARRANGE : LessonPart.ONE_WRITE, known,
+				WordRange.of(lesson.getSource().level()).around(lesson.currentExercise().sentence())));
 		Exercise replacement = (arranging ? draft.arrange() : draft.write()).getFirst();
 		Exercises changed = exercises.replace(attempt.stage(), attempt.index(), replacement);
 		return LessonStep.to(attempt.next(changed), changed);
@@ -97,7 +104,22 @@ class LessonPlay {
 		if (key.equals(Sentences.key(exercise.translation()))) {
 			return Judgement.otherLanguage();
 		}
-		return tutor.judge(userId, request.model(), notebook, lesson, exercise, answer);
+		Judgement judgement = tutor.judge(userId, request.model(), notebook, lesson, exercise, answer);
+		return judgement.withSuggestions(judgement.suggestions()
+			.stream()
+			.filter(suggestion -> isNew(notebook, lesson, suggestion, judgement.expected(exercise)))
+			.toList());
+	}
+
+	/** Neither studied right now nor in the notebook, and shown by the right sentence. */
+	private boolean isNew(NotebookInfo notebook, Lesson lesson, Judgement.Suggestion suggestion, String sentence) {
+		if (suggestion.kind() == null || suggestion.name() == null || suggestion.name().isBlank()
+				|| suggestion.quote() == null || !Sentences.quotes(sentence, suggestion.quote())
+				|| Sentences.key(suggestion.name()).equals(Sentences.key(lesson.getSource().term()))) {
+			return false;
+		}
+		return suggestion.kind() == EntryKind.TOPIC ? entries.topicsNamed(notebook, suggestion.name()).isEmpty()
+				: entries.wordsNamed(notebook, suggestion.name()).isEmpty();
 	}
 
 	private static String arranged(List<String> tokens, List<Integer> order) {

@@ -1,6 +1,7 @@
 package com.lingua.lesson;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,17 +18,18 @@ final class DraftCheck {
 
 	static final int MAX_ALTERNATIVES = 7;
 
-	private static final int MAX_WORDS = 60;
-
 	private final Map<String, String> seen = new HashMap<>();
 
-	private DraftCheck(List<String> previousSentences) {
+	private final WordRange words;
+
+	private DraftCheck(List<String> previousSentences, WordRange words) {
+		this.words = words;
 		previousSentences.forEach(sentence -> seen.put(Sentences.key(sentence), "one of previous_sentences"));
 	}
 
-	/** Returns the draft with tidied alternatives, or rejects it. */
-	static LessonDraft check(LessonDraft draft, LessonPart part, List<String> previousSentences) {
-		return new DraftCheck(previousSentences).check(draft, part);
+	/** Returns the draft with tidied alternatives and the exercises from short to long, or rejects it. */
+	static LessonDraft check(LessonDraft draft, LessonPart part, List<String> previousSentences, WordRange words) {
+		return new DraftCheck(previousSentences, words).check(draft, part);
 	}
 
 	private LessonDraft check(LessonDraft draft, LessonPart part) {
@@ -72,13 +74,14 @@ final class DraftCheck {
 			String path = group + "[" + i + "]";
 			requireText(path + ".sentence", exercise.sentence(), 500);
 			requireText(path + ".translation", exercise.translation(), 600);
-			int words = Sentences.tokens(exercise.sentence()).size();
-			if (words < 2 || words > MAX_WORDS) {
-				throw new RejectedDraftException(path + ".sentence must have 2 to " + MAX_WORDS + " words.");
+			if (!words.admits(exercise.sentence())) {
+				throw new RejectedDraftException(
+						path + ".sentence must have " + words.min() + " to " + words.max() + " words.");
 			}
 			requireNew(path, exercise.sentence());
 			result.add(new Exercise(exercise.sentence().strip(), exercise.translation(), alternatives(exercise)));
 		}
+		result.sort(Comparator.comparingInt(exercise -> Sentences.tokens(exercise.sentence()).size()));
 		return result;
 	}
 

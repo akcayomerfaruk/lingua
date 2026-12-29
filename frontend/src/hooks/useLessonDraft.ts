@@ -27,5 +27,9 @@ export function useLessonDraft(exercise: ContextLesson['exercise']) {
       setPlacedWord(exercise.placed.at(-1))
     }
   }
-  return { draft, setDraft, placedWord }
+  function edit(change: (current: Draft) => Draft) {
+    setPlacedWord(undefined)
+    setDraft(change)
+  }
+  return { draft, setDraft: edit, placedWord }
 }

@@ -78,8 +78,9 @@ record Attempt(Stage stage, int arranged, int written, int mistakes, int hints, 
 		}
 		boolean writing = stage == Stage.WRITE;
 		boolean firstTry = question.retry() == null;
-		// The first try leaves the chance to find even a small mistake.
-		Judgement decision = firstTry ? judgement : judgement.forgivingSmallMistake();
+		// The first try leaves the chance to find even a small mistake. When arranging, all words were given,
+		// so several misplaced ones mean that the sentence was not understood.
+		Judgement decision = firstTry ? judgement : judgement.forgiving(writing);
 		boolean accepted = decision.verdict().accepted();
 		Question answered;
 		if (accepted && decision == judgement) {
@@ -89,8 +90,7 @@ record Attempt(Stage stage, int arranged, int written, int mistakes, int hints, 
 			answered = question.withRetry(retry(judgement, exercise, right));
 		}
 		else {
-			answered = question.withResult(new Question.Result(answer, decision,
-					judgement.corrected().isEmpty() ? exercise.sentence() : judgement.corrected()));
+			answered = question.withResult(new Question.Result(answer, decision, judgement.expected(exercise)));
 		}
 		return new Attempt(stage, arranged + (accepted && !writing ? 1 : 0),
 				written + (accepted && writing ? 1 : 0), mistakes + (accepted ? 0 : 1), hints, reveals,

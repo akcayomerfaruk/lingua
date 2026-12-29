@@ -8,6 +8,12 @@ export interface LessonIssue {
   replacement: string
   explanation: string
 }
+/** `quote` stands in the right sentence and shows what `name` is about. */
+export interface LessonSuggestion {
+  kind: 'word' | 'topic'
+  name: string
+  quote: string
+}
 export interface LessonFeedback {
   verdict: string
   explanation: string
@@ -15,6 +21,7 @@ export interface LessonFeedback {
   corrected?: string
   checks?: { meaning: string; grammar: string; focus: string }
   issues?: LessonIssue[]
+  suggestions?: LessonSuggestion[]
 }
 export interface ContextLesson {
   id: number
@@ -93,7 +100,10 @@ export interface AgendaPage {
 const path = (courseId: number) => `/api/notebooks/${courseId}`
 
 type Feedback = NonNullable<ContextLesson['feedback']>
-type Judgement = Pick<Feedback, 'verdict' | 'explanation' | 'corrected' | 'checks' | 'issues'>
+type Judgement = Pick<
+  Feedback,
+  'verdict' | 'explanation' | 'corrected' | 'checks' | 'issues' | 'suggestions'
+>
 
 interface ServerLesson {
   id: number

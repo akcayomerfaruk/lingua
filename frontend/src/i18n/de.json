@@ -494,14 +494,16 @@
     "finishStage": "Abschnitt abschließen",
     "wordRight": "Du hast das Wort richtig verwendet",
     "topicRight": "Du hast das Thema richtig angewendet",
-    "focusRightHint": "Der Satz braucht eine kleine Korrektur; er zählt für deinen Fortschritt.",
+    "focusRightHint": "Der korrigierte Satz steht unten; deine Antwort zählt für deinen Fortschritt.",
     "writeInLanguage": "Schreib deinen Satz auf {{language}}.",
     "writeInLanguageHint": "Diese Antwort wurde nicht gezählt. Dein Text steht noch hier; ändere ihn und prüfe erneut.",
     "sideWords": "Weitere Wörter",
     "wordPlaced": "{{word}} steht am richtigen Platz.",
     "rightWords": "Die grünen Wörter stehen richtig.",
     "hintsLeft_one": "noch {{count}}",
-    "hintsLeft_other": "noch {{count}}"
+    "hintsLeft_other": "noch {{count}}",
+    "suggestions": "Zum Heft hinzufügen",
+    "suggestionAdded": "Hinzugefügt"
   },
   "quickAdd": {
     "more": "Weitere Felder",
