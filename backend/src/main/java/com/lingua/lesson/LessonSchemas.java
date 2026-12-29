@@ -35,7 +35,8 @@ final class LessonSchemas {
 	static final Map<String, Object> JUDGEMENT_REVIEW = object("valid", Map.of("type", "boolean"), "issues",
 			list(TEXT, 0, 5));
 
-	static final Map<String, Object> HINT = object("text", TEXT, "steps", list(TEXT, 2, 4), "note", TEXT);
+	static final Map<String, Object> HINT = object("words", list(object("meaning", TEXT, "word", TEXT), 1, 5),
+			"skeleton", TEXT);
 
 	private LessonSchemas() {
 	}

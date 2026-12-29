@@ -1,10 +1,13 @@
 package com.lingua.lesson;
 
+import java.util.List;
+
 /**
  * One run through a lesson: five sentences to arrange, then five to write. Every method returns the
  * next state; nothing here calls the AI or the database.
  * @param arranged right answers in the first part
  * @param written right answers in the second part
+ * @param hints questions that took help
  * @param recallCorrect sentences written right at the first try without a hint
  * @param recallAttempts judged answers in the second part
  * @param repeated the same questions were already worked on before a restart
@@ -53,9 +56,11 @@ record Attempt(Stage stage, int arranged, int written, int mistakes, int hints, 
 		return at(next, Question.about(exercises.get(next, next == Stage.WRITE ? written : arranged), next));
 	}
 
-	Attempt withHint(Hint hint) {
-		return new Attempt(stage, arranged, written, mistakes, hints + 1, reveals, recallCorrect, recallAttempts,
-				repeated, question.withHint(hint));
+	/** A question counts once, however much help it took. */
+	Attempt withHelp(List<Integer> placed, Hint hint) {
+		int used = question.help() == null ? 0 : question.help().used();
+		return new Attempt(stage, arranged, written, mistakes, hints + (used == 0 ? 1 : 0), reveals, recallCorrect,
+				recallAttempts, repeated, question.withHelp(new Help(used + 1, placed, hint)));
 	}
 
 	Attempt reveal() {
@@ -63,7 +68,8 @@ record Attempt(Stage stage, int arranged, int written, int mistakes, int hints, 
 				repeated, question.reveal());
 	}
 
-	Attempt answer(String answer, Judgement judgement, Exercise exercise) {
+	/** @param right the words that stand right at the beginning of an arranged answer */
+	Attempt answer(String answer, Judgement judgement, Exercise exercise, List<Integer> right) {
 		if (judgement.verdict() == Judgement.Verdict.UNCERTAIN) {
 			return at(stage, question.withUncountedAnswer(Question.Uncounted.UNCLEAR));
 		}
@@ -74,25 +80,25 @@ record Attempt(Stage stage, int arranged, int written, int mistakes, int hints, 
 		boolean firstTry = question.retry() == null;
 		// The first try leaves the chance to find even a small mistake.
 		Judgement decision = firstTry ? judgement : judgement.forgivingSmallMistake();
-		boolean right = decision.verdict().accepted();
+		boolean accepted = decision.verdict().accepted();
 		Question answered;
-		if (right && decision == judgement) {
+		if (accepted && decision == judgement) {
 			answered = question.withResult(new Question.Result(answer, judgement, ""));
 		}
-		else if (!right && firstTry) {
-			answered = question.withRetry(retry(judgement, exercise));
+		else if (!accepted && firstTry) {
+			answered = question.withRetry(retry(judgement, exercise, right));
 		}
 		else {
 			answered = question.withResult(new Question.Result(answer, decision,
 					judgement.corrected().isEmpty() ? exercise.sentence() : judgement.corrected()));
 		}
-		return new Attempt(stage, arranged + (right && !writing ? 1 : 0), written + (right && writing ? 1 : 0),
-				mistakes + (right ? 0 : 1), hints, reveals,
-				recallCorrect + (right && writing && firstTry && question.hint() == null ? 1 : 0),
+		return new Attempt(stage, arranged + (accepted && !writing ? 1 : 0),
+				written + (accepted && writing ? 1 : 0), mistakes + (accepted ? 0 : 1), hints, reveals,
+				recallCorrect + (accepted && writing && firstTry && question.help() == null ? 1 : 0),
 				recallAttempts + (writing ? 1 : 0), repeated, answered);
 	}
 
-	private Question.Retry retry(Judgement judgement, Exercise exercise) {
+	private Question.Retry retry(Judgement judgement, Exercise exercise, List<Integer> right) {
 		String hint = judgement.retryHint();
 		if (exercise.isGivenAwayBy(hint) || Sentences.containsInOrder(hint, judgement.corrected())) {
 			hint = "";
@@ -103,7 +109,8 @@ record Attempt(Stage stage, int arranged, int written, int mistakes, int hints, 
 					.filter(issue -> issue.severity() == Judgement.Severity.ERROR)
 					.map(Judgement.Issue::kind)
 					.findFirst()
-					.orElse(stage == Stage.ARRANGE ? Judgement.IssueKind.GRAMMAR : Judgement.IssueKind.MEANING));
+					.orElse(stage == Stage.ARRANGE ? Judgement.IssueKind.GRAMMAR : Judgement.IssueKind.MEANING),
+				right);
 	}
 
 	private Attempt at(Stage stage, Question question) {

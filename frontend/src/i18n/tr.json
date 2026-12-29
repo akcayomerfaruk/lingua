@@ -496,7 +496,12 @@
     "topicRight": "Konuyu doğru uyguladın",
     "focusRightHint": "Cümlede küçük bir düzeltme var, ilerlemene sayıldı.",
     "writeInLanguage": "Cümleni {{language}} yaz.",
-    "writeInLanguageHint": "Bu cevap sayılmadı. Yazdığın duruyor, düzenleyip yeniden kontrol edebilirsin."
+    "writeInLanguageHint": "Bu cevap sayılmadı. Yazdığın duruyor, düzenleyip yeniden kontrol edebilirsin.",
+    "sideWords": "Yan kelimeler",
+    "wordPlaced": "{{word}} yerine kondu.",
+    "rightWords": "Yeşil kelimeler doğru yerde.",
+    "hintsLeft_one": "{{count}} hak kaldı",
+    "hintsLeft_other": "{{count}} hak kaldı"
   },
   "quickAdd": {
     "more": "Daha fazla alan",

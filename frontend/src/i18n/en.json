@@ -496,7 +496,12 @@
     "topicRight": "You applied the topic correctly",
     "focusRightHint": "The sentence needs one small correction; it counts towards your progress.",
     "writeInLanguage": "Write your sentence in {{language}}.",
-    "writeInLanguageHint": "This answer was not counted. Your text is still here; edit it and check again."
+    "writeInLanguageHint": "This answer was not counted. Your text is still here; edit it and check again.",
+    "sideWords": "Words you may need",
+    "wordPlaced": "{{word}} is in place.",
+    "rightWords": "The green words are in the right place.",
+    "hintsLeft_one": "{{count}} left",
+    "hintsLeft_other": "{{count}} left"
   },
   "quickAdd": {
     "more": "More fields",

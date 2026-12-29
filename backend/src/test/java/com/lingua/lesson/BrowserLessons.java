@@ -56,7 +56,7 @@ public class BrowserLessons {
 			});
 			ai.answer("review_judgement", request -> "{\"valid\": true, \"issues\": []}");
 			ai.answer("write_hint",
-					request -> "{\"text\": \"Start with the verb\", \"steps\": [\"Verb\", \"Noun\"], \"note\": \"\"}");
+					request -> "{\"words\": [{\"meaning\": \"siyah\", \"word\": \"nero\"}], \"skeleton\": \"Who + ____ + which\"}");
 		};
 	}
 

@@ -9,6 +9,7 @@ import java.util.Map;
 import com.lingua.ai.AiAssistant;
 import com.lingua.ai.AiException;
 import com.lingua.ai.AiRequest;
+import com.lingua.entry.EntryKind;
 import com.lingua.notebook.NotebookInfo;
 
 import org.springframework.stereotype.Component;
@@ -94,19 +95,28 @@ class Tutor {
 		for (int round = 1; round <= ROUNDS; round++) {
 			Hint hint = ai.generate(userId, new AiRequest<>("write_hint", model, LessonPrompts.HINT, input,
 					LessonSchemas.HINT, Hint.class, TIMEOUT));
-			if (hint.text() != null && !hint.text().isBlank() && !exercise.isGivenAwayBy(everythingIn(hint))) {
+			if (usable(hint, lesson, exercise)) {
 				return hint;
 			}
-			input.put("repair", "The previous hint was empty or contained all words of the sentence in order.");
+			input.put("repair", "The previous hint was incomplete, had no ____, or gave away the studied word or the sentence.");
 		}
 		throw AiException.invalidResponse();
 	}
 
-	private static String everythingIn(Hint hint) {
-		List<String> texts = new ArrayList<>(List.of(hint.text()));
-		texts.addAll(hint.steps());
-		texts.add(hint.note());
-		return String.join(" ", texts);
+	private static boolean usable(Hint hint, Lesson lesson, Exercise exercise) {
+		if (hint.words().isEmpty() || hint.skeleton() == null || !hint.skeleton().contains("__")
+				|| hint.words().stream().anyMatch(word -> blank(word.meaning()) || blank(word.word()))) {
+			return false;
+		}
+		List<String> texts = new ArrayList<>(hint.words().stream().map(Hint.SideWord::word).toList());
+		texts.add(hint.skeleton());
+		// The title of a topic is a description, so only the prompt can keep a structure out.
+		return !exercise.isGivenAwayBy(String.join(" ", texts)) && (lesson.getKind() != EntryKind.WORD
+				|| texts.stream().noneMatch(text -> Sentences.containsInOrder(text, lesson.getSource().term())));
+	}
+
+	private static boolean blank(String text) {
+		return text == null || text.isBlank();
 	}
 
 	private static Map<String, Object> input(NotebookInfo notebook, Lesson lesson, Exercise exercise) {

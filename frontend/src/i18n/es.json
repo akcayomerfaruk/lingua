@@ -496,7 +496,12 @@
     "topicRight": "Has aplicado bien el tema",
     "focusRightHint": "La frase necesita una pequeña corrección; cuenta para tu progreso.",
     "writeInLanguage": "Escribe la frase en {{language}}.",
-    "writeInLanguageHint": "Esta respuesta no ha contado. Tu texto sigue aquí; edítalo y vuelve a comprobar."
+    "writeInLanguageHint": "Esta respuesta no ha contado. Tu texto sigue aquí; edítalo y vuelve a comprobar.",
+    "sideWords": "Otras palabras útiles",
+    "wordPlaced": "{{word}} está en su sitio.",
+    "rightWords": "Las palabras verdes están en su sitio.",
+    "hintsLeft_one": "Queda {{count}}",
+    "hintsLeft_other": "Quedan {{count}}"
   },
   "quickAdd": {
     "more": "Más campos",

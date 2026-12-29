@@ -20,9 +20,16 @@ record LessonResponse(Long id, EntryKind kind, Long entryId, Long version, UUID 
 			int recallAttempts) {
 	}
 
-	/** {@code id} changes with every new question; {@code revealed} is null until the user gives up. */
-	record ExerciseView(UUID id, String translation, List<String> tokens, Hint hint, String revealed,
-			Question.Retry retry, Question.Uncounted uncounted, Question.Result result) {
+	/**
+	 * @param id changes with every new question
+	 * @param hintsUsed and {@code hintsLeft} are counted for this question alone
+	 * @param placed the words that stood after the last hint when arranging
+	 * @param hint when writing, the steps asked for so far
+	 * @param revealed null until the user gives up
+	 */
+	record ExerciseView(UUID id, String translation, List<String> tokens, int hintsUsed, int hintsLeft,
+			List<Integer> placed, Hint hint, String revealed, Question.Retry retry, Question.Uncounted uncounted,
+			Question.Result result) {
 	}
 
 	static LessonResponse of(Lesson lesson, EntryContent.Content entry) {
@@ -43,8 +50,10 @@ record LessonResponse(Long id, EntryKind kind, Long entryId, Long version, UUID 
 			return null;
 		}
 		Exercise exercise = lesson.currentExercise();
-		return new ExerciseView(question.id(), exercise.translation(), question.tokens(), question.hint(),
-				question.revealed() ? exercise.sentence() : null, question.retry(), question.uncounted(),
+		Help help = question.help() == null ? new Help(0, null, null) : question.help();
+		Hint hint = help.hint() != null && help.used() < Hint.STEPS ? help.hint().firstStep() : help.hint();
+		return new ExerciseView(question.id(), exercise.translation(), question.tokens(), help.used(),
+				question.helpLeft(), help.placed(), hint, question.revealed() ? exercise.sentence() : null, question.retry(), question.uncounted(),
 				question.result());
 	}
 

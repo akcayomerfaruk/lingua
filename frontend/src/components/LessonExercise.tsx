@@ -56,9 +56,9 @@ export function LessonExercise({
   hint?: ReactNode
 }) {
   const { t, i18n } = useTranslation()
-  const { draft, setDraft } = useLessonDraft()
-  const { answer, order } = draft
   const { exercise, stage, feedback } = lesson
+  const { draft, setDraft, placedWord } = useLessonDraft(exercise)
+  const { answer, order } = draft
   const result = exercise?.result
   const resultRef = useRef<HTMLElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
@@ -88,6 +88,11 @@ export function LessonExercise({
     pendingFocus.current = null
   }, [order])
   if (!exercise) return null
+  // Only as long as the words before them stay where they were.
+  const standsRight = (position: number) =>
+    !!lesson.retry &&
+    position < lesson.retry.right.length &&
+    order.slice(0, position + 1).every((index, i) => index === lesson.retry!.right[i])
   function add(index: number, keyboard: boolean) {
     if (keyboard)
       pendingFocus.current = () => {
@@ -250,7 +255,7 @@ export function LessonExercise({
                         if (node) selected.current.set(index, node)
                         else selected.current.delete(index)
                       }}
-                      className="study-tile study-tile-selected"
+                      className={`study-tile study-tile-selected ${standsRight(position) ? 'is-right' : ''} ${index === placedWord ? 'is-placed' : ''}`}
                       key={index}
                       disabled={!canEdit || stageComplete}
                       aria-label={t('studyFlow.removeWord', { word: exercise.tokens[index] })}
@@ -266,6 +271,10 @@ export function LessonExercise({
                     </button>
                   ))}
                 </div>
+                <p className="sr-only" role="status">
+                  {placedWord !== undefined &&
+                    t('studyFlow.wordPlaced', { word: exercise.tokens[placedWord] })}
+                </p>
               </section>
               <div className="study-word-bank">
                 <span className="study-builder-heading">{t('studyFlow.wordBank')}</span>
@@ -329,6 +338,9 @@ export function LessonExercise({
           {lesson.retry && feedback?.verdict !== 'other_language' && (
             <aside className="study-feedback" role="status">
               <p>{lesson.retry.hint || t(`lessonNotebook.retryHint.${lesson.retry.kind}`)}</p>
+              {lesson.retry.right.length > 0 && (
+                <p className="study-right-words">{t('studyFlow.rightWords')}</p>
+              )}
             </aside>
           )}
           {hint}
@@ -354,13 +366,23 @@ export function LessonExercise({
           <>
             <button
               className="btn-secondary lesson-hint-button"
-              disabled={busy || stageComplete || !!exercise.hint}
+              disabled={busy || stageComplete || !exercise.hints_left}
               aria-busy={busyAction === 'help'}
-              onClick={() => void act('help')}
+              onClick={() => void act('help', '', order)}
             >
               <NavigationIcon name="hint" />
               <span>
-                {t(busyAction === 'help' ? 'lessonNotebook.hintPending' : 'studyFlow.hint')}
+                {t(
+                  busyAction === 'help' && stage === 2
+                    ? 'lessonNotebook.hintPending'
+                    : 'studyFlow.hint',
+                )}
+              </span>
+              <span className="lesson-hints-left">
+                <span aria-hidden="true">{exercise.hints_left}</span>
+                <span className="sr-only">
+                  {t('studyFlow.hintsLeft', { count: exercise.hints_left })}
+                </span>
               </span>
             </button>
             <button

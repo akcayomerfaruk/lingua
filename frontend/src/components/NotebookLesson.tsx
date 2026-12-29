@@ -228,7 +228,7 @@ export function NotebookLesson({
               <p data-study-source className="study-exercise-prompt">
                 {exercise.translation}
               </p>
-              {wide && <LessonHint exercise={exercise} />}
+              {wide && <LessonHint exercise={exercise} langCode={langCode} />}
             </section>
           ) : (
             stage === 0 && <LessonTeaching lesson={lesson} langCode={langCode} />
@@ -376,7 +376,7 @@ export function NotebookLesson({
               langCode={langCode}
               busyAction={busyAction}
               act={act}
-              hint={!wide && <LessonHint exercise={exercise} />}
+              hint={!wide && <LessonHint exercise={exercise} langCode={langCode} />}
             />
           )
         )}

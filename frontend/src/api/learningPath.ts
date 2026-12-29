@@ -48,9 +48,12 @@ export interface ContextLesson {
   exercise?: {
     question_id?: string
     translation: string
-    hint: string | null
-    hint_steps?: string[]
-    hint_note?: string
+    hints_used: number
+    hints_left: number
+    /** When arranging: the words in place after the last hint, as positions in `tokens`. */
+    placed: number[]
+    /** When writing: the steps asked for so far. */
+    hint: { words: { meaning: string; word: string }[]; skeleton: string | null } | null
     revealed: string | null
     tokens: string[]
     result?: { verdict: string; answer: string; token_indexes: number[] } | null
@@ -59,7 +62,8 @@ export interface ContextLesson {
   development_stage_switch?: boolean
   mistakes?: number
   completed?: boolean
-  retry?: { hint: string; kind: LessonIssue['kind'] } | null
+  /** `right` holds the words that stand right from the beginning on, as positions in `tokens`. */
+  retry?: { hint: string; kind: LessonIssue['kind']; right: number[] } | null
   recall_correct?: number
   recall_attempts?: number
   assisted?: number
@@ -123,7 +127,10 @@ interface ServerLesson {
     id: string
     translation: string
     tokens: string[]
-    hint: { text: string; steps: string[]; note: string } | null
+    hints_used: number
+    hints_left: number
+    placed: number[]
+    hint: NonNullable<ContextLesson['exercise']>['hint']
     revealed: string | null
     retry: ContextLesson['retry']
     /** Why the last answer changed nothing. */
@@ -172,9 +179,10 @@ function toLesson(lesson: ServerLesson): ContextLesson {
       translation: exercise.translation,
       tokens: exercise.tokens,
       revealed: exercise.revealed,
-      hint: exercise.hint?.text ?? null,
-      hint_steps: exercise.hint?.steps,
-      hint_note: exercise.hint?.note,
+      hints_used: exercise.hints_used,
+      hints_left: exercise.hints_left,
+      placed: exercise.placed,
+      hint: exercise.hint,
       result: result
         ? { verdict: result.judgement.verdict, answer: result.answer, token_indexes: [] }
         : null,
@@ -296,7 +304,11 @@ export const learningPathApi = {
           action: ACTIONS[action] ?? action,
           model,
           answer: answering && lesson.stage === STAGES.write ? answer : undefined,
-          token_order: answering && lesson.stage === STAGES.arrange ? tokenIndexes : undefined,
+          // A hint goes on from the words already placed.
+          token_order:
+            (answering || action === 'help') && lesson.stage === STAGES.arrange
+              ? tokenIndexes
+              : undefined,
         },
         LESSON_GENERATION_TIMEOUT_MS,
       ),

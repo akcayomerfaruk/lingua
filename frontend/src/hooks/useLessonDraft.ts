@@ -15,7 +15,17 @@ export function lessonQuestion(lesson: ContextLesson) {
   )
 }
 
-export function useLessonDraft() {
-  const [draft, setDraft] = useState<Draft>({ answer: '', order: [] })
-  return { draft, setDraft }
+/** The sentence being built. A hint puts its words in place; `placedWord` is the one it added last. */
+export function useLessonDraft(exercise: ContextLesson['exercise']) {
+  const [draft, setDraft] = useState<Draft>({ answer: '', order: exercise?.placed ?? [] })
+  const [hintsSeen, setHintsSeen] = useState(exercise?.hints_used)
+  const [placedWord, setPlacedWord] = useState<number>()
+  if (exercise && exercise.hints_used !== hintsSeen) {
+    setHintsSeen(exercise.hints_used)
+    if (exercise.placed.length) {
+      setDraft((current) => ({ ...current, order: exercise.placed }))
+      setPlacedWord(exercise.placed.at(-1))
+    }
+  }
+  return { draft, setDraft, placedWord }
 }

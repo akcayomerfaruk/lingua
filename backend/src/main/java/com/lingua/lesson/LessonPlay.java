@@ -45,7 +45,7 @@ class LessonPlay {
 		LessonStep step = switch (request.action()) {
 			case NEXT -> next(userId, request.model(), notebook, lesson);
 			case ANSWER -> answer(userId, notebook, lesson, request);
-			case HINT -> hint(userId, request.model(), notebook, lesson);
+			case HINT -> hint(userId, notebook, lesson, request);
 			case REVEAL -> LessonStep.to(openQuestion(lesson).reveal(), lesson.getExercises());
 			case RESTART -> restart(lesson);
 		};
@@ -81,7 +81,7 @@ class LessonPlay {
 		String answer = attempt.stage() == Stage.ARRANGE ? arranged(attempt.question().tokens(), request.tokenOrder())
 				: written(request.answer());
 		Judgement judgement = judge(userId, notebook, lesson, request, exercise, answer);
-		Attempt answered = attempt.answer(answer, judgement, exercise);
+		Attempt answered = attempt.answer(answer, judgement, exercise, beginning(attempt, exercise, request));
 		Question.Result result = answered.question().result();
 		return new LessonStep(answered, lesson.getExercises(), exercise, answer,
 				result == null ? judgement : result.judgement());
@@ -107,6 +107,15 @@ class LessonPlay {
 		return order.stream().map(tokens::get).collect(Collectors.joining(" "));
 	}
 
+	/** The words that stand right at the beginning; none if only the judge sees what is wrong. */
+	private static List<Integer> beginning(Attempt attempt, Exercise exercise, LessonActionRequest request) {
+		if (attempt.stage() != Stage.ARRANGE) {
+			return List.of();
+		}
+		Arrangement arrangement = Arrangement.of(exercise, attempt.question().tokens(), request.tokenOrder());
+		return arrangement.next() == null ? List.of() : arrangement.right();
+	}
+
 	private static String written(String answer) {
 		if (answer == null || answer.isBlank()) {
 			throw LessonErrors.invalidAnswer("answer: must not be empty");
@@ -114,12 +123,32 @@ class LessonPlay {
 		return answer.strip();
 	}
 
-	/** A second request for the same hint shows the first one and counts once. */
-	private LessonStep hint(Long userId, String model, NotebookInfo notebook, Lesson lesson) {
+	/** Places the next word when arranging. When writing, the second step shows what the first one asked for. */
+	private LessonStep hint(Long userId, NotebookInfo notebook, Lesson lesson, LessonActionRequest request) {
 		Attempt attempt = openQuestion(lesson);
-		return LessonStep.to(attempt.question().hint() != null ? attempt
-				: attempt.withHint(tutor.hint(userId, model, notebook, lesson, lesson.currentExercise())),
+		Question question = attempt.question();
+		if (question.helpLeft() == 0) {
+			throw LessonErrors.invalidAction();
+		}
+		if (attempt.stage() == Stage.WRITE) {
+			Hint hint = question.help() != null ? question.help().hint()
+					: tutor.hint(userId, request.model(), notebook, lesson, lesson.currentExercise());
+			return LessonStep.to(attempt.withHelp(null, hint), lesson.getExercises());
+		}
+		Arrangement arrangement = Arrangement.of(lesson.currentExercise(), question.tokens(),
+				begun(question.tokens(), request.tokenOrder()));
+		// A sentence that is already right needs no help and costs none.
+		return LessonStep.to(arrangement.next() == null ? attempt : attempt.withHelp(arrangement.withNext(), null),
 				lesson.getExercises());
+	}
+
+	private static List<Integer> begun(List<String> tokens, List<Integer> order) {
+		List<Integer> begun = order == null ? List.of() : order;
+		if (begun.stream().distinct().count() != begun.size()
+				|| begun.stream().anyMatch(position -> position < 0 || position >= tokens.size())) {
+			throw LessonErrors.invalidAnswer("token_order: use every word at most once");
+		}
+		return begun;
 	}
 
 	private static LessonStep restart(Lesson lesson) {

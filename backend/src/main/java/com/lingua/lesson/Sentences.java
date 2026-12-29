@@ -48,6 +48,13 @@ final class Sentences {
 		return WORD.matcher(key(text)).results().map(MatchResult::group).toList();
 	}
 
+	/** A part of a sentence without its capitals and the punctuation around it. */
+	static String word(String token) {
+		String key = key(token);
+		String bare = key.replaceAll("^[^\\p{L}\\p{N}]+|[^\\p{L}\\p{N}]+$", "");
+		return bare.isEmpty() ? key : bare;
+	}
+
 	/** The parts between spaces, with their punctuation. */
 	static List<String> tokens(String sentence) {
 		return List.of(sentence.strip().split("\\s+"));

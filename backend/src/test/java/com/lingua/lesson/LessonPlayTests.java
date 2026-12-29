@@ -74,7 +74,7 @@ class LessonPlayTests {
 		ai.answer("judge_answer", request -> WRONG);
 		ai.answer("review_judgement", request -> APPROVED);
 		ai.answer("write_hint",
-				request -> "{\"text\": \"Özne ve sayı\", \"steps\": [\"Özne\", \"Sayı\"], \"note\": \"\"}");
+				request -> "{\"words\": [{\"meaning\": \"kara\", \"word\": \"nero\"}], \"skeleton\": \"Kim + ____\"}");
 	}
 
 	@Test
@@ -136,7 +136,7 @@ class LessonPlayTests {
 
 		var first = answer(question, wrongOrder(question));
 		assertThat(this.<Map<String, Object>>json(first, "$.exercise.retry"))
-			.isEqualTo(Map.of("hint", "Rengi düşün", "kind", "meaning"));
+			.isEqualTo(Map.of("hint", "Rengi düşün", "kind", "meaning", "right", List.of()));
 		assertThat(this.<Object>json(first, "$.exercise.result")).isNull();
 		assertThat(first.body()).doesNotContain("Siyah eksik", "Il gatto nero");
 
@@ -159,13 +159,20 @@ class LessonPlayTests {
 	}
 
 	@Test
-	void hintIsWrittenOnceAndRevealedQuestionsNeverCount() throws Exception {
+	void aHintPlacesTheNextWordWithoutTheAiAndRevealedQuestionsNeverCount() throws Exception {
 		var question = act(open(), "next");
+		List<String> tokens = json(question, "$.exercise.tokens");
+		assertThat(this.<Integer>json(question, "$.exercise.hints_left")).isEqualTo(1);
+		assertError(post(question, body(question, "hint").replaceFirst("}$", ", \"token_order\": [0, 0]}")), 422,
+				"validation_error");
 
-		var hinted = act(act(question, "hint"), "hint");
-		assertThat(this.<String>json(hinted, "$.exercise.hint.text")).isEqualTo("Özne ve sayı");
+		var hinted = act(question, "hint");
+		List<Integer> placed = json(hinted, "$.exercise.placed");
+		assertThat(placed).extracting(tokens::get).containsExactly(sentence(question).split(" ")[0]);
+		assertThat(this.<Integer>json(hinted, "$.exercise.hints_left")).isZero();
 		assertThat(this.<Integer>json(hinted, "$.progress.hints_used")).isEqualTo(1);
-		assertThat(ai.operations()).filteredOn("write_hint"::equals).hasSize(1);
+		assertError(post(hinted, body(hinted, "hint")), 409, "invalid_action");
+		assertThat(ai.operations()).doesNotContain("write_hint");
 
 		var revealed = act(hinted, "reveal");
 		assertThat(this.<String>json(revealed, "$.exercise.revealed")).isEqualTo(sentence(question));
@@ -180,12 +187,30 @@ class LessonPlayTests {
 	}
 
 	@Test
-	void hintThatContainsTheAnswerIsRefused() throws Exception {
-		var question = act(open(), "next");
-		String answer = sentence(question);
-		ai.answer("write_hint", request -> "{\"text\": \"Şöyle\", \"steps\": [\"" + answer + "\"], \"note\": \"\"}");
+	void whenWritingAHintComesInTwoStepsFromOneAnswer() throws Exception {
+		var question = writing();
+		assertThat(this.<Integer>json(question, "$.exercise.hints_left")).isEqualTo(2);
 
-		assertError(post(question, body(question, "hint")), 503, "invalid_response");
+		var first = act(question, "hint");
+		assertThat(this.<String>json(first, "$.exercise.hint.words[0].word")).isEqualTo("nero");
+		assertThat(first.body()).as("the second step is not given away").doesNotContain("Kim + ____");
+		var second = act(first, "hint");
+		assertThat(this.<String>json(second, "$.exercise.hint.skeleton")).isEqualTo("Kim + ____");
+		assertThat(this.<Integer>json(second, "$.exercise.hints_left")).isZero();
+		assertThat(this.<Integer>json(second, "$.progress.hints_used")).isEqualTo(1);
+		assertThat(ai.operations()).filteredOn("write_hint"::equals).hasSize(1);
+		assertError(post(second, body(second, "hint")), 409, "invalid_action");
+	}
+
+	@Test
+	void hintThatContainsTheAnswerIsRefused() throws Exception {
+		var question = writing();
+		String answer = sentence(question);
+		for (String skeleton : List.of(answer + " ____", "Kim + ____ + gatto", "Kim + ne")) {
+			ai.answer("write_hint", request -> "{\"words\": [{\"meaning\": \"kara\", \"word\": \"nero\"}], \"skeleton\": \""
+					+ skeleton + "\"}");
+			assertError(post(question, body(question, "hint")), 503, "invalid_response");
+		}
 
 		assertThat(reload(question).body()).isEqualTo(question.body());
 	}
@@ -405,7 +430,8 @@ class LessonPlayTests {
 		var question = act(open(), "next");
 		question = answer(question, wrongOrder(question));
 		jdbc.sql("""
-				update lessons set attempt = jsonb_set(attempt #- '{question,uncounted}', '{question,unclear}', 'false')
+				update lessons set attempt = jsonb_set(jsonb_set(attempt #- '{question,uncounted}' #- '{question,retry,right}',
+				    '{question,unclear}', 'false'), '{question,hint}', '{"text": "Özne", "steps": ["Özne"], "note": ""}')
 				where id = ?""").param(this.<Integer>json(question, "$.id")).update();
 
 		assertThat(reload(question).body()).isEqualTo(question.body());
@@ -482,6 +508,15 @@ class LessonPlayTests {
 		var response = user.post("/lessons", "{\"word_id\": " + word + "}");
 		assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
 		return response;
+	}
+
+	/** The first question of the second part. */
+	private HttpResponse<String> writing() throws Exception {
+		var lesson = act(open(), "next");
+		while (!this.<String>json(lesson, "$.stage").equals("write")) {
+			lesson = act(answerRight(lesson), "next");
+		}
+		return lesson;
 	}
 
 	private HttpResponse<String> reload(HttpResponse<String> lesson) throws Exception {

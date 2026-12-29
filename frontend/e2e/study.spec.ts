@@ -130,16 +130,17 @@ test('mistakes, hints, shown answers and restart', async ({ page }) => {
   await page.goto(`/languages/notebook-${id}/study/vocabulary?mode=learn&word=${word.id}`)
   await page.getByRole('button', { name: 'Start exercises' }).click()
 
-  await page.getByRole('button', { name: 'Hint', exact: true }).click()
-  // On the left page, under the sentence to translate; on a phone near the buttons.
-  await expect(page.locator('.book-side .study-hint')).toContainText('Start with the verb')
-  await expect(page.locator('.study-hint ol')).toHaveCSS('list-style-type', 'decimal')
-  await page.setViewportSize({ width: 390, height: 844 })
-  await expect(page.locator('.book-side .study-hint')).toHaveCount(0)
-  await expect(page.locator('.study-hint')).toBeVisible()
-  await page.setViewportSize({ width: 1280, height: 720 })
+  // The hint sends a wrong word back and puts the next right one in place.
+  const hint = page.locator('.lesson-hint-button')
+  await expect(hint).toContainText('1')
+  await page.getByRole('button', { name: 'Add gatto to your sentence' }).click()
+  await hint.click()
+  await expect(page.locator('.study-tile-selected')).toHaveCount(1)
+  await expect(page.locator('.study-tile-selected')).toContainText('Arrange')
+  await expect(page.getByText('Arrange is in place.')).toBeAttached()
+  await expect(hint).toBeDisabled()
+  await expect(hint).toContainText('0')
   await page.getByRole('button', { name: 'Show answer' }).click()
-  await expect(page.locator('.study-hint')).toHaveCount(0)
   await expect(page.locator('.study-result.is-revealed')).toContainText('Arrange gatto')
   const shown = await prompt(page).innerText()
   await next(page).click()
@@ -148,6 +149,21 @@ test('mistakes, hints, shown answers and restart', async ({ page }) => {
     await arrange(page)
     await next(page).click()
   }
+
+  // The other words first, then how the sentence is built.
+  await expect(hint).toContainText('2')
+  await hint.click()
+  const help = page.locator('.study-hint')
+  await expect(page.locator('.book-side .study-hint')).toContainText('nero')
+  await expect(help).not.toContainText('Who + ____')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('.book-side .study-hint')).toHaveCount(0)
+  await expect(help).toBeVisible()
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await hint.click()
+  await expect(help).toContainText('Who + ____')
+  await expect(help).toContainText('nero')
+  await expect(hint).toBeDisabled()
 
   await write(page, 'unclear words')
   await expect(page.locator('.study-feedback')).toContainText('could not assess this reliably')
@@ -169,6 +185,26 @@ test('mistakes, hints, shown answers and restart', async ({ page }) => {
   await page.getByRole('button', { name: 'Yes' }).click()
   await expect(page.getByRole('button', { name: 'Start exercises' })).toBeVisible()
   await expect(page.locator('.lesson-step small').first()).toHaveText('0/5')
+})
+
+test('after a wrong order the words that stand right are marked', async ({ page }) => {
+  await register(page)
+  const id = await createNotebook(page, 'Italian', 'Turkish')
+  const word = await saveWord(page, id, 'gatto', 'kedi')
+  await page.goto(`/languages/notebook-${id}/study/vocabulary?mode=learn&word=${word.id}`)
+  await page.getByRole('button', { name: 'Start exercises' }).click()
+
+  for (const text of ['Arrange', `${await number(page)}.`, 'gatto']) {
+    await page.getByRole('button', { name: `Add ${text} to your sentence` }).click()
+  }
+  await check(page).click()
+  await expect(page.locator('.study-feedback')).toContainText('green words are in the right place')
+  const right = page.locator('.study-tile-selected.is-right')
+  await expect(right).toHaveCount(1)
+  await expect(right).toContainText('Arrange')
+  // Without the word in front of it nothing stands right any more.
+  await right.click()
+  await expect(right).toHaveCount(0)
 })
 
 test('a small slip beside the word counts, another language does not', async ({ page }) => {
@@ -238,7 +274,9 @@ test('a lesson changed elsewhere is loaded again, and editing asks about its pro
   })
   await page.getByRole('button', { name: 'Show answer' }).click()
   await expect(page.getByRole('alert')).toContainText('This session changed elsewhere')
-  await expect(page.locator('.study-hint')).toContainText('Start with the verb')
+  // The word the hint placed elsewhere is here as well.
+  await expect(page.locator('.study-tile-selected')).toContainText('Arrange')
+  await page.locator('.study-tile-selected').click()
   await arrange(page)
 
   await page.goto(`/languages/notebook-${id}/words`)
