@@ -1,4 +1,4 @@
-# Speak English: yöntem analizi ve Lingua çalışma tasarımı
+# Speak English: yöntem analizi ve Vocafolio çalışma tasarımı
 
 > 23 Ekim 2026 durumu: Bu metin 3 Ekim tarihli araştırma/tasarım kaydıdır;
 > güncel özellik veya doğrulama listesi değildir. Hazır müfredat/grammar
@@ -23,19 +23,19 @@ ve sayfa referansları geçerliliğini korur.
 
 Kaynak: `method/Speak English.pdf`, Shezik Ali Sibtain / Ali Hoca İstanbul, 41 PDF sayfası. Sayfa numaraları kapağı 1 sayarak verilmiştir. Bütün sayfalar metin ve görsel olarak incelendi. Özellikle 2–3. sayfalardaki öneriler görüntü olarak gömülüydü; metin çıkarımı bunları almıyordu. Kaynak PDF değiştirilmedi.
 
-Lingua karşılaştırması mevcut, değişiklikler içeren çalışma ağacındaki kod üzerinden yapıldı. Uygulama kodu ve gerçek veritabanı değiştirilmedi. Bu çalışma yeni bir tarayıcı, mikrofon, sağlayıcı veya öğrenme-etkililiği testi değildir; eski test sonuçları güncel doğrulama olarak kullanılmadı.
+Vocafolio karşılaştırması mevcut, değişiklikler içeren çalışma ağacındaki kod üzerinden yapıldı. Uygulama kodu ve gerçek veritabanı değiştirilmedi. Bu çalışma yeni bir tarayıcı, mikrofon, sağlayıcı veya öğrenme-etkililiği testi değildir; eski test sonuçları güncel doğrulama olarak kullanılmadı.
 
 ## 1. Ana değerlendirme
 
-Kullanıcının anlattığı yöntem belgede açıkça vardır: aynı fiili farklı zamanlarda ve olumlu/olumsuz/soru biçimlerinde kullanmak, ardından nesne, yer, kişi, zaman ve tarz bilgileri eklemek. En doğrudan kaynaklar s. 6–10, 12, 14, 16, 18'dir. S. 31–41 özne çeşitliliğini genişletir. Ancak bütün şahısları, bütün çekimleri, tekrar günlerini ve başarı ölçütlerini birleştiren eksiksiz bir alıştırma programı verilmez. Bu programı Lingua için ayrıca tasarlamak gerekir.
+Kullanıcının anlattığı yöntem belgede açıkça vardır: aynı fiili farklı zamanlarda ve olumlu/olumsuz/soru biçimlerinde kullanmak, ardından nesne, yer, kişi, zaman ve tarz bilgileri eklemek. En doğrudan kaynaklar s. 6–10, 12, 14, 16, 18'dir. S. 31–41 özne çeşitliliğini genişletir. Ancak bütün şahısları, bütün çekimleri, tekrar günlerini ve başarı ölçütlerini birleştiren eksiksiz bir alıştırma programı verilmez. Bu programı Vocafolio için ayrıca tasarlamak gerekir.
 
 Belge bir konuşma çalışma rehberidir. Öğretmenin Türkçeyi şahsen hangi sıra ve sürede öğrendiğini belgeleyen bir araştırma veya öğrenme günlüğü değildir. Kullanıcının hocasından duyduğu anlatımla kitapta doğrudan bulunan bilgiler ayrı tutulmalıdır.
 
-Lingua'nın güçlü tarafı kalıcı oturum, kelime/konu defteri, tekrar takvimi ve pratik altyapısıdır. Temel eksik, kelimeyi tanıma ve hatırlamadan başlayıp yeni bağlamda bağımsız kullanıma kadar ilerleyen, yedi yöntemin ortak kullanacağı bir öğrenme döngüsüdür. Öneri, yedi giriş noktasını korumak; özellikle kelime ve dil bilgisi alıştırmalarının iç akışını yeniden tasarlamaktır.
+Vocafolio'nun güçlü tarafı kalıcı oturum, kelime/konu defteri, tekrar takvimi ve pratik altyapısıdır. Temel eksik, kelimeyi tanıma ve hatırlamadan başlayıp yeni bağlamda bağımsız kullanıma kadar ilerleyen, yedi yöntemin ortak kullanacağı bir öğrenme döngüsüdür. Öneri, yedi giriş noktasını korumak; özellikle kelime ve dil bilgisi alıştırmalarının iç akışını yeniden tasarlamaktır.
 
 ## 2. PDF'deki bütün yöntemlerin dökümü
 
-| Sayfa | Yöntem veya içerik | Öğrenme işlevi | Lingua için değerlendirme |
+| Sayfa | Yöntem veya içerik | Öğrenme işlevi | Vocafolio için değerlendirme |
 |---|---|---|---|
 | 2 | Günlük kelimeler, selamlaşmalar, tanışmalar ve temel gramerle başlama | İlk aşamada kullanılabilir dil sağlama | Seviyeye ve kullanıcının ihtiyacına göre küçük, işlevsel hedefler seçilmeli. |
 | 2 | Film, video ve podcast dinleme; telaffuz ve doğal ifadelere dikkat | Dilin ses ve kullanım örüntülerine maruz kalma | Anlaşılabilir kısa parçalar, anlam sorusu ve tekrar dinleme ile somutlaştırılmalı. Salt süre bir başarı ölçütü olmamalı. |
@@ -59,7 +59,7 @@ Lingua'nın güçlü tarafı kalıcı oturum, kelime/konu defteri, tekrar takvim
 
 Özne bölümü on yapıyı kapsar: isim/isim öbeği, özel isim, zamir, birleşik özne, özne görevli yan cümle, boş özne it/there, -ing yapısı, to-infinitive, topluluk ismi ve belgisiz zamir. Bunlar birbirinden tamamen bağımsız ve aynı düzeyde on kategori değildir: özel isimler isimlerin, belgisiz zamirler zamirlerin alt türüdür. Pedagojik amaç seçenekleri çoğaltmaktır; yapay bir kategori ezberine dönüşmemelidir.
 
-Belgede ayrıntılı olarak bulunmayanlar: aralıklı tekrar takvimi, ipucusuz hatırlama protokolü, ölçülebilir ustalık ölçütleri, hata temelli görev seçimi, kapsamlı okuma/yazma programı, bağımsız dikte protokolü, otomatik telaffuz değerlendirmesi. Aşağıdaki tasarımda bunlar geçtiğinde Lingua için yeni önerilerdir.
+Belgede ayrıntılı olarak bulunmayanlar: aralıklı tekrar takvimi, ipucusuz hatırlama protokolü, ölçülebilir ustalık ölçütleri, hata temelli görev seçimi, kapsamlı okuma/yazma programı, bağımsız dikte protokolü, otomatik telaffuz değerlendirmesi. Aşağıdaki tasarımda bunlar geçtiğinde Vocafolio için yeni önerilerdir.
 
 ## 3. Cümle çeşitlendirme yönteminin doğru kurulması
 
@@ -129,15 +129,15 @@ Bu hatalar cümle kurma yaklaşımını değersiz kılmaz. Fakat PDF'nin otomati
 
 ## 5. Araştırmayla desteklenen kısım ve sınırlar
 
-Nation'ın dört alan çerçevesi anlam odaklı girdi, anlam odaklı çıktı, dil biçimine odaklanan çalışma ve akıcılık geliştirme arasında denge önerir. Bu, Lingua'yı yalnız çekim alıştırmasına indirgememek için yararlı bir tasarım çerçevesidir; her küçük oturuma değişmez yüzdeler dayatmak gerekmez. [Nation, The Four Strands](https://www.tandfonline.com/doi/abs/10.2167/illt039.0)
+Nation'ın dört alan çerçevesi anlam odaklı girdi, anlam odaklı çıktı, dil biçimine odaklanan çalışma ve akıcılık geliştirme arasında denge önerir. Bu, Vocafolio'yu yalnız çekim alıştırmasına indirgememek için yararlı bir tasarım çerçevesidir; her küçük oturuma değişmez yüzdeler dayatmak gerekmez. [Nation, The Four Strands](https://www.tandfonline.com/doi/abs/10.2167/illt039.0)
 
 Yanagisawa'nın 18 üniversite öğrencisi ve 24 yapay sözcükle yaptığı deneyde, sözcük biçimini hatırlama çalışması üretim testinde diğer koşullardan daha başarılıydı. Bu, tanıma ile üretimi ayrı ölçmek için destek sağlar; doğal konuşma akıcılığının veya bu PDF'nin etkililiğinin doğrudan kanıtı değildir. [Özgün araştırma](https://www.jstage.jst.go.jp/article/katejournal/30/0/30_11/_article/-char/en)
 
-Karatas ve çalışma arkadaşlarının Türkçe ana dilli İngilizce öğrencileriyle araştırmasında, aralıklı hatırlama ve geri bildirim içeren birleşik düzenin yararları bulundu. Analiz 36 katılımcıya dayanır; son eğitimden 1 ve 11 gün sonra ölçüm yapılmıştır. Bileşenler birlikte değiştirildiği için her birinin katkısı ayrıştırılamaz; Lingua'nın belirli 1/3/7/14/30 takvimini doğrulamaz. [Özgün araştırma](https://journals.sagepub.com/doi/10.1177/13621688211053525)
+Karatas ve çalışma arkadaşlarının Türkçe ana dilli İngilizce öğrencileriyle araştırmasında, aralıklı hatırlama ve geri bildirim içeren birleşik düzenin yararları bulundu. Analiz 36 katılımcıya dayanır; son eğitimden 1 ve 11 gün sonra ölçüm yapılmıştır. Bileşenler birlikte değiştirildiği için her birinin katkısı ayrıştırılamaz; Vocafolio'nun belirli 1/3/7/14/30 takvimini doğrulamaz. [Özgün araştırma](https://journals.sagepub.com/doi/10.1177/13621688211053525)
 
 Tasarım çıkarımı: hatırlama, anlamlı üretim, geri bildirim ve gecikmeli yeni görev birlikte kullanılmalı. Bu analizin önerdiği yedi mod tasarımı henüz öğrenciler üzerinde değerlendirilmiş bir program değildir.
 
-## 6. Mevcut Lingua: kaynak koddan doğrulanan durum
+## 6. Mevcut Vocafolio: kaynak koddan doğrulanan durum
 
 | Alan | Mevcut davranış | Pedagojik boşluk |
 |---|---|---|
@@ -218,7 +218,7 @@ Amaç: metni görmeden anlamak, ses ile biçimi eşleştirmek ve kısa üretime 
 
 Akış: transkriptsiz kısa parça → genel anlam cevabı → seçilen bölümü tekrar dinleme → gerektiğinde transkript → bir kısa bölümde dikte veya dinle-tekrarla → tekrar transkriptsiz dinleme → tek cümlelik özet.
 
-Dikte ve bölüm tekrarları PDF'de ayrıntılı program olarak yoktur; Lingua için öneridir. Anlamadığı uzun sesi sürekli tekrar ettirmek yerine parçanın zorluğu azaltılmalı. TTS alıştırma için kullanılabilir; zamanla kullanıcının sağladığı uygun doğal ses kayıtları da ayrı kaynak olarak desteklenebilir.
+Dikte ve bölüm tekrarları PDF'de ayrıntılı program olarak yoktur; Vocafolio için öneridir. Anlamadığı uzun sesi sürekli tekrar ettirmek yerine parçanın zorluğu azaltılmalı. TTS alıştırma için kullanılabilir; zamanla kullanıcının sağladığı uygun doğal ses kayıtları da ayrı kaynak olarak desteklenebilir.
 
 Başarı kanıtı: ilk ve destek sonrası anlamayı ayrı kaydetmek. Dikte yazım hatası dinlediğini anlamadığı şeklinde otomatik yorumlanmamalı. TTS ile başarı bütün konuşmacıları anlayabildiğini kanıtlamaz.
 

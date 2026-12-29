@@ -127,7 +127,7 @@ Kullanıcı kendi konusunu ekleyebilmeli. Fakat sistem, serbest başlığın ney
 
 Katalogdaki bir konuyu programından gizlemek, tüm sistemdeki tanımını silmek değildir. Paket kaldırıldığında geçmiş öğrenme kayıtları kaybolmamalı. Güncelleme kararlı kimlikle uygulanmalı; aynı paket tekrar eklenince çoğalmamalı, yeni sürüm kişisel notları ezmemeli.
 
-CEFR tek, evrensel ve değişmez bir gramer listesi vermez. Avrupa Konseyi dil bazındaki ayrıntılı içerik tanımlarının ayrı ekiplerce hazırlandığını açıklar. Dolayısıyla seviye, içerik seçimi, önkoşul ve öğretim sırası Lingua'da kaynaklı, sürümlü tasarım kararları olmalıdır. [Avrupa Konseyi](https://www.coe.int/en/web/language-policy/cefr-reference-level-descriptions)
+CEFR tek, evrensel ve değişmez bir gramer listesi vermez. Avrupa Konseyi dil bazındaki ayrıntılı içerik tanımlarının ayrı ekiplerce hazırlandığını açıklar. Dolayısıyla seviye, içerik seçimi, önkoşul ve öğretim sırası Vocafolio'da kaynaklı, sürümlü tasarım kararları olmalıdır. [Avrupa Konseyi](https://www.coe.int/en/web/language-policy/cefr-reference-level-descriptions)
 
 İlk paket İngilizce için dar kapsamlı olmalı: kişilere gönderim ve temel zamirler, be ile temel cümleler, temel isim öbekleri ve artikel kullanımları, basit fiil cümleleri, yaygın temel edatlar. Bu liste önerilen başlangıç kapsamıdır; bütün konuların kesin CEFR derecelendirmesi henüz hazırlanmış değildir. İleri kullanıcı kısa kontrol veya öz beyanla bu içerikleri atlayabilir; kaydın kaynağı “kullanıcı beyanı” olarak kalır.
 
@@ -217,7 +217,7 @@ Rol yapma Sohbet ve Konuşma içinde kalabilir; yeni bir rol yapma ana ekranı �
 
 İlk sürümde düzgün kayıt, segment oynatma, A/B dinleme ve kullanıcı öz değerlendirmesi, güvenilirliği belirsiz 100 üzerinden puandan daha somut değer sağlar. Ses dalga şekillerinin benzemesi doğru telaffuz kanıtı değildir. Transkript eşleşmesi de tek başına fonetik değerlendirme değildir. Sonraki aşamada akustik geri bildirim eklenirse farklı aksanlar ve cihazlar üzerinde doğrulanmalı.
 
-47 Çinli İngilizce öğrencisiyle iki haftalık shadowing çalışması, anlaşılabilirliğin değerlendirilmesi ve bireysel işitsel farklılıkların rolü için doğrudan araştırma örneğidir. Bulgular her öğrenci veya her uygulama için aynı sonucu garanti etmez; Lingua'nın kayıt karşılaştırma tasarımını doğrudan doğrulamaz. [Shao, Saito ve Tierney](https://discovery.ucl.ac.uk/id/eprint/10143786/1/TESOL%20Quarterly%20-%202022.pdf)
+47 Çinli İngilizce öğrencisiyle iki haftalık shadowing çalışması, anlaşılabilirliğin değerlendirilmesi ve bireysel işitsel farklılıkların rolü için doğrudan araştırma örneğidir. Bulgular her öğrenci veya her uygulama için aynı sonucu garanti etmez; Vocafolio'nun kayıt karşılaştırma tasarımını doğrudan doğrulamaz. [Shao, Saito ve Tierney](https://discovery.ucl.ac.uk/id/eprint/10143786/1/TESOL%20Quarterly%20-%202022.pdf)
 
 ## 13. İngilizce düşünme: literatür var, ayrı ana mod gerekmiyor
 
