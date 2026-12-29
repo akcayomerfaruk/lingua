@@ -38,6 +38,8 @@ export type HistoryMessage =
   | { noMatches: string }
   | { failed: string; onRetry: () => void }
 
+const dayKey = (record: HistoryRecord) => localDayKey(new Date(record.timestamp))
+
 function RecordFacts({ record }: { record: HistoryRecord }) {
   const { t } = useTranslation()
   return (
@@ -221,14 +223,26 @@ export function HistoryBook({
               <section key={title} className="history-month">
                 <h2>{title}</h2>
                 <ol className="timeline">
-                  {entries.map((record) => {
+                  {entries.map((record, index) => {
                     const date = new Date(record.timestamp)
+                    const key = dayKey(record)
+                    const newDay = index === 0 || key !== dayKey(entries[index - 1])
                     const current = record === selected
                     return (
-                      <li key={record.id} className={current ? 'is-current' : undefined}>
-                        <time dateTime={record.timestamp}>
-                          {localDayKey(date) === today ? t('desk.today') : day.format(date)}
-                          {record.showTime && ` · ${time.format(date)}`}
+                      <li
+                        key={record.id}
+                        className={`${newDay ? 'is-new-day' : ''} ${current ? 'is-current' : ''}`}
+                      >
+                        {/* Written once a day; screen readers hear it with every record. */}
+                        <time
+                          dateTime={record.timestamp}
+                          className={newDay || record.showTime ? undefined : 'sr-only'}
+                        >
+                          <span className={newDay ? undefined : 'sr-only'}>
+                            {key === today ? t('desk.today') : day.format(date)}
+                            {record.showTime && ' · '}
+                          </span>
+                          {record.showTime && time.format(date)}
                         </time>
                         <button
                           type="button"

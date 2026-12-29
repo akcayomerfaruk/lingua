@@ -46,7 +46,7 @@ export const EntryListRow = memo(function EntryListRow({
             onAction('select', id)
           }}
         >
-          <span>{name}</span>
+          <span className="pen-mark">{name}</span>
         </button>
         {langCode && <SpeakButton text={name} langCode={langCode} variant="compact" slow={false} />}
       </div>

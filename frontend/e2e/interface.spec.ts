@@ -761,6 +761,24 @@ test('an open entry scrolls only up and down, and pointing at a line marks its n
   )
 })
 
+test('the study pickers mark the name pointed at like the lists do', async ({ page, nb }) => {
+  const word = await nb.addWord('above', 'üstünde', { level: 'A2' })
+  await nb.startLearning('words', word.id)
+  await page.goto(`${nb.base}/study/vocabulary?mode=learn`)
+  const row = page.locator('.study-picker-fiche')
+  const name = row.locator('.pen-mark')
+  await expect(name).toHaveCSS('background-size', '0px 100%, 0px 100%')
+  await row.hover()
+  await expect(name).toHaveCSS('background-size', '0px 100%, 100% 100%')
+  await expect(row).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  const marker = (await name.boundingBox())!
+  const level = (await row.locator('.lesson-level').boundingBox())!
+  expect(level.x - marker.x - marker.width).toBeCloseTo(6, 0)
+  // Only the button starts the lesson.
+  await name.click()
+  await expect(page).toHaveURL(/vocabulary\?mode=learn$/)
+})
+
 test('opening a part of an entry grows smoothly and moves nothing sideways', async ({
   page,
   nb,

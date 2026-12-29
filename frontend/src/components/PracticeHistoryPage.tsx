@@ -1,15 +1,24 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
   practiceApi,
   practiceKey,
+  practicePath,
   type ArchivedPracticeMode,
   type PracticeHistory,
   type PracticeHistoryQuery,
+  type PracticeSession,
 } from '../api/practice'
-import { HistoryBook, HistoryFooter, HistoryPager, type HistoryMessage } from './HistoryBook'
+import { AudioPlayer } from './AudioPlayer'
+import {
+  HistoryBook,
+  HistoryFooter,
+  HistoryPager,
+  type HistoryMessage,
+  type HistoryRecord,
+} from './HistoryBook'
 import { ConfirmationDialog } from './ConfirmationDialog'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
 import { formatPlaybackTime } from '../lib/playback'
@@ -111,6 +120,8 @@ export function PracticeHistoryPage({
               title: t(listening ? 'listening.empty' : 'practiceArchive.empty'),
               text: t(listening ? 'listening.emptyHint' : 'practiceArchive.emptyHint'),
             }
+  const rowOf = (record: HistoryRecord) =>
+    history.data?.items.find((row) => String(row.id) === record.id)
   function metric(row: PracticeHistory) {
     if (listening)
       return row.audio_duration_seconds == null
@@ -158,10 +169,18 @@ export function PracticeHistoryPage({
         deleteLabel={(record) => t('listening.deleteNamed', { title: record.title })}
         onDelete={(record) => {
           setError('')
-          setRemoving(history.data?.items.find((row) => String(row.id) === record.id) ?? null)
+          setRemoving(rowOf(record) ?? null)
         }}
         preview={(record) => (
-          <PracticePreview courseId={courseId} id={record.id} mode={mode} lang={target} />
+          <PracticePreview
+            key={record.id}
+            courseId={courseId}
+            id={record.id}
+            title={record.title}
+            duration={rowOf(record)?.audio_duration_seconds}
+            mode={mode}
+            lang={target}
+          />
         )}
         footer={
           listening ? (
@@ -203,15 +222,66 @@ export function PracticeHistoryPage({
   )
 }
 
+/** Played without opening it; the text and the questions stay hidden. */
+function ListeningPreview({
+  courseId,
+  session,
+  title,
+  duration,
+}: {
+  courseId: number
+  session: PracticeSession
+  title: string
+  duration: number
+}) {
+  const { t } = useTranslation()
+  const audioRef = useRef<HTMLAudioElement>(null)
+  const [speed, setSpeed] = useState(1)
+  const [reloads, setReloads] = useState(0)
+  const { state } = session
+  const results = (state.results ?? []).filter(Boolean)
+  return (
+    <div className="history-listening">
+      {session.has_audio ? (
+        <AudioPlayer
+          key={reloads}
+          src={`${practicePath(courseId, 'listening')}/${session.id}/audio`}
+          title={title}
+          audioRef={audioRef}
+          speed={speed}
+          knownDuration={duration}
+          onSpeed={setSpeed}
+          onReload={() => setReloads((count) => count + 1)}
+        />
+      ) : (
+        <p>{t('listening.noAudio')}</p>
+      )}
+      <p>
+        {results.length
+          ? t('reading.scoreSummary', {
+              count: results.filter((result) => result.correct).length,
+              total: state.material?.questions.length ?? results.length,
+            })
+          : t('listening.transcriptLater')}
+      </p>
+    </div>
+  )
+}
+
 /** The beginning of a record. A listening keeps its text until it is opened. */
 function PracticePreview({
   courseId,
   id,
+  title,
+  duration,
   mode,
   lang,
 }: {
   courseId: number
   id: string
+  title: string
+  /** Of a listening, in seconds. */
+  duration?: number | null
   mode: 'listening' | ArchivedPracticeMode
   lang?: string
 }) {
@@ -223,19 +293,15 @@ function PracticePreview({
   if (session.isPending) return <p role="status">{t('common.loading')}</p>
   if (!session.data) return null
   const { state } = session.data
-  if (mode === 'listening') {
-    const results = (state.results ?? []).filter(Boolean)
+  if (mode === 'listening')
     return (
-      <p>
-        {results.length
-          ? t('reading.scoreSummary', {
-              count: results.filter((result) => result.correct).length,
-              total: state.material?.questions.length ?? results.length,
-            })
-          : t('listening.transcriptLater')}
-      </p>
+      <ListeningPreview
+        courseId={courseId}
+        session={session.data}
+        title={title}
+        duration={duration ?? 0}
+      />
     )
-  }
   if (mode === 'chat' || mode === 'speaking')
     return (
       <div className="history-messages" lang={lang}>

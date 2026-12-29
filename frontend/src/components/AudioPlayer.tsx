@@ -8,7 +8,8 @@ export function AudioPlayer({
   title,
   audioRef,
   speed,
-  position,
+  position = 0,
+  knownDuration,
   onProgress,
   onSpeed,
   onReload,
@@ -23,7 +24,9 @@ export function AudioPlayer({
   title: string
   audioRef: RefObject<HTMLAudioElement | null>
   speed: number
-  position: number
+  position?: number
+  /** In seconds. The sound itself is then only loaded when it is played. */
+  knownDuration?: number
   loading?: boolean
   disabled?: boolean
   onProgress?: (force?: boolean) => void
@@ -36,10 +39,10 @@ export function AudioPlayer({
 }) {
   const { t } = useTranslation()
   const [time, setTime] = useState(0),
-    [duration, setDuration] = useState(0),
+    [duration, setDuration] = useState(knownDuration ?? 0),
     [playing, setPlaying] = useState(false)
   const [pending, setPending] = useState(false),
-    [waiting, setWaiting] = useState(true),
+    [waiting, setWaiting] = useState(knownDuration === undefined),
     [failed, setFailed] = useState(false),
     [muted, setMuted] = useState(false)
   const mounted = useRef(true),
@@ -64,7 +67,7 @@ export function AudioPlayer({
     const element = audioRef.current
     if (!element) return
     if (!dragging.current) setTime(element.currentTime)
-    setDuration(Number.isFinite(element.duration) ? element.duration : 0)
+    setDuration(Number.isFinite(element.duration) ? element.duration : (knownDuration ?? 0))
   }
   async function toggle() {
     const element = audioRef.current
@@ -237,7 +240,7 @@ export function AudioPlayer({
         ref={audioRef}
         src={src}
         aria-label={title}
-        preload="metadata"
+        preload={knownDuration === undefined ? 'metadata' : 'none'}
         onPlay={(event) => {
           if (disabled) {
             event.currentTarget.pause()

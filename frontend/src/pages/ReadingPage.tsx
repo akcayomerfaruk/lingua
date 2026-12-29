@@ -15,6 +15,7 @@ import { NavigationIcon } from '../components/NavigationIcon'
 import { BackControl } from '../components/BackControl'
 import { renderStudyPassage, usePassageCollection } from '../hooks/usePassageCollection'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
+import { useWideScreen } from '../hooks/useWideScreen'
 import { ApiError } from '../api/client'
 import { readingApi, type ArchivedReading, type ReadingResult } from '../api/reading'
 import '../reading.css'
@@ -27,6 +28,9 @@ type ReadingPreparation = {
   text?: { title: string; passage: string; level?: string }
   questionToken?: string
 }
+/** The sentence that proves an answer, marked in the text for a while. */
+type Evidence = { index: number; quote: string; faded: boolean }
+const MARK_TIME = 10_000
 const scrollBehavior = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
 
@@ -52,6 +56,7 @@ export function ReadingPage({
   const studyUrl = `/languages/${courseSlug}/study`
   const archiveUrl = historyUrl ?? `${studyUrl}/reading/history`
   const qc = useQueryClient()
+  const wide = useWideScreen()
   const [entry, setEntry] = useState<'generate' | 'own'>('generate')
   const [own, setOwn] = useState('')
   const [ownTitle, setOwnTitle] = useState('')
@@ -73,7 +78,7 @@ export function ReadingPage({
   const results = archive?.results ?? liveResults
   const [preparation, setPreparation] = useState<ReadingPreparation | null>(null)
   const [checks, setChecks] = useState<QuestionChecks>({})
-  const [evidence, setEvidence] = useState<{ index: number; quote: string } | null>(null)
+  const [evidence, setEvidence] = useState<Evidence | null>(null)
   const [error, setError] = useState('')
   const [returnPending, setReturnPending] = useState(false)
   const runId = useRef(crypto.randomUUID())
@@ -223,8 +228,15 @@ export function ReadingPage({
     else if (blocker.state === 'blocked') blocker.proceed()
   }
 
+  // Every press sets a new object, so the time starts again.
+  useEffect(() => {
+    if (!evidence || evidence.faded) return
+    const timer = setTimeout(() => setEvidence({ ...evidence, faded: true }), MARK_TIME)
+    return () => clearTimeout(timer)
+  }, [evidence])
+
   function showEvidence(index: number, quote: string) {
-    setEvidence({ index, quote })
+    setEvidence({ index, quote, faded: false })
     requestAnimationFrame(() => {
       const marked = passageRef.current?.querySelector('mark')
       marked?.focus({ preventScroll: true })
@@ -387,7 +399,7 @@ export function ReadingPage({
                 </h1>
               </header>
               <div
-                className="reading-passage"
+                className={`reading-passage ${evidence?.faded ? 'is-mark-faded' : ''}`}
                 lang={targetCode}
                 dir="auto"
                 ref={passageRef}
@@ -395,7 +407,7 @@ export function ReadingPage({
               >
                 {renderStudyPassage(material.passage, evidence?.quote)}
               </div>
-              {evidence && (
+              {!wide && evidence && !evidence.faded && (
                 <button
                   type="button"
                   className="btn-secondary reading-evidence-return"

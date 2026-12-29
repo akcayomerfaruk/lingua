@@ -485,7 +485,9 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
                     >
                       <div className="study-fiche-copy">
                         <div className="study-fiche-top">
-                          <strong lang={course?.target_language.code}>{entry.title}</strong>
+                          <strong lang={course?.target_language.code}>
+                            <span className="pen-mark">{entry.title}</span>
+                          </strong>
                           {entry.level && <span className="lesson-level">{entry.level}</span>}
                         </div>
                         {entry.part && (

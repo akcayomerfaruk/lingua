@@ -62,6 +62,13 @@ test('listening history opens from the heading and groups clickable records by d
     history.getByRole('listitem').filter({ hasText: title }).locator('.study-history-meta > *')
   await expect(history.getByRole('heading', { level: 2 })).toHaveCount(1)
   await expect(history.getByRole('listitem')).toHaveCount(2)
+  // A large dot and the date begin a day; the next record of that day has a small one.
+  const dots = await history
+    .getByRole('listitem')
+    .evaluateAll((rows) => rows.map((row) => getComputedStyle(row, '::after').width))
+  expect(dots).toEqual(['14px', '8px'])
+  await expect(history.locator('.timeline time.sr-only')).toHaveCount(1)
+  await expect(history.locator('.timeline time').last()).toHaveText(en.desk.today)
   await expect(history.getByRole('combobox')).toHaveCount(1)
   await expect(history.getByRole('listitem').first()).toContainText('An evening at the library')
   await history.getByRole('combobox', { name: new RegExp(en.listening.sort) }).click()
@@ -80,6 +87,23 @@ test('listening history opens from the heading and groups clickable records by d
     'href',
     new RegExp(`/listening/${id}\\?`),
   )
+  // It can be heard here; the sound is loaded only then, and choosing another record stops it.
+  const player = record.getByRole('group', { name: topic })
+  const sound = record.locator('audio')
+  await expect(player.locator('.notebook-player-time')).toHaveText('0:000:04')
+  expect(await sound.evaluate((audio: HTMLAudioElement) => audio.readyState)).toBe(0)
+  await player.getByRole('button', { name: en.audioPlayer.play, exact: true }).click()
+  await expect
+    .poll(() => sound.evaluate((audio: HTMLAudioElement) => audio.currentTime))
+    .toBeGreaterThan(0)
+  await expect(
+    player.getByRole('button', { name: en.audioPlayer.pause, exact: true }),
+  ).toBeVisible()
+  await expect(record).toContainText(en.listening.transcriptLater)
+  await expect(record).not.toContainText('We meet at the station')
+  await history.getByRole('button', { name: /An evening at the library/ }).click()
+  await expect(record.getByRole('button', { name: en.audioPlayer.play, exact: true })).toBeVisible()
+  await entry.click()
   await search.focus()
   await expect(search).toHaveCSS('outline-style', 'none')
   await expect(search).toHaveCSS('box-shadow', 'none')
@@ -308,6 +332,18 @@ test('listening preserves own text, saves native playback rates and explains cho
     [player, transcript].map((element) => element.boundingBox()),
   )
   expect(side!.x + side!.width).toBeLessThanOrEqual(sheet!.x)
+  // The collected entries stand at the end of the tabs' row; on a phone only their icon and number fit.
+  const row = page.locator('.book-tabs')
+  const collected = row.getByRole('button', { name: `${en.reading.reviewRecords} 0`, exact: true })
+  const ends = async () => {
+    const [line, button] = [(await row.boundingBox())!, (await collected.boundingBox())!]
+    expect(button.x + button.width).toBeCloseTo(line.x + line.width, 0)
+    return button.width
+  }
+  const full = await ends()
+  await page.setViewportSize({ width: 360, height: 800 })
+  expect(await ends()).toBeLessThan(full / 2)
+  await page.setViewportSize({ width: 1280, height: 720 })
   const speeds = page.getByRole('group', { name: en.studio.speed, exact: true })
   await expect(page.locator('audio')).toBeHidden()
   await player.locator('.notebook-speed-button').click()

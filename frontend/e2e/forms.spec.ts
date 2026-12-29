@@ -408,7 +408,9 @@ test('word study extends search to the right-aligned filters and shares the add 
   await page.getByRole('option', { name: en.words.partsOfSpeech.noun, exact: true }).click()
   await expect(grid.locator('.study-picker-fiche')).toHaveCount(1)
 
+  // Each tab has its own fields; the new ones are there with their introduction.
   await page.getByRole('button', { name: en.todayAgenda.repeat, exact: true }).click()
+  await expect(page.getByText(en.lessonNotebook.reviewIntro, { exact: true })).toBeVisible()
   await expect(level).toContainText('B2')
   await expect(part).toContainText(en.words.partsOfSpeech.noun)
   await expect(page.getByRole('link', { name: en.lessonHistory.words })).toBeVisible()

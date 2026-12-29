@@ -279,25 +279,27 @@ export function ListeningStudy({
             {progressError && (
               <ErrorNotice onRetry={() => saveProgress({})}>{t('listening.saveError')}</ErrorNotice>
             )}
-            <div className="book-actions">{collection.button}</div>
           </div>
         </section>
         <section className="book-page">
-          <StudyTabs
-            label={material.title}
-            value={tab}
-            onChange={(next) => {
-              setTab(next)
-              setEvidence(null)
-              window.getSelection()?.removeAllRanges()
-            }}
-            options={[
-              ...(material.questions.length
-                ? [{ value: 'questions' as const, label: t('reading.questions') }]
-                : []),
-              { value: 'text' as const, label: t('listening.transcript') },
-            ]}
-          />
+          <div className="book-tabs">
+            <StudyTabs
+              label={material.title}
+              value={tab}
+              onChange={(next) => {
+                setTab(next)
+                setEvidence(null)
+                window.getSelection()?.removeAllRanges()
+              }}
+              options={[
+                ...(material.questions.length
+                  ? [{ value: 'questions' as const, label: t('reading.questions') }]
+                  : []),
+                { value: 'text' as const, label: t('listening.transcript') },
+              ]}
+            />
+            {collection.button}
+          </div>
           <div hidden={tab !== 'questions'} className="content-appear">
             <StudyQuestions
               id="listening-questions"

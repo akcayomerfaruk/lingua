@@ -28,10 +28,39 @@
 .history-month > h2::first-letter {
   text-transform: uppercase;
 }
+/* A large dot begins a day, small ones follow within it; the chosen record's dot is filled. The line
+   runs behind them, from the first dot to the last. */
+.history-month .timeline > li {
+  --dot: 8px;
+  --dot-middle: 11px;
+}
+.history-month .timeline > .is-new-day {
+  --dot: 14px;
+}
+.history-month .timeline > li:has(> time.sr-only) {
+  --dot-middle: 20px;
+}
 .history-month .timeline > li::before {
-  background: color-mix(in srgb, var(--study-page-ink, var(--color-sage-500)) 22%, transparent);
+  inset-block: 0;
+  background: color-mix(
+    in srgb,
+    var(--study-page-ink, var(--color-sage-500)) 22%,
+    var(--color-white)
+  );
+}
+.history-month .timeline > li:first-child::before {
+  top: var(--dot-middle);
+}
+.history-month .timeline > li:last-child:not(:first-child)::before {
+  display: block;
+  bottom: auto;
+  height: var(--dot-middle);
 }
 .history-month .timeline > li::after {
+  inset-block-start: calc(var(--dot-middle) - var(--dot) / 2);
+  inset-inline-start: calc(6px - var(--dot) / 2);
+  width: var(--dot);
+  height: var(--dot);
   border-color: var(--study-page-ink, var(--color-sage-500));
 }
 .history-month .timeline > li.is-current::after {
@@ -108,6 +137,20 @@
   white-space: pre-wrap;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 9;
+}
+/* The speed menu opens beyond the preview. */
+.history-preview:has(> .history-listening) {
+  max-height: none;
+  overflow: visible;
+}
+.history-listening {
+  display: grid;
+  gap: 20px;
+  font-family: var(--font-sans);
+}
+.history-listening > p {
+  color: var(--color-slate-600);
+  font-size: var(--text-sm);
 }
 .history-messages {
   display: grid;
