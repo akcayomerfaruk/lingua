@@ -1,5 +1,5 @@
 # Shared by the launcher and the backup scripts. Talks to PostgreSQL inside its container.
-$DatabaseContainer = 'lingua-postgres-1'
+$DatabaseContainer = 'vocafolio-postgres'
 $BackupDir = Join-Path (Split-Path $PSScriptRoot -Parent) 'backups'
 
 function Invoke-Docker {
@@ -8,7 +8,7 @@ function Invoke-Docker {
 }
 
 # Writes backups\<Reason>-<time>.dump and returns its path. Only automatic copies are rotated.
-function New-LinguaBackup([string]$Reason = 'manual', [string]$Container = $DatabaseContainer) {
+function New-VocafolioBackup([string]$Reason = 'manual', [string]$Container = $DatabaseContainer) {
     $null = New-Item -ItemType Directory -Force -Path $BackupDir
     $name = '{0}-{1}.dump' -f $Reason, (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssfff')
     $inside = "/tmp/$name"
@@ -62,7 +62,7 @@ function Test-BackupDue {
 }
 
 # Fills a second database first; the current one is replaced only after that worked.
-function Restore-LinguaBackup([string]$File, [string]$Container = $DatabaseContainer) {
+function Restore-VocafolioBackup([string]$File, [string]$Container = $DatabaseContainer) {
     $inside = '/tmp/lingua-restore.dump'
     try {
         Invoke-Docker cp -q $File "${Container}:$inside"

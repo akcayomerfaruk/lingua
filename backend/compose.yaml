@@ -1,8 +1,10 @@
+# The data volume is called lingua_postgres-data after this name: changing it would start an empty database.
 name: lingua
 
 services:
   postgres:
     image: postgres:18
+    container_name: vocafolio-postgres
     environment:
       POSTGRES_DB: lingua
       POSTGRES_USER: lingua

@@ -42,9 +42,9 @@ Invoke-Docker compose -f (Join-Path $projectDir 'backend\compose.yaml') up -d --
 # Before the server starts, so the copy also precedes any change of the tables.
 if (Test-BackupDue) {
     try { $null = New-NotesBackup 'automatic' }
-    catch { Write-Warning "Notlar kopyalanamadi, Lingua yine de aciliyor: $_" }
-    try { Write-Output "Gunluk yedek alindi: $(New-LinguaBackup 'automatic')" }
-    catch { Write-Warning "Gunluk yedek alinamadi, Lingua yine de aciliyor: $_" }
+    catch { Write-Warning "Notlar kopyalanamadi, Vocafolio yine de aciliyor: $_" }
+    try { Write-Output "Gunluk yedek alindi: $(New-VocafolioBackup 'automatic')" }
+    catch { Write-Warning "Gunluk yedek alinamadi, Vocafolio yine de aciliyor: $_" }
 }
 $backendUrl = 'http://127.0.0.1:8020/actuator/health'
 # Goes through the frontend to the server, so a frontend started for another server does not count.
@@ -56,7 +56,7 @@ foreach ($service in @(
     @{ Label='Frontend'; Port=5173; Url=$frontendUrl; Runner=$frontendRunner }
 )) {
     if ($service.Label -eq 'Frontend' -and (Test-Port $service.Port) -and (Test-DevServer) -ne [bool]$Dev) {
-        throw "Arayuz zaten $(if ($Dev) { 'gunluk' } else { 'gelistirme' }) modunda acik. 'Lingua Frontend' penceresini kapatip yeniden deneyin."
+        throw "Arayuz zaten $(if ($Dev) { 'gunluk' } else { 'gelistirme' }) modunda acik. 'Vocafolio Frontend' penceresini kapatip yeniden deneyin."
     }
     if (Test-Ready $service.Url) { Write-Output "$($service.Label) zaten calisiyor."; continue }
     # A frontend window left open works again as soon as the server is back.
@@ -69,13 +69,13 @@ foreach ($service in @(
 $deadline = (Get-Date).AddSeconds(180)
 do {
     if ((Test-Ready $backendUrl) -and (Test-Ready $frontendUrl)) {
-        if (Set-LinguaTerminalLayout -LeftTitle 'Lingua Backend' -BackendTitle 'Lingua Frontend') {
+        if (Set-VocafolioTerminalLayout -LeftTitle 'Vocafolio Backend' -BackendTitle 'Vocafolio Frontend') {
             Write-Host '[TAMAM] Backend solda, frontend sagda.' -ForegroundColor Green
         } else {
-            Write-Warning 'Iki Lingua terminali bulunamadi veya tasinamadi; sunucular calisiyor. Eski baslatmadan kalan pencereleri kapatip yeniden acin.'
+            Write-Warning 'Iki Vocafolio terminali bulunamadi veya tasinamadi; sunucular calisiyor. Eski baslatmadan kalan pencereleri kapatip yeniden acin.'
         }
         Start-Process 'http://127.0.0.1:5173/'
-        Write-Output 'Lingua hazir. Bugun sayfasi acildi.'
+        Write-Output 'Vocafolio hazir. Bugun sayfasi acildi.'
         exit 0
     }
     Start-Sleep -Milliseconds 350

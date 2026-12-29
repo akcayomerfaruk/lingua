@@ -1,10 +1,10 @@
 @echo off
 setlocal
 chcp 65001 >nul
-title Lingua Frontend
+title Vocafolio Frontend
 cd /d "%~dp0..\frontend"
 echo ==============================================
-echo   LINGUA FRONTEND - Port 5173
+echo   VOCAFOLIO FRONTEND - Port 5173
 echo ==============================================
 rem Calling node directly prevents npm/cmd from replacing the window title.
 node node_modules\vite\bin\vite.js build --logLevel warn

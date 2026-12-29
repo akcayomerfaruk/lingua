@@ -2,13 +2,13 @@ Set-StrictMode -Version Latest
 
 Add-Type -AssemblyName System.Windows.Forms
 
-if (-not ("LinguaTerminalNative" -as [type])) {
+if (-not ("VocafolioTerminalNative" -as [type])) {
     Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
 using System.Text;
 
-public static class LinguaTerminalNative
+public static class VocafolioTerminalNative
 {
     public delegate bool EnumWindowsProc(IntPtr window, IntPtr parameter);
 
@@ -63,7 +63,7 @@ public static class LinguaTerminalNative
 "@
 }
 
-function Get-LinguaTerminalSplit {
+function Get-VocafolioTerminalSplit {
     param(
         [Parameter(Mandatory = $true)][int]$X,
         [Parameter(Mandatory = $true)][int]$Y,
@@ -82,7 +82,7 @@ function Get-LinguaTerminalSplit {
     }
 }
 
-function Set-LinguaTerminalLayout {
+function Set-VocafolioTerminalLayout {
     param(
         [Parameter(Mandatory = $true)][string]$LeftTitle,
         [Parameter(Mandatory = $true)][string]$BackendTitle,
@@ -93,8 +93,8 @@ function Set-LinguaTerminalLayout {
     $backendHandle = [IntPtr]::Zero
     $deadline = [DateTime]::UtcNow.AddMilliseconds($WaitMilliseconds)
     while (($backendHandle -eq [IntPtr]::Zero -or $LauncherHandle -eq [IntPtr]::Zero) -and [DateTime]::UtcNow -lt $deadline) {
-        $LauncherHandle = [LinguaTerminalNative]::FindVisibleWindow($LeftTitle)
-        $backendHandle = [LinguaTerminalNative]::FindVisibleWindow($BackendTitle)
+        $LauncherHandle = [VocafolioTerminalNative]::FindVisibleWindow($LeftTitle)
+        $backendHandle = [VocafolioTerminalNative]::FindVisibleWindow($BackendTitle)
         if ($backendHandle -eq [IntPtr]::Zero -or $LauncherHandle -eq [IntPtr]::Zero) {
             Start-Sleep -Milliseconds 100
         }
@@ -105,16 +105,16 @@ function Set-LinguaTerminalLayout {
     }
 
     $workingArea = [System.Windows.Forms.Screen]::FromHandle($LauncherHandle).WorkingArea
-    $layout = Get-LinguaTerminalSplit `
+    $layout = Get-VocafolioTerminalSplit `
         -X $workingArea.X `
         -Y $workingArea.Y `
         -Width $workingArea.Width `
         -Height $workingArea.Height
 
     # Restore maximized windows before assigning deterministic bounds.
-    $null = [LinguaTerminalNative]::ShowWindow($LauncherHandle, 9)
-    $null = [LinguaTerminalNative]::ShowWindow($backendHandle, 9)
-    $leftMoved = [LinguaTerminalNative]::MoveWindow(
+    $null = [VocafolioTerminalNative]::ShowWindow($LauncherHandle, 9)
+    $null = [VocafolioTerminalNative]::ShowWindow($backendHandle, 9)
+    $leftMoved = [VocafolioTerminalNative]::MoveWindow(
         $LauncherHandle,
         $layout.Left.X,
         $layout.Left.Y,
@@ -122,7 +122,7 @@ function Set-LinguaTerminalLayout {
         $layout.Left.Height,
         $true
     )
-    $rightMoved = [LinguaTerminalNative]::MoveWindow(
+    $rightMoved = [VocafolioTerminalNative]::MoveWindow(
         $backendHandle,
         $layout.Right.X,
         $layout.Right.Y,

@@ -6,7 +6,7 @@ foreach ($case in @(
     @{X=120;Y=-1080;Width=1365;Height=1000},
     @{X=0;Y=0;Width=2;Height=1}
 )) {
-    $layout = Get-LinguaTerminalSplit @case
+    $layout = Get-VocafolioTerminalSplit @case
     if ($layout.Left.X -ne $case.X -or $layout.Left.Y -ne $case.Y) { throw 'Left origin mismatch' }
     if ($layout.Right.Right -ne ($case.X + $case.Width)) { throw 'Right boundary mismatch' }
     if ($layout.Left.Right -gt $layout.Right.Left) { throw 'Windows overlap' }
