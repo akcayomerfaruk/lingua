@@ -401,7 +401,7 @@ test('the responsive notebook menu switches sections safely and opens the existi
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto(english + '/study')
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(245, 244, 240)')
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(232, 227, 216)')
   await expect(nav.getByRole('link')).toHaveText([
     'Bugün',
     'Kelimeler',
@@ -411,7 +411,7 @@ test('the responsive notebook menu switches sections safely and opens the existi
   ])
   await expect(nav.locator('.desk-nav-indicator')).toHaveCSS(
     'background-color',
-    'rgb(232, 238, 233)',
+    'rgb(254, 254, 253)',
   )
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Çalışma alanın')
   await expect(page.locator('.notebook-footer')).toHaveText('Kendi hızında, her gün biraz.')

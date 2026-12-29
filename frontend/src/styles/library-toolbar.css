@@ -24,7 +24,7 @@
 }
 .library-toolbar > span:not(.notebook-search-field) {
   font-size: var(--text-xs);
-  color: var(--color-slate-500);
+  color: var(--color-slate-600);
   white-space: nowrap;
 }
 .desk-cover.is-current {

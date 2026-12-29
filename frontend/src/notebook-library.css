@@ -189,7 +189,7 @@
   background: var(--spread-sage);
   border-left-width: 5px;
   border-radius: 4px var(--spread-radius) var(--spread-radius) 4px;
-  box-shadow: none;
+  box-shadow: var(--shadow-paper);
 }
 .notebook-library .notebook-organizer-card[data-color='sand'] {
   background: var(--spread-sand);

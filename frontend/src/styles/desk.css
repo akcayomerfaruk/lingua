@@ -18,12 +18,16 @@
   transition: transform 0.2s;
 }
 .desk-cover[data-color='sand'] {
-  background: var(--color-sand-100);
   border-left-color: var(--color-sand-500);
 }
+.desk-cover[data-color='sand']:where(:not(:has(.notebook-cover-topline))) {
+  background: var(--color-sand-100);
+}
 .desk-cover[data-color='blue'] {
-  background: var(--color-mist-50);
   border-left-color: var(--color-mist-500);
+}
+.desk-cover[data-color='blue']:where(:not(:has(.notebook-cover-topline))) {
+  background: var(--color-mist-50);
 }
 .desk-cover:hover {
   transform: translateY(-3px);

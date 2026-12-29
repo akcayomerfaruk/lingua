@@ -32,11 +32,14 @@
   --shadow-rest: 0 1px 2px #26332d0a, 0 3px 10px #26332d0a;
   --shadow-raised: 0 2px 4px #26332d0a, 0 14px 36px #26332d1f;
   --shadow-dialog: 0 24px 80px #26332d2b;
-  /* A bound notebook lying on the desk: light on its upper edge, thickness at the lower one. */
-  --shadow-cover:
-    inset 0 1px 0 #ffffff59, inset 0 -2px 0 #26332d1f, 0 2px 4px #26332d14,
-    0 22px 44px -12px #26332d38;
+  /* What lies on the desk: a slip of paper, and a bound notebook with light on its upper edge and
+     thickness at the lower one. */
+  --shadow-paper: 0 1px 2px #26332d1a, 0 6px 14px -8px #26332d47;
+  --shadow-cover: inset 0 1px 0 #ffffff59, inset 0 -2px 0 #26332d1f, 0 26px 40px -18px #26332d8c;
 
+  /* The desk every page lies on, and its edge. Fields and boxes on the white pages are paper. */
+  --color-ground: #e8e3d8;
+  --color-ground-line: #d3cbbb;
   --color-paper: #f5f4f0;
   --color-white: #fefefd;
   --color-sage-50: #f0f3ed;
@@ -96,6 +99,11 @@
   --color-amber-700: var(--color-sand-700);
 }
 
+:root {
+  /* Light from the left. It runs straight across, so the header and the page always match. */
+  --ground: linear-gradient(to right, #ffffff66, transparent 60%) var(--color-ground);
+}
+
 html {
   color-scheme: light;
   scrollbar-gutter: stable;
@@ -112,7 +120,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   color: var(--color-slate-800);
-  background: var(--color-paper);
+  background: var(--ground);
 }
 
 textarea {

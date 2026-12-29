@@ -303,7 +303,7 @@
   align-items: baseline;
   gap: 2px 14px;
   margin: 0 0 18px;
-  color: var(--color-slate-500);
+  color: var(--color-slate-600);
   font-size: var(--text-sm);
   line-height: 1.6;
 }

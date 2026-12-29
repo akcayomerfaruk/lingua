@@ -23,10 +23,10 @@
 }
 .notebook-header .nav-control {
   border-radius: 999px;
-  box-shadow: none;
+  box-shadow: var(--shadow-paper);
 }
 .notebook-header .nav-control:not(:hover, [aria-expanded='true'], [aria-current='page']) {
-  border-color: var(--color-slate-200);
+  border-color: transparent;
   background: var(--color-white);
   color: var(--color-slate-800);
 }
@@ -184,7 +184,8 @@
   width: var(--tab-width, 0);
   height: var(--tab-height, 0);
   border-radius: 999px;
-  background: var(--notebook-active);
+  background: var(--color-white);
+  box-shadow: var(--shadow-paper);
   pointer-events: none;
   visibility: hidden;
 }
@@ -204,7 +205,7 @@
   min-height: 44px;
   padding: 7px clamp(9px, 1.05vw, 16px);
   border-radius: 999px;
-  color: var(--color-slate-600);
+  color: var(--color-slate-700);
   font-size: var(--text-sm);
   font-weight: 400;
   line-height: 1.2;
@@ -215,7 +216,7 @@
 }
 .desk-nav-item:hover {
   color: var(--color-sage-800);
-  background: var(--color-sage-50);
+  background: color-mix(in srgb, var(--color-white) 55%, transparent);
 }
 .desk-nav-item[aria-current='page'] {
   color: var(--color-slate-800);
@@ -265,7 +266,7 @@
   height: 42px;
   margin-bottom: 28px;
   border-radius: var(--radius-control);
-  background: var(--color-slate-200);
+  background: var(--color-ground-line);
 }
 .page-skeleton-sheet {
   display: grid;
@@ -307,17 +308,14 @@
     z-index: 30;
     top: 0;
   }
-  .notebook-masthead[data-scrolled] {
-    background: linear-gradient(var(--color-paper) calc(100% - 8px), transparent 0);
-  }
-  /* Drawn with the header itself: with its own opacity the strip became a separate layer,
-     in which the browser could leave a piece of the previous picture. */
+  /* The desk itself, fading out below the header. One piece, so no seam shows between the two. */
   .notebook-masthead[data-scrolled]::after {
     content: '';
     position: absolute;
-    inset: calc(100% - 8px) 0 auto;
-    height: 34px;
-    background: linear-gradient(var(--color-paper), transparent);
+    z-index: -1;
+    inset: 0 0 -26px;
+    background: var(--ground);
+    mask-image: linear-gradient(#000 calc(100% - 34px), transparent);
     pointer-events: none;
   }
   /* Menus in the page never rise above the header. */
@@ -386,7 +384,10 @@
   .notebook-header .notebook-brand {
     font-size: var(--text-title);
   }
-  /* The name of the notebook and the account stand on the paper itself, without a frame. */
+  /* The name of the notebook and the account stand on the desk itself, without a frame. */
+  .notebook-header .nav-control {
+    box-shadow: none;
+  }
   .notebook-header .nav-control:not(:hover, [aria-expanded='true'], [aria-current='page']) {
     border-color: transparent;
     background: none;
@@ -452,8 +453,8 @@
     min-height: var(--mobile-nav-clearance);
     padding: 4px max(4px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom))
       max(4px, env(safe-area-inset-left));
-    border-top: 1px solid var(--color-slate-200);
-    background: var(--color-paper);
+    border-top: 1px solid var(--color-ground-line);
+    background: var(--ground);
   }
   .desk-nav-indicator {
     display: none;

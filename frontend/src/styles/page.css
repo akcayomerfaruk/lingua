@@ -5,17 +5,14 @@
   padding-inline: max(var(--notebook-gutter), env(safe-area-inset-left))
     max(var(--notebook-gutter), env(safe-area-inset-right));
 }
+/* The logo, the page and the footer share both edges; beyond 1920px the page grows no wider. */
 @media (width >= 70rem) {
-  #main-content,
-  .notebook-main-fallback {
-    --notebook-gutter: min(7.3vw, 144px);
-    max-width: 1920px;
-    margin-inline: auto;
+  .notebook-container {
+    --notebook-gutter: max(min(7.3vw, 144px), calc(50% - 816px));
   }
 }
 .notebook-masthead {
   padding-block-start: env(safe-area-inset-top);
-  background: var(--color-paper);
 }
 .notebook-brand {
   font: var(--text-title)/1 var(--font-serif);
@@ -31,7 +28,7 @@
 .notebook-footer {
   margin-top: auto;
   padding-block: 20px;
-  border-top: 1px solid var(--color-slate-200);
+  border-top: 1px solid var(--color-ground-line);
   color: var(--color-slate-600);
   font-size: var(--text-xs);
 }

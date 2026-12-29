@@ -707,13 +707,21 @@ test('notebook pages use the shared gutters and keep controls within the viewpor
       await page.goto(path)
       await expect(page.locator('.spread-heading h1')).toBeVisible()
       const pageBounds = (await page.locator('.notebook-spread').boundingBox())!
-      const gutter = width >= 1120 ? Math.min(width * 0.073, 144) : 16
       const main = (await page.locator('#main-content').boundingBox())!
-      const header = (await page.locator('.notebook-header').boundingBox())!
-      expect(main.width, path).toBeCloseTo(Math.min(header.width, 1920), 0)
-      expect(main.x, path).toBeCloseTo((header.width - main.width) / 2, 0)
+      // Beyond 1920px only the space beside the page grows.
+      const beyond = Math.max(0, (main.width - 1920) / 2)
+      const gutter = beyond + (width >= 1120 ? Math.min(width * 0.073, 144) : 16)
       expect(pageBounds.x, path).toBeCloseTo(main.x + gutter, 0)
       expect(pageBounds.x + pageBounds.width, path).toBeCloseTo(main.x + main.width - gutter, 0)
+      // The logo and the account stand on the same two edges as the page.
+      expect((await page.locator('.notebook-brand').boundingBox())!.x, path).toBeCloseTo(
+        pageBounds.x,
+        0,
+      )
+      if (width >= 1120) {
+        const account = (await page.locator('.masthead-actions').boundingBox())!
+        expect(account.x + account.width, path).toBeCloseTo(pageBounds.x + pageBounds.width, 0)
+      }
       const control = page.locator(action).first()
       await expect(control).toBeVisible()
       const bounds = (await control.boundingBox())!

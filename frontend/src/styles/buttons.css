@@ -21,6 +21,16 @@
   padding-inline: 16px;
   white-space: normal;
 }
+/* An outline would vanish on the desk: what lies directly on it is a slip of paper, as in the header. */
+:is(.notebook-library-actions, .ai-save-bar, .practice-foot) > :is(.btn-secondary, .btn-ghost) {
+  border-color: transparent;
+  background: var(--color-white);
+  box-shadow: var(--shadow-paper);
+}
+:is(.notebook-library-actions, .ai-save-bar, .practice-foot)
+  > :is(.btn-secondary, .btn-ghost):hover:not(:disabled) {
+  background: var(--color-sage-50);
+}
 .entry-dialog-footer .btn-primary,
 .entry-dialog-footer .btn-ghost {
   min-width: 84px;
@@ -138,7 +148,7 @@
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--color-slate-500);
+  color: var(--color-slate-600);
   font-size: var(--text-sm);
   line-height: 1.5;
   text-align: start;

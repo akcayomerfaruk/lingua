@@ -9,7 +9,7 @@
 .book-transition-veil {
   position: absolute;
   inset: 0;
-  background: var(--color-slate-50);
+  background: var(--ground);
 }
 .book-motion {
   position: absolute;

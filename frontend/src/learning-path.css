@@ -1098,7 +1098,7 @@
 }
 @media (width <= 47.5rem) {
   .lesson-intro-bar {
-    background: var(--color-paper);
+    background: var(--ground);
   }
 }
 .lesson-intro-bar > .btn-primary {

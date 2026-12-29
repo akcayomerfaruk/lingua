@@ -58,8 +58,16 @@
   cursor: pointer;
   filter: hue-rotate(-70deg) saturate(0.45);
 }
+/* The shelf has no page: its search lies on the desk itself, where pale lines and greys vanish. */
 .library-toolbar .notebook-search-field {
   max-width: 460px;
+}
+.library-toolbar .notebook-search-field input.notebook-search {
+  border-bottom-color: var(--color-ground-line);
+}
+.library-toolbar .notebook-search-field > svg,
+.library-toolbar .notebook-search::placeholder {
+  color: var(--color-slate-600);
 }
 .notebook-search-field input.notebook-search:focus {
   outline: none;
