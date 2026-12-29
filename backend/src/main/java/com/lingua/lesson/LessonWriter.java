@@ -58,7 +58,12 @@ class LessonWriter {
 			List<String> problems;
 			try {
 				draft = generate(userId, model, task, input);
-				draft = DraftCheck.check(draft, task.part(), task.previousSentences(), task.words());
+				draft = DraftCheck.check(draft, task.part(), task.previousSentences());
+				List<String> wrongLengths = DraftCheck.wrongLengths(draft, task.words());
+				// A wrong length is worth another round, but a lesson that does not open would be worse.
+				if (!wrongLengths.isEmpty() && round < ROUNDS) {
+					throw new RejectedDraftException(wrongLengths);
+				}
 				return review(userId, model, task, draft);
 			}
 			catch (RejectedDraftException ex) {
@@ -110,7 +115,7 @@ class LessonWriter {
 
 	private static Map<String, Object> context(Task task) {
 		Map<String, Object> context = LessonContext.of(task.notebook(), task.kind(), task.source());
-		context.put("exercise_words", task.words());
+		context.put("exercise_words", task.words().lengths(Math.max(task.part().arrange(), task.part().write())));
 		context.put("previous_sentences", task.previousSentences());
 		return context;
 	}

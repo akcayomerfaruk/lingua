@@ -166,6 +166,13 @@ record Judgement(Checks checks, List<Issue> issues, Verdict verdict, String expl
 	 * @param quote the words of the right sentence that show it
 	 */
 	record Suggestion(EntryKind kind, String name, String quote) {
+
+		/** The AI sometimes quotes the whole sentence for a single word. */
+		Suggestion quotingTheWord(String sentence) {
+			return kind == EntryKind.WORD && name != null && Sentences.quotes(sentence, name)
+					? new Suggestion(kind, name, name) : this;
+		}
+
 	}
 
 	static Judgement exactAnswer() {

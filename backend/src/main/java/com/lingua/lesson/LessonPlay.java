@@ -105,9 +105,11 @@ class LessonPlay {
 			return Judgement.otherLanguage();
 		}
 		Judgement judgement = tutor.judge(userId, request.model(), notebook, lesson, exercise, answer);
+		String expected = judgement.expected(exercise);
 		return judgement.withSuggestions(judgement.suggestions()
 			.stream()
-			.filter(suggestion -> isNew(notebook, lesson, suggestion, judgement.expected(exercise)))
+			.map(suggestion -> suggestion.quotingTheWord(expected))
+			.filter(suggestion -> isNew(notebook, lesson, suggestion, expected))
 			.toList());
 	}
 
@@ -118,8 +120,11 @@ class LessonPlay {
 				|| Sentences.key(suggestion.name()).equals(Sentences.key(lesson.getSource().term()))) {
 			return false;
 		}
-		return suggestion.kind() == EntryKind.TOPIC ? entries.topicsNamed(notebook, suggestion.name()).isEmpty()
-				: entries.wordsNamed(notebook, suggestion.name()).isEmpty();
+		if (suggestion.kind() == EntryKind.TOPIC) {
+			return entries.topicsNamed(notebook, suggestion.name()).isEmpty();
+		}
+		return !Sentences.key(suggestion.quote()).equals(Sentences.key(sentence))
+				&& entries.wordsNamed(notebook, suggestion.name()).isEmpty();
 	}
 
 	private static String arranged(List<String> tokens, List<Integer> order) {

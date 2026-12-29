@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /** The rules code can check without understanding the language. */
 final class DraftCheck {
@@ -20,16 +21,25 @@ final class DraftCheck {
 
 	private final Map<String, String> seen = new HashMap<>();
 
-	private final WordRange words;
+	private static final int MAX_WORDS = 60;
 
-	private DraftCheck(List<String> previousSentences, WordRange words) {
-		this.words = words;
+	private DraftCheck(List<String> previousSentences) {
 		previousSentences.forEach(sentence -> seen.put(Sentences.key(sentence), "one of previous_sentences"));
 	}
 
 	/** Returns the draft with tidied alternatives and the exercises from short to long, or rejects it. */
-	static LessonDraft check(LessonDraft draft, LessonPart part, List<String> previousSentences, WordRange words) {
-		return new DraftCheck(previousSentences, words).check(draft, part);
+	static LessonDraft check(LessonDraft draft, LessonPart part, List<String> previousSentences) {
+		return new DraftCheck(previousSentences).check(draft, part);
+	}
+
+	/** All sentences that do not fit, so that one repair can mend them together. */
+	static List<String> wrongLengths(LessonDraft draft, WordRange words) {
+		return Stream.concat(draft.arrange().stream(), draft.write().stream())
+			.map(Exercise::sentence)
+			.filter(sentence -> !words.admits(sentence))
+			.map(sentence -> "\"" + sentence + "\" has " + Sentences.tokens(sentence).size() + " words, not "
+					+ words.min() + " to " + words.max() + ".")
+			.toList();
 	}
 
 	private LessonDraft check(LessonDraft draft, LessonPart part) {
@@ -74,9 +84,9 @@ final class DraftCheck {
 			String path = group + "[" + i + "]";
 			requireText(path + ".sentence", exercise.sentence(), 500);
 			requireText(path + ".translation", exercise.translation(), 600);
-			if (!words.admits(exercise.sentence())) {
-				throw new RejectedDraftException(
-						path + ".sentence must have " + words.min() + " to " + words.max() + " words.");
+			int words = Sentences.tokens(exercise.sentence()).size();
+			if (words < 2 || words > MAX_WORDS) {
+				throw new RejectedDraftException(path + ".sentence must have 2 to " + MAX_WORDS + " words.");
 			}
 			requireNew(path, exercise.sentence());
 			result.add(new Exercise(exercise.sentence().strip(), exercise.translation(), alternatives(exercise)));

@@ -156,6 +156,16 @@ class LessonTests {
 	}
 
 	@Test
+	void sentencesOfTheWrongLengthAreAskedForOnceMoreButNeverKeepALessonShut() throws Exception {
+		int advanced = user.word("felino", "kedigil", "\"level\": \"C1\"");
+
+		assertThat(user.post("/lessons", "{\"word_id\": " + advanced + "}").statusCode()).isEqualTo(200);
+
+		assertThat(ai.operations()).containsExactly("write_lesson", "write_lesson", "review_lesson");
+		assertThat(ai.lastInput("write_lesson")).contains("has 3 words, not 9 to 16.", "\"exercise_words\":[9,11,13,14,16]");
+	}
+
+	@Test
 	void materialTheEditorNeverApprovesIsNotSaved() throws Exception {
 		int word = user.word("gatto", "kedi");
 		List<String> answers = List.of("{\"valid\": false, \"issues\": [\"Wrong meaning\"], \"native_texts\": []}",

@@ -23,8 +23,11 @@ final class LessonPrompts {
 			accepted holds up to seven complete, fully equivalent alternatives; leave it empty when there are none. \
 			A grammatical answer that loses a modifier, a negation or any other detail is not an alternative. For \
 			arrange exercises, alternatives must use the same words as the sentence.
-			An exercise sentence has between exercise_words.min and exercise_words.max words. Within arrange and \
-			within write, go from short and simple to long and demanding sentences.
+			exercise_words lists how many words the exercise sentences have: the first number is for the first \
+			sentence of arrange and of write, the next for the second, and so on. Count the words of every sentence. \
+			Let the later ones be more demanding. Reach the length with a small situation (who, when, where, why), \
+			not with fillers such as very, really or completely. Vary the subject, the situation and the way the \
+			sentences are built; do not repeat one pattern.
 			Every sentence must differ from all others and from previous_sentences.
 			""" + ADDRESS;
 
@@ -112,15 +115,15 @@ final class LessonPrompts {
 			or negation; report such a slip as a spelling issue with severity note. A word order that no native \
 			speaker would use makes the grammar incorrect, even if every word is right: judge the words exactly in \
 			the order given, not the sentence you expected.
-			mistake=none if nothing is wrong. mistake=small if the studied word or structure is right in form, place \
-			and meaning, the only thing wrong is one slip elsewhere (a misplaced word, an article, a preposition, an \
-			agreement or one minor detail left out) and a native reader still understands the intended sentence at \
-			once. mistake=several if all of that is true but there is more than one such slip. mistake=serious for \
-			everything else: any mistake in the studied word or structure itself, a changed meaning, tense or \
-			negation, or words so jumbled that the sentence has to be guessed. For example, with "devastated" as the \
-			studied word, "They were devastated when the was concert canceled" has a small mistake, \
-			"Devastated the they was when concert were canceled" a serious one. Small and several still make the \
-			verdict try_again.
+			mistake sums up what is wrong; none if nothing is. Ask two questions: is the studied word or structure \
+			itself right in form, place and meaning, and does a native reader understand the intended sentence at \
+			once? If either answer is no, or the meaning, tense or negation has changed, mistake=serious. If both are \
+			yes, all that is wrong lies beside the studied word: mistake=small for one slip there (a misplaced word, \
+			an article, a preposition, an agreement, a wrong word form or one minor detail left out), mistake=several \
+			for two or more. Wrong grammar beside the studied word alone is never serious. With "devastated" as the \
+			studied word, "They were devastated when the was concert canceled" has a small mistake, "He were \
+			devastated after the argue with his friend" several and "Devastated the they was when concert were \
+			canceled" a serious one. Small and several still make the verdict try_again.
 			issues has up to five items: the learner's own words, the replacement and one short reason in the native \
 			language. An issue must agree with its check.
 			verdict is try_again if the meaning is not complete, the focus is missing, the grammar is incorrect or an \
@@ -138,8 +141,9 @@ final class LessonPrompts {
 			very answer shows that the learner does not know them. kind=word is a word or fixed expression, \
 			kind=topic a rule such as the word order after a conjunction. If task is arrange, the words were given, \
 			so suggest rules rather than words. name is the dictionary form of the word in the target language, or a \
-			short title of the rule in the native language. quote holds the words that show it, copied exactly and \
-			without a gap from corrected, or from reference if corrected is empty. Never suggest the studied word or \
+			short native title of exactly the rule that was broken, never a broad one such as word order or tenses. \
+			quote holds only the few words that show it, copied exactly and without a gap from corrected, or from \
+			reference if corrected is empty. Never suggest the studied word or \
 			structure or something that was only mistyped. Leave it empty if nothing is worth saving.
 			""" + ADDRESS;
 
