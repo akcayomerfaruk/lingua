@@ -316,6 +316,23 @@ test('a phone shows only the mark of the app, still named and easy to tap', asyn
   }
 })
 
+test('what the browser remembered under the old name of the app is kept', async ({ page, nb }) => {
+  await page.goto(`${nb.base}/words`)
+  await page.evaluate(() => {
+    localStorage.clear()
+    localStorage.setItem('lingua.uiLang', 'de')
+    localStorage.setItem('lingua.words.pageSize', '20')
+  })
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de')
+  expect(
+    await page.evaluate(() => [
+      localStorage.getItem('vocafolio.words.pageSize'),
+      Object.keys(localStorage).filter((key) => key.startsWith('lingua.')).length,
+    ]),
+  ).toEqual(['20', 0])
+})
+
 test('ruled paper looks the same while it is written on', async ({ page, nb }) => {
   for (const area of ['reading', 'listening', 'shadowing', 'pronunciation']) {
     await page.goto(`${nb.base}/study/${area}`)
@@ -394,7 +411,7 @@ test('the sign-in page follows the browser language until one is chosen', async 
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Giriş yap' })).toBeVisible()
   await expect(page).toHaveTitle('Giriş yap · Vocafolio')
-  await page.evaluate(() => localStorage.setItem('lingua.uiLang', 'de'))
+  await page.evaluate(() => localStorage.setItem('vocafolio.uiLang', 'de'))
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Anmelden' })).toBeVisible()
   await context.close()

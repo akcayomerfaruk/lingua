@@ -23,7 +23,7 @@ export default defineConfig({
     {
       command: 'npx vite --port 5179',
       url: 'http://127.0.0.1:5179',
-      env: { LINGUA_SERVER_URL: 'http://127.0.0.1:8022' },
+      env: { VOCAFOLIO_SERVER_URL: 'http://127.0.0.1:8022' },
       reuseExistingServer: false,
       timeout: 60000,
     },

@@ -13,7 +13,7 @@ npm.cmd run dev
 ```
 
 The interface runs at `http://127.0.0.1:5173`. Vite forwards `/api` requests to `http://127.0.0.1:8020`.
-To use a different backend, set the `LINGUA_SERVER_URL` environment variable.
+To use a different backend, set the `VOCAFOLIO_SERVER_URL` environment variable.
 
 ## Commands
 

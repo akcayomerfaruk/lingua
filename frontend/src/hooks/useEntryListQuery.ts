@@ -54,7 +54,7 @@ export function useEntryListQuery(kind: 'words' | 'topics') {
     setTyped({ search, input })
   }
 
-  const storageKey = `lingua.${kind}.pageSize`
+  const storageKey = `vocafolio.${kind}.pageSize`
   const [pageSize, setPageSize] = useState<ListPageSize>(() => {
     const stored = Number(localStorage.getItem(storageKey))
     return LIST_PAGE_SIZES.find((size) => size === stored) ?? 10

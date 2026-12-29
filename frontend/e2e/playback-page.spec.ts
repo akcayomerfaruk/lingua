@@ -5,7 +5,7 @@ test('word speech plays directly at normal and half speed across list, details, 
   nb,
 }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('lingua.uiLang', 'en')
+    localStorage.setItem('vocafolio.uiLang', 'en')
     const w = window as unknown as Record<string, unknown>
     w.speechCalls = []
     w.speechCancels = 0

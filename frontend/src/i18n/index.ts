@@ -28,7 +28,7 @@ const backend: BackendModule = {
 export const SUPPORTED_LANGS = ['en', 'tr', 'it', 'es', 'de', 'fr'] as const
 export type UiLang = (typeof SUPPORTED_LANGS)[number]
 
-const STORAGE_KEY = 'lingua.uiLang'
+const STORAGE_KEY = 'vocafolio.uiLang'
 
 function initialLang(): UiLang {
   const saved = localStorage.getItem(STORAGE_KEY)

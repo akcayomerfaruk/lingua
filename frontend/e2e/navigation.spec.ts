@@ -156,7 +156,7 @@ for (const variant of [
     await page.setViewportSize({ width: variant.width, height: 900 })
     await page.emulateMedia({ reducedMotion: variant.reduced ? 'reduce' : 'no-preference' })
     await page.addInitScript(
-      (slug) => localStorage.setItem('lingua.courseSlug', slug),
+      (slug) => localStorage.setItem('vocafolio.courseSlug', slug),
       `notebook-${nb.id}`,
     )
     let release!: () => void

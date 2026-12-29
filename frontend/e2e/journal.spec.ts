@@ -8,7 +8,7 @@ test('study journal keeps daily details first, a wide chart and all periods visi
   nb,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
-  await page.addInitScript(() => localStorage.setItem('lingua.uiLang', 'tr'))
+  await page.addInitScript(() => localStorage.setItem('vocafolio.uiLang', 'tr'))
   await page.route('**/stats/daily', (route) => route.fulfill({ json: [] }))
   await page.route('**/stats/days/*', (route) =>
     route.fulfill({
@@ -484,7 +484,7 @@ test('notebook overview pages and agenda links share the responsive layout', asy
     }
   }
   await withDeviceVoice(page)
-  await page.addInitScript(() => localStorage.setItem('lingua.uiLang', 'tr'))
+  await page.addInitScript(() => localStorage.setItem('vocafolio.uiLang', 'tr'))
   await page.route('**/stats/daily', (route) => route.fulfill({ json: [] }))
   const agendaTotals = { word_review: 3, topic_review: 2, word_learning: 17, topic_learning: 1 }
   await page.route('**/agenda', (route) =>

@@ -1,5 +1,5 @@
 type Position = { x: number; y: number; url: string }
-const STORAGE_KEY = 'lingua.scrollHistory'
+const STORAGE_KEY = 'vocafolio.scrollHistory'
 const positions = new Map<string, Position>()
 
 try {

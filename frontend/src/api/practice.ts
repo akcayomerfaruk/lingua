@@ -188,16 +188,6 @@ const liveSessions = new Set<string>()
 export const hasLivePractice = (course: number, id: number) => liveSessions.has(`${course}:${id}`)
 export const forgetLivePractice = (course: number, id: number) =>
   liveSessions.delete(`${course}:${id}`)
-if (typeof window !== 'undefined') {
-  try {
-    for (const key of Object.keys(localStorage)) {
-      if (key.startsWith('lingua.practice.draft.') || key.startsWith('lingua.practice.transcript.'))
-        localStorage.removeItem(key)
-    }
-  } catch {
-    /* Storage may be disabled; no new content is written here. */
-  }
-}
 /** The server keeps listenings apart from the other areas. */
 export const practicePath = (course: number, mode?: string) =>
   `/api/notebooks/${course}/${mode === 'listening' ? 'listening' : 'practice'}`
