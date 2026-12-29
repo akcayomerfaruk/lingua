@@ -25,19 +25,16 @@ test('lost completion response can be retried without a second event or blank se
   await page.locator('.studio-editor').fill('Ieri sono andata al mare.')
   const finish = page.getByRole('button', { name: en.studio.finish, exact: true })
   await finish.click()
-  const dialog = page.getByRole('dialog')
-  await expect(keepRecord(page)).not.toBeChecked()
-  const confirm = dialog.getByRole('button', { name: en.reading.history.finishAction, exact: true })
-  await confirm.click()
-  await expect(dialog.getByRole('alert')).toBeVisible()
-  await confirm.click()
-  await expect(page).toHaveURL(/\/study$/)
+  await expect(page.getByRole('alert')).toBeVisible()
+  await finish.click()
+  await expect(page).toHaveURL(/\/study\/writing\/history$/)
+  await expect(page.locator('.study-history-entry')).toHaveCount(1)
   const after = await nb.get(`${nb.api}/stats/daily`)
   expect(after.at(-1).practiced).toBe(before.at(-1).practiced + 1)
   expect(errors).toEqual([])
 })
 
-test('each independent practice has an opt-in history and reopens its original content', async ({
+test('each independent practice has a history and reopens its original content', async ({
   page,
   nb,
 }) => {
@@ -50,10 +47,14 @@ test('each independent practice has an opt-in history and reopens its original c
     await expect(
       page.getByRole('heading', { name: en.practiceArchive.empty, exact: true }),
     ).toBeVisible()
+    const temporary = mode === 'shadowing' || mode === 'pronunciation'
+    await expect(page.locator('.message-book')).toContainText(
+      temporary ? en.practiceArchive.emptyHint : en.practiceArchive.savedHint,
+    )
     await expect(page.locator('.message-book').getByRole('link')).toHaveCount(0)
     await page.getByRole('link', { name: en.common.back, exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`${base}$`))
-    if (mode === 'shadowing' || mode === 'pronunciation') {
+    if (temporary) {
       await page.getByRole('button', { name: en.studio.input.own, exact: false }).click()
       await page.locator('textarea').first().fill(source)
     } else {
@@ -76,30 +77,38 @@ test('each independent practice has an opt-in history and reopens its original c
       await editor.fill(latest)
     }
     const archivedTitle = mode === 'writing' ? 'Una giornata speciale' : source
+    await expect(page.locator('.session-notice')).toHaveCount(temporary ? 1 : 0)
+    if (mode === 'chat') {
+      await page.locator('#chat-composer').fill('Ciao, come stai oggi?')
+      await page.locator('.chat-send').click()
+      await expect(page.locator('.chat-message.is-partner')).toHaveCount(1)
+    }
+    if (mode === 'speaking') {
+      // The microphone is played elsewhere; an untouched conversation is not kept.
+      await page.getByRole('button', { name: en.speaking.finish, exact: true }).click()
+      await expect(page).toHaveURL(new RegExp(`${nb.base}/study$`))
+      expect((await nb.get(`${nb.api}/practice/history-page?mode=speaking`)).total).toBe(0)
+      continue
+    }
     await page
       .getByRole('button', {
-        name:
-          mode === 'chat'
-            ? en.chat.finish
-            : mode === 'speaking'
-              ? en.speaking.finish
-              : en.studio.finish,
+        name: mode === 'chat' ? en.chat.finish : en.studio.finish,
         exact: true,
       })
       .click()
     const dialog = page.getByRole('dialog')
-    const keep = keepRecord(page)
-    await expect(keep).not.toBeChecked()
-    await keep.check()
-    await dialog
-      .getByRole('button', {
-        name:
-          mode === 'chat' || mode === 'speaking'
-            ? en.chat.skipReview
-            : en.reading.history.finishAction,
-        exact: true,
-      })
-      .click()
+    if (temporary) {
+      const keep = keepRecord(page)
+      await expect(keep).not.toBeChecked()
+      await keep.check()
+      await dialog
+        .getByRole('button', { name: en.reading.history.finishAction, exact: true })
+        .click()
+    }
+    if (mode === 'chat') {
+      await expect(dialog.getByRole('radio')).toHaveCount(0)
+      await dialog.getByRole('button', { name: en.chat.skipReview, exact: true }).click()
+    }
     await expect(page).toHaveURL(`${page.url().split('/languages')[0]}${base}/history`)
     await expect(page.locator('.study-page-heading').getByRole('link')).toHaveCount(0)
     const row = page.locator('.study-history-entry').filter({ hasText: archivedTitle })
@@ -176,26 +185,16 @@ test('preparation drafts warn on exit and keep text when leaving is cancelled', 
   }
 })
 
-test('late practice creation stays on the chosen page and discards transient content', async ({
+test('a practice that starts after its page was left opens nothing and leaves no record', async ({
   page,
   nb,
 }) => {
   let release!: () => void
   let created!: () => void
-  const held = new Promise<void>((resolve) => {
-    release = resolve
-  })
-  const ready = new Promise<void>((resolve) => {
-    created = resolve
-  })
-  let sessionId = 0
+  const held = new Promise<void>((resolve) => (release = resolve))
+  const ready = new Promise<void>((resolve) => (created = resolve))
   await page.route(`${nb.api}/practice`, async (route) => {
-    if (route.request().method() !== 'POST') {
-      await route.continue()
-      return
-    }
     const response = await route.fetch()
-    sessionId = (await response.json()).id
     created()
     await held
     await route.fulfill({ response })
@@ -208,13 +207,78 @@ test('late practice creation stays on the chosen page and discards transient con
     .getByRole('link', { name: en.nav.stats, exact: true })
     .click()
   await expect(page.locator('.insights')).toBeVisible()
-  const discarded = page.waitForResponse((response) =>
-    response.url().endsWith(`/${sessionId}/discard`),
-  )
+  const answered = page.waitForResponse(`**${nb.api}/practice`)
   release()
-  expect((await discarded).ok()).toBeTruthy()
+  await answered
   await expect(page).toHaveURL(/\/stats$/)
-  expect((await page.request.get(`${nb.api}/practice/${sessionId}`)).status()).toBe(404)
+  expect((await nb.get(`${nb.api}/practice/history-page`)).total).toBe(0)
+})
+
+test('a writing goes on where it was left', async ({ page, nb }) => {
+  await page.goto(`${nb.base}/study/writing`)
+  await page.getByRole('button', { name: en.studio.start.writing, exact: true }).click()
+  const editor = page.locator('.studio-editor')
+  await editor.fill('Ieri sono andata')
+  await expect(page.locator('.writing-status')).toContainText(en.studio.settingsSaved)
+  // Left at once, before the pause that saves it.
+  await editor.fill('Ieri sono andata al mare.')
+  const saved = page.waitForResponse('**/practice/*/actions')
+  await page.getByRole('link', { name: en.common.back, exact: true }).click()
+  await expect(page).toHaveURL(/\/study$/)
+  await saved
+  await page.goto(`${nb.base}/study/writing/history`)
+  await expect(page.locator('.study-history-entry')).toContainText(en.studio.active)
+  await expect(page.locator('.history-record')).toContainText('Ieri sono andata al mare.')
+  const open = page.locator('.study-history-open').filter({ visible: true })
+  await expect(open).toHaveText(en.practiceArchive.continue)
+  await open.click()
+  await expect(editor).toHaveValue('Ieri sono andata al mare.')
+  await editor.fill('Ieri sono andata al mare con mia sorella.')
+  await expect(page.locator('.writing-status')).toContainText(en.studio.settingsSaved)
+  await page.reload()
+  await expect(editor).toHaveValue('Ieri sono andata al mare con mia sorella.')
+  await page.getByRole('button', { name: en.studio.finish, exact: true }).click()
+  await expect(page).toHaveURL(/\/writing\/history$/)
+  await expect(page.locator('.study-history-entry')).not.toContainText(en.studio.active)
+  await expect(open).toHaveText(en.practiceArchive.reopen)
+})
+
+test('a text that could not be saved is not left by accident', async ({ page, nb }) => {
+  await page.goto(`${nb.base}/study/writing`)
+  await page.getByRole('button', { name: en.studio.start.writing, exact: true }).click()
+  const editor = page.locator('.studio-editor')
+  await page.route('**/practice/*/actions', (route) => route.abort('failed'))
+  await editor.fill('Ieri sono andata al mare.')
+  await expect(page.locator('.writing-status')).toContainText(en.chat.draftLocal)
+  await page.getByRole('link', { name: en.common.back, exact: true }).click()
+  await expect(page.getByRole('dialog')).toContainText(en.reliability.unsaved)
+  await page.keyboard.press('Escape')
+  await expect(editor).toHaveValue('Ieri sono andata al mare.')
+  await page.unroute('**/practice/*/actions')
+  await editor.fill('Ieri sono andata al mare!')
+  await expect(page.locator('.writing-status')).toContainText(en.studio.settingsSaved)
+})
+
+test('a writing task that failed can be asked for again', async ({ page, nb }) => {
+  let failing = true
+  await page.route('**/practice/*/actions', (route) =>
+    failing && route.request().postDataJSON().action === 'generate'
+      ? route.fulfill({ status: 503, json: { detail: { code: 'invalid_response' } } })
+      : route.continue(),
+  )
+  await page.goto(`${nb.base}/study/writing`)
+  await page.getByRole('button', { name: en.studio.start.writing, exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText(en.studio.errors.invalid_response)
+  failing = false
+  await page
+    .getByRole('alert')
+    .getByRole('button', { name: en.insights.retry, exact: true })
+    .click()
+  await expect(page.locator('.writing-task-prompt')).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await page.reload()
+  await expect(page.locator('.writing-task-prompt')).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
 test('manual word selection reaches later pages and preserves selections', async ({ page, nb }) => {
@@ -359,10 +423,6 @@ test('failed carry shows retry and preserves the writing draft', async ({ page, 
       : route.continue(),
   )
   await carryTo(page, en.studio.modes.chat)
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: en.reliability.leave, exact: true })
-    .click()
   await expect(page.getByRole('alert')).toBeVisible()
   await expect(page.locator('.studio-editor')).toHaveValue(
     'Keep this writing when switching fails.',
@@ -372,7 +432,7 @@ test('failed carry shows retry and preserves the writing draft', async ({ page, 
   await expect(page.getByRole('alert')).toBeVisible()
 })
 
-test('retrying a failed hint keeps text written after the failure', async ({ page, nb }) => {
+test('retrying a failed review keeps text written after the failure', async ({ page, nb }) => {
   await page.goto(`${nb.base}/study/writing`)
   await page.getByRole('button', { name: en.studio.start.writing, exact: true }).click()
   await page.locator('.studio-editor').fill('The first version of this text.')
@@ -380,11 +440,11 @@ test('retrying a failed hint keeps text written after the failure', async ({ pag
   await page.route('**/practice/*/actions', (route) => {
     const body = route.request().postDataJSON()
     if (body.action === 'draft') drafts.push(body.text)
-    return body.action === 'hint'
+    return body.action === 'evaluate'
       ? route.fulfill({ status: 503, json: { detail: { code: 'provider_unavailable' } } })
       : route.continue()
   })
-  await page.getByRole('button', { name: en.studio.hint, exact: true }).click()
+  await page.getByRole('button', { name: en.studio.evaluate, exact: true }).click()
   await expect(page.getByRole('alert')).toBeVisible()
   await page.locator('.studio-editor').fill('A newer version of this text.')
   await page.getByRole('button', { name: en.insights.retry, exact: true }).click()
@@ -470,7 +530,7 @@ test('writing requirements are visible before the first evaluation', async ({ pa
       }),
     )
     .toBeLessThanOrEqual(1)
-  await expect(page.locator('.writing-requirements')).toContainText('10-40 kelime yaz')
+  await expect(page.locator('.writing-requirements')).toContainText('10–40 words')
   await expect(page.locator('.studio-feedback')).toHaveCount(0)
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
@@ -485,7 +545,7 @@ test('writing prepares its task, reviews edits with evidence and archives the la
   await page.getByRole('button', { name: en.studio.start.writing, exact: true }).click()
   await expect(page.locator('.studio-editor')).toBeVisible()
   await expect(page.locator('.practice-head h1')).toHaveText('Una giornata speciale')
-  await expect(page.locator('.writing-requirements')).toContainText('10-40 kelime yaz')
+  await expect(page.locator('.writing-requirements')).toContainText('10–40 words')
   await expect(
     page.getByRole('button', { name: en.journey.writingPrompt, exact: true }),
   ).toHaveCount(0)
@@ -493,8 +553,7 @@ test('writing prepares its task, reviews edits with evidence and archives the la
   const path = `${nb.api}/practice/${sid}`
   const source = 'Ieri ho andato al mare con mia sorella e abbiamo mangiato un gelato.'
   await page.locator('.studio-editor').fill(source)
-  await page.locator('.writing-hint-button').click()
-  await expect(page.locator('.book-side .studio-hint')).toContainText('Önce nereye gittiğini yaz.')
+  await expect(page.getByRole('button', { name: en.studio.hint, exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: en.studio.evaluate, exact: true }).click()
   await expect(page.locator('#writing-review-title')).toBeFocused()
   await expect(page.locator('.writing-corrections')).toContainText('sono andato')
@@ -513,9 +572,6 @@ test('writing prepares its task, reviews edits with evidence and archives the la
   await page.locator('.studio-editor').fill(latest)
   await expect(page.getByText(en.writingReview.stale)).toBeVisible()
   await page.getByRole('button', { name: en.studio.finish, exact: true }).click()
-  const dialog = page.getByRole('dialog')
-  await keepRecord(page).check()
-  await dialog.getByRole('button', { name: en.reading.history.finishAction, exact: true }).click()
   await expect(page).toHaveURL(/\/writing\/history$/)
   await openRecord(page)
   await expect(page.locator('.studio-editor')).toHaveValue(latest)

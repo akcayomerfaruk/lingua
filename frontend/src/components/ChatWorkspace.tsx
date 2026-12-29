@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import type { PracticeSession } from '../api/practice'
 import { usePhone, useWideScreen } from '../hooks/useWideScreen'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
+import { usePracticeDraft } from '../hooks/usePracticeDraft'
 import { usePracticeSession } from '../hooks/usePracticeSession'
 import { StudyBackControl } from './StudyBackControl'
 import { TransientNotice } from './TransientNotice'
@@ -32,20 +33,18 @@ export function ChatWorkspace({
   const course = useCurrentCourse(),
     target = course?.target_language.code,
     native = course?.native_language.code
-  const [text, setText] = useState(initial.state.draft),
-    draft = useRef(initial.state.draft)
+  const draft = usePracticeDraft(practice)
+  const { text } = draft
   const [pending, setPending] = useState<{
     text: string
     requestId: string
     failed: boolean
   } | null>(null)
   const pendingRef = useRef(false)
-  const [draftError, setDraftError] = useState(false)
   const [hint, setHint] = useState('')
   const wide = useWideScreen()
   const phone = usePhone()
-  const [finishOpen, setFinishOpen] = useState(false),
-    [archive, setArchive] = useState(false)
+  const [finishOpen, setFinishOpen] = useState(false)
   const [reviewing, setReviewing] = useState(
     initial.status !== 'active' && !!initial.state.feedback,
   )
@@ -55,36 +54,16 @@ export function ChatWorkspace({
   const focusReview = useRef(false)
   const following = useRef(true),
     composing = useRef(false)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const state = session.state,
     feedback = state.feedback
   const hasUser = state.messages.some((m) => m.role === 'user')
   const analysisCurrent = !!feedback && !state.feedback_stale
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current)
-    },
-    [],
-  )
   useEffect(() => {
     if (focusReview.current && !busy && !finishOpen && review.current) {
       focusReview.current = false
       review.current.focus()
     }
   }, [busy, feedback, finishOpen, reviewing])
-  function saveDraft(value: string) {
-    if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => {
-      void act('draft', { text: value })
-        .then(() => setDraftError(false))
-        .catch(() => setDraftError(true))
-    }, 900)
-  }
-  function edit(value: string) {
-    draft.current = value
-    setText(value)
-    saveDraft(value)
-  }
   useEffect(() => {
     const node = editor.current
     if (node) {
@@ -107,23 +86,18 @@ export function ChatWorkspace({
     const outgoing =
       retry && pending
         ? pending
-        : { text: draft.current.trim(), requestId: crypto.randomUUID(), failed: false }
+        : { text: draft.latest.current.trim(), requestId: crypto.randomUUID(), failed: false }
     if (!outgoing.text) return
     practice.forgetRequest('evaluate')
-    if (timer.current) clearTimeout(timer.current)
     pendingRef.current = true
     setPending({ ...outgoing, failed: false })
     setError('')
     following.current = true
-    if (!retry) {
-      draft.current = ''
-      setText('')
-    }
+    if (!retry) draft.edit('')
     try {
       await act('message', { text: outgoing.text, request_id: outgoing.requestId })
       if (!mounted.current) return
       setPending(null)
-      saveDraft(draft.current)
     } catch (cause) {
       if (mounted.current) setPending({ ...outgoing, failed: true })
       practice.fail(cause)
@@ -133,7 +107,6 @@ export function ChatWorkspace({
   }
   async function evaluate() {
     if (pendingRef.current || pending || !hasUser) return
-    if (timer.current) clearTimeout(timer.current)
     await run('evaluate', async () => {
       await act('evaluate', { request_id: practice.requestId('evaluate') })
       practice.forgetRequest('evaluate')
@@ -145,20 +118,18 @@ export function ChatWorkspace({
   async function getHint() {
     if (pendingRef.current || pending) return
     await run('hint', async () => {
-      await act('draft', { text: draft.current })
+      await draft.save()
       const next = await act('hint')
       setHint(next.state.hint ?? '')
     })
   }
   async function finish() {
     if (pendingRef.current || pending) return
-    if (timer.current) clearTimeout(timer.current)
-    await run('finish', () => practice.finish(archive, { text: draft.current }))
+    await run('finish', () => practice.finish({ text: draft.latest.current }))
   }
   async function carry(mode: 'writing' | 'speaking') {
     const material = state.messages.findLast((m) => m.role === 'user')?.text
-    if (!material || running.current || pendingRef.current || !(await practice.confirmLeave()))
-      return
+    if (!material || running.current || pendingRef.current) return
     await run('carry', () =>
       practice.open({
         mode,
@@ -220,16 +191,17 @@ export function ChatWorkspace({
       </button>
     </aside>
   )
-  const openFinish = () => {
-    setFinishOpen(true)
-    setError('')
+  function openFinish() {
+    // Asks only if there is something to think of before.
+    if ((hasUser && !analysisCurrent) || text.trim()) {
+      setFinishOpen(true)
+      setError('')
+    } else void finish()
   }
   return (
     <div className="chat-workspace">
-      <StudyBackControl to={state.saved_to_history ? practice.historyUrl : practice.base} />
-      {initial.id < 0 && (
-        <TransientNotice active={active} allowLeave={() => practice.leaving.current} />
-      )}
+      <StudyBackControl to={practice.backUrl} />
+      <TransientNotice draft active={active && (draft.status === 'failed' || !!pending?.failed)} />
       <PracticeBook
         label={t(reviewing ? 'chat.reviewTitle' : 'studio.modes.chat')}
         className="chat-panel"
@@ -305,9 +277,7 @@ export function ChatWorkspace({
                     <button
                       className="btn-ghost"
                       onClick={() => {
-                        draft.current = [pending.text, draft.current].filter(Boolean).join('\n')
-                        setText(draft.current)
-                        saveDraft(draft.current)
+                        draft.edit([pending.text, draft.latest.current].filter(Boolean).join('\n'))
                         setPending(null)
                         setError('')
                         editor.current?.focus()
@@ -340,7 +310,7 @@ export function ChatWorkspace({
                     lang={target}
                     dir="auto"
                     placeholder={t('chat.placeholder')}
-                    onChange={(e) => edit(e.target.value)}
+                    onChange={(e) => draft.edit(e.target.value)}
                     onCompositionStart={() => {
                       composing.current = true
                     }}
@@ -372,7 +342,7 @@ export function ChatWorkspace({
                 <div className="chat-compose-help">
                   <small>{t('chat.keyboardHint')}</small>
                   <small role="status">
-                    {draftError ? t('chat.draftLocal') : t('chat.draftHint')}
+                    {t(draft.status === 'failed' ? 'chat.draftLocal' : 'chat.draftHint')}
                   </small>
                 </div>
               </div>
@@ -428,8 +398,6 @@ export function ChatWorkspace({
       {finishOpen && (
         <PracticeFinishDialog
           title={t('chat.finish')}
-          archive={archive}
-          onArchive={setArchive}
           busy={busy}
           error={error}
           finishLabel={analysisCurrent ? undefined : t('chat.skipReview')}

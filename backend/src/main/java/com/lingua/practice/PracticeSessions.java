@@ -22,15 +22,23 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Stores the sessions. A temporary session is known by a negative id and is gone when it is left,
- * or after half an hour without a sign of life. Finishing it with "keep" moves it to the history,
- * where it is known by the positive id; finishing it otherwise removes its content.
+ * Stores the sessions. Writing, chat and speaking save themselves: they are in the history from
+ * the first thing the learner writes or says, finished or not, and one that stays untouched is
+ * deleted after a day.
+ * <p>
+ * A sound practice is temporary. It is known by a negative id and is gone when it is left, or after
+ * half an hour without a sign of life. Finishing it with "keep" moves it to the history, where it
+ * is known by the positive id; finishing it otherwise removes its content.
  */
 @Service
 @Transactional
 class PracticeSessions {
 
+	/** How long a sound practice lives without a sign of life. */
 	static final Duration IDLE = Duration.ofMinutes(30);
+
+	/** How long another practice waits for the learner's first words. */
+	static final Duration UNTOUCHED = Duration.ofDays(1);
 
 	/** How long finishing can be repeated and still answers the same. */
 	static final Duration RECEIPT = Duration.ofDays(1);
@@ -60,6 +68,17 @@ class PracticeSessions {
 
 		boolean sound() {
 			return mode == PracticeRecords.Mode.SHADOWING || mode == PracticeRecords.Mode.PRONUNCIATION;
+		}
+
+		/** What the browser calls this session. */
+		long publicId() {
+			return kept || !sound() ? id : -id;
+		}
+
+		/** Whether the learner wrote or said something worth finding again. */
+		boolean touched() {
+			return state.messages.stream().anyMatch(PracticeState.Message::fromLearner) || !state.draft.isBlank()
+					|| !state.versions.isEmpty();
 		}
 
 	}
@@ -117,7 +136,7 @@ class PracticeSessions {
 		return created;
 	}
 
-	/** A session in the history, or an active one, which is then kept alive for another half hour. */
+	/** A session in the history or an active one; a sound practice is then kept alive for another half hour. */
 	Row open(Long userId, Long notebookId, long publicId) {
 		notebooks.require(userId, notebookId);
 		return find(notebookId, publicId).orElseThrow(PracticeErrors::notFound);
@@ -132,12 +151,16 @@ class PracticeSessions {
 		List<String> requests = new ArrayList<>(changed.requestIds());
 		requests.add(requestId);
 		requests = requests.subList(Math.max(0, requests.size() - KEPT_REQUESTS), requests.size());
+		boolean kept = changed.active() && !changed.sound() ? changed.touched() : changed.kept();
+		String excerpt = kept ? excerpt(changed) : "";
 		return jdbc.sql("""
 				update practice_sessions
 				set state = cast(:state as jsonb), request_ids = :requests, revision = revision + 1,
+				    kept = :kept, title = case when status = 'ACTIVE' then :title else title end,
+				    excerpt = case when status = 'ACTIVE' then :excerpt else excerpt end,
 				    updated_at = :now, last_seen_at = :now
-				where id = :id and notebook_id = :notebookId and revision = :revision and kept = :kept
-				  and (kept or status = 'ACTIVE')
+				where id = :id and notebook_id = :notebookId and revision = :revision
+				  and status = :status
 				returning *""")
 			.param("state", json.writeValueAsString(changed.state()))
 			.param("requests", requests.toArray(String[]::new))
@@ -145,11 +168,14 @@ class PracticeSessions {
 			.param("id", changed.id())
 			.param("notebookId", notebookId)
 			.param("revision", changed.revision())
-			.param("kept", changed.kept())
+			.param("status", changed.active() ? "ACTIVE" : "COMPLETED")
+			.param("kept", kept)
+			.param("title", kept ? title(changed.state(), excerpt) : "")
+			.param("excerpt", cut(excerpt, EXCERPT_LENGTH))
 			.query(this::row)
 			.optional()
 			.orElseGet(() -> {
-				Row current = find(notebookId, publicId(changed)).orElseThrow(PracticeErrors::notFound);
+				Row current = find(notebookId, changed.publicId()).orElseThrow(PracticeErrors::notFound);
 				if (current.carriedOut(requestId)) {
 					return current;
 				}
@@ -158,32 +184,39 @@ class PracticeSessions {
 	}
 
 	/**
-	 * Ends a temporary session and counts it as practice if the learner wrote or said something,
-	 * prepared audio to shadow or recorded something. Repeated after a lost answer it changes nothing and
-	 * answers the same.
+	 * Ends a session and counts it as practice if the learner wrote or said something, prepared audio
+	 * to shadow or recorded something. Repeated after a lost answer it changes nothing and answers the
+	 * same.
 	 * @param text the learner's latest draft, null if it is the stored one
-	 * @param speakingDurationMs how long the learner spoke in a live conversation, or null
+	 * @param speakingDurationMs how long the learner spoke in a live conversation, null if nothing new was measured
+	 * @param keep whether a sound practice stays in the history; the others stay if there is something in them
 	 */
 	PracticeResponses.Session finish(Long userId, Long notebookId, long publicId, int revision, String text,
-			Integer speakingDurationMs, boolean keep) {
+			Integer speakingDurationMs, boolean keepSound) {
 		notebooks.require(userId, notebookId);
 		Row row = jdbc.sql("select * from practice_sessions where id = :id and notebook_id = :notebookId for update")
-			.param("id", -publicId)
+			.param("id", Math.abs(publicId))
 			.param("notebookId", notebookId)
 			.query(this::row)
 			.optional()
 			.orElseThrow(PracticeErrors::notFound);
+		if (row.sound() == publicId > 0) {
+			// Only from the history is a sound practice known by a positive id.
+			throw row.sound() && row.kept() ? PracticeErrors.completed() : PracticeErrors.notFound();
+		}
 		if (!row.active()) {
 			// A session copied from the Python version was never finished here.
-			if (row.finishedRevision() == null || row.finishedAt().isBefore(clock.instant().minus(RECEIPT))) {
-				throw PracticeErrors.notFound();
+			boolean repeatable = row.finishedRevision() != null
+					&& !row.finishedAt().isBefore(clock.instant().minus(RECEIPT));
+			if (repeatable && row.finishedRevision() == revision + 1) {
+				return receipt(row);
 			}
-			if (row.finishedRevision() != revision + 1) {
-				throw PracticeErrors.stale();
+			if (row.kept() && !row.sound()) {
+				throw PracticeErrors.completed();
 			}
-			return receipt(row);
+			throw repeatable ? PracticeErrors.stale() : PracticeErrors.notFound();
 		}
-		if (row.lastSeenAt().isBefore(clock.instant().minus(IDLE))) {
+		if (row.sound() && row.lastSeenAt().isBefore(clock.instant().minus(IDLE))) {
 			throw PracticeErrors.notFound();
 		}
 		if (row.revision() != revision) {
@@ -194,7 +227,7 @@ class PracticeSessions {
 			state.draft = text;
 		}
 		if (row.speaking()) {
-			state.speakingDurationMs = speakingDurationMs;
+			state.spokenFor(speakingDurationMs);
 		}
 		boolean practised = switch (row.mode()) {
 			case CHAT, SPEAKING -> state.messages.stream().anyMatch(PracticeState.Message::fromLearner);
@@ -202,6 +235,7 @@ class PracticeSessions {
 			case PRONUNCIATION -> !takes.list(row.id()).isEmpty();
 			default -> !state.draft.isBlank();
 		};
+		boolean keep = row.sound() ? keepSound : row.touched();
 		if (!keep && row.sound()) {
 			audio.delete(row.id());
 			takes.deleteAll(row.id());
@@ -209,7 +243,7 @@ class PracticeSessions {
 		if (practised) {
 			practice.record(userId, notebookId, "practice-session:" + row.id(), row.mode());
 		}
-		String excerpt = keep ? excerpt(state, row) : "";
+		String excerpt = keep ? excerpt(row) : "";
 		return receipt(jdbc.sql("""
 				update practice_sessions
 				set status = 'COMPLETED', kept = :keep, state = cast(:state as jsonb), request_ids = '{}',
@@ -226,7 +260,7 @@ class PracticeSessions {
 			.single());
 	}
 
-	/** Fails with 404 when the content is gone, so the page can tell the learner. */
+	/** For sound practices. Fails with 404 when the content is gone, so the page can tell the learner. */
 	void keepAlive(Long userId, Long notebookId, long publicId) {
 		notebooks.require(userId, notebookId);
 		if (find(notebookId, publicId).isEmpty() && jdbc.sql("""
@@ -242,12 +276,13 @@ class PracticeSessions {
 		}
 	}
 
-	/** Leaving a temporary session deletes it; a finished one is not touched by a late request. */
+	/** Leaving a sound practice deletes it; a finished one is not touched by a late request. */
 	void discard(Long userId, Long notebookId, long publicId) {
 		notebooks.require(userId, notebookId);
 		jdbc.sql("""
 				delete from practice_sessions
-				where id = :id and notebook_id = :notebookId and status = 'ACTIVE'""")
+				where id = :id and notebook_id = :notebookId and status = 'ACTIVE'
+				  and mode in ('SHADOWING', 'PRONUNCIATION')""")
 			.param("id", -publicId)
 			.param("notebookId", notebookId)
 			.update();
@@ -268,16 +303,22 @@ class PracticeSessions {
 	int deleteExpired() {
 		return jdbc.sql("""
 				delete from practice_sessions
-				where not kept and (status = 'ACTIVE' and last_seen_at < :idle
-				                    or status = 'COMPLETED' and finished_at < :receipt)""")
+				where not kept
+				  and case when status = 'COMPLETED' then finished_at < :receipt
+				           when mode in ('SHADOWING', 'PRONUNCIATION') then last_seen_at < :idle
+				           else last_seen_at < :untouched end""")
 			.param("idle", Timestamp.from(clock.instant().minus(IDLE)))
+			.param("untouched", Timestamp.from(clock.instant().minus(UNTOUCHED)))
 			.param("receipt", Timestamp.from(clock.instant().minus(RECEIPT)))
 			.update();
 	}
 
 	private Optional<Row> find(Long notebookId, long publicId) {
 		if (publicId > 0) {
-			return jdbc.sql("select * from practice_sessions where id = :id and notebook_id = :notebookId and kept")
+			return jdbc.sql("""
+					select * from practice_sessions
+					where id = :id and notebook_id = :notebookId
+					  and (kept or status = 'ACTIVE' and mode not in ('SHADOWING', 'PRONUNCIATION'))""")
 				.param("id", publicId)
 				.param("notebookId", notebookId)
 				.query(this::row)
@@ -286,6 +327,7 @@ class PracticeSessions {
 		return jdbc.sql("""
 				update practice_sessions set last_seen_at = :now
 				where id = :id and notebook_id = :notebookId and status = 'ACTIVE' and last_seen_at >= :since
+				  and mode in ('SHADOWING', 'PRONUNCIATION')
 				returning *""")
 			.param("now", now())
 			.param("id", -publicId)
@@ -295,10 +337,6 @@ class PracticeSessions {
 			.optional();
 	}
 
-	static long publicId(Row row) {
-		return row.kept() ? row.id() : -row.id();
-	}
-
 	PracticeResponses.Session view(Row row) {
 		PracticeState state = row.state();
 		Boolean stale = null;
@@ -306,16 +344,16 @@ class PracticeSessions {
 			stale = !ChatRules.snapshot(state.messages, row.speaking()).equals(state.feedback.transcriptSnapshot());
 		}
 		List<String> ready = row.sound() ? audio.segments(row.id()) : null;
-		return new PracticeResponses.Session(publicId(row), row.mode().name().toLowerCase(Locale.ROOT),
+		return new PracticeResponses.Session(row.publicId(), row.mode().name().toLowerCase(Locale.ROOT),
 				row.active() ? "active" : "completed", row.revision(),
-				new PracticeResponses.StateView(state, row.kept() ? true : null, row.kept() ? row.title() : null, stale,
+				new PracticeResponses.StateView(state, row.kept() ? true : null, row.kept() && !row.active() ? row.title() : null, stale,
 						row.sound() ? SoundRules.sound(state) : null, ready),
 				ready != null && ready.contains(SoundRules.WHOLE), row.createdAt(), row.updatedAt(), null);
 	}
 
-	/** The answer to finishing: no content, and still under the temporary id. */
+	/** The answer to finishing: no content, and still under the id it was finished with. */
 	private static PracticeResponses.Session receipt(Row row) {
-		return new PracticeResponses.Session(-row.id(), row.mode().name().toLowerCase(Locale.ROOT),
+		return new PracticeResponses.Session(row.sound() ? -row.id() : row.id(), row.mode().name().toLowerCase(Locale.ROOT),
 				"completed", row.finishedRevision(), PracticeResponses.StateView.EMPTY, false, row.createdAt(),
 				row.finishedAt(), row.kept() ? row.id() : null);
 	}
@@ -338,7 +376,8 @@ class PracticeSessions {
 	}
 
 	/** A conversation is recognised by the learner's first message that says more than a greeting. */
-	private static String excerpt(PracticeState state, Row row) {
+	private static String excerpt(Row row) {
+		PracticeState state = row.state();
 		String text = row.sound() ? SoundRules.passage(state) : state.draft;
 		if (row.conversation()) {
 			List<String> said = state.messages.stream()
@@ -348,7 +387,7 @@ class PracticeSessions {
 			text = said.stream()
 				.filter(message -> message.strip().length() > 12)
 				.findFirst()
-				.orElse(said.isEmpty() ? "" : said.getFirst());
+				.orElse(said.isEmpty() ? state.draft : said.getFirst());
 		}
 		return (text.isBlank() ? state.inputMaterial : text).strip().replaceAll("(?U)\\s+", " ");
 	}

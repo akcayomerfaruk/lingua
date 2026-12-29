@@ -1,7 +1,6 @@
 package com.lingua.practice;
 
 import static com.lingua.practice.BrowserPractice.COMPANY;
-import static com.lingua.practice.BrowserPractice.LENGTH;
 import static com.lingua.practice.BrowserPractice.PLACE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -22,19 +21,37 @@ class PracticeRulesTests {
 
 	private static final String TEXT = "Ieri sono andato al mare con mia sorella e abbiamo mangiato un gelato.";
 
-	private static final Assignment TASK = task(List.of(PLACE, COMPANY, LENGTH), 10, 40);
+	private static final String LENGTH = "10-40 kelime yaz";
+
+	/** As tasks were stored when the length was still a sentence of the AI. */
+	private static final Assignment TASK = task(List.of(PLACE, COMPANY, LENGTH), 10, 40, LENGTH);
 
 	@Test
 	void aTaskNeedsDistinctRequirementsAndARealLength() {
-		assertThat(WritingRules.checked(TASK)).isEqualTo(TASK);
-		assertUnusable(() -> WritingRules.checked(task(List.of(PLACE, PLACE, LENGTH), 10, 40)));
-		assertUnusable(() -> WritingRules.checked(task(List.of(PLACE, COMPANY), 10, 40)));
-		assertUnusable(() -> WritingRules.checked(task(List.of(PLACE, LENGTH), 50, 40)));
-		assertUnusable(() -> WritingRules.checked(task(List.of(PLACE, LENGTH), 5, 40)));
+		var task = task(List.of(PLACE, COMPANY), 10, 40, null);
+		assertThat(WritingRules.checked(task)).isEqualTo(task);
+		assertUnusable(() -> WritingRules.checked(task(List.of(), 10, 40, null)));
+		assertUnusable(() -> WritingRules.checked(task(List.of(PLACE, PLACE), 10, 40, null)));
+		assertUnusable(() -> WritingRules.checked(task(List.of(PLACE), 50, 40, null)));
+		assertUnusable(() -> WritingRules.checked(task(List.of(PLACE), 5, 40, null)));
 	}
 
 	@Test
-	void theLengthIsCountedNotBelieved() {
+	void theLengthIsMeasuredWithoutTheAi() {
+		var task = task(List.of(PLACE), 10, 40, null);
+		var feedback = WritingRules.checked(feedback(List.of(row(PLACE, "met", "mare")), List.of(), "preserved"),
+				"Il mare è bello.", task);
+		assertThat(feedback.requirements()).extracting(Requirement::status).containsExactly("met", "missing");
+		assertThat(feedback.requirements().getLast().requirement()).isNull();
+		assertThat(feedback.requirements().getLast().measurement().count()).isEqualTo(4);
+		assertThat(feedback.taskStatus()).isEqualTo("incomplete");
+		assertUnusable(() -> WritingRules.checked(
+				feedback(List.of(row(PLACE, "met", "mare"), row(COMPANY, "missing", "")), List.of(), "preserved"), TEXT,
+				task));
+	}
+
+	@Test
+	void theLengthOfAnOlderTaskIsCountedNotBelieved() {
 		var rows = List.of(row(LENGTH, "missing", ""), row(PLACE, "met", "al mare"), row(COMPANY, "met", "mia sorella"));
 		var feedback = WritingRules.checked(feedback(rows, List.of(), "preserved"), TEXT, TASK);
 		assertThat(feedback.taskStatus()).isEqualTo("complete");
@@ -125,9 +142,9 @@ class PracticeRulesTests {
 		WritingRules.checked(feedback(List.of(rows), List.of(), "preserved"), TEXT, TASK);
 	}
 
-	private static Assignment task(List<String> requirements, int min, int max) {
+	private static Assignment task(List<String> requirements, int min, int max, String length) {
 		return new Assignment("Una giornata", "Gününü anlat.", "Arkadaşın", "Paylaşmak", List.of("Nerede?", "Kim?"),
-				requirements, min, max, LENGTH);
+				requirements, min, max, length);
 	}
 
 	private static Requirement row(String requirement, String status, String evidence) {

@@ -38,19 +38,18 @@ final class PracticePrompts {
 			and 2-3 guiding questions. Follow input.context: its topic, level, writing_format and, naturally, its \
 			vocabulary and grammar topics. Give independent, atomic content obligations in requirements: separate \
 			who, where and why when each is required. Do not make CEFR level, language quality or optional \
-			stylistic advice binary content obligations. Include one explicit word-range requirement and copy it \
-			exactly into length_requirement. Choose a realistic min_words and max_words, between 10 and 2000, for \
-			the level and format. Native language for all directions and requirements, target language only for \
+			stylistic advice binary content obligations. Choose a realistic min_words and max_words, between 10 \
+			and 2000, for the level and format, and give the length only there, never in requirements. Native language for all directions and requirements, target language only for \
 			title.""" + REPAIR;
 
 	static final String TASK_REVIEW = TEACHER + """
 			Independently check input.task: coherence, requested format and level, native-language directions and \
-			spelling, atomic independent content requirements, word range and length_requirement consistency. Do \
-			not add new obligations. Use valid=false with concrete issues if a repair is needed.""";
+			spelling, atomic independent content requirements and a realistic word range, which is given only in \
+			min_words and max_words. Do not add new obligations. Use valid=false with concrete issues if a repair is needed.""";
 
 	static final String ASSESS = TEACHER + """
 			Evaluate input.student_text, the actual student writing. Return one requirements row per requirement \
-			of input.assignment, with the exact requirement text. A met claim needs an exact contiguous source \
+			of input.assignment, with the exact requirement text; the length is measured elsewhere. A met claim needs an exact contiguous source \
 			quote that really supports that specific obligation; a matching quote alone is insufficient. Check \
 			missing claims against the whole text too. Use uncertain for genuine ambiguity and accept valid \
 			indirect requests. When input.assignment is absent, return no requirements and invent no genre or \
@@ -73,11 +72,6 @@ final class PracticePrompts {
 			claim follows from the original student text. People, family members and experiences must never be \
 			added, even in lowercase. If changed or uncertain, leave revision empty and report that status. Do \
 			not replace the student work with a completed sample essay.""";
-
-	static final String WRITING_HINT = TEACHER + """
-			Give the student one small, actionable next step in the native language for exactly this writing: \
-			input.assignment, input.draft and, when present, the earlier input.feedback. Do not introduce a \
-			different topic and do not write the text for the student.""";
 
 	static final String REPLY = PARTNER + """
 			Reply to input.student_message as a conversation partner; input.conversation holds the earlier \

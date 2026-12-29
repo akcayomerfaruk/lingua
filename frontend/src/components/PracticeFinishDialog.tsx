@@ -4,10 +4,10 @@ import { ChoiceCards } from './ChoiceCards'
 import { Modal } from './Modal'
 import { ErrorNotice } from './ErrorNotice'
 
-/** Ends a practice: is its content kept in the history or deleted? The same for every study area. */
+/** Ends a practice. The sound practices ask here whether their content is kept or deleted. */
 export function PracticeFinishDialog({
   title,
-  archive,
+  archive = false,
   onArchive,
   keepHint,
   busy,
@@ -22,8 +22,9 @@ export function PracticeFinishDialog({
   onFinish,
 }: {
   title?: string
-  archive: boolean
-  onArchive: (archive: boolean) => void
+  archive?: boolean
+  /** Left out where every practice is kept. */
+  onArchive?: (archive: boolean) => void
   keepHint?: string
   busy: boolean
   /** An earlier attempt may have been carried out, so the answer can no longer change. */
@@ -74,26 +75,28 @@ export function PracticeFinishDialog({
     >
       <div className="dialog-stack">
         {children}
-        <ChoiceCards
-          label={t('practiceArchive.question')}
-          value={archive ? 'keep' : 'discard'}
-          disabled={busy || locked}
-          onChange={(value) => onArchive(value === 'keep')}
-          choices={[
-            {
-              value: 'keep',
-              icon: 'journal',
-              title: t('reading.history.keep'),
-              hint: keepHint ?? t('practiceArchive.keepHint'),
-            },
-            {
-              value: 'discard',
-              icon: 'delete',
-              title: t('practiceArchive.discard'),
-              hint: t('practiceArchive.discardHint'),
-            },
-          ]}
-        />
+        {onArchive && (
+          <ChoiceCards
+            label={t('practiceArchive.question')}
+            value={archive ? 'keep' : 'discard'}
+            disabled={busy || locked}
+            onChange={(value) => onArchive(value === 'keep')}
+            choices={[
+              {
+                value: 'keep',
+                icon: 'journal',
+                title: t('reading.history.keep'),
+                hint: keepHint ?? t('practiceArchive.keepHint'),
+              },
+              {
+                value: 'discard',
+                icon: 'delete',
+                title: t('practiceArchive.discard'),
+                hint: t('practiceArchive.discardHint'),
+              },
+            ]}
+          />
+        )}
         {error && <ErrorNotice>{error}</ErrorNotice>}
       </div>
     </Modal>

@@ -25,6 +25,10 @@ class WritingCoach {
 		return Attempts.twice(Map.of("context", context), input -> {
 			Assignment task = WritingRules.checked(ai.ask(userId, model, "writing_task", PracticePrompts.TASK, input,
 					PracticeSchemas.TASK, Assignment.class));
+			if (Attempts.isRepair(input)) {
+				// It keeps every rule. A second opinion about its wording is not worth having no task.
+				return task;
+			}
 			PracticeDrafts.Review review = ai.ask(userId, model, "writing_task_review", PracticePrompts.TASK_REVIEW,
 					Map.of("context", context, "task", task), PracticeSchemas.REVIEW, PracticeDrafts.Review.class);
 			if (!Boolean.TRUE.equals(review.valid())) {
@@ -36,7 +40,11 @@ class WritingCoach {
 	}
 
 	Feedback assess(Long userId, String model, PracticeState state, String text) {
-		Map<String, Object> source = source(state);
+		Map<String, Object> source = new LinkedHashMap<>();
+		source.put("context", context(state));
+		if (state.assignment != null) {
+			source.put("assignment", state.assignment);
+		}
 		source.put("student_text", text);
 		return Attempts.twice(source, input -> {
 			PracticeDrafts.WritingFeedback draft = ai.ask(userId, model, "writing_feedback", PracticePrompts.ASSESS,
@@ -52,24 +60,6 @@ class WritingCoach {
 			}
 			return WritingRules.checked(audited, text, state.assignment);
 		});
-	}
-
-	String hint(Long userId, String model, PracticeState state) {
-		Map<String, Object> source = source(state);
-		source.put("draft", state.draft);
-		if (state.feedback != null) {
-			source.put("feedback", state.feedback);
-		}
-		return ai.hint(userId, model, "writing_hint", PracticePrompts.WRITING_HINT, source);
-	}
-
-	private static Map<String, Object> source(PracticeState state) {
-		Map<String, Object> source = new LinkedHashMap<>();
-		source.put("context", context(state));
-		if (state.assignment != null) {
-			source.put("assignment", state.assignment);
-		}
-		return source;
 	}
 
 	/** The learner's own text is judged without a format or level nobody chose. */

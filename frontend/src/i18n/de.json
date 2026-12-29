@@ -677,7 +677,9 @@
     "question": "Diese Übung behalten?",
     "discard": "Ohne Speichern beenden",
     "discardHint": "Der Inhalt wird gelöscht; nur der Abschluss bleibt vermerkt.",
-    "reopen": "Wieder öffnen"
+    "reopen": "Wieder öffnen",
+    "continue": "Fortsetzen",
+    "savedHint": "Was du schreibst und sagst, wird hier von selbst gespeichert."
   },
   "listening": {
     "duration": "Hördauer",
@@ -762,9 +764,9 @@
     "storageDetails": "Details zur Speicherung",
     "wordCount_one": "{{count}} Wort",
     "wordCount_other": "{{count}} Wörter",
-    "sessionSaved": "Entwurf in dieser Sitzung gespeichert",
     "original": "Deine Formulierung",
-    "replacement": "Vorgeschlagene Formulierung"
+    "replacement": "Vorgeschlagene Formulierung",
+    "lengthRange": "{{min}}–{{max}} Wörter"
   },
   "notebookLibrary": {
     "switcherTitle": "Deine Hefte",
@@ -919,7 +921,7 @@
     "analysisHint": "KI-Feedback dient als Orientierung und ist kein zertifizierter Sprachnachweis.",
     "finishHint": "Du kannst das Gespräch vor dem Beenden auswerten oder ohne Auswertung abschließen.",
     "reviewReady": "Die Auswertung enthält alle gesendeten Nachrichten.",
-    "unsentHint": "Der ungesendete Entwurf wird nicht ausgewertet. Er bleibt nur erhalten, wenn du das Gespräch im Verlauf speicherst.",
+    "unsentHint": "Der ungesendete Entwurf wird nicht ausgewertet. Er bleibt mit dem Gespräch erhalten.",
     "reviewBeforeFinish": "Vor dem Beenden auswerten",
     "skipReview": "Ohne neue Auswertung beenden",
     "unsentDraft": "Ungesendeter Entwurf",
@@ -936,7 +938,7 @@
     "edited": "Korrigiertes Transkript · Original anzeigen",
     "edit": "Transkript korrigieren",
     "privacy": "Mikrofon und Transkript",
-    "privacyDetail": "Das Mikrofon öffnet sich erst beim Start. Audio wird an Google gesendet. Das Transkript ist ohne Speichern im Verlauf vorübergehend; Audio wird nicht archiviert.",
+    "privacyDetail": "Das Mikrofon öffnet sich erst beim Start. Audio wird an Google gesendet. Das Transkript wird im Verlauf gespeichert; Audio wird nicht archiviert.",
     "emptyTitle": "Lass uns sprechen",
     "emptyHint": "Starte das Mikrofon, wenn du bereit bist. Gespräch und Transkript bleiben zusammen.",
     "selectionHint": "Pausiere das Gespräch und warte auf das Transkript, um ein Wort nachzuschlagen.",

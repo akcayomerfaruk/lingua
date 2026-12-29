@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { installVoiceHarness, voiceEvent, voiceSamples } from './voiceHarness'
 import { createNotebook, inOtherTab, register, select, carryTo, openRecord } from './helpers'
-import { keepRecord } from './notebook'
 
 // The microphone and the provider are played by the harness; the token and the transcript are the server's.
 
@@ -11,7 +10,7 @@ async function call(page: Page, id: number) {
   await page.goto(`/languages/notebook-${id}/study`)
   await page.locator('.study-option[href$="/study/speaking"]').click()
   await page.getByRole('button', { name: 'Go to conversation' }).click()
-  await expect(page).toHaveURL(/\/study\/speaking\/-\d+$/)
+  await expect(page).toHaveURL(/\/study\/speaking\/\d+$/)
   await page.locator('.voice-buttons .btn-primary').click()
   await expect(status(page)).toContainText('Listening')
 }
@@ -20,7 +19,7 @@ const hear = (page: Page, text: string) =>
   voiceEvent(page, { inputTranscription: { text, finished: true } })
 
 async function stored(page: Page, id: number) {
-  const session = /speaking\/(-?\d+)/.exec(page.url())![1]
+  const session = /speaking\/(\d+)/.exec(page.url())![1]
   const { state } = await inOtherTab(page, 'GET', `/api/notebooks/${id}/practice/${session}`)
   return state.messages.map((message: { text: string }) => message.text)
 }
@@ -65,8 +64,6 @@ test('a conversation is transcribed, corrected, analysed and kept with its durat
   await page.getByRole('button', { name: 'Analyze conversation' }).click()
   await expect(page.locator('.chat-review')).toContainText('Kısa ve anlaşılır bir sohbet.')
   await page.getByRole('button', { name: 'Finish conversation' }).click()
-  await keepRecord(page).check()
-  await page.getByRole('dialog').locator('.btn-primary').click()
   await expect(page).toHaveURL(/\/speaking\/history$/)
   await expect(page.locator('.study-history-entry')).toContainText('Deniz günü')
   await expect(page.locator('.study-history-entry')).toContainText('You spoke for')
@@ -140,7 +137,6 @@ test('a chat continues as a live conversation', async ({ page }) => {
   await page.getByRole('button', { name: 'Send', exact: true }).click()
   await expect(page.locator('.chat-message').last()).toContainText('Con chi sei andato?')
   await carryTo(page, 'Speaking')
-  await page.getByRole('dialog').locator('.confirmation-accept').click()
-  await expect(page).toHaveURL(/\/study\/speaking\/-\d+$/)
+  await expect(page).toHaveURL(/\/study\/speaking\/\d+$/)
   await page.getByText('Ieri sono andato al mare').first().waitFor({ state: 'attached' })
 })

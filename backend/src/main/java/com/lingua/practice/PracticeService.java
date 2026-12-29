@@ -126,10 +126,6 @@ class PracticeService {
 
 	PracticeResponses.Session act(Long userId, Long notebookId, long sessionId, PracticeRequests.Action request) {
 		if (request.action().endsWith("finish")) {
-			if (sessionId > 0) {
-				notebooks.require(userId, notebookId);
-				throw PracticeErrors.completed();
-			}
 			return sessions.finish(userId, notebookId, sessionId, request.revision(), request.text(),
 					request.speakingDurationMs(), "archive_finish".equals(request.action()));
 		}
@@ -190,7 +186,6 @@ class PracticeService {
 				state.addVersion(text, coach.assess(userId, model, state, text));
 				state.evaluationCount = (state.evaluationCount == null ? 0 : state.evaluationCount) + 1;
 			}
-			case "hint" -> state.hint = coach.hint(userId, model, state);
 			default -> throw PracticeErrors.invalidAction();
 		}
 		state.activeModel = model;
@@ -232,6 +227,7 @@ class PracticeService {
 				if (request.model() != null) {
 					state.liveModel = request.model();
 				}
+				state.spokenFor(request.speakingDurationMs());
 			}
 			case "revise_transcript" ->
 				state.messages = SpokenMessages.correct(state.messages, request.messageId(), request.text());

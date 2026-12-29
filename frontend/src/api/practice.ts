@@ -44,7 +44,8 @@ export interface Feedback {
     kind: 'error' | 'style'
   }[]
   requirements?: {
-    requirement: string
+    /** Missing for the length, which has a measurement instead. */
+    requirement?: string
     status: 'met' | 'missing' | 'uncertain'
     evidence: string
     explanation: string
@@ -104,6 +105,8 @@ export interface PracticeSession {
       guiding_questions?: string[]
       min_words?: number
       max_words?: number
+      /** The one of the requirements about the length, in older tasks. */
+      length_requirement?: string
     }
     sound?: import('./sound').SoundMaterial
     sound_ready?: string[]
@@ -118,6 +121,7 @@ export interface PracticeSession {
     active_model: string | null
     audio_model?: string
     live_model?: string
+    speaking_duration_ms?: number
     hint?: string
     feedback?: Feedback
     feedback_stale?: boolean
@@ -179,7 +183,7 @@ export interface PracticeHistoryQuery {
   modes: PracticeMode[]
   sort: 'newest' | 'oldest'
 }
-// Content exists only in the current page's memory; a reload cannot resume it.
+// The temporary sound practices exist only while their page is open; a reload cannot resume them.
 const liveSessions = new Set<string>()
 export const hasLivePractice = (course: number, id: number) => liveSessions.has(`${course}:${id}`)
 export const forgetLivePractice = (course: number, id: number) =>
@@ -223,7 +227,7 @@ export const sendDiscard = (course: number, id: number) =>
     () => {},
     () => {},
   )
-/** A start response can arrive after its page was left. Never delete saved listening history. */
+/** A start response can arrive after its page was left. Practices that save themselves need nothing. */
 export function discardUnopenedPractice(course: number, id: number) {
   if (id >= 0) return
   forgetLivePractice(course, id)

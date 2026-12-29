@@ -677,7 +677,9 @@
     "question": "Conserver cet exercice ?",
     "discard": "Terminer sans conserver",
     "discardHint": "Le contenu est supprimé ; seul le fait d'avoir terminé reste.",
-    "reopen": "Rouvrir"
+    "reopen": "Rouvrir",
+    "continue": "Continuer",
+    "savedHint": "Ce que tu écris et dis s’enregistre ici automatiquement."
   },
   "listening": {
     "duration": "Durée d’écoute",
@@ -762,9 +764,9 @@
     "storageDetails": "Détails de conservation",
     "wordCount_one": "{{count}} mot",
     "wordCount_other": "{{count}} mots",
-    "sessionSaved": "Brouillon conservé dans cette session",
     "original": "Ta formulation",
-    "replacement": "Formulation proposée"
+    "replacement": "Formulation proposée",
+    "lengthRange": "{{min}}–{{max}} mots"
   },
   "notebookLibrary": {
     "switcherTitle": "Tes carnets",
@@ -919,7 +921,7 @@
     "analysisHint": "Les commentaires de l’IA sont indicatifs et ne certifient pas un niveau de langue.",
     "finishHint": "Tu peux analyser la conversation avant de la terminer ou conclure sans analyse.",
     "reviewReady": "Le bilan inclut tous les messages envoyés.",
-    "unsentHint": "Le brouillon non envoyé n’est pas analysé. Il est conservé uniquement si tu enregistres la conversation dans l’historique.",
+    "unsentHint": "Le brouillon non envoyé n’est pas analysé. Il est conservé avec la conversation.",
     "reviewBeforeFinish": "Analyser avant de terminer",
     "skipReview": "Terminer sans nouvelle analyse",
     "unsentDraft": "Brouillon non envoyé",
@@ -936,7 +938,7 @@
     "edited": "Transcription corrigée · voir l’original",
     "edit": "Corriger la transcription",
     "privacy": "Microphone et transcription",
-    "privacyDetail": "Le microphone s’ouvre uniquement au démarrage. L’audio est envoyé à Google. La transcription est temporaire sauf enregistrement dans l’historique ; l’audio n’est pas archivé.",
+    "privacyDetail": "Le microphone s’ouvre uniquement au démarrage. L’audio est envoyé à Google. La transcription est enregistrée dans l’historique ; l’audio n’est pas archivé.",
     "emptyTitle": "Parlons",
     "emptyHint": "Active le microphone quand tu veux. La conversation et sa transcription restent ensemble.",
     "selectionHint": "Mets l’appel en pause et attends la transcription pour consulter un mot.",

@@ -15,7 +15,7 @@ import { PageSizeSelect } from './PageSizeSelect'
 
 export type HistoryOrder = 'newest' | 'oldest'
 
-/** A finished practice as it stands in the list. */
+/** A practice as it stands in the list. */
 export interface HistoryRecord {
   id: string
   title: string
@@ -29,6 +29,8 @@ export interface HistoryRecord {
   result?: string
   /** Where it opens again, unless the page opens it itself. */
   href?: string
+  /** On the button that opens it, unless all records have the same. */
+  openLabel?: string
 }
 
 /** Why there are no records to show: still loading, none kept yet, none found, or a failure. */
@@ -115,7 +117,7 @@ export function HistoryBook({
     months.set(key, [...(months.get(key) ?? []), record])
   }
   const time = new Intl.DateTimeFormat(i18n.resolvedLanguage, { timeStyle: 'short' })
-  const openName = openLabel ?? t('practiceArchive.reopen')
+  const openName = selected?.openLabel ?? openLabel ?? t('practiceArchive.reopen')
   const actions = selected && (
     <>
       {onDelete && (

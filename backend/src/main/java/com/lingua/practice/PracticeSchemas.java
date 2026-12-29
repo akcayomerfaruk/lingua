@@ -25,7 +25,7 @@ final class PracticeSchemas {
 
 	static final Map<String, Object> TASK = object("title", TEXT, "prompt", TEXT, "audience", TEXT, "purpose", TEXT,
 			"guiding_questions", array(TEXT, 2, 3), "min_words", INTEGER, "max_words", INTEGER, "requirements",
-			array(TEXT, 1, 8), "length_requirement", TEXT);
+			array(TEXT, 1, 7));
 
 	static final Map<String, Object> REVIEW = object("valid", BOOLEAN, "issues", TEXTS);
 

@@ -27,13 +27,19 @@ final class WritingRules {
 	}
 
 	static Assignment checked(Assignment task) {
-		if (blank(task.title()) || blank(task.prompt()) || blank(task.audience()) || blank(task.purpose())
-				|| !filled(task.guidingQuestions(), 2, 3) || !filled(task.requirements(), 1, 8)
-				|| new HashSet<>(task.requirements()).size() != task.requirements().size()
-				|| !task.requirements().contains(task.lengthRequirement()) || task.minWords() == null
-				|| task.maxWords() == null || task.minWords() < MIN_WORDS || task.maxWords() > MAX_WORDS
-				|| task.minWords() > task.maxWords()) {
-			throw new Attempts.Unusable();
+		if (blank(task.title()) || blank(task.prompt()) || blank(task.audience()) || blank(task.purpose())) {
+			throw new Attempts.Unusable("title, prompt, audience and purpose must all be filled.");
+		}
+		if (!filled(task.guidingQuestions(), 2, 3)) {
+			throw new Attempts.Unusable("guiding_questions must have 2-3 entries.");
+		}
+		if (!filled(task.requirements(), 1, 8)
+				|| new HashSet<>(task.requirements()).size() != task.requirements().size()) {
+			throw new Attempts.Unusable("requirements must have 1-7 different entries.");
+		}
+		if (task.minWords() == null || task.maxWords() == null || task.minWords() < MIN_WORDS
+				|| task.maxWords() > MAX_WORDS || task.minWords() > task.maxWords()) {
+			throw new Attempts.Unusable("min_words and max_words must be a range between 10 and 2000.");
 		}
 		return task;
 	}
@@ -70,25 +76,33 @@ final class WritingRules {
 				throw new Attempts.Unusable();
 			}
 		}
-		if (judged.size() != assignment.requirements().size()) {
-			throw new Attempts.Unusable();
-		}
 		List<Requirement> checked = new ArrayList<>();
 		for (String requirement : assignment.requirements()) {
-			Requirement row = judged.get(requirement.strip());
-			if (row == null) {
+			Requirement row = judged.remove(requirement.strip());
+			if (requirement.equals(assignment.lengthRequirement())) {
+				checked.add(measured(requirement, text, assignment));
+			}
+			else if (row == null) {
 				throw new Attempts.Unusable();
 			}
-			if (requirement.equals(assignment.lengthRequirement())) {
-				int count = WordCount.of(text);
-				boolean fits = count >= assignment.minWords() && count <= assignment.maxWords();
-				checked.add(new Requirement(requirement, fits ? Requirement.MET : Requirement.MISSING, "", "", null,
-						new Measurement(count, assignment.minWords(), assignment.maxWords())));
-				continue;
+			else {
+				checked.add(quotedRow(row, requirement, text));
 			}
-			checked.add(quotedRow(row, requirement, text));
+		}
+		if (!judged.isEmpty()) {
+			throw new Attempts.Unusable();
+		}
+		if (assignment.lengthRequirement() == null && assignment.minWords() != null) {
+			checked.add(measured(null, text, assignment));
 		}
 		return List.copyOf(checked);
+	}
+
+	private static Requirement measured(String requirement, String text, Assignment assignment) {
+		int count = WordCount.of(text);
+		boolean fits = count >= assignment.minWords() && count <= assignment.maxWords();
+		return new Requirement(requirement, fits ? Requirement.MET : Requirement.MISSING, "", "", null,
+				new Measurement(count, assignment.minWords(), assignment.maxWords()));
 	}
 
 	/** A requirement counts as met only with a quote; any quote must be in the text. */

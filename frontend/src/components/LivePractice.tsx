@@ -51,10 +51,7 @@ export function LivePractice({
     voice.setPlaybackRate(playback.current.speed)
     voice.muteOutput(playback.current.outputMuted)
     controllerRef.current = voice
-    const expired = () => voice.dispose()
-    window.addEventListener('lingua:practice-expired', expired)
     return () => {
-      window.removeEventListener('lingua:practice-expired', expired)
       voice.dispose()
       controllerRef.current = null
     }

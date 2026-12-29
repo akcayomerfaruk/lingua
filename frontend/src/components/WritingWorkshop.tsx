@@ -9,8 +9,11 @@ function RequirementRows({ feedback, target }: { feedback: Feedback; target?: st
   return (
     <div className="writing-review-requirements">
       {feedback.requirements?.map((row) => (
-        <div className="writing-requirement" key={row.requirement}>
-          <h3>{row.requirement}</h3>
+        <div className="writing-requirement" key={row.requirement ?? 'length'}>
+          <h3>
+            {row.requirement ??
+              (row.measurement && t('writingReview.lengthRange', row.measurement))}
+          </h3>
           <p>
             <strong>{t(`writingReview.${row.status}`)}</strong> ·{' '}
             {row.measurement
@@ -60,6 +63,14 @@ export function WritingTask({
                 {assignment.requirements.map((row) => (
                   <li key={row}>{row}</li>
                 ))}
+                {!assignment.length_requirement && assignment.min_words != null && (
+                  <li>
+                    {t('writingReview.lengthRange', {
+                      min: assignment.min_words,
+                      max: assignment.max_words,
+                    })}
+                  </li>
+                )}
               </ul>
             </div>
           )}

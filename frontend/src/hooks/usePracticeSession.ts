@@ -32,6 +32,8 @@ export function usePracticeSession(
   const base = `/languages/${courseSlug}/study`
   const historyUrl = `${base}/${initial.mode}/history${location.search}`
 
+  // Decided on arrival: a new practice is in the history as soon as something is written in it.
+  const [backUrl] = useState(initial.state.saved_to_history ? historyUrl : base)
   const [session, setSession] = useState(initial)
   // Requests that are already running read the newest revision from here.
   const current = useRef(initial)
@@ -68,9 +70,10 @@ export function usePracticeSession(
 
   function update(next: PracticeSession) {
     current.current = next
-    if (!mounted.current) return
-    setSession(next)
+    // Also after leaving: the last words may still have been on their way.
     queryClient.setQueryData(['practice', courseId, String(initial.id)], next)
+    void queryClient.invalidateQueries({ queryKey: ['practice-history', courseId] })
+    if (mounted.current) setSession(next)
   }
   async function refresh() {
     const next = await practiceApi.get(courseId, initial.id)
@@ -125,17 +128,23 @@ export function usePracticeSession(
     requestIds.current.delete(name)
   }
 
-  /** Ends the session, keeping its content only if asked to. Call it inside {@link run}. */
-  async function finish(archive: boolean, extra: object = {}) {
-    const name = archive ? 'archive_finish' : 'finish'
+  /**
+   * Ends the session. Call it inside {@link run}.
+   * @param keepSound for the sound practices, which are kept only if asked to; the others stay in
+   * the history if anything was written or said
+   */
+  async function finish(extra: object = {}, keepSound = false) {
+    const name = keepSound ? 'archive_finish' : 'finish'
     const receipt = await act(name, { ...extra, request_id: requestId(name) })
-    if (archive && !receipt.archive_id) throw new Error('Missing archive acknowledgement')
+    if (keepSound && !receipt.archive_id) throw new Error('Missing archive acknowledgement')
+    current.current = { ...current.current, status: 'completed' }
     leaving.current = true
     void queryClient.invalidateQueries({ queryKey: ['practice-history', courseId] })
     void queryClient.invalidateQueries({ queryKey: ['languages'] })
-    if (mounted.current) navigate(archive ? historyUrl : base, { replace: true })
+    if (mounted.current) navigate(receipt.archive_id ? historyUrl : base, { replace: true })
   }
 
+  /** Asks before a sound practice is left, which deletes it. */
   async function confirmLeave() {
     return (
       session.status !== 'active' ||
@@ -148,7 +157,7 @@ export function usePracticeSession(
       })
     )
   }
-  /** Replaces this page with a new practice. Call it inside {@link run}, after {@link confirmLeave}. */
+  /** Replaces this page with a new practice. Call it inside {@link run}, and after {@link confirmLeave} where leaving deletes it. */
   async function open(input: { mode: PracticeMode; [field: string]: unknown }) {
     const next = await practiceApi.create(courseId, input)
     if (!mounted.current) {
@@ -166,6 +175,7 @@ export function usePracticeSession(
     leaving,
     base,
     historyUrl,
+    backUrl,
     active: session.status === 'active',
     stage,
     setStage,

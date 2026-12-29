@@ -23,6 +23,11 @@ import '../speaking.css'
 import { ErrorNotice } from './ErrorNotice'
 
 type Outgoing = { segment: SpeechSegment; failed: boolean }
+
+/** What the learner said and the recognition finished; only this can be reviewed. */
+const isSpoken = (message: ChatMessage) =>
+  message.role === 'user' && message.transcript_status !== 'partial'
+
 export function SpeakingWorkspace({
   initial,
   courseId,
@@ -46,9 +51,9 @@ export function SpeakingWorkspace({
   const [nextSequence] = useState(
     () => Math.max(-1, ...initial.state.messages.map((m, i) => m.sequence ?? i)) + 1,
   )
-  const [finishOpen, setFinishOpen] = useState(false),
-    [archive, setArchive] = useState(false)
+  const [finishOpen, setFinishOpen] = useState(false)
   const [finishLocked, setFinishLocked] = useState(false)
+  const [spokenBefore] = useState(initial.state.speaking_duration_ms ?? 0)
   const editField = useRef<HTMLTextAreaElement>(null)
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null)
   const focusReview = useRef(false)
@@ -59,9 +64,7 @@ export function SpeakingWorkspace({
     initial.status !== 'active' && !!initial.state.feedback,
   )
   const resting = ['idle', 'paused', 'error'].includes(voice.phase)
-  const eligible = session.state.messages.some(
-    (m) => m.role === 'user' && m.transcript_status !== 'partial',
-  )
+  const eligible = session.state.messages.some(isSpoken)
   const analysisCurrent = !!session.state.feedback && !session.state.feedback_stale
   const atLimit =
     session.state.messages.length >= 400 ||
@@ -73,6 +76,11 @@ export function SpeakingWorkspace({
       heading.current.focus()
     }
   }, [busy, session.state.feedback, finishOpen, reviewing])
+  /** In milliseconds, with what was said before the conversation was continued. */
+  function spokenFor() {
+    const now = controller.current?.estimatedSpeechDurationMs ?? 0
+    return Math.min(86_400_000, spokenBefore + now)
+  }
   function publish() {
     if (mounted.current) setOutgoing([...outbox.current.values()])
   }
@@ -96,6 +104,7 @@ export function SpeakingWorkspace({
             interrupted: s.interrupted,
             captured_at: s.created_at,
             model: s.model,
+            speaking_duration_ms: spokenFor(),
           })
           if (outbox.current.get(s.id)?.segment.message_revision === s.message_revision)
             outbox.current.delete(s.id)
@@ -175,25 +184,22 @@ export function SpeakingWorkspace({
   }
   async function openFinish() {
     await run('prepare', async () => {
-      await prepare()
-      setFinishOpen(true)
+      const sent = await prepare()
+      const { state } = current.current
+      const reviewed = !!state.feedback && !state.feedback_stale
+      // Asks only if there is something to think of before.
+      if (sent && (reviewed || !state.messages.some(isSpoken))) await complete()
+      else setFinishOpen(true)
     })
+  }
+  async function complete() {
+    setFinishLocked(true)
+    const spoken = spokenFor()
+    await practice.finish(spoken > 0 ? { speaking_duration_ms: spoken } : {})
   }
   async function finish() {
     if (outbox.current.size) return
-    await run('finish', async () => {
-      setFinishLocked(true)
-      const duration = controller.current?.estimatedSpeechDurationMs ?? 0
-      const hasUserSpeech = current.current.state.messages.some(
-        (message) => message.role === 'user' && message.text.trim(),
-      )
-      await practice.finish(
-        archive,
-        archive && hasUserSpeech && duration > 0
-          ? { speaking_duration_ms: Math.min(86_400_000, duration) }
-          : {},
-      )
-    })
+    await run('finish', complete)
   }
   async function revise() {
     if (!editing) return
@@ -205,7 +211,7 @@ export function SpeakingWorkspace({
     })
   }
   async function carry(mode: 'chat' | 'writing') {
-    if (running.current || !(await practice.confirmLeave())) return
+    if (running.current) return
     await run('carry', async () => {
       if (!(await prepare())) return
       const { messages, input_material, level } = current.current.state
@@ -284,10 +290,12 @@ export function SpeakingWorkspace({
   )
   return (
     <div className="chat-workspace speaking-workspace">
-      <StudyBackControl to={state.saved_to_history ? practice.historyUrl : practice.base} />
-      {initial.id < 0 && (
-        <TransientNotice active={active} allowLeave={() => practice.leaving.current} />
-      )}
+      <StudyBackControl to={practice.backUrl} />
+      <TransientNotice
+        draft
+        active={active && (partial.length > 0 || outgoing.some((item) => item.failed))}
+        allowLeave={() => practice.leaving.current}
+      />
       <PracticeBook
         label={t(reviewing ? 'speaking.reviewTitle' : 'studio.modes.speaking')}
         className="chat-panel voice-panel"
@@ -460,8 +468,6 @@ export function SpeakingWorkspace({
       {finishOpen && (
         <PracticeFinishDialog
           title={t('speaking.finish')}
-          archive={archive}
-          onArchive={setArchive}
           busy={busy}
           locked={finishLocked}
           blocked={outgoing.length > 0}

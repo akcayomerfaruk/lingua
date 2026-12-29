@@ -77,7 +77,11 @@ class PracticeState {
 	record TopicContext(String title, String description) {
 	}
 
-	/** Tasks of the oldest archived writings have a title, a prompt and requirements only. */
+	/**
+	 * Tasks of the oldest archived writings have a title, a prompt and requirements only.
+	 * @param lengthRequirement the one of the requirements that is about the length, in tasks of earlier
+	 * versions; now the length is given by the numbers alone
+	 */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	record Assignment(String title, String prompt, String audience, String purpose, List<String> guidingQuestions,
 			List<String> requirements, Integer minWords, Integer maxWords, String lengthRequirement) {
@@ -149,7 +153,10 @@ class PracticeState {
 			Boolean limitedSample) {
 	}
 
-	/** @param measurement only for the length requirement, which the server checks itself */
+	/**
+	 * @param requirement missing for the length, unless the task has a sentence about it
+	 * @param measurement only for the length, which the server checks itself
+	 */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	record Requirement(String requirement, String status, String evidence, String explanation,
 			Boolean verificationUncertain, Measurement measurement) {
@@ -172,6 +179,13 @@ class PracticeState {
 	}
 
 	private static final int KEPT_VERSIONS = 10;
+
+	/** @param milliseconds measured for the whole conversation; an older, smaller number changes nothing */
+	void spokenFor(Integer milliseconds) {
+		if (milliseconds != null && (speakingDurationMs == null || milliseconds > speakingDurationMs)) {
+			speakingDurationMs = milliseconds;
+		}
+	}
 
 	void addVersion(String text, Feedback assessed) {
 		feedback = assessed;

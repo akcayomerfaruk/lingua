@@ -1,21 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ErrorNotice } from './ErrorNotice'
 import { aiSettingsApi } from '../api/aiModels'
 import type { PracticeSession } from '../api/practice'
-import { useWideScreen } from '../hooks/useWideScreen'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
+import { usePracticeDraft } from '../hooks/usePracticeDraft'
 import { usePracticeSession } from '../hooks/usePracticeSession'
-import { NavigationIcon } from './NavigationIcon'
 import { PracticeBook, PracticeCarry, PracticeFoot, PracticeHead } from './PracticeBook'
-import { PracticeFinishDialog } from './PracticeFinishDialog'
 import { StudyBackControl } from './StudyBackControl'
 import { TransientNotice } from './TransientNotice'
 import { ReviewedText, WritingReview, WritingTask } from './WritingWorkshop'
 
-/** A writing in progress or in the archive; the draft is saved while typing. */
+/** A writing in progress or in the history; it is saved while typing. */
 export function WritingWorkspace({
   initial,
   courseId,
@@ -27,80 +25,48 @@ export function WritingWorkspace({
 }) {
   const target = useCurrentCourse()?.target_language.code
   const { t } = useTranslation()
-  const practice = usePracticeSession(initial, courseId, { initialError: preparationError })
-  const { session, current, active, busy, error, setError, act, run } = practice
+  const [withoutTask] = useState(!!preparationError && !initial.state.assignment)
+  const practice = usePracticeSession(initial, courseId, {
+    initialError: withoutTask ? preparationError : undefined,
+  })
+  const { session, active, busy, error, act, run } = practice
   const state = session.state
-  const [text, setText] = useState(initial.state.draft)
-  const latestText = useRef(text)
-  const [saved, setSaved] = useState(false)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const draft = usePracticeDraft(practice)
+  const { text } = draft
   const settings = useQuery({
     queryKey: ['ai-settings'],
     queryFn: aiSettingsApi.read,
     enabled: active,
   })
-  const [finishOpen, setFinishOpen] = useState(false)
-  const [archive, setArchive] = useState(false)
   // A finished writing opens at its review, unless the text was changed afterwards.
   const [reviewing, setReviewing] = useState(
     initial.status !== 'active' &&
       !!initial.state.feedback &&
       initial.state.draft === initial.state.versions.at(-1)?.text,
   )
-  const retry = useRef<(() => void) | null>(null)
-  const [canRetry, setCanRetry] = useState(false)
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current)
-    },
-    [],
-  )
+  const retry = useRef(() => submit('generate'))
+  const [canRetry, setCanRetry] = useState(withoutTask)
 
-  function stopTimer() {
-    if (timer.current) clearTimeout(timer.current)
-  }
-  function markSaved() {
-    if (latestText.current === current.current.state.draft) setSaved(true)
-  }
-  async function saveDraft() {
-    // Read when it runs: the text may have changed since a failed attempt.
-    const latest = latestText.current
-    if (latest !== current.current.state.draft) await act('draft', { text: latest })
-  }
-  function edit(value: string) {
-    setText(value)
-    latestText.current = value
-    setSaved(false)
-    stopTimer()
-    timer.current = setTimeout(() => {
-      setError('')
-      void act('draft', { text: value }).then(markSaved).catch(practice.fail)
-    }, 900)
-  }
   /** Runs a task that the retry button can repeat as it is. */
   function attempt(name: string, task: () => Promise<void>) {
-    const start = () => {
-      stopTimer()
-      void run(name, task)
-    }
-    retry.current = start
+    retry.current = () => void run(name, task)
     setCanRetry(true)
-    start()
+    retry.current()
   }
-  function submit(name: 'generate' | 'hint' | 'evaluate', extra: object = {}) {
+  function submit(name: 'generate' | 'evaluate') {
     // A new press is a new step; only the retry button repeats the last one.
     practice.forgetRequest(name)
     attempt(name, async () => {
-      await saveDraft()
-      await act(name, { ...extra, request_id: practice.requestId(name) })
-      markSaved()
+      await draft.save()
+      await act(name, { request_id: practice.requestId(name) })
       if (name === 'evaluate') setReviewing(true)
     })
   }
-  async function carry(mode: 'chat' | 'speaking') {
-    if (busy || !(await practice.confirmLeave())) return
+  const finish = () => attempt('finish', () => practice.finish({ text }))
+  function carry(mode: 'chat' | 'speaking') {
+    if (busy) return
     attempt('carry', async () => {
-      if (active) await saveDraft()
+      if (active) await draft.save()
       await practice.open({
         mode,
         source: 'free',
@@ -109,42 +75,20 @@ export function WritingWorkspace({
       })
     })
   }
-  const wide = useWideScreen()
-  const hint = state.hint && (
-    <p className="book-hint studio-hint" role="status">
-      {state.hint}
-    </p>
-  )
   const feedback = state.feedback
   const stale = !!feedback && text !== state.versions.at(-1)?.text
   const count = text.trim() ? text.trim().split(/\s+/).length : 0
-  const openFinish = () => {
-    setError('')
-    setFinishOpen(true)
-  }
   return (
     <div className="writing-workspace" data-study-mode="writing">
-      <StudyBackControl to={state.saved_to_history ? practice.historyUrl : practice.base} />
-      {session.id < 0 && (
-        <TransientNotice active={active} allowLeave={() => practice.leaving.current} />
-      )}
-      {error && !finishOpen && (
+      <StudyBackControl to={practice.backUrl} />
+      <TransientNotice draft active={active && draft.status === 'failed'} />
+      {error && (
         <ErrorNotice
-          onRetry={canRetry && !busy ? () => retry.current?.() : undefined}
+          onRetry={canRetry && !busy ? () => retry.current() : undefined}
           action={<Link to="/settings">{t('studio.settings')}</Link>}
         >
           {error}
         </ErrorNotice>
-      )}
-      {finishOpen && (
-        <PracticeFinishDialog
-          archive={archive}
-          onArchive={setArchive}
-          busy={busy}
-          error={error}
-          onClose={() => setFinishOpen(false)}
-          onFinish={() => attempt('finish', () => practice.finish(archive, { text }))}
-        />
       )}
       <PracticeBook
         label={t(reviewing ? 'writingReview.reviewTitle' : 'studio.modes.writing')}
@@ -165,20 +109,17 @@ export function WritingWorkspace({
           />
         }
         side={
-          <>
-            <WritingTask
-              session={session}
-              busy={busy}
-              stale={stale}
-              target={target}
-              onGenerate={() => submit('generate')}
-            />
-            {wide && hint}
-          </>
+          <WritingTask
+            session={session}
+            busy={busy}
+            stale={stale}
+            target={target}
+            onGenerate={() => submit('generate')}
+          />
         }
         sideActions={
           active && (
-            <button className="btn-secondary" disabled={busy} onClick={openFinish}>
+            <button className="btn-secondary" disabled={busy} onClick={finish}>
               {t('studio.finish')}
             </button>
           )
@@ -195,13 +136,20 @@ export function WritingWorkspace({
                 maxLength={20000}
                 value={text}
                 disabled={!active || busy}
-                onChange={(event) => edit(event.target.value)}
+                onChange={(event) => draft.edit(event.target.value)}
                 placeholder={t('studio.writePlaceholder')}
               />
             </label>
             <div className="writing-status">
               <span role="status">
-                {t(saved ? 'writingReview.sessionSaved' : 'studio.draftLocal')}
+                {(text || draft.status !== 'saved') &&
+                  t(
+                    {
+                      saved: 'studio.settingsSaved',
+                      waiting: 'studio.draftLocal',
+                      failed: 'chat.draftLocal',
+                    }[draft.status],
+                  )}
               </span>
               <span>
                 {t('writingReview.wordCount', { count })}
@@ -210,18 +158,7 @@ export function WritingWorkspace({
               </span>
             </div>
             {active && count < 5 && <p className="studio-note">{t('writingReview.startHint')}</p>}
-            {!wide && hint}
             <div className="book-actions">
-              {active && (
-                <button
-                  className="btn-secondary writing-hint-button"
-                  disabled={busy}
-                  onClick={() => submit('hint')}
-                >
-                  <NavigationIcon name="hint" />
-                  {t('studio.hint')}
-                </button>
-              )}
               {feedback && (
                 <button
                   className={active && stale ? 'btn-secondary' : 'btn-primary'}
@@ -234,7 +171,7 @@ export function WritingWorkspace({
                 <button
                   className="btn-primary"
                   disabled={busy || !text.trim()}
-                  onClick={() => submit('evaluate', { text })}
+                  onClick={() => submit('evaluate')}
                 >
                   {t(busy ? 'common.loading' : 'studio.evaluate')}
                 </button>
@@ -261,7 +198,7 @@ export function WritingWorkspace({
                   {t('studio.backTo.writing')}
                 </button>
                 {active && (
-                  <button className="btn-primary" disabled={busy} onClick={openFinish}>
+                  <button className="btn-primary" disabled={busy} onClick={finish}>
                     {t('studio.finish')}
                   </button>
                 )}
@@ -271,13 +208,7 @@ export function WritingWorkspace({
         }
       />
       <PracticeFoot
-        action={
-          <PracticeCarry
-            modes={['chat', 'speaking']}
-            disabled={busy}
-            onCarry={(mode) => void carry(mode)}
-          />
-        }
+        action={<PracticeCarry modes={['chat', 'speaking']} disabled={busy} onCarry={carry} />}
       >
         {active && settings.data && (
           <p>

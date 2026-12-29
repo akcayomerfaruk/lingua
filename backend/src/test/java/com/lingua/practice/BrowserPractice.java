@@ -23,19 +23,16 @@ public final class BrowserPractice {
 
 	static final String COMPANY = "Kiminle gittiğini yaz";
 
-	static final String LENGTH = "10-40 kelime yaz";
-
 	static final String MISTAKE = "ho andato";
 
 	private BrowserPractice() {
 	}
 
 	public static void answerWith(FakeAi ai) {
-		ai.answer("writing_task", request -> task(List.of(PLACE, COMPANY, LENGTH)));
+		ai.answer("writing_task", request -> task(List.of(PLACE, COMPANY)));
 		ai.answer("writing_task_review", request -> "{\"valid\": true, \"issues\": []}");
 		ai.answer("writing_feedback", BrowserPractice::feedback);
 		ai.answer("writing_feedback_audit", BrowserPractice::feedback);
-		ai.answer("writing_hint", request -> "{\"hint\": \"Önce nereye gittiğini yaz.\"}");
 		ai.answer("chat_reply", request -> {
 			String message = read(request, "$.student_message");
 			return JSON.writeValueAsString(Map.of("notes",
@@ -57,17 +54,15 @@ public final class BrowserPractice {
 		task.put("min_words", 10);
 		task.put("max_words", 40);
 		task.put("requirements", requirements);
-		task.put("length_requirement", LENGTH);
 		return JSON.writeValueAsString(task);
 	}
 
-	/** The place counts as met by "mare" and the company by "sorella"; claims a wrong length. */
+	/** The place counts as met by "mare" and the company by "sorella". */
 	private static String feedback(AiRequest<?> request) {
 		String text = read(request, "$.student_text");
 		boolean assigned = JSON.writeValueAsString(request.input()).contains("\"assignment\":");
 		List<Map<String, Object>> requirements = assigned
-				? List.of(requirement(PLACE, "mare", text), requirement(COMPANY, "sorella", text),
-						requirement(LENGTH, "nessuna", text))
+				? List.of(requirement(PLACE, "mare", text), requirement(COMPANY, "sorella", text))
 				: List.of();
 		return feedback(requirements, text.contains(MISTAKE) ? List.of(correction("error")) : List.of(), "preserved");
 	}

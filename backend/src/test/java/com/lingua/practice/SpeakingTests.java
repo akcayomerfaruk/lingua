@@ -160,7 +160,7 @@ class SpeakingTests {
 	@Test
 	void aKeptConversationIsInTheHistoryWithItsDuration() throws Exception {
 		var session = said(create("{\"mode\": \"speaking\"}"), 0, "user", "Ieri sono andato al mare");
-		var finished = send(session, Map.of("action", "archive_finish", "speaking_duration_ms", 4200));
+		var finished = send(session, Map.of("action", "finish", "speaking_duration_ms", 4200));
 		assertThat(finished.statusCode()).as(finished.body()).isEqualTo(200);
 		Object kept = json(finished, "$.archive_id");
 
@@ -176,6 +176,19 @@ class SpeakingTests {
 		var analysed = send(saved, Map.of("action", "evaluate"));
 		assertThat(text(analysed, "$.state.feedback.title")).isEqualTo("Deniz günü");
 		assertThat(practised()).isEqualTo(1);
+	}
+
+	@Test
+	void aConversationThatWasLeftIsContinuedWithItsDuration() throws Exception {
+		var session = send(create("{\"mode\": \"speaking\"}"),
+				Map.of("action", "transcript", "message_id", "m0", "sequence", 0, "message_revision", 1, "role", "user",
+						"text", "Vado al mare", "transcript_status", "final", "speaking_duration_ms", 3000));
+		var history = user.get("/practice/history-page?mode=speaking");
+		assertThat(text(history, "$.items[0].status")).isEqualTo("active");
+		assertThat(read(history, "$.items[0].speaking_duration_ms").toString()).isEqualTo("3000");
+		assertThat(user.post("/practice/" + id(session) + "/live-token", "").statusCode()).isEqualTo(200);
+		assertThat(send(session, Map.of("action", "finish")).statusCode()).isEqualTo(200);
+		assertThat(read(user.get("/practice/" + id(session)), "$.state.speaking_duration_ms").toString()).isEqualTo("3000");
 	}
 
 	@Test

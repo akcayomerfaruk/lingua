@@ -677,7 +677,9 @@
     "question": "Keep this practice?",
     "discard": "Finish without keeping",
     "discardHint": "The content is deleted; only the fact that you finished stays.",
-    "reopen": "Open again"
+    "reopen": "Open again",
+    "continue": "Continue",
+    "savedHint": "What you write and say is saved here by itself."
   },
   "listening": {
     "duration": "Listening time",
@@ -762,9 +764,9 @@
     "storageDetails": "Storage details",
     "wordCount_one": "{{count}} word",
     "wordCount_other": "{{count}} words",
-    "sessionSaved": "Draft held in this session",
     "original": "Your wording",
-    "replacement": "Suggested wording"
+    "replacement": "Suggested wording",
+    "lengthRange": "{{min}}–{{max}} words"
   },
   "notebookLibrary": {
     "switcherTitle": "Your notebooks",
@@ -919,7 +921,7 @@
     "analysisHint": "AI feedback is guidance, not a certified proficiency score.",
     "finishHint": "Review the conversation before finishing, or choose to finish without a review.",
     "reviewReady": "Your review includes all sent messages.",
-    "unsentHint": "The unsent draft will not be analyzed. It is kept only if you save this conversation to history.",
+    "unsentHint": "The unsent draft will not be analyzed. It is kept with the conversation.",
     "reviewBeforeFinish": "Review before finishing",
     "skipReview": "Finish without a new review",
     "unsentDraft": "Unsent draft",
@@ -936,7 +938,7 @@
     "edited": "Edited transcript · show original",
     "edit": "Correct transcript",
     "privacy": "Microphone and transcript",
-    "privacyDetail": "Your microphone opens only when you start. Audio goes to Google. The transcript is temporary unless you choose to save it to history; audio is not archived.",
+    "privacyDetail": "Your microphone opens only when you start. Audio goes to Google. The transcript is saved to your history; audio is not archived.",
     "emptyTitle": "Let’s talk",
     "emptyHint": "Start the microphone when you are ready. The conversation and its transcript stay together.",
     "selectionHint": "Pause the call and wait for the transcript to look up a word.",

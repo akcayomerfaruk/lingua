@@ -1,5 +1,5 @@
 import { openRecord } from './helpers'
-import { en, expect, test, keepRecord, chooseSpeed } from './notebook'
+import { en, expect, test, chooseSpeed } from './notebook'
 import { installVoiceHarness, voiceEvent, voiceSamples } from './voiceHarness'
 
 // Sound, mute, reconnecting and stopping. The microphone and the provider are played by the harness.
@@ -57,12 +57,10 @@ test('voice keeps one transcript, separates utterances, mutes, drains, corrects 
   const transcript = (await page.getByRole('log').boundingBox())!
   expect(voiceControls.y + voiceControls.height).toBeLessThanOrEqual(transcript.y)
   await page.evaluate(() => window.scrollTo(0, 0))
-  await page.getByRole('button', { name: en.speaking.finish, exact: true }).click()
-  await keepRecord(page).check()
   const finishIds: string[] = []
   await page.route('**/practice/*/actions', async (route) => {
     const body = route.request().postDataJSON()
-    if (body.action === 'archive_finish') {
+    if (body.action === 'finish') {
       expect(body.speaking_duration_ms).toBe(1056)
       finishIds.push(body.request_id)
       if (finishIds.length === 1) {
@@ -73,10 +71,11 @@ test('voice keeps one transcript, separates utterances, mutes, drains, corrects 
     }
     await route.continue()
   })
-  await page.getByRole('button', { name: en.reading.history.finishAction, exact: true }).click()
-  await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible()
-  await expect(keepRecord(page)).toBeDisabled()
-  await page.getByRole('button', { name: en.reading.history.finishAction, exact: true }).click()
+  const finish = page.getByRole('button', { name: en.speaking.finish, exact: true })
+  await finish.click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await finish.click()
+  await expect(page).toHaveURL(/\/speaking\/history$/)
   expect(finishIds).toHaveLength(2)
   expect(finishIds[0]).toBe(finishIds[1])
   await expect(page).toHaveURL(/\/speaking\/history$/)

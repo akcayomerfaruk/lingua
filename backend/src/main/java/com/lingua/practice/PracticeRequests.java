@@ -45,7 +45,7 @@ final class PracticeRequests {
 	 * describe it
 	 * @param sequence its place in the conversation
 	 * @param messageRevision higher when the browser sends a sentence again with changes
-	 * @param speakingDurationMs how long the learner spoke, sent with finishing
+	 * @param speakingDurationMs how long the learner spoke so far, sent with every sentence and with finishing
 	 */
 	record Action(@NotBlank @Size(max = 100) String requestId, @NotNull @Min(0) Integer revision,
 			@NotNull @Pattern(regexp = "draft|generate|message|hint|evaluate|transcript|revise_transcript|finish|archive_finish") String action,

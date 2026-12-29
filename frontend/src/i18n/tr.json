@@ -677,7 +677,9 @@
     "question": "Çalışman saklansın mı?",
     "discard": "Saklamadan bitir",
     "discardHint": "İçerik silinir, yalnız tamamladığın bilgisi kalır.",
-    "reopen": "Yeniden aç"
+    "reopen": "Yeniden aç",
+    "continue": "Devam et",
+    "savedHint": "Yazdıkların ve konuştukların burada kendiliğinden saklanır."
   },
   "listening": {
     "duration": "Dinleme süresi",
@@ -762,9 +764,9 @@
     "storageDetails": "Saklama ayrıntıları",
     "wordCount_one": "{{count}} kelime",
     "wordCount_other": "{{count}} kelime",
-    "sessionSaved": "Taslak bu oturumda tutuluyor",
     "original": "Senin ifaden",
-    "replacement": "Önerilen ifade"
+    "replacement": "Önerilen ifade",
+    "lengthRange": "{{min}}–{{max}} kelime"
   },
   "notebookLibrary": {
     "switcherTitle": "Defterlerin",
@@ -919,7 +921,7 @@
     "analysisHint": "YZ geri bildirimi yol gösterir; resmî bir yeterlilik puanı değildir.",
     "finishHint": "Tamamlamadan önce sohbeti değerlendirebilir veya değerlendirmeden bitirebilirsin.",
     "reviewReady": "Değerlendirmen gönderilmiş tüm mesajları kapsıyor.",
-    "unsentHint": "Gönderilmemiş taslak değerlendirilmez. Yalnız sohbeti geçmişe eklersen saklanır.",
+    "unsentHint": "Gönderilmemiş taslak değerlendirilmez; sohbetle birlikte saklanır.",
     "reviewBeforeFinish": "Önce değerlendir",
     "skipReview": "Yeni değerlendirme almadan tamamla",
     "unsentDraft": "Gönderilmemiş taslak",
@@ -936,7 +938,7 @@
     "edited": "Düzeltilmiş döküm · özgün metni göster",
     "edit": "Dökümü düzelt",
     "privacy": "Mikrofon ve konuşma dökümü",
-    "privacyDetail": "Mikrofon yalnız başlattığında açılır. Ses Google’a gönderilir. Geçmişe eklemeyi seçmezsen döküm geçicidir; ses arşivlenmez.",
+    "privacyDetail": "Mikrofon yalnız başlattığında açılır. Ses Google’a gönderilir. Döküm geçmişine kaydedilir; ses arşivlenmez.",
     "emptyTitle": "Konuşalım",
     "emptyHint": "Hazır olduğunda mikrofonu başlat. Konuşma ve dökümü aynı yerde ilerler.",
     "selectionHint": "Kelimeye bakmak için görüşmeye ara ver ve dökümün tamamlanmasını bekle.",

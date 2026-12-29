@@ -1,5 +1,5 @@
 import { openRecord } from './helpers'
-import { en, expect, test, keepRecord } from './notebook'
+import { en, expect, test } from './notebook'
 
 test('chat keeps pending messages and the next draft, separates notes, reviews all messages and archives', async ({
   page,
@@ -72,7 +72,6 @@ test('chat keeps pending messages and the next draft, separates notes, reviews a
   const before = await nb.get(`${nb.api}/practice/${sid}`)
   expect(before.state.feedback.message_count).toBe(2)
   await page.getByRole('button', { name: en.chat.finish, exact: true }).click()
-  await keepRecord(page).check()
   await page.getByRole('button', { name: en.reading.history.finishAction, exact: true }).click()
   await expect(page).toHaveURL(/\/chat\/history$/)
   const history = (await nb.get(`${nb.api}/practice/history-page?mode=chat`)).items

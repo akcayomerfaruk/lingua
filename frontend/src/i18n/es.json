@@ -677,7 +677,9 @@
     "question": "¿Guardar esta práctica?",
     "discard": "Terminar sin guardar",
     "discardHint": "El contenido se elimina; solo queda que terminaste.",
-    "reopen": "Abrir de nuevo"
+    "reopen": "Abrir de nuevo",
+    "continue": "Continuar",
+    "savedHint": "Lo que escribes y dices se guarda aquí automáticamente."
   },
   "listening": {
     "duration": "Duración de la escucha",
@@ -762,9 +764,9 @@
     "storageDetails": "Detalles de conservación",
     "wordCount_one": "{{count}} palabra",
     "wordCount_other": "{{count}} palabras",
-    "sessionSaved": "Borrador conservado en esta sesión",
     "original": "Tu expresión",
-    "replacement": "Expresión sugerida"
+    "replacement": "Expresión sugerida",
+    "lengthRange": "{{min}}–{{max}} palabras"
   },
   "notebookLibrary": {
     "switcherTitle": "Tus cuadernos",
@@ -919,7 +921,7 @@
     "analysisHint": "Los comentarios de IA son orientativos, no una certificación de nivel.",
     "finishHint": "Puedes analizar la conversación antes de terminar o finalizar sin evaluación.",
     "reviewReady": "La evaluación incluye todos los mensajes enviados.",
-    "unsentHint": "El borrador sin enviar no se analiza. Solo se conserva si guardas la conversación en el historial.",
+    "unsentHint": "El borrador sin enviar no se analiza. Se conserva con la conversación.",
     "reviewBeforeFinish": "Evaluar antes de terminar",
     "skipReview": "Terminar sin una nueva evaluación",
     "unsentDraft": "Borrador sin enviar",
@@ -936,7 +938,7 @@
     "edited": "Transcripción corregida · mostrar original",
     "edit": "Corregir transcripción",
     "privacy": "Micrófono y transcripción",
-    "privacyDetail": "El micrófono se abre solo al empezar. El audio se envía a Google. La transcripción es temporal salvo que la guardes en el historial; el audio no se archiva.",
+    "privacyDetail": "El micrófono se abre solo al empezar. El audio se envía a Google. La transcripción se guarda en el historial; el audio no se archiva.",
     "emptyTitle": "Hablemos",
     "emptyHint": "Activa el micrófono cuando quieras. La conversación y su transcripción avanzan juntas.",
     "selectionHint": "Pausa la llamada y espera la transcripción para consultar una palabra.",

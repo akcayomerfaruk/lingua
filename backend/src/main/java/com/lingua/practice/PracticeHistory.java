@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Lists the sessions the learner chose to keep. */
+/** Lists the kept sessions, finished or not. */
 @Service
 class PracticeHistory {
 
@@ -43,7 +43,7 @@ class PracticeHistory {
 		int shown = Math.min(page, Math.max(1, (total + size - 1) / size));
 		String order = oldestFirst ? "created_at, id" : "created_at desc, id desc";
 		List<PracticeResponses.HistoryItem> items = jdbc.sql("""
-				select id, mode, title, excerpt, created_at, updated_at, state ->> 'topic' as topic,
+				select id, mode, status, title, excerpt, created_at, updated_at, state ->> 'topic' as topic,
 				       state ->> 'level' as level, cast(state ->> 'speaking_duration_ms' as int) as spoken,
 				       case when mode in ('CHAT', 'SPEAKING') then null when mode = 'WRITING' then state ->> 'draft'
 				       else coalesce(state #>> '{material,passage}', state ->> 'input_material') end as text,
@@ -59,8 +59,9 @@ class PracticeHistory {
 				boolean chat = "CHAT".equals(rs.getString("mode"));
 				boolean speaking = "SPEAKING".equals(rs.getString("mode"));
 				return new PracticeResponses.HistoryItem(rs.getLong("id"),
-						rs.getString("mode").toLowerCase(Locale.ROOT), "completed", rs.getString("topic"),
-						rs.getString("title"), rs.getString("level"), rs.getString("excerpt"),
+						rs.getString("mode").toLowerCase(Locale.ROOT),
+						rs.getString("status").toLowerCase(Locale.ROOT), rs.getString("topic"), rs.getString("title"),
+					 rs.getString("level"), rs.getString("excerpt"),
 						chat || speaking ? null : WordCount.of(rs.getString("text")), chat ? rs.getInt("messages") : null,
 						speaking ? rs.getObject("spoken", Integer.class) : null,
 						rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("updated_at").toInstant());

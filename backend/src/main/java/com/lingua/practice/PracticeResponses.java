@@ -15,9 +15,9 @@ final class PracticeResponses {
 	}
 
 	/**
-	 * A session as the browser sees it. The id is negative while the session is temporary and
-	 * positive in the history; a finished session comes back without content.
-	 * @param archiveId the id in the history, only in the answer to finishing with "keep"
+	 * A session as the browser sees it. The id is negative while a sound practice is temporary and
+	 * positive otherwise; a session that was just finished comes back without content.
+	 * @param archiveId the id in the history, only in the answer to finishing and only if it was kept
 	 */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	record Session(long id, String mode, String status, int revision, StateView state, boolean hasAudio,
@@ -25,6 +25,8 @@ final class PracticeResponses {
 	}
 
 	/**
+	 * @param savedToHistory the learner finds it in the history, finished or not
+	 * @param historyTitle only once it is finished
 	 * @param feedbackStale messages were added after the conversation was analysed
 	 * @param sound the sentences to read aloud, in shadowing and pronunciation
 	 * @param soundReady the parts whose audio is prepared

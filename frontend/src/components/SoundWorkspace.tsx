@@ -284,7 +284,7 @@ export function SoundWorkspace({
     await run('finish', async () => {
       setFinishLocked(true)
       stopPlayback()
-      await practice.finish(archive)
+      await practice.finish({}, archive)
     })
   }
   function playBoth() {

@@ -118,7 +118,13 @@ export function PracticeHistoryPage({
           ? { noMatches: t('listening.noMatches') }
           : {
               title: t(listening ? 'listening.empty' : 'practiceArchive.empty'),
-              text: t(listening ? 'listening.emptyHint' : 'practiceArchive.emptyHint'),
+              text: t(
+                listening
+                  ? 'listening.emptyHint'
+                  : mode === 'shadowing' || mode === 'pronunciation'
+                    ? 'practiceArchive.emptyHint'
+                    : 'practiceArchive.savedHint',
+              ),
             }
   const rowOf = (record: HistoryRecord) =>
     history.data?.items.find((row) => String(row.id) === record.id)
@@ -155,6 +161,7 @@ export function PracticeHistoryPage({
         }
         message={message}
         records={(history.data?.items ?? []).map((row) => {
+          const unfinished = !listening && row.status === 'active'
           return {
             id: String(row.id),
             title: row.title || titleFallback,
@@ -162,6 +169,8 @@ export function PracticeHistoryPage({
             timestamp: historyTimestamp(row),
             metric: metric(row),
             level: row.level,
+            result: unfinished ? t('studio.active') : undefined,
+            openLabel: unfinished ? t('practiceArchive.continue') : undefined,
             href: `${base}/${row.id}${params.size ? '?' + params : ''}`,
           }
         })}

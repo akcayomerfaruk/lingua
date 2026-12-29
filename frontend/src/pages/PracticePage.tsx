@@ -4,7 +4,6 @@ import { TopicField } from '../components/SetupFields'
 import { StudyBackControl } from '../components/StudyBackControl'
 import { StudyPageHeading } from '../components/StudyPageHeading'
 import { TransientNotice } from '../components/TransientNotice'
-import { useTransientPractice } from '../hooks/useTransientPractice'
 import { ReadingPage } from './ReadingPage'
 import { ReadingHistoryPage } from './ReadingHistoryPage'
 import { WritingWorkspace } from '../components/WritingWorkspace'
@@ -23,10 +22,8 @@ import { useLanguageId } from '../hooks/useCurrentCourse'
 import {
   modes,
   isArchivableMode,
-  discardUnopenedPractice,
   practiceApi,
   practiceKey,
-  hasLivePractice,
   type PracticeMode,
   type PracticeSession,
 } from '../api/practice'
@@ -48,17 +45,11 @@ export function PracticePage() {
   const historyOpen = historyMode && sessionId === 'history'
   const practiceSessionId =
     mode !== 'reading' && !historyOpen && sessionId ? Number(sessionId) : undefined
-  const archivedSession =
-    isArchivableMode(mode) && practiceSessionId !== undefined && practiceSessionId > 0
-  useTransientPractice(courseId, practiceSessionId)
   const { t } = useTranslation()
   const session = useQuery({
     queryKey: practiceKey(courseId, sessionId, mode),
     queryFn: () => practiceApi.get(courseId, Number(sessionId), mode),
-    enabled:
-      practiceSessionId !== undefined &&
-      (mode === 'listening' || archivedSession || hasLivePractice(courseId, practiceSessionId)) &&
-      modes.includes(mode as PracticeMode),
+    enabled: practiceSessionId !== undefined && modes.includes(mode as PracticeMode),
   })
   if (!modes.includes(mode as PracticeMode)) return <Navigate to={`${base}/study`} replace />
   if (mode === 'reading') {
@@ -86,21 +77,16 @@ export function PracticePage() {
   }
   if (mode === 'listening' && !sessionId)
     return <ListeningSetup key={courseId} courseId={courseId} base={`${base}/study/listening`} />
-  if (
-    sessionId &&
-    mode !== 'listening' &&
-    !archivedSession &&
-    !hasLivePractice(courseId, Number(sessionId))
-  )
-    return <Navigate to={`${base}/study/${mode}`} replace />
   if (!sessionId)
     return (
       <PracticeSetup key={`${courseId}-${mode}`} mode={mode as PracticeMode} courseId={courseId} />
     )
   if (session.isError)
     return <ErrorNotice onRetry={() => void session.refetch()}>{t('studio.error')}</ErrorNotice>
-  if (!session.data) return <p>{t('common.loading')}</p>
-  if (archivedSession && (session.data.mode !== mode || !session.data.state.saved_to_history))
+  // A page starts from what the server has; what is in memory may be older.
+  if (!session.data || (mode !== 'listening' && !session.isFetchedAfterMount))
+    return <p>{t('common.loading')}</p>
+  if (mode !== 'listening' && session.data.mode !== mode)
     return <Navigate to={`${base}/study/${mode}/history`} replace />
   if (mode === 'listening') {
     const setup = `${base}/study/listening`
@@ -152,7 +138,7 @@ function PracticeSetup({ mode, courseId }: { mode: PracticeMode; courseId: numbe
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const entering = useRef(false)
-  // Raised when a start is given up; what still arrives for it is then thrown away.
+  // Raised when a start is given up; what still arrives for it is then ignored.
   const run = useRef(0)
   useEffect(
     () => () => {
@@ -189,12 +175,11 @@ function PracticeSetup({ mode, courseId }: { mode: PracticeMode; courseId: numbe
         writing_format: mode === 'chat' ? null : writingFormat,
       })
       if (mode === 'writing' && !givenUp()) await practiceApi.action(courseId, created, 'generate')
-      if (givenUp()) discardUnopenedPractice(courseId, created.id)
-      else enter()
+      // One that was given up is empty; the server deletes it later.
+      if (!givenUp()) enter()
     } catch (cause) {
-      if (givenUp()) {
-        if (created) discardUnopenedPractice(courseId, created.id)
-      } else if (created) {
+      if (givenUp()) return
+      if (created) {
         // The page is there without its task, says why and can ask for it again.
         const code = cause instanceof ApiError && cause.code
         enter({ preparationError: code || 'provider_unavailable' })

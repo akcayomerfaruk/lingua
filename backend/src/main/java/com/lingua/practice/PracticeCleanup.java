@@ -5,7 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** Deletes temporary sessions whose time is over. Expiry itself never depends on this job. */
+/** Deletes sessions that are not in the history and whose time is over. */
 @Component
 class PracticeCleanup {
 

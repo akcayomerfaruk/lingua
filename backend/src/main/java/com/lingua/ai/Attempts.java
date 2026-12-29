@@ -5,8 +5,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /** Repeats an unusable AI answer once, telling the model what was wrong with the first. */
 public final class Attempts {
+
+	private static final Logger log = LoggerFactory.getLogger(Attempts.class);
+
+	private static final String PROBLEMS = "problems_to_fix";
 
 	private static final String SCHEMA_PROBLEM = "The answer did not follow the schema or its evidence was not in the text.";
 
@@ -15,13 +22,23 @@ public final class Attempts {
 
 		private final List<String> problems;
 
+		/** @param problems in the AI's words, which can repeat the learner's; they are never logged */
 		public Unusable(List<String> problems) {
-			super("The AI answer broke a rule", null, false, false);
-			this.problems = problems.isEmpty() ? List.of(SCHEMA_PROBLEM) : problems;
+			this("objections of the checking call", problems.isEmpty() ? List.of(SCHEMA_PROBLEM) : problems);
+		}
+
+		/** @param rule the broken rule in fixed words, written to the log */
+		public Unusable(String rule) {
+			this(rule, List.of(rule));
 		}
 
 		public Unusable() {
-			this(List.of());
+			this(SCHEMA_PROBLEM);
+		}
+
+		private Unusable(String message, List<String> problems) {
+			super(message, null, false, false);
+			this.problems = problems;
 		}
 
 	}
@@ -39,6 +56,7 @@ public final class Attempts {
 			return attempt.apply(input);
 		}
 		catch (Unusable ex) {
+			log.info("AI answer refused, asking again: {}", ex.getMessage());
 			problems = ex.problems;
 		}
 		catch (AiException ex) {
@@ -48,13 +66,19 @@ public final class Attempts {
 			problems = List.of(SCHEMA_PROBLEM);
 		}
 		Map<String, Object> repair = new LinkedHashMap<>(input);
-		repair.put("problems_to_fix", problems);
+		repair.put(PROBLEMS, problems);
 		try {
 			return attempt.apply(repair);
 		}
 		catch (Unusable ex) {
+			log.warn("AI answer refused twice: {}", ex.getMessage());
 			throw AiException.invalidResponse();
 		}
+	}
+
+	/** Whether this input belongs to the second attempt. */
+	public static boolean isRepair(Map<String, Object> input) {
+		return input.containsKey(PROBLEMS);
 	}
 
 }

@@ -11,7 +11,7 @@ async function start(page: Page, id: number, area: 'writing' | 'chat') {
   await page
     .getByRole('button', { name: area === 'writing' ? 'Start writing' : 'Start chatting' })
     .click()
-  await expect(page).toHaveURL(new RegExp(`/study/${area}/-\\d+$`))
+  await expect(page).toHaveURL(new RegExp(`/study/${area}/\\d+$`))
 }
 
 async function practiced(page: Page, id: number) {
@@ -48,9 +48,6 @@ test('a writing gets a task and feedback, and is kept in the history', async ({ 
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
 
   await page.getByRole('button', { name: 'Finish this session' }).click()
-  const dialog = page.getByRole('dialog')
-  await dialog.getByRole('radio', { name: 'Add to history' }).check()
-  await dialog.getByRole('button', { name: 'Finish', exact: true }).click()
   await expect(page).toHaveURL(/\/study\/writing\/history$/)
   await expect(page.locator('.study-history-entry')).toContainText('13 words')
   expect(await practiced(page, id)).toBe(1)
@@ -68,7 +65,7 @@ test('a writing gets a task and feedback, and is kept in the history', async ({ 
   await expect(page.locator('.study-history-entry')).toHaveCount(0)
 })
 
-test('a chat answers with notes, is analysed and finished without keeping it', async ({ page }) => {
+test('a chat answers with notes, is analysed and finished', async ({ page }) => {
   await register(page)
   const id = await createNotebook(page, 'Italian', 'Turkish')
   await start(page, id, 'chat')
@@ -93,10 +90,9 @@ test('a chat answers with notes, is analysed and finished without keeping it', a
     .getByRole('dialog')
     .getByRole('button', { name: 'Finish without a new review' })
     .click()
-  await expect(page).toHaveURL(/\/study$/)
+  await expect(page).toHaveURL(/\/study\/chat\/history$/)
   expect(await practiced(page, id)).toBe(1)
-  await page.goto(`/languages/notebook-${id}/study/chat/history`)
-  await expect(page.locator('.message-book')).toBeVisible()
+  await expect(page.locator('.study-history-entry')).toContainText('4 messages')
 })
 
 test('a word of a message is collected into the notebook', async ({ page }) => {
@@ -115,36 +111,28 @@ test('a word of a message is collected into the notebook', async ({ page }) => {
   await expect(collection).toBeHidden()
 
   await page.locator('.desk-nav-item[href$="/words"]').click()
-  await page.getByRole('dialog').locator('.confirmation-accept').click()
   await expect(row(page, 'mare')).toContainText('deniz')
 })
 
-test('leaving or closing a practice deletes it on the server', async ({ page, context }) => {
+test('leaving or closing a practice loses nothing, and an untouched one is not listed', async ({
+  page,
+  context,
+}) => {
   await register(page)
   const id = await createNotebook(page, 'Italian', 'Turkish')
-  const status = async (session: string) =>
-    (await context.request.get(`/api/notebooks/${id}/practice/${session}`)).status()
-  const session = () => /chat\/(-\d+)/.exec(page.url())![1]
-
   await start(page, id, 'chat')
   await say(page, 'Ciao a tutti')
-  const left = session()
-  expect(await status(left)).toBe(200)
+  await page.getByLabel('Your message').fill('Come state')
+  const saved = page.waitForResponse('**/practice/*/actions')
   await page.locator('.desk-nav-item[href$="/words"]').click()
-  await page.getByRole('dialog').locator('.confirmation-accept').click()
-  await expect.poll(() => status(left)).toBe(404)
-
+  await expect(page).toHaveURL(/\/words$/)
+  await saved
   await start(page, id, 'chat')
-  await say(page, 'Ciao di nuovo')
-  const closed = session()
-  page.on('dialog', (dialog) => void dialog.accept())
   const other = await context.newPage()
   await page.close({ runBeforeUnload: true })
-  await expect.poll(() => status(closed)).toBe(404)
-  await other.close()
-  expect(
-    await context.request
-      .get(`/api/notebooks/${id}/practice/history-page`)
-      .then((answer) => answer.json()),
-  ).toMatchObject({ total: 0 })
+  await other.goto(`/languages/notebook-${id}/study/chat/history`)
+  await expect(other.locator('.study-history-entry')).toHaveCount(1)
+  await openRecord(other)
+  await expect(other.locator('.chat-message')).toHaveCount(2)
+  await expect(other.getByLabel('Your message')).toHaveValue('Come state')
 })

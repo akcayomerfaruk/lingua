@@ -41,6 +41,8 @@ class PracticeTests {
 
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
+	private static final String SOUND = "{\"mode\": \"shadowing\", \"material\": \"Ciao a tutti. Come state?\"}";
+
 	private static final String TEXT = "Ieri ho andato al mare con mia sorella e abbiamo mangiato un gelato.";
 
 	@LocalServerPort
@@ -73,7 +75,7 @@ class PracticeTests {
 		var created = create("{\"mode\": \"writing\", \"level\": \"B1\", \"writing_format\": \"letter\", \"topic\": \"tatil\"}");
 		assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
 		assertThat(created.headers().firstValue("Cache-Control")).hasValueSatisfying(value -> assertThat(value).contains("no-store"));
-		assertThat(id(created)).as("temporary sessions have a negative id").isNegative();
+		assertThat(id(created)).as("only sound practices are temporary").isPositive();
 
 		var task = act(created, "generate", null);
 		assertThat(task.statusCode()).as(task.body()).isEqualTo(200);
@@ -88,13 +90,18 @@ class PracticeTests {
 	}
 
 	@Test
-	void aRejectedTaskIsRepairedOnceThenRefused() throws Exception {
+	void aTaskIsRepairedOnceAndThenOnlyHasToKeepTheRules() throws Exception {
 		ai.answer("writing_task_review", request -> "{\"valid\": false, \"issues\": [\"Too vague\"]}");
 		var created = create("{\"mode\": \"writing\"}");
-		assertError(act(created, "generate", null), 503, "invalid_response");
-		assertThat(ai.operations()).containsExactly("writing_task", "writing_task_review", "writing_task",
-				"writing_task_review");
+		assertThat(text(act(created, "generate", null), "$.state.assignment.title")).isEqualTo("Una giornata speciale");
+		assertThat(ai.operations()).as("the second task is not reviewed again")
+			.containsExactly("writing_task", "writing_task_review", "writing_task");
 		assertThat(ai.lastInput("writing_task")).contains("Too vague");
+
+		ai.answer("writing_task", request -> BrowserPractice.task(List.of()));
+		created = create("{\"mode\": \"writing\"}");
+		assertError(act(created, "generate", null), 503, "invalid_response");
+		assertThat(ai.lastInput("writing_task")).contains("requirements must have 1-7 different entries.");
 		assertThat(read(open(created), "$.revision").toString()).as("a failure changes nothing").isEqualTo("0");
 
 		ai.reset();
@@ -114,7 +121,7 @@ class PracticeTests {
 		assertThat(first.statusCode()).as(first.body()).isEqualTo(200);
 		assertThat(text(first, "$.state.feedback.task_status")).isEqualTo("complete");
 		assertThat(this.<List<Integer>>json(first, "$.state.feedback.requirements[*].measurement.count"))
-			.as("the server counted, though the AI said the length was missed")
+			.as("the server counts the words")
 			.containsExactly(13);
 		assertThat(text(first, "$.state.feedback.corrections[0].quote")).isEqualTo("ho andato");
 
@@ -123,9 +130,7 @@ class PracticeTests {
 		assertThat(this.<List<String>>json(second, "$.state.versions[*].text")).containsExactly(TEXT, "Il mare è bello.");
 		assertThat(read(second, "$.state.evaluation_count").toString()).isEqualTo("2");
 
-		var hint = act(second, "hint", null);
-		assertThat(text(hint, "$.state.hint")).isEqualTo("Önce nereye gittiğini yaz.");
-		assertThat(ai.lastInput("writing_hint")).contains("\"assignment\"", "\"feedback\"");
+		assertError(act(second, "hint", null), 400, "invalid_action");
 	}
 
 	@Test
@@ -221,42 +226,76 @@ class PracticeTests {
 	}
 
 	@Test
-	void finishingWithoutKeepingCountsAndDeletesTheContent() throws Exception {
+	void whatIsWrittenIsSavedAndContinuedUntilItIsFinished() throws Exception {
+		var untouched = act(create("{\"mode\": \"writing\", \"topic\": \"tatil\"}"), "generate", null);
+		assertThat(history("")).as("a task alone is nothing of the learner's").isEmpty();
+		var draft = act(untouched, "draft", TEXT);
+		var listed = user.get("/practice/history-page");
+		assertThat(text(listed, "$.items[0].status")).isEqualTo("active");
+		assertThat(text(listed, "$.items[0].title")).isEqualTo("Una giornata speciale");
+		assertThat(text(listed, "$.items[0].excerpt")).isEqualTo(TEXT);
+
+		clock.advance(Duration.ofDays(40));
+		cleanup.deleteExpired();
+		var continued = open(draft);
+		assertThat(text(continued, "$.status")).isEqualTo("active");
+		assertThat(text(continued, "$.state.draft")).isEqualTo(TEXT);
+		assertThat(this.<Boolean>json(continued, "$.state.saved_to_history")).isTrue();
+		assertThat(continued.body()).as("its task is still its title").doesNotContain("history_title");
+		assertThat(practised()).as("counted when it is finished").isZero();
+
+		var emptied = act(continued, "draft", " ");
+		assertThat(history("")).as("nothing is left of it").isEmpty();
+		assertThat(act(act(emptied, "draft", TEXT), "finish", null).statusCode()).isEqualTo(200);
+		assertThat(text(user.get("/practice/history-page"), "$.items[0].status")).isEqualTo("completed");
+		assertThat(practised()).isEqualTo(1);
+	}
+
+	@Test
+	void finishingCanBeRepeatedAfterALostAnswer() throws Exception {
 		var draft = act(create("{\"mode\": \"writing\"}"), "draft", TEXT);
 		String request = action(draft, "finish", null, UUID.randomUUID().toString());
 		var finished = send(draft, request);
 		assertThat(finished.statusCode()).as(finished.body()).isEqualTo(200);
 		assertThat(text(finished, "$.status")).isEqualTo("completed");
 		assertThat(this.<Map<?, ?>>json(finished, "$.state")).isEmpty();
-		assertThat(finished.body()).doesNotContain("archive_id");
+		assertThat(this.<Number>json(finished, "$.archive_id").longValue()).isEqualTo(id(draft));
+		assertThat(send(draft, request).body()).isEqualTo(finished.body());
 		assertThat(practised()).isEqualTo(1);
-
-		assertThat(send(draft, request).body()).as("a lost answer can be asked for again").isEqualTo(finished.body());
-		assertThat(practised()).isEqualTo(1);
-		assertError(act(finished, "finish", null), 409, "stale_session");
-		assertError(open(draft), 404, "not_found");
-		assertThat(heartbeat(draft).statusCode()).isEqualTo(204);
-		assertThat(jdbc.sql("select state::text from practice_sessions where id = ?").param(-id(draft)).query(String.class).single())
-			.isEqualTo("{}");
-		assertThat(history("").toString()).isEqualTo("[]");
+		assertError(act(finished, "finish", null), 409, "session_completed");
 
 		clock.advance(PracticeSessions.RECEIPT.plusMinutes(1));
-		assertError(send(draft, request), 404, "not_found");
+		assertError(send(draft, request), 409, "session_completed");
 		cleanup.deleteExpired();
-		assertThat(rows(draft)).isZero();
+		assertThat(open(draft).statusCode()).isEqualTo(200);
 	}
 
 	@Test
-	void emptyPracticeIsNotCounted() throws Exception {
+	void anUntouchedPracticeIsNeitherCountedNorKept() throws Exception {
+		var task = act(create("{\"mode\": \"writing\"}"), "generate", null);
+		var finished = act(task, "finish", null);
+		assertThat(finished.statusCode()).as(finished.body()).isEqualTo(200);
+		assertThat(finished.body()).doesNotContain("archive_id");
+		assertError(open(task), 404, "not_found");
+		assertThat(history("")).isEmpty();
 		assertThat(act(create("{\"mode\": \"chat\"}"), "finish", "yalnız taslak").statusCode()).isEqualTo(200);
-		assertThat(act(act(create("{\"mode\": \"writing\"}"), "generate", null), "finish", null).statusCode()).isEqualTo(200);
+		assertThat(titles("mode=chat")).as("an unsent message is still the learner's").containsExactly("yalnız taslak");
 		assertThat(practised()).isZero();
+
+		var chat = create("{\"mode\": \"chat\"}");
+		clock.advance(Duration.ofHours(23));
+		cleanup.deleteExpired();
+		assertThat(open(chat).statusCode()).as("it waits for the first words").isEqualTo(200);
+		clock.advance(Duration.ofHours(2));
+		cleanup.deleteExpired();
+		assertThat(rows(chat)).isZero();
+		assertThat(rows(task)).isZero();
 	}
 
 	@Test
 	void requestsSentTogetherFinishOnce() throws Exception {
 		var chat = act(create("{\"mode\": \"chat\"}"), "message", "Ieri sono andato al mare");
-		String request = action(chat, "archive_finish", "", UUID.randomUUID().toString());
+		String request = action(chat, "finish", "", UUID.randomUUID().toString());
 		List<Object> archived = new ArrayList<>();
 		for (var response : together(4, client -> client.post("/practice/" + id(chat) + "/actions", request))) {
 			assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
@@ -270,7 +309,7 @@ class PracticeTests {
 	@Test
 	void aKeptWritingIsInTheHistoryAndReadOnly() throws Exception {
 		var task = act(create("{\"mode\": \"writing\", \"topic\": \"tatil\"}"), "generate", null);
-		long kept = this.<Number>json(act(task, "archive_finish", TEXT), "$.archive_id").longValue();
+		long kept = this.<Number>json(act(task, "finish", TEXT), "$.archive_id").longValue();
 		assertThat(kept).isPositive();
 
 		var saved = user.get("/practice/" + kept);
@@ -294,7 +333,7 @@ class PracticeTests {
 	@Test
 	void aKeptChatCanStillBeAnalysed() throws Exception {
 		var chat = act(act(create("{\"mode\": \"chat\"}"), "message", "Ciao!"), "message", "Ieri sono andato al mare");
-		var kept = user.get("/practice/" + json(act(chat, "archive_finish", ""), "$.archive_id"));
+		var kept = user.get("/practice/" + json(act(chat, "finish", ""), "$.archive_id"));
 		assertThat(text(kept, "$.state.history_title")).as("not the greeting").isEqualTo("Ieri sono andato al mare");
 		var analysed = act(kept, "evaluate", null);
 		assertThat(analysed.statusCode()).as(analysed.body()).isEqualTo(200);
@@ -324,28 +363,33 @@ class PracticeTests {
 	}
 
 	@Test
-	void aSessionExpiresAfterHalfAnHourWithoutASignOfLife() throws Exception {
-		var chat = create("{\"mode\": \"chat\"}");
+	void aSoundPracticeExpiresAfterHalfAnHourWithoutASignOfLife() throws Exception {
+		var sound = create(SOUND);
+		assertThat(id(sound)).as("temporary sessions have a negative id").isNegative();
 		clock.advance(Duration.ofMinutes(25));
-		assertThat(heartbeat(chat).statusCode()).isEqualTo(204);
+		assertThat(heartbeat(sound).statusCode()).isEqualTo(204);
 		clock.advance(Duration.ofMinutes(25));
 		cleanup.deleteExpired();
-		assertThat(open(chat).statusCode()).isEqualTo(200);
+		assertThat(open(sound).statusCode()).isEqualTo(200);
 
 		clock.advance(Duration.ofMinutes(31));
-		assertError(heartbeat(chat), 404, "not_found");
-		assertError(open(chat), 404, "not_found");
-		assertError(act(chat, "message", "Ciao"), 404, "not_found");
-		assertError(act(chat, "finish", null), 404, "not_found");
+		assertError(heartbeat(sound), 404, "not_found");
+		assertError(open(sound), 404, "not_found");
+		assertError(act(sound, "finish", null), 404, "not_found");
 		cleanup.deleteExpired();
-		assertThat(rows(chat)).isZero();
+		assertThat(rows(sound)).isZero();
 	}
 
 	@Test
-	void leavingDeletesTheSession() throws Exception {
+	void leavingDeletesOnlyASoundPractice() throws Exception {
+		var sound = create(SOUND);
+		assertThat(user.post("/practice/" + id(sound) + "/discard", "{}").statusCode()).isEqualTo(204);
+		assertThat(rows(sound)).isZero();
 		var chat = act(create("{\"mode\": \"chat\"}"), "message", "Ciao");
-		assertThat(user.post("/practice/" + id(chat) + "/discard", "{}").statusCode()).isEqualTo(204);
-		assertThat(rows(chat)).isZero();
+		for (long left : List.of(id(chat), -id(chat))) {
+			assertThat(user.post("/practice/" + left + "/discard", "{}").statusCode()).isEqualTo(204);
+		}
+		assertThat(open(chat).statusCode()).isEqualTo(200);
 		assertThat(practised()).isZero();
 	}
 
@@ -402,7 +446,7 @@ class PracticeTests {
 		if ("chat".equals(mode)) {
 			created = act(created, "message", TEXT);
 		}
-		assertThat(act(created, "archive_finish", "chat".equals(mode) ? "" : TEXT).statusCode()).isEqualTo(200);
+		assertThat(act(created, "finish", "chat".equals(mode) ? "" : TEXT).statusCode()).isEqualTo(200);
 	}
 
 	private List<String> titles(String query) throws Exception {
@@ -451,7 +495,7 @@ class PracticeTests {
 
 	private int rows(HttpResponse<String> session) {
 		return jdbc.sql("select count(*) from practice_sessions where id = ?")
-			.param(-id(session))
+			.param(Math.abs(id(session)))
 			.query(Integer.class)
 			.single();
 	}
