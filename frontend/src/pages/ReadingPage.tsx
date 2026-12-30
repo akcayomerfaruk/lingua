@@ -1,62 +1,40 @@
-import { StudyBackControl } from '../components/StudyBackControl'
-import { TextSourceTabs } from '../components/StudyTabs'
-import { StudyPageHeading } from '../components/StudyPageHeading'
-import { MessageBook } from '../components/NotebookMessage'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useBlocker, useParams } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
+import { Link, useParams } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Modal } from '../components/Modal'
-import { ReadingNotebookSources } from '../components/ReadingNotebookSources'
-import { StudyQuestions, type QuestionChecks } from '../components/StudyQuestions'
-import { OwnPassageFields, PassageSettings } from '../components/PassageEntry'
-import { LengthField, TopicField } from '../components/SetupFields'
-import { NavigationIcon } from '../components/NavigationIcon'
-import { BackControl } from '../components/BackControl'
-import { renderStudyPassage, usePassageCollection } from '../hooks/usePassageCollection'
-import { useCurrentCourse } from '../hooks/useCurrentCourse'
-import { useWideScreen } from '../hooks/useWideScreen'
 import { ApiError } from '../api/client'
-import { readingApi, type ArchivedReading, type ReadingResult } from '../api/reading'
-import '../reading.css'
+import { readingApi, readingQuery } from '../api/reading'
+import { BackControl } from '../components/BackControl'
 import { ErrorNotice } from '../components/ErrorNotice'
+import { NavigationIcon } from '../components/NavigationIcon'
+import { MessageBook } from '../components/NotebookMessage'
+import { OwnPassageFields, PassageSettings } from '../components/PassageEntry'
 import { Preparing } from '../components/Preparing'
+import { ReadingLeaveDialog } from '../components/ReadingLeaveDialog'
+import { ReadingNotebookSources } from '../components/ReadingNotebookSources'
+import { ReadingSession } from '../components/ReadingSession'
+import { LengthField, TopicField } from '../components/SetupFields'
+import { StudyBackControl } from '../components/StudyBackControl'
+import { StudyPageHeading } from '../components/StudyPageHeading'
+import { TextSourceTabs } from '../components/StudyTabs'
+import { useLeaveBlocker } from '../hooks/useLeaveBlocker'
 import { useNotebookSources } from '../hooks/useNotebookSources'
+import { readingErrorText } from '../lib/readingErrors'
+import { scrollBehavior } from '../lib/scrollBehavior'
+import '../reading.css'
 
 const lengths = ['tiny', 'short', 'medium', 'long', 'extended']
 type ReadingPreparation = {
   text?: { title: string; passage: string; level?: string }
   questionToken?: string
 }
-/** The sentence that proves an answer, marked in the text for a while. */
-type Evidence = { index: number; quote: string; faded: boolean }
-const MARK_TIME = 10_000
-const scrollBehavior = () =>
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
 
-function putAt<T>(items: T[], index: number, value: T) {
-  const next = [...items]
-  next[index] = value
-  return next
-}
-
-export function ReadingPage({
-  courseId,
-  archive,
-  historyUrl,
-}: {
-  courseId: number
-  archive?: ArchivedReading
-  historyUrl?: string
-}) {
-  const { t, i18n } = useTranslation()
-  const course = useCurrentCourse()
-  const targetCode = course?.target_language.code
+/** The form for a new text. It stays as it was filled in while the text it made is read. */
+export function ReadingPage({ courseId }: { courseId: number }) {
+  const { t } = useTranslation()
   const { courseSlug } = useParams()
   const studyUrl = `/languages/${courseSlug}/study`
-  const archiveUrl = historyUrl ?? `${studyUrl}/reading/history`
   const qc = useQueryClient()
-  const wide = useWideScreen()
   const [entry, setEntry] = useState<'generate' | 'own'>('generate')
   const [own, setOwn] = useState('')
   const [ownTitle, setOwnTitle] = useState('')
@@ -67,73 +45,35 @@ export function ReadingPage({
   const [length, setLength] = useState('medium')
   const [theme, setTheme] = useState('auto')
   const [format, setFormat] = useState('auto')
-  const sources = useNotebookSources()
   const [customTopic, setCustomTopic] = useState(false)
-  const [openedReading, setOpenedReading] = useState<ArchivedReading | null>(null)
-  const material = archive ?? openedReading
-  const questions = material?.questions ?? []
-  const savedRun = material?.run_id
-  const [answers, setAnswers] = useState<(number | null)[]>(archive?.selections ?? [])
-  const [liveResults, setLiveResults] = useState<(ReadingResult | null)[]>([])
-  const results = archive?.results ?? liveResults
+  const sources = useNotebookSources()
   const [preparation, setPreparation] = useState<ReadingPreparation | null>(null)
-  const [checks, setChecks] = useState<QuestionChecks>({})
-  const [evidence, setEvidence] = useState<Evidence | null>(null)
   const [error, setError] = useState('')
-  const [returnPending, setReturnPending] = useState(false)
-  const runId = useRef(crypto.randomUUID())
-  const message = useCallback(
-    (e: unknown) => {
-      if (e instanceof ApiError && e.code === 'reading_length_unmet')
-        return t('reading.lengthFailed')
-      if (e instanceof ApiError && e.code === 'reading_too_short') return t('reading.tooShort')
-      if (
-        e instanceof ApiError &&
-        e.code &&
-        t(`studio.errors.${e.code}`) !== `studio.errors.${e.code}`
-      )
-        return t(`studio.errors.${e.code}`)
-      return t('studio.error')
-    },
-    [t],
-  )
-
-  const collection = usePassageCollection(courseId, material?.passage, targetCode, message)
-  const { passageRef, count, saving, saveError, setSaveError, reset } = collection
+  const [openedId, setOpenedId] = useState<string | null>(null)
+  const opened = useQuery({
+    ...readingQuery(courseId, openedId ?? ''),
+    enabled: openedId !== null,
+    // Just saved from here; the answers are written into it.
+    staleTime: Infinity,
+  })
   const hasDraft =
-    !material &&
-    ((own.trim() ? own : '') !== savedOwnDraft.text ||
-      ownTitle.trim() !== savedOwnDraft.title ||
-      scenario.trim() !== savedScenario)
-  const shouldWarn = count > 0 || hasDraft
-  const blocker = useBlocker(shouldWarn)
-  const invalidateReadingRequests = useCallback(() => {
+    (own.trim() ? own : '') !== savedOwnDraft.text ||
+    ownTitle.trim() !== savedOwnDraft.title ||
+    scenario.trim() !== savedScenario
+  // Answers to an earlier request are ignored.
+  const runId = useRef(crypto.randomUUID())
+  const invalidateRequests = useCallback(() => {
     runId.current = crypto.randomUUID()
   }, [])
-  useEffect(() => invalidateReadingRequests, [courseId, invalidateReadingRequests])
+  useEffect(() => invalidateRequests, [courseId, invalidateRequests])
 
   function returnToSetup() {
-    invalidateReadingRequests()
-    setOpenedReading(null)
+    invalidateRequests()
+    setOpenedId(null)
     setPreparation(null)
     setError('')
-    setAnswers([])
-    setLiveResults([])
-    setChecks({})
-    setEvidence(null)
-    reset()
-    setReturnPending(false)
     window.scrollTo({ top: 0 })
   }
-  useEffect(() => {
-    if (!shouldWarn) return
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault()
-      event.returnValue = ''
-    }
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [shouldWarn])
 
   async function start(pending: ReadingPreparation = {}) {
     const requestRun = runId.current
@@ -175,13 +115,11 @@ export function ReadingPage({
       })
       if (saved.run_id !== requestRun)
         throw new Error('Reading archive response did not match the request')
-      qc.setQueryData(['reading-archive', courseId, saved.run_id], saved)
+      qc.setQueryData(readingQuery(courseId, saved.run_id).queryKey, saved)
       void qc.invalidateQueries({ queryKey: ['reading-history', courseId] })
       if (runId.current !== requestRun) return
-      setOpenedReading(saved)
+      setOpenedId(saved.run_id)
       setPreparation(null)
-      setAnswers(saved.selections)
-      setLiveResults(saved.results)
       if (entry === 'own') setSavedOwnDraft({ text: own, title: ownTitle.trim() })
       else if (customTopic) setSavedScenario(scenario.trim())
       window.scrollTo({ top: 0, behavior: scrollBehavior() })
@@ -189,93 +127,29 @@ export function ReadingPage({
       if (runId.current !== requestRun) return
       if (questionToken && e instanceof ApiError && e.code === 'invalid_selection')
         setPreparation({ text })
-      setError(questionToken ? t('reading.history.saveError') : message(e))
+      setError(questionToken ? t('reading.history.saveError') : readingErrorText(t, e))
     }
   }
 
-  async function checkAnswer(index: number) {
-    const option = answers[index]
-    if (!savedRun || option == null || checks[index]?.pending || results[index]) return
-    const requestRun = runId.current
-    setChecks((current) => ({ ...current, [index]: { pending: true } }))
-    try {
-      const { result } = await readingApi.answer(courseId, savedRun, index, option)
-      const archiveKey = ['reading-archive', courseId, savedRun]
-      await qc.cancelQueries({ queryKey: archiveKey })
-      qc.setQueryData<ArchivedReading>(
-        archiveKey,
-        (current) =>
-          current && {
-            ...current,
-            results: putAt(current.results, index, result),
-            selections: putAt(current.selections, index, result.selected),
-          },
-      )
-      void qc.invalidateQueries({ queryKey: ['reading-history', courseId] })
-      void qc.invalidateQueries({ queryKey: ['languages', courseId] })
-      if (runId.current !== requestRun) return
-      if (!archive) setLiveResults((current) => putAt(current, index, result))
-      setAnswers((current) => putAt(current, index, result.selected))
-      setChecks((current) => ({ ...current, [index]: { pending: false } }))
-    } catch (e) {
-      if (runId.current === requestRun)
-        setChecks((current) => ({ ...current, [index]: { pending: false, error: message(e) } }))
-    }
-  }
-
-  function leaveReading() {
-    if (returnPending) returnToSetup()
-    else if (blocker.state === 'blocked') blocker.proceed()
-  }
-
-  // Every press sets a new object, so the time starts again.
-  useEffect(() => {
-    if (!evidence || evidence.faded) return
-    const timer = setTimeout(() => setEvidence({ ...evidence, faded: true }), MARK_TIME)
-    return () => clearTimeout(timer)
-  }, [evidence])
-
-  function showEvidence(index: number, quote: string) {
-    setEvidence({ index, quote, faded: false })
-    requestAnimationFrame(() => {
-      const marked = passageRef.current?.querySelector('mark')
-      marked?.focus({ preventScroll: true })
-      marked?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })
-    })
-  }
-
-  function returnToQuestion(index: number) {
-    const answer = document.getElementById(`reading-questions-feedback-${index}`)
-    setEvidence(null)
-    answer?.focus({ preventScroll: true })
-    answer?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })
-  }
-
-  const invalidNotebook = entry === 'generate' && sources.incomplete
-  const wordCount = material?.passage.trim().split(/\s+/u).length ?? 0
+  if (openedId && opened.data)
+    return (
+      <ReadingSession
+        key={openedId}
+        courseId={courseId}
+        reading={opened.data}
+        onBack={returnToSetup}
+      />
+    )
+  const incomplete = entry === 'own' ? !own.trim() : sources.incomplete
   return (
-    <div
-      className={`reading-page${material ? ' reading-session-page' : ' study-preparation'}`}
-      data-study-mode="reading"
-    >
+    <div className="reading-page study-preparation" data-study-mode="reading">
+      <DraftGuard active={hasDraft} />
       {preparation ? (
         <BackControl className="study-back" onClick={returnToSetup}>
           {t('common.back')}
         </BackControl>
-      ) : material && !archive ? (
-        <BackControl
-          className="study-back"
-          onClick={() => {
-            if (shouldWarn) {
-              setSaveError('')
-              setReturnPending(true)
-            } else returnToSetup()
-          }}
-        >
-          {t('common.back')}
-        </BackControl>
       ) : (
-        <StudyBackControl to={archive ? archiveUrl : studyUrl} />
+        <StudyBackControl to={studyUrl} />
       )}
       {preparation ? (
         error ? (
@@ -304,7 +178,7 @@ export function ReadingPage({
             )}
           />
         )
-      ) : !material ? (
+      ) : (
         <div className="study-tabbed">
           <StudyPageHeading
             title={t('studio.modes.reading')}
@@ -312,7 +186,7 @@ export function ReadingPage({
             icon="reading"
             tabs={<TextSourceTabs value={entry} onChange={setEntry} controls="reading-setup" />}
           >
-            <Link className="btn-secondary spread-action" to={archiveUrl}>
+            <Link className="btn-secondary spread-action" to={`${studyUrl}/reading/history`}>
               <NavigationIcon name="journal" />
               {t('reading.history.title')}
             </Link>
@@ -358,7 +232,7 @@ export function ReadingPage({
             <footer className="reading-setup-footer">
               <button
                 className="btn-primary spread-action"
-                disabled={invalidNotebook || (entry === 'own' && !own.trim())}
+                disabled={incomplete}
                 onClick={() => void start()}
               >
                 {t('reading.start')}
@@ -367,137 +241,14 @@ export function ReadingPage({
             </footer>
           </section>
         </div>
-      ) : (
-        <div className="open-book is-even reading-book">
-          <article className="book-side is-plain">
-            <div className="book-follow">
-              <header className="reading-session-title">
-                <p className="book-kicker">
-                  {material.level && (
-                    <span
-                      className="reading-paper-level session-status notebook-entry-chip"
-                      aria-label={`${t('reading.level')} ${material.level}`}
-                    >
-                      {material.level}
-                    </span>
-                  )}
-                  <span>{t('reading.wordCount', { count: wordCount })}</span>
-                  {archive && (
-                    <time dateTime={archive.finished_at}>
-                      {new Intl.DateTimeFormat(i18n.resolvedLanguage, {
-                        dateStyle: 'medium',
-                      }).format(new Date(archive.finished_at))}
-                    </time>
-                  )}
-                </p>
-                <h1
-                  className="session-title"
-                  lang={material.level ? targetCode : undefined}
-                  dir="auto"
-                >
-                  {material.title}
-                </h1>
-              </header>
-              <div
-                className={`reading-passage ${evidence?.faded ? 'is-mark-faded' : ''}`}
-                lang={targetCode}
-                dir="auto"
-                ref={passageRef}
-                tabIndex={0}
-              >
-                {renderStudyPassage(material.passage, evidence?.quote)}
-              </div>
-              {!wide && evidence && !evidence.faded && (
-                <button
-                  type="button"
-                  className="btn-secondary reading-evidence-return"
-                  onClick={() => returnToQuestion(evidence.index)}
-                >
-                  <NavigationIcon name="down" />
-                  {t('reading.backToQuestion')}
-                </button>
-              )}
-            </div>
-          </article>
-          <section className="book-page">
-            <div className="book-follow">
-              <div className="book-heading">
-                <h2>{t('reading.questions')}</h2>
-                {collection.button}
-              </div>
-              <StudyQuestions
-                id="reading-questions"
-                questions={questions}
-                results={results}
-                answers={answers}
-                checks={checks}
-                targetCode={targetCode}
-                disabled={!savedRun}
-                onChoose={(index, option) => setAnswers((v) => putAt(v, index, option))}
-                checkAnswer={checkAnswer}
-                showEvidence={showEvidence}
-              />
-            </div>
-          </section>
-        </div>
-      )}
-      {collection.controls}
-      {(blocker.state === 'blocked' || returnPending) && (
-        <Modal
-          title={t(count ? 'reading.unsavedTitle' : 'reliability.discardDraft')}
-          onClose={() => {
-            if (!saving) {
-              setReturnPending(false)
-              blocker.reset?.()
-            }
-          }}
-          className="reading-dialog"
-        >
-          <p>
-            {count
-              ? t('reading.unsavedHint', { count: count })
-              : t(material ? 'reliability.leaveHint' : 'reliability.unsaved')}
-          </p>
-          {saveError && <ErrorNotice>{saveError}</ErrorNotice>}
-          <div className="reading-exit-actions">
-            {count > 0 && (
-              <button
-                className="btn-ghost"
-                disabled={saving}
-                onClick={() => {
-                  setReturnPending(false)
-                  blocker.reset?.()
-                }}
-              >
-                {t('reading.return')}
-              </button>
-            )}
-            <button className="btn-secondary" disabled={saving} onClick={leaveReading}>
-              {t('reading.discardExit')}
-            </button>
-            {count > 0 ? (
-              <button
-                className="btn-primary"
-                disabled={saving}
-                onClick={() => void collection.save(leaveReading)}
-              >
-                {t('reading.saveNotebook')}
-              </button>
-            ) : (
-              <button
-                className="btn-primary"
-                disabled={saving}
-                onClick={() => {
-                  setReturnPending(false)
-                  blocker.reset?.()
-                }}
-              >
-                {t('reading.return')}
-              </button>
-            )}
-          </div>
-        </Modal>
       )}
     </div>
   )
+}
+
+/** Apart from the page, because the text that is read asks questions of its own. */
+function DraftGuard({ active }: { active: boolean }) {
+  const blocker = useLeaveBlocker(active)
+  if (blocker.state !== 'blocked') return null
+  return <ReadingLeaveDialog onStay={() => blocker.reset()} onLeave={() => blocker.proceed()} />
 }

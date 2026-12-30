@@ -1,3 +1,4 @@
+import { queryOptions } from '@tanstack/react-query'
 import { api } from './client'
 
 export type ReadingKind = 'word' | 'phrase' | 'topic'
@@ -109,3 +110,12 @@ export const readingApi = {
   revise: (id: number, token: string, changes: ReadingRevision) =>
     api.post<ReadingCandidate>(`${path(id)}/revise`, { token, ...changes }),
 }
+
+/** One saved reading with the answers given so far. */
+export const readingQuery = (courseId: number, runId: string) =>
+  queryOptions({
+    queryKey: ['reading-archive', courseId, runId],
+    queryFn: ({ signal }) => readingApi.openHistory(courseId, runId, signal),
+    enabled: courseId > 0,
+    retry: false,
+  })

@@ -36,7 +36,7 @@ export function renderStudyPassage(passage: string, quote?: string) {
 
 export function usePassageCollection(
   courseId: number,
-  passage: string | undefined,
+  passage: string,
   targetCode: string | undefined,
   message: (error: unknown) => string,
   enabled = true,
@@ -65,16 +65,8 @@ export function usePassageCollection(
   }, [])
   useEffect(() => invalidateAnalysis, [courseId, passage, invalidateAnalysis])
 
-  function reset() {
-    invalidateAnalysis()
-    setCollected([])
-    setReview(false)
-    setSelection(null)
-    setSaveError('')
-  }
-
   useEffect(() => {
-    if (!passage || !enabled) return
+    if (!enabled) return
     const capture = () => {
       const selected = window.getSelection()
       const p = passageRef.current
@@ -117,7 +109,6 @@ export function usePassageCollection(
   }, [passage, enabled])
 
   async function explain(selected: ReadingSelection) {
-    if (!passage) return
     const request = ++analysisRequest.current
     const key = `${selected.start}:${selected.end}`
     const cached = analysisCache.current.get(key)
@@ -288,7 +279,6 @@ export function usePassageCollection(
     saveError,
     setSaveError,
     save,
-    reset,
     button,
     controls,
   }

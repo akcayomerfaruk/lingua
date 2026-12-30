@@ -1,9 +1,9 @@
 import { MessageBook } from '../components/NotebookMessage'
 import { useDeferredValue, useState } from 'react'
-import { keepPreviousData, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { readingApi } from '../api/reading'
+import { readingApi, readingQuery } from '../api/reading'
 import { ApiError } from '../api/client'
 import {
   HistoryBook,
@@ -11,12 +11,12 @@ import {
   type HistoryRecord,
   type HistoryMessage,
 } from '../components/HistoryBook'
+import { ReadingSession } from '../components/ReadingSession'
 import { StudyBackControl } from '../components/StudyBackControl'
 import { useConfirm } from '../hooks/useConfirm'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
 import { useOperationNotification } from '../hooks/useOperationNotification'
 import { LIST_START } from '../lib/scrollHistory'
-import { ReadingPage } from './ReadingPage'
 
 export function ReadingHistoryPage({ courseId }: { courseId: number }) {
   const { courseSlug } = useParams()
@@ -39,14 +39,6 @@ export function ReadingHistoryPage({ courseId }: { courseId: number }) {
   return <ReadingHistoryList courseId={courseId} base={base} />
 }
 
-const readingQuery = (courseId: number, id: string) =>
-  queryOptions({
-    queryKey: ['reading-archive', courseId, id],
-    queryFn: ({ signal }) => readingApi.openHistory(courseId, id, signal),
-    enabled: courseId > 0,
-    retry: false,
-  })
-
 function ReadingFromHistory({
   courseId,
   id,
@@ -59,7 +51,7 @@ function ReadingFromHistory({
   const { t } = useTranslation()
   const reading = useQuery(readingQuery(courseId, id))
   if (reading.data)
-    return <ReadingPage courseId={courseId} archive={reading.data} historyUrl={historyUrl} />
+    return <ReadingSession courseId={courseId} reading={reading.data} historyUrl={historyUrl} />
   const error = reading.error
   const missing = error instanceof ApiError && (error.status === 404 || error.status === 422)
   return (
@@ -119,7 +111,7 @@ function ReadingHistoryList({ courseId, base }: { courseId: number; base: string
     setRemoving(true)
     try {
       await readingApi.deleteHistory(courseId, item.id)
-      qc.removeQueries({ queryKey: ['reading-archive', courseId, item.id] })
+      qc.removeQueries({ queryKey: readingQuery(courseId, item.id).queryKey })
       await qc.invalidateQueries({ queryKey: key })
     } catch {
       notify(t('reading.history.deleteError'), 'error')

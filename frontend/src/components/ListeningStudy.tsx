@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { useBlocker } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { ApiError, fetchFile } from '../api/client'
@@ -10,6 +9,7 @@ import {
   practicePath,
   type PracticeSession,
 } from '../api/practice'
+import { useLeaveBlocker } from '../hooks/useLeaveBlocker'
 import { renderStudyPassage, usePassageCollection } from '../hooks/usePassageCollection'
 import { useCurrentCourse } from '../hooks/useCurrentCourse'
 import { useSpokenSentence } from '../hooks/useSpokenSentence'
@@ -80,7 +80,7 @@ export function ListeningStudy({
     active: tab === 'text',
   })
   const hasUnsaved = count > 0 || progressError
-  const blocker = useBlocker(hasUnsaved)
+  const blocker = useLeaveBlocker(hasUnsaved)
   const results = material.questions.map((question, index): StudyAnswer | null => {
     const result = state.results?.[index] ?? state.listening_checks?.[index]
     return result
@@ -99,15 +99,6 @@ export function ListeningStudy({
       mounted.current = false
     }
   }, [])
-  useEffect(() => {
-    if (!hasUnsaved) return
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault()
-      event.returnValue = ''
-    }
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [hasUnsaved])
   useEffect(() => {
     if (!initial.has_audio) return
     const controller = new AbortController()
