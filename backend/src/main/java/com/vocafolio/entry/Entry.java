@@ -113,6 +113,10 @@ abstract class Entry {
 		return uid;
 	}
 
+	Long getNotebookId() {
+		return notebookId;
+	}
+
 	Level getLevel() {
 		return level;
 	}

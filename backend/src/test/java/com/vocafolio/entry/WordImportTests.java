@@ -55,6 +55,28 @@ class WordImportTests {
 	}
 
 	@Test
+	void importedWordIsTheSameAsOneAddedByHand() throws Exception {
+		int label = user.label("word", "Hayvan");
+		String details = """
+				"phonetic": "a", "phonetic_native": "b", "pronunciation_note_native": "c", "part_of_speech": "noun",
+				"level": "A1", "definition_target": "d", "example_sentence": "e", "example_translation": "f",
+				"synonyms": "g", "antonyms": "h", "word_family": "i\"""";
+		int byHand = user.word("gatto", "kedi", details, label);
+
+		var imported = importRows("",
+				"{\"action\": \"create\", \"word\": " + EntryClient.wordJson("gatto", "kedi", details, label) + "}");
+
+		assertThat(this.<Integer>json(imported, "$.created")).as(imported.body()).isEqualTo(1);
+		List<Map<String, Object>> words = json(user.get("/words?sort=created_desc"), "$.items[*]");
+		Map<String, Object> expected = json(user.get("/words/" + byHand), "$");
+		Map<String, Object> actual = json(user.get("/words/" + words.getFirst().get("id")), "$");
+		assertThat(actual.get("id")).isNotEqualTo(byHand);
+		assertThat(actual).usingRecursiveComparison()
+			.ignoringFields("id", "uid", "created_at", "updated_at")
+			.isEqualTo(expected);
+	}
+
+	@Test
 	void existingLabelIsReusedIgnoringCase() throws Exception {
 		int label = user.label("word", "Çiçek");
 

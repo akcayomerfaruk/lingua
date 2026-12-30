@@ -30,6 +30,8 @@ class WordImportService {
 
 	private final WordRepository words;
 
+	private final NewEntries newEntries;
+
 	private final LabelRepository labels;
 
 	private final LabelSelection labelSelection;
@@ -40,10 +42,12 @@ class WordImportService {
 
 	private final Clock clock;
 
-	WordImportService(NotebookAccess notebooks, WordRepository words, LabelRepository labels,
-			LabelSelection labelSelection, RowValidator validator, EditGuard guard, Clock clock) {
+	WordImportService(NotebookAccess notebooks, WordRepository words, NewEntries newEntries,
+			LabelRepository labels, LabelSelection labelSelection, RowValidator validator, EditGuard guard,
+			Clock clock) {
 		this.notebooks = notebooks;
 		this.words = words;
+		this.newEntries = newEntries;
 		this.labels = labels;
 		this.labelSelection = labelSelection;
 		this.validator = validator;
@@ -84,9 +88,16 @@ class WordImportService {
 		Label common = checked.isEmpty() || request.labelName() == null || request.labelName().isBlank() ? null
 				: labelSelection.findOrCreate(notebookId, LabelScope.WORD, request.labelName(), request.labelColor());
 		Instant now = clock.instant();
-		List<Word> changed = checked.stream().map(row -> row.apply(notebookId, common, now)).toList();
-		words.saveAllAndFlush(changed);
-		return new WordImportResponse(checked.size() - replaced.size(), replaced.size(), errors,
+		List<Word> created = new ArrayList<>();
+		for (CheckedRow row : checked) {
+			Word word = row.apply(notebookId, common, now);
+			if (row.existing() == null) {
+				created.add(word);
+			}
+		}
+		words.flush();
+		newEntries.addWords(created);
+		return new WordImportResponse(created.size(), replaced.size(), errors,
 				common == null ? null : LabelResponse.of(common));
 	}
 

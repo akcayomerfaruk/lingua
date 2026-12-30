@@ -27,16 +27,19 @@ class TopicImportService {
 
 	private final TopicRepository topics;
 
+	private final NewEntries newEntries;
+
 	private final LabelSelection labels;
 
 	private final RowValidator validator;
 
 	private final Clock clock;
 
-	TopicImportService(NotebookAccess notebooks, TopicRepository topics, LabelSelection labels,
-			RowValidator validator, Clock clock) {
+	TopicImportService(NotebookAccess notebooks, TopicRepository topics, NewEntries newEntries,
+			LabelSelection labels, RowValidator validator, Clock clock) {
 		this.notebooks = notebooks;
 		this.topics = topics;
+		this.newEntries = newEntries;
 		this.labels = labels;
 		this.validator = validator;
 		this.clock = clock;
@@ -70,7 +73,7 @@ class TopicImportService {
 
 		Map<String, Label> labelsByName = labels(notebookId, accepted);
 		Instant now = clock.instant();
-		topics.saveAllAndFlush(accepted.stream()
+		newEntries.addTopics(accepted.stream()
 			.map(row -> new Topic(notebookId, row.title(), row.description(), row.level(),
 					row.labels().stream().map(name -> labelsByName.get(key(name))).toList(), now))
 			.toList());
