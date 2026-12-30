@@ -11,7 +11,7 @@ import { SpeakButton } from './SpeakButton'
 
 /** The word or topic as it looks everywhere: name, sound and meaning. A tinted card in dialogs and
  *  previews; written straight on the page of the open notebook. */
-export function EntryCard({
+function EntryCard({
   title,
   titleId,
   lang,

@@ -6,7 +6,7 @@ import type { Language, LanguageBrief } from '../types'
 import { useCatalog, useCreateLanguage } from '../hooks/useLanguages'
 import { useConfirm } from '../hooks/useConfirm'
 import { DraftContext, useDraftGuard } from '../hooks/useDraftGuard'
-import { translateApiError } from '../lib/apiErrors'
+import { errorText } from '../lib/apiErrors'
 import { LanguagePicker } from './LanguagePicker'
 import { LoadingState } from './LoadingBar'
 import { NotebookCover } from './NotebookCover'
@@ -337,9 +337,7 @@ function CourseForm({
         </fieldset>
         {!!error && (
           <p ref={serverError} tabIndex={-1} role="alert" className="notebook-field-error">
-            {error instanceof Error && translateApiError(t, error) === error.message
-              ? t('notebookLibrary.createFailed')
-              : translateApiError(t, error)}
+            {errorText(t, error) ?? t('notebookLibrary.createFailed')}
           </p>
         )}
       </form>

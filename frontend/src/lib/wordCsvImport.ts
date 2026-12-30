@@ -7,7 +7,7 @@ import { LEVELS, PARTS_OF_SPEECH } from './entryOptions'
 import type { WordCsvSchema } from './wordCsvSchema'
 import type { WordLevel } from '../types'
 
-// LLM ciktilarindaki suslemeleri temizler: "Verb (Fiil)" -> "Verb", "Preposition / Adverb (...)" -> "Preposition".
+// Files written by a chatbot decorate the type: "Verb (Fiil)", "Preposition / Adverb (...)".
 function cleanPosText(raw: string): string {
   const noParens = raw.replace(/\s*\([^)]*\)\s*$/, '').trim()
   const firstSegment = noParens.split('/')[0]
@@ -15,11 +15,11 @@ function cleanPosText(raw: string): string {
 }
 
 export interface ParsedWordRow {
-  row: number // 1-tabanli, baslik haric veri satiri sirasi (hata mesajlarinda kullanilir)
+  row: number // counted from 1 without the header, for the messages
   data: WordInput
 }
 
-export interface ParseWordsCsvResult {
+interface ParseWordsCsvResult {
   rows: ParsedWordRow[]
   errors: { row: number; message: string }[]
   fatalError?: string
@@ -52,9 +52,8 @@ export function parseWordsCsv(
   }
   const sourceColumns = schema.headers.map((_, index) => indices.indexOf(index))
 
-  // Cevrilmis tur etiketi -> backend'in bekledigi ham anahtar (orn. "İsim" -> "noun").
-  // Aktif arayuz dili ne olursa olsun, dosya hangi dilde yazilmis olursa olsun eslessin diye
-  // TUM desteklenen dillerin cevirileri taranir (i18next 'lng' override'i ile).
+  // The type can be written in any interface language, whichever one is in use:
+  // "İsim" becomes "noun".
   const posReverse = new Map<string, string>()
   for (const key of PARTS_OF_SPEECH) {
     posReverse.set(key, key)
@@ -73,11 +72,10 @@ export function parseWordsCsv(
     const source = dataRows[i]
     const cells = sourceColumns.map((index) => source[index] ?? '')
     const rowNum = i + 1
-    if (cells.every((c) => c.trim() === '')) continue // tamamen bos satir: sessizce atla
+    if (cells.every((c) => c.trim() === '')) continue
 
     if (source.length !== header.length) {
-      // Muhtemelen sadece bos kalan sondaki hucreler kaldirilmis (virgul eksik): tum dosyayi
-      // iptal etmek yerine sadece bu satiri atla, digerlerini islemeye devam et.
+      // Probably the empty cells at the end were dropped. Only this row is skipped.
       errors.push({ row: rowNum, message: t('words.importErrorTooFewColumns') })
       continue
     }

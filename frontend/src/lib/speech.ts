@@ -1,9 +1,7 @@
 import { claimPlayback, releasePlayback } from './playback'
 
-// Tarayicinin yerlesik TTS'i (Web Speech API) ile kelime seslendirme.
-// Kelimenin sozlukte olmasi gerekmez: utterance.lang hangi dilin fonetik
-// motorunun kullanilacagini belirler, kullanicinin girdigi HER metin o dilin
-// okuma kurallarina gore seslendirilir. Ucretsiz, dis servis yok, offline calisir.
+// Reads text aloud with the voices of the browser: free, offline and for any text.
+// The language decides which voice and which reading rules are used.
 
 const BCP47: Record<string, string> = {
   tr: 'tr-TR',
@@ -31,31 +29,31 @@ function loadVoices(): SpeechSynthesisVoice[] {
   return cachedVoices
 }
 
-// Chrome seslerini async yukler; listeyi bastan isit ve degisince tazele.
+// Chrome loads its voices late, so ask early and again when they change.
 if (typeof speechSynthesis !== 'undefined') {
   loadVoices()
   speechSynthesis.addEventListener?.('voiceschanged', () => loadVoices())
 }
 
-export function pickVoice(code: string): SpeechSynthesisVoice | null {
+function pickVoice(code: string): SpeechSynthesisVoice | null {
   const target = normalizeTag(bcp47(code))
   const prefix = target.split('-')[0]
   const candidates = loadVoices().filter((v) => normalizeTag(v.lang).startsWith(prefix))
   if (candidates.length === 0) return null
   const exact = candidates.filter((v) => normalizeTag(v.lang) === target)
   const pool = exact.length > 0 ? exact : candidates
-  // Edge'in "Natural" sesleri belirgin sekilde daha iyi; yoksa varsayilan ses.
+  // The "Natural" voices of Edge are clearly better; otherwise the default one.
   return pool.find((v) => /natural/i.test(v.name)) ?? pool.find((v) => v.default) ?? pool[0]
 }
 
-// Ad-hoc/uydurma dillerde (orn. katalog disi 'ielts') ses bulunmaz; buton gizlenir.
+// Some languages have no voice; the button is hidden then.
 export function canSpeak(code: string): boolean {
   return pickVoice(code) !== null
 }
 
-// Hizlar kullanici geri bildirimiyle ayarlandi: TTS'in "1.0"i dogal konusmadan
-// hizli algilaniyor; 0.55 taban hizdir. UI carpanlari bu tabana uygulanir.
-export const NORMAL_RATE = 0.55
+// Set after feedback: the 1.0 of the browser sounds faster than natural speech, so 0.55 is
+// the base speed, and the choices on the page multiply it.
+const NORMAL_RATE = 0.55
 // Direct word/sentence buttons: normal playback and half of that same baseline.
 export const SPEECH_BUTTON_RATES = [1, 0.5] as const
 export type SpeechPhase = 'idle' | 'speaking' | 'paused' | 'error'

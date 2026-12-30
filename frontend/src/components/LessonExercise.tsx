@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ContextLesson, LessonFeedback } from '../api/learningPath'
+import type { Lesson, LessonQuestion } from '../api/learningPath'
 import type { LessonAct } from './NotebookLesson'
 import { SpeakButton } from './SpeakButton'
 import { LessonSuggestions } from './LessonSuggestions'
@@ -9,21 +9,16 @@ import { langNameWithin } from '../lib/langName'
 import { focusStudy } from '../lib/studyFocus'
 import { NavigationIcon } from './NavigationIcon'
 
-function FeedbackDetails({
-  feedback,
-  langCode,
-}: {
-  feedback: LessonFeedback | null
-  langCode: string
-}) {
+type Judgement = NonNullable<LessonQuestion['result']>['judgement']
+
+function JudgementDetails({ judgement, langCode }: { judgement: Judgement; langCode: string }) {
   const { t } = useTranslation()
-  if (!feedback) return null
   return (
     <>
-      {feedback.explanation && <p className="study-result-explanation">{feedback.explanation}</p>}
-      {!!feedback.issues?.length && (
+      {judgement.explanation && <p className="study-result-explanation">{judgement.explanation}</p>}
+      {!!judgement.issues?.length && (
         <ul className="lesson-feedback-issues">
-          {feedback.issues.map((issue, index) => (
+          {judgement.issues.map((issue, index) => (
             <li key={index}>
               <strong>{t(`lessonNotebook.issue.${issue.kind}`)}</strong>
               {(issue.original || issue.replacement) && (
@@ -51,7 +46,7 @@ export function LessonExercise({
   hint,
 }: {
   courseId: number
-  lesson: ContextLesson
+  lesson: Lesson
   langCode: string
   busyAction: string | null
   act: LessonAct
@@ -59,10 +54,12 @@ export function LessonExercise({
   hint?: ReactNode
 }) {
   const { t, i18n } = useTranslation()
-  const { exercise, stage, feedback } = lesson
+  const { exercise, stage, progress } = lesson
   const { draft, setDraft, placedWord } = useLessonDraft(exercise)
   const { answer, order } = draft
   const result = exercise?.result
+  const judgement = result?.judgement
+  const arranging = stage === 'arrange'
   const resultRef = useRef<HTMLElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const checkButton = useRef<HTMLButtonElement>(null)
@@ -70,13 +67,13 @@ export function LessonExercise({
   const selected = useRef(new Map<number, HTMLButtonElement>())
   const pendingFocus = useRef<(() => void) | null>(null)
   const busy = !!busyAction
-  const canEdit = !busyAction || busyAction === 'help'
-  const stageComplete = (lesson.progress?.[stage - 1] ?? 0) >= 5
+  const canEdit = !busyAction || busyAction === 'hint'
+  const stageComplete = (arranging ? progress.arranged : progress.written) >= 5
   // The studied word or structure is right and only something small beside it is not.
-  const focusRight = result?.verdict === 'focus_correct'
+  const focusRight = judgement?.verdict === 'focus_correct'
   const correct =
-    result?.verdict === 'correct' || result?.verdict === 'valid_alternative' || focusRight
-  const hasNote = correct && !!feedback?.issues?.length
+    judgement?.verdict === 'correct' || judgement?.verdict === 'valid_alternative' || focusRight
+  const hasNote = correct && !!judgement?.issues?.length
   useEffect(() => {
     if (result || exercise?.revealed) focusStudy(resultRef.current)
   }, [result, exercise?.revealed])
@@ -93,9 +90,9 @@ export function LessonExercise({
   if (!exercise) return null
   // Only as long as the words before them stay where they were.
   const standsRight = (position: number) =>
-    !!lesson.retry &&
-    position < lesson.retry.right.length &&
-    order.slice(0, position + 1).every((index, i) => index === lesson.retry!.right[i])
+    !!exercise.retry &&
+    position < exercise.retry.right.length &&
+    order.slice(0, position + 1).every((index, i) => index === exercise.retry!.right[i])
   function add(index: number, keyboard: boolean) {
     if (keyboard)
       pendingFocus.current = () => {
@@ -119,7 +116,7 @@ export function LessonExercise({
   }
   const resultTitle = t(
     focusRight
-      ? lesson.content.kind === 'topic'
+      ? lesson.kind === 'topic'
         ? 'studyFlow.topicRight'
         : 'studyFlow.wordRight'
       : correct
@@ -129,11 +126,11 @@ export function LessonExercise({
         : 'studyFlow.incorrectTitle',
   )
   // Right words need no second version; a mistake or a slip is shown beside its correction.
-  const reference = correct && !focusRight ? feedback?.corrected : feedback?.expected
+  const reference = correct && !focusRight ? judgement?.corrected : result?.expected
   const continueLabel = !correct
     ? 'studyFlow.newQuestion'
     : stageComplete
-      ? stage === 1
+      ? arranging
         ? 'studyFlow.nextStage'
         : 'studyFlow.finishStage'
       : 'studyFlow.continue'
@@ -167,9 +164,9 @@ export function LessonExercise({
               </div>
             </div>
             <span className="study-builder-heading">
-              {t(!correct && stage === 1 ? 'studyFlow.yourAttempt' : 'studyFlow.yourSentence')}
+              {t(!correct && arranging ? 'studyFlow.yourAttempt' : 'studyFlow.yourSentence')}
             </span>
-            {correct && stage === 1 ? (
+            {correct && arranging ? (
               <div
                 data-lesson-sentence
                 className="study-result-words"
@@ -188,7 +185,7 @@ export function LessonExercise({
                 {result.answer}
               </p>
             )}
-            <FeedbackDetails feedback={feedback} langCode={langCode} />
+            <JudgementDetails judgement={result.judgement} langCode={langCode} />
             {reference ? (
               <div className="study-result-reference">
                 <span className="study-builder-heading">
@@ -215,11 +212,11 @@ export function LessonExercise({
                 </div>
               )
             )}
-            {!!feedback?.suggestions?.length && feedback.expected && (
+            {!!result.judgement.suggestions?.length && (
               <LessonSuggestions
                 courseId={courseId}
-                suggestions={feedback.suggestions}
-                sentence={feedback.expected}
+                suggestions={result.judgement.suggestions}
+                sentence={result.expected}
                 target={langCode}
                 disabled={busy}
               />
@@ -243,9 +240,9 @@ export function LessonExercise({
       ) : (
         <>
           <p className="studio-note lesson-instruction">
-            {t(stage === 1 ? 'studyFlow.arrangeHint' : 'studyFlow.writeHint')}
+            {t(arranging ? 'studyFlow.arrangeHint' : 'studyFlow.writeHint')}
           </p>
-          {stage === 1 ? (
+          {arranging ? (
             <>
               <section className={`study-sentence-builder ${order.length ? 'has-words' : ''}`}>
                 <div className="study-builder-heading">
@@ -331,13 +328,13 @@ export function LessonExercise({
               />
             </label>
           )}
-          {feedback?.verdict === 'uncertain' && (
+          {exercise.uncounted === 'unclear' && (
             <aside className="study-feedback" role="status">
               <strong>{t('path.verdicts.uncertain')}</strong>
-              <p>{feedback.explanation || t('lessonNotebook.uncertainHint')}</p>
+              <p>{t('lessonNotebook.uncertainHint')}</p>
             </aside>
           )}
-          {feedback?.verdict === 'other_language' && (
+          {exercise.uncounted === 'other_language' && (
             <aside className="study-feedback" role="status">
               <strong>
                 {t('studyFlow.writeInLanguage', {
@@ -347,10 +344,10 @@ export function LessonExercise({
               <p>{t('studyFlow.writeInLanguageHint')}</p>
             </aside>
           )}
-          {lesson.retry && feedback?.verdict !== 'other_language' && (
+          {exercise.retry && exercise.uncounted !== 'other_language' && (
             <aside className="study-feedback" role="status">
-              <p>{lesson.retry.hint || t(`lessonNotebook.retryHint.${lesson.retry.kind}`)}</p>
-              {lesson.retry.right.length > 0 && (
+              <p>{exercise.retry.hint || t(`lessonNotebook.retryHint.${exercise.retry.kind}`)}</p>
+              {exercise.retry.right.length > 0 && (
                 <p className="study-right-words">{t('studyFlow.rightWords')}</p>
               )}
             </aside>
@@ -363,10 +360,10 @@ export function LessonExercise({
           <button
             className="btn-primary study-continue"
             disabled={busy}
-            onClick={() => void act(result ? 'next' : 'replace')}
+            onClick={() => void act('next')}
           >
             {t(
-              busyAction === 'next' || busyAction === 'replace'
+              busyAction === 'next'
                 ? 'lessonNotebook.nextPending'
                 : result
                   ? continueLabel
@@ -379,19 +376,19 @@ export function LessonExercise({
             <button
               className="btn-secondary lesson-hint-button"
               disabled={busy || stageComplete || !exercise.hints_left}
-              aria-busy={busyAction === 'help'}
-              onClick={() => void act('help', '', order)}
+              aria-busy={busyAction === 'hint'}
+              onClick={() => void act('hint', arranging ? { order } : {})}
             >
               <NavigationIcon name="hint" />
               <span>
                 {t(
-                  busyAction === 'help' && stage === 2 && !exercise.hint
+                  busyAction === 'hint' && !arranging && !exercise.hint
                     ? 'lessonNotebook.hintPending'
                     : 'studyFlow.hint',
                 )}
               </span>
               {/* When writing, how many parts can be opened is known once they are there. */}
-              {(stage === 1 || exercise.hint) && (
+              {(arranging || exercise.hint) && (
                 <span className="lesson-hints-left">
                   <span aria-hidden="true">{exercise.hints_left}</span>
                   <span className="sr-only">
@@ -413,14 +410,14 @@ export function LessonExercise({
               disabled={
                 busy ||
                 stageComplete ||
-                (stage === 1 ? order.length !== exercise.tokens.length : !answer.trim())
+                (arranging ? order.length !== exercise.tokens.length : !answer.trim())
               }
-              onClick={() => void act('answer', answer, order)}
+              onClick={() => void act('answer', arranging ? { order } : { answer })}
             >
               {t(
                 busyAction === 'answer'
                   ? 'lessonNotebook.checkPending'
-                  : lesson.retry
+                  : exercise.retry
                     ? 'lessonNotebook.tryAgain'
                     : 'lessonNotebook.check',
               )}

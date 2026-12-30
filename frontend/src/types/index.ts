@@ -1,4 +1,4 @@
-// Backend Pydantic semalariyla es TS tipleri.
+// What the pages work with.
 
 export interface LanguageBrief {
   id: number
@@ -7,8 +7,8 @@ export interface LanguageBrief {
   native_name: string
 }
 
-// Bir kurs (ogrenme kurulumu): hedef dil + ana dil + yardimci diller.
-// Ayni hedef dil icin birden fazla kurs olabilir (id ile ayirt edilir, code ile degil).
+// A notebook: a target language, a native language and helper languages. Several notebooks can
+// have the same target language, so the id tells them apart, not the code.
 export interface Language {
   color: 'sage' | 'sand' | 'blue' | 'clay'
   id: number
@@ -33,7 +33,6 @@ export interface Topic {
   title: string
   description: string | null
   level: WordLevel | null
-  order_index?: number
   status: TopicStatus
   version?: number
   created_at: string
@@ -49,7 +48,7 @@ export interface Label {
 
 export interface DailyStat {
   practiced: number
-  day: string // YYYY-MM-DD (yerel gun)
+  day: string // YYYY-MM-DD, in local time
   learned: number
   reviewed: number
 }
@@ -75,7 +74,7 @@ export interface DailyActivity {
 export type LearningStatus = 'new' | 'learning' | 'reviewing' | 'learned'
 export type WordLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
 
-export interface WordMeaning {
+interface WordMeaning {
   language_id: number
   value: string
 }

@@ -119,7 +119,7 @@ export function useImportWords(languageId: number) {
     mutationFn: (data: WordImportRequest) => wordsApi.importBatch(languageId, data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: base(languageId) })
-      // Import yeni bir etiket olusturmus olabilir.
+      // An import can create a label.
       qc.invalidateQueries({ queryKey: ['languages', languageId, 'labels'] })
     },
   })

@@ -1,5 +1,5 @@
 /** Every field of a form that a suggestion can fill, as text. */
-export type FieldValues = Record<string, string>
+type FieldValues = Record<string, string>
 
 export type AppliedSuggestion = {
   /** What the suggestion wrote. */

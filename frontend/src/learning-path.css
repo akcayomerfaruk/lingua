@@ -1323,13 +1323,6 @@ html:has(.lesson-intro-bar) {
     animation: none;
   }
 }
-.lesson-quiet-note {
-  font-size: var(--text-xs);
-  color: var(--color-slate-500);
-  line-height: 1.7;
-  margin: 0;
-  max-width: 76ch;
-}
 .lesson-summary {
   display: grid;
   gap: 20px;

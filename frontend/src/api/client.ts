@@ -1,20 +1,17 @@
 import { csrfToken, reportSessionEnded } from './session'
 
-// Tipli, minimal fetch sarmalayicisi. Sunucu oturum cerezi kullandigi icin ayni adresten (Vite proxy) cagrilir.
+// Requests go to the address of the page itself, because the session is a cookie.
 
 export class ApiError extends Error {
   status: number
   code?: string
   detail?: unknown
-  currentSession?: unknown
   constructor(status: number, message: string, detail?: unknown) {
     super(message)
     this.status = status
     this.detail = detail
     if (detail && typeof detail === 'object') {
-      const value = detail as { code?: string; current_session?: unknown }
-      this.code = value.code
-      this.currentSession = value.current_session
+      this.code = (detail as { code?: string }).code
     }
   }
 }
@@ -60,7 +57,7 @@ async function request<T>(
             : (data.detail.message ?? JSON.stringify(data.detail))
       }
     } catch {
-      // govde JSON degil; statusText yeterli
+      // The body is not JSON; the status text has to do.
     }
     const error = new ApiError(res.status, detail, rawDetail)
     if (

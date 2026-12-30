@@ -58,6 +58,7 @@ export interface WordImportRequest {
 
 export interface WordImportRowError {
   row: number
+  code: string
   message: string
 }
 
@@ -70,12 +71,12 @@ export interface WordImportResult {
 
 export interface WordSense {
   part_of_speech?: string | null
-  // language_id -> anlam metni
+  /** By language id. */
   meanings?: Record<number, string>
 }
 
 export interface WordSuggestResponse {
-  // Kelimenin en yaygin anlamlari (en fazla 5), kullanicinin secmesi icin.
+  /** The most common meanings, five at most, for the user to choose from. */
   senses: WordSense[]
   /** The right spelling of a misspelled word; the senses are then its own. */
   corrected_term?: string | null
@@ -246,7 +247,9 @@ export const wordsApi = {
       errors: [
         ...result.errors.map((error) => ({ ...error, row: sent[error.row - 1].number })),
         ...rows.flatMap((row, index) =>
-          knownType(row) ? [] : [{ row: index + 1, message: 'Unknown word type' }],
+          knownType(row)
+            ? []
+            : [{ row: index + 1, code: 'unknown_word_type', message: 'Unknown word type' }],
         ),
       ].sort((a, b) => a.row - b.row),
     }

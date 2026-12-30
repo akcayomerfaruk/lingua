@@ -1,7 +1,7 @@
-// Minimal, dogru kacisli CSV uretici + tarayicidan indirme yardimcisi.
+// Writes, reads and downloads CSV.
 
 function escapeCell(value: string): string {
-  // Virgul, tirnak veya satir sonu varsa tirnak icine al; ic tirnaklari ikiye katla.
+  // Quoted when it holds a comma, a quote or a line break; quotes inside are doubled.
   if (/[",\n\r]/.test(value)) {
     return `"${value.replace(/"/g, '""')}"`
   }
@@ -12,8 +12,8 @@ export function toCsv(rows: string[][]): string {
   return rows.map((row) => row.map(escapeCell).join(',')).join('\r\n')
 }
 
-// toCsv'nin simetrigi: tirnakli alan, kacis tirnagi (""), virgul/satir sonu iceren
-// hucreler, CRLF/LF ve bastaki UTF-8 BOM'u dogru ayristirir. Tamamen bos satirlar atlanir.
+// The other way around: understands quoted cells, both kinds of line break and a leading BOM.
+// Empty rows are left out.
 export function parseCsv(text: string): string[][] {
   const src = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text
   const rows: string[][] = []
@@ -69,7 +69,7 @@ export function parseCsv(text: string): string[][] {
 }
 
 export function downloadCsv(filename: string, csv: string): void {
-  // UTF-8 BOM: Excel'in Turkce/aksanli karakterleri dogru okumasi icin.
+  // Excel needs the byte order mark to read accented letters.
   const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')

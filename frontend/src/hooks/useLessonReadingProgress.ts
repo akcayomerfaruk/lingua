@@ -1,12 +1,16 @@
 import { useEffect, useState, type RefObject } from 'react'
+import type { LessonStage } from '../api/learningPath'
 
 // Reading progress is local to the current stage and never changes study scores.
-export function useLessonReadingProgress(surface: RefObject<HTMLElement | null>, stage: number) {
+export function useLessonReadingProgress(
+  surface: RefObject<HTMLElement | null>,
+  stage: LessonStage,
+) {
   const [progress, setProgress] = useState({ stage, value: 0 })
   if (progress.stage !== stage) setProgress({ stage, value: 0 })
   useEffect(() => {
     const element = surface.current
-    if (!element || (stage !== 0 && stage !== 3)) return
+    if (!element || (stage !== 'learn' && stage !== 'done')) return
     const origin = window.scrollY
     let frame = 0
     function measure() {

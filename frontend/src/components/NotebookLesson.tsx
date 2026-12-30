@@ -1,34 +1,34 @@
 import { useLayoutEffect, useRef, useState, type ClipboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { learningPathApi, lessonErrorCode, type ContextLesson } from '../api/learningPath'
+import {
+  learningPathApi,
+  lessonErrorCode,
+  type Lesson,
+  type LessonAction,
+  type LessonInput,
+} from '../api/learningPath'
 import { ApiError } from '../api/client'
 import { SpeakButton } from './SpeakButton'
 import { LessonExercise } from './LessonExercise'
 import { LessonHint } from './LessonHint'
 import { LessonOutcome } from './LessonOutcome'
+import { LessonSteps } from './LessonSteps'
 import { useWideScreen } from '../hooks/useWideScreen'
 import { LessonLexicon } from './LessonLexicon'
 import { LessonRecovery } from './LessonRecovery'
 import { NavigationIcon } from './NavigationIcon'
 import { useConfirm } from '../hooks/useConfirm'
 import { focusStudy } from '../lib/studyFocus'
-import { lessonQuestion } from '../hooks/useLessonDraft'
+import { lessonPart } from '../hooks/useLessonDraft'
 import { useLessonReadingProgress } from '../hooks/useLessonReadingProgress'
 import { lessonFocusPattern } from '../lib/lessonFocus'
 import { hasLongWord } from '../lib/longWord'
 
-export type LessonAct = (
-  action: string,
-  answer?: string,
-  order?: number[],
-  part?: number,
-) => Promise<void>
+export type LessonAct = (action: LessonAction, input?: LessonInput) => Promise<void>
 type LessonRequest = {
-  action: string
-  answer: string
-  order: number[]
-  part?: number
+  action: LessonAction | 'prepare'
+  input: LessonInput
   requestId: string
   model?: string
 }
@@ -40,7 +40,7 @@ export function NotebookLesson({
   langCode,
   onClose,
 }: {
-  initial: ContextLesson
+  initial: Lesson
   courseId: number
   langCode: string
   onClose: () => void
@@ -49,28 +49,24 @@ export function NotebookLesson({
   const qc = useQueryClient()
   const confirm = useConfirm()
   const [lesson, setLesson] = useState(initial)
-  const [busyAction, setBusyAction] = useState<string | null>(null)
+  const [busyAction, setBusyAction] = useState<LessonRequest['action'] | null>(null)
   const busyRef = useRef(false)
   const moveFocus = useRef(false)
   const article = useRef<HTMLElement>(null)
   const [failed, setFailed] = useState<FailedAction | null>(null)
-  const preparationRequest = useRef<{ revision: number; requestId: string } | null>(null)
-  const { content, stage, exercise } = lesson
+  const { kind, stage, exercise, progress } = lesson
   const readingSurface = useRef<HTMLElement>(null)
   const readingProgress = useLessonReadingProgress(readingSurface, stage)
   const preparation = useQuery({
     queryKey: ['lesson-exercises', courseId, lesson.id, lesson.attempt_id],
     queryFn: async () => {
-      const requestId = getPreparationId(lesson)
-      const prepared = await learningPathApi.action(courseId, lesson, 'prepare', '', [], {
-        requestId,
-      })
+      const prepared = await learningPathApi.prepare(courseId, lesson)
       setLesson((current) =>
-        current.practice_pending && current.attempt_id === prepared.attempt_id ? prepared : current,
+        !current.exercises_ready && current.attempt_id === prepared.attempt_id ? prepared : current,
       )
       return prepared
     },
-    enabled: stage === 0 && !!lesson.practice_pending,
+    enabled: stage === 'learn' && !lesson.exercises_ready,
     retry: false,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
@@ -86,49 +82,30 @@ export function NotebookLesson({
       )
     }
   }, [lesson])
-  function getPreparationId(current: ContextLesson) {
-    if (preparationRequest.current?.revision !== current.revision) {
-      preparationRequest.current = { revision: current.revision, requestId: crypto.randomUUID() }
-    }
-    return preparationRequest.current.requestId
-  }
-  async function act(action: string, answer = '', order: number[] = [], part?: number) {
+  async function act(action: LessonRequest['action'], input: LessonInput = {}) {
     const previous = failed?.request
-    if (
-      previous?.action === action &&
-      previous.answer === answer &&
-      previous.part === part &&
-      previous.order.length === order.length &&
-      previous.order.every((index, position) => index === order[position])
-    ) {
-      await runAction(previous)
-      return
-    }
-    await runAction({ action, answer, order, part, requestId: crypto.randomUUID() })
+    // The same answer sent once more keeps its id, so the server counts it once.
+    const repeated =
+      previous?.action === action && JSON.stringify(previous.input) === JSON.stringify(input)
+    await runAction(repeated ? previous : { action, input, requestId: crypto.randomUUID() })
   }
   async function runAction(request: LessonRequest) {
     if (busyRef.current) return
-    const { action, answer, order, part, requestId, model } = request
+    const { action, input, requestId, model } = request
     busyRef.current = true
     setBusyAction(action)
     setFailed(null)
     try {
-      const next = await learningPathApi.action(courseId, lesson, action, answer, order, {
-        requestId,
-        model,
-        part,
-      })
-      moveFocus.current = ['next', 'replace', 'restart', 'review'].includes(action)
+      const next =
+        action === 'prepare'
+          ? await learningPathApi.prepare(courseId, lesson, model)
+          : await learningPathApi.act(courseId, lesson, { action, input, requestId, model })
+      moveFocus.current = action === 'next' || action === 'restart'
       setLesson(next)
-      if (!lesson.completed && (next.completed || next.stage === 3)) {
+      if (!lesson.completed && (next.completed || next.stage === 'done')) {
         // The picker is unmounted while the lesson is open. Do not show its pre-completion page on return.
         qc.removeQueries({
-          queryKey: [
-            'learning-path',
-            courseId,
-            'picker',
-            content.kind === 'topic' ? 'topic' : 'word',
-          ],
+          queryKey: ['learning-path', courseId, 'picker', kind],
           type: 'inactive',
         })
         await Promise.all([
@@ -143,7 +120,7 @@ export function NotebookLesson({
         ['stale_session', 'lesson_refresh_required'].includes(cause.code ?? '')
       ) {
         try {
-          setLesson(await learningPathApi.reopen(courseId, lesson))
+          setLesson(await learningPathApi.refresh(courseId, lesson))
         } catch {
           /* The draft stays available. */
         }
@@ -164,9 +141,8 @@ export function NotebookLesson({
       await act('restart')
   }
   const busy = !!busyAction
-  const practising = stage === 1 || stage === 2
+  const practising = stage === 'arrange' || stage === 'write'
   const wide = useWideScreen()
-  const canSwitch = import.meta.env.DEV && lesson.development_stage_switch
   const preparationFailure = failed?.request.action === 'prepare' ? failed : null
   const preparationError =
     preparationFailure?.code ?? (preparation.error ? lessonErrorCode(preparation.error) : null)
@@ -181,7 +157,7 @@ export function NotebookLesson({
     <LessonHint
       exercise={exercise}
       langCode={langCode}
-      onOpen={(part) => void act('help', '', [], part)}
+      onOpen={(part) => void act('hint', { part })}
     />
   )
   function copySource(event: ClipboardEvent<HTMLElement>) {
@@ -205,7 +181,7 @@ export function NotebookLesson({
     <article
       ref={article}
       className="open-book notebook-lesson"
-      data-kind={content.kind}
+      data-kind={kind}
       aria-busy={busy}
       onCopy={copySource}
     >
@@ -213,27 +189,25 @@ export function NotebookLesson({
         <div className="book-fixed">
           <header className="lesson-header" data-compact={practising || undefined}>
             <p className="lesson-kind book-kicker">
-              {t(content.kind === 'topic' ? 'studio.modes.topics' : 'studio.modes.words')}
-              {content.level && (
-                <span className="lesson-level session-status">{content.level}</span>
-              )}
+              {t(kind === 'topic' ? 'studio.modes.topics' : 'studio.modes.words')}
+              {lesson.level && <span className="lesson-level session-status">{lesson.level}</span>}
             </p>
             <h1
               className="session-title"
               tabIndex={-1}
               lang={langCode}
               dir="auto"
-              data-long-word={hasLongWord(content.term) || undefined}
+              data-long-word={hasLongWord(lesson.term) || undefined}
             >
-              {content.term}
+              {lesson.term}
             </h1>
-            {content.kind !== 'topic' && content.meaning && (
-              <p className="lesson-identity">{content.meaning}</p>
+            {kind === 'word' && lesson.meaning && (
+              <p className="lesson-identity">{lesson.meaning}</p>
             )}
           </header>
           {practising && exercise ? (
             <section
-              key={`prompt:${lesson.attempt_id}:${lessonQuestion(lesson)}`}
+              key={`prompt:${lessonPart(lesson)}`}
               data-study-prompt
               className="study-translation"
               tabIndex={-1}
@@ -246,7 +220,7 @@ export function NotebookLesson({
               {wide && hint}
             </section>
           ) : (
-            stage === 0 && <LessonTeaching lesson={lesson} langCode={langCode} />
+            stage === 'learn' && <LessonTeaching lesson={lesson} langCode={langCode} />
           )}
           {practising && !lesson.completed && (
             <div className="book-actions">
@@ -264,129 +238,32 @@ export function NotebookLesson({
         </div>
       </div>
       <div className="book-page">
-        <ol className="study-progress" aria-label={t('lessonNotebook.steps')}>
-          {[0, 1, 2, 3].map((value) => {
-            const current = stage === 4 ? 2 : stage
-            const fraction =
-              value === 0
-                ? current > 0
-                  ? 1
-                  : readingProgress
-                : value === 3
-                  ? stage === 3
-                    ? readingProgress
-                    : 0
-                  : Math.min(1, Math.max(0, (lesson.progress?.[value - 1] ?? 0) / 5))
-            const done =
-              value < current ||
-              ((value === 1 || value === 2) && fraction === 1) ||
-              (value === 3 && fraction === 1)
-            const label = t(
-              value === 0
-                ? 'lessonNotebook.discover'
-                : value === 1
-                  ? 'studyFlow.arrange'
-                  : value === 2
-                    ? 'studyFlow.write'
-                    : 'lessonNotebook.completedStep',
-            )
-            return (
-              <li
-                key={value}
-                className={`lesson-step ${current === value ? 'is-current' : ''} ${done ? 'is-done' : ''}`}
-                aria-current={current === value ? 'step' : undefined}
-              >
-                <span className="lesson-step-marker" aria-hidden="true">
-                  <svg className="lesson-step-ring" viewBox="0 0 32 32" fill="none">
-                    <circle className="lesson-step-track" cx="16" cy="16" r="13.5" />
-                    <circle
-                      className="lesson-step-fill"
-                      cx="16"
-                      cy="16"
-                      r="13.5"
-                      pathLength="100"
-                      strokeDasharray="100"
-                      strokeDashoffset={100 - fraction * 100}
-                      opacity={fraction > 0 ? 1 : 0}
-                    />
-                  </svg>
-                  {done ? (
-                    <svg className="lesson-step-check" viewBox="0 0 20 20" fill="none">
-                      <path
-                        d="m4 10 4 4 8-8"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  ) : (
-                    <span className="lesson-step-number">{value + 1}</span>
-                  )}
-                </span>
-                <div className="lesson-step-copy">
-                  {canSwitch && (value === 1 || value === 2) && stage < 3 && !lesson.completed ? (
-                    <button
-                      type="button"
-                      disabled={busy || stage === value}
-                      onClick={() => void act(value === 1 ? 'dev_arrange' : 'dev_write')}
-                    >
-                      {label}
-                    </button>
-                  ) : (
-                    <span>{label}</span>
-                  )}
-                  {(value === 1 || value === 2) && (
-                    <small
-                      aria-label={t('lessonNotebook.completedCount', {
-                        count: lesson.progress?.[value - 1] ?? 0,
-                      })}
-                    >
-                      {lesson.progress?.[value - 1] ?? 0}/5
-                    </small>
-                  )}
-                </div>
-              </li>
-            )
-          })}
-        </ol>
-        {stage === 0 ? (
+        <LessonSteps lesson={lesson} readingProgress={readingProgress} />
+        {stage === 'learn' ? (
           <section ref={readingSurface} className="lesson-introduction">
             <LessonExamples lesson={lesson} langCode={langCode} />
           </section>
-        ) : stage === 4 ? (
-          <section className="lesson-summary">
-            <div className="book-actions">
-              <button className="btn-primary" disabled={busy} onClick={() => void act('next')}>
-                {t('studyFlow.finishStage')}
-              </button>
-            </div>
-          </section>
-        ) : stage === 3 ? (
+        ) : stage === 'done' ? (
           <section ref={readingSurface} className="lesson-summary">
             <h2>{t('studyFlow.completed')}</h2>
             <p>{t('lessonNotebook.finishedPractice')}</p>
             <LessonOutcome
-              attempts={lesson.recall_attempts}
-              atOnce={lesson.recall_correct}
-              mistakes={lesson.mistakes}
-              hints={lesson.hints_used}
-              revealed={lesson.answers_revealed}
+              attempts={progress.recall_attempts}
+              atOnce={progress.recall_correct}
+              mistakes={progress.mistakes}
+              hints={progress.hints_used}
+              revealed={progress.answers_revealed}
             />
             <div className="book-actions">
               <button type="button" className="btn-primary" onClick={onClose}>
-                {t(
-                  content.kind === 'topic'
-                    ? 'lessonNotebook.returnTopics'
-                    : 'lessonNotebook.returnWords',
-                )}
+                {t(kind === 'topic' ? 'lessonNotebook.returnTopics' : 'lessonNotebook.returnWords')}
               </button>
             </div>
           </section>
         ) : (
           exercise && (
             <LessonExercise
-              key={`exercise:${lesson.attempt_id}:${lessonQuestion(lesson)}`}
+              key={`exercise:${lessonPart(lesson)}`}
               courseId={courseId}
               lesson={lesson}
               langCode={langCode}
@@ -396,18 +273,18 @@ export function NotebookLesson({
             />
           )
         )}
-        {stage !== 0 && recovery}
+        {stage !== 'learn' && recovery}
         <LessonLexicon
-          key={`${lesson.attempt_id}:${lessonQuestion(lesson)}`}
+          key={lessonPart(lesson)}
           courseId={courseId}
           container={article}
           target={langCode}
           disabled={busy}
         />
         {/* Stays at the bottom of the screen, so its messages belong inside it. */}
-        {stage === 0 && (
+        {stage === 'learn' && (
           <div className="lesson-intro-bar book-actions">
-            {lesson.practice_pending ? (
+            {!lesson.exercises_ready ? (
               preparationError && !busy ? (
                 <LessonRecovery
                   code={preparationError}
@@ -415,9 +292,8 @@ export function NotebookLesson({
                   onRetry={(model) =>
                     void runAction({
                       action: 'prepare',
-                      answer: '',
-                      order: [],
-                      requestId: getPreparationId(lesson),
+                      input: {},
+                      requestId: crypto.randomUUID(),
                       model,
                     })
                   }
@@ -433,7 +309,7 @@ export function NotebookLesson({
             <button
               type="button"
               className="btn-primary"
-              disabled={busy || lesson.practice_pending}
+              disabled={busy || !lesson.exercises_ready}
               onClick={() => void act('next')}
             >
               {t(busy ? 'common.loading' : 'studyFlow.begin')}
@@ -446,27 +322,26 @@ export function NotebookLesson({
 }
 
 /** The left page of the first step: how the word sounds and how it, or the topic, works. */
-function LessonTeaching({ lesson, langCode }: { lesson: ContextLesson; langCode: string }) {
+function LessonTeaching({ lesson, langCode }: { lesson: Lesson; langCode: string }) {
   const { t } = useTranslation()
-  const { content } = lesson
-  const teaching = content.teaching
+  const { teaching } = lesson
   return (
     <>
-      {content.kind !== 'topic' && (
+      {lesson.kind === 'word' && (
         <section className="lesson-pronunciation" aria-label={t('detail.pronunciation')}>
           <div className="lesson-pronunciation-heading">
-            <SpeakButton text={content.term} langCode={langCode} variant="lesson" />
+            <SpeakButton text={lesson.term} langCode={langCode} variant="lesson" />
             <div className="lesson-pronunciation-spelling">
-              {content.phonetic && <span lang={langCode}>{content.phonetic}</span>}
-              {content.phonetic_native && <span>{content.phonetic_native}</span>}
+              {lesson.phonetic && <span lang={langCode}>{lesson.phonetic}</span>}
+              {lesson.phonetic_native && <span>{lesson.phonetic_native}</span>}
             </div>
           </div>
-          {content.pronunciation_note && <p>{content.pronunciation_note}</p>}
+          {lesson.pronunciation_note && <p>{lesson.pronunciation_note}</p>}
         </section>
       )}
       <section className="lesson-teaching">
         <h2>{t('lessonNotebook.usage')}</h2>
-        <p className="study-explanation">{teaching?.overview || content.note}</p>
+        <p className="study-explanation">{teaching?.overview}</p>
         {!!teaching?.patterns.length && (
           <dl className="lesson-patterns">
             {teaching.patterns.map((pattern, index) => (
@@ -489,11 +364,10 @@ function LessonTeaching({ lesson, langCode }: { lesson: ContextLesson; langCode:
   )
 }
 
-function LessonExamples({ lesson, langCode }: { lesson: ContextLesson; langCode: string }) {
+function LessonExamples({ lesson, langCode }: { lesson: Lesson; langCode: string }) {
   const { t } = useTranslation()
   const [more, setMore] = useState(false)
-  const { content } = lesson
-  const examples = content.examples ?? []
+  const examples = lesson.examples ?? []
   return (
     <>
       <section className="lesson-examples">
@@ -509,8 +383,8 @@ function LessonExamples({ lesson, langCode }: { lesson: ContextLesson; langCode:
               <blockquote data-lesson-sentence lang={langCode} dir="auto">
                 <LessonSentence
                   sentence={example.sentence}
-                  term={content.kind === 'topic' ? '' : content.term}
-                  partOfSpeech={content.part_of_speech}
+                  term={lesson.kind === 'topic' ? '' : lesson.term}
+                  partOfSpeech={lesson.part_of_speech ?? ''}
                   language={langCode}
                 />
               </blockquote>

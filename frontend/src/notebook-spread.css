@@ -101,7 +101,7 @@
 }
 .notebook-spread .spread-heading h1 {
   margin: 0;
-  font-size: var(--spread-title-size, var(--text-page));
+  font-size: var(--text-page);
   line-height: 1.12;
   text-wrap: balance;
   overflow-wrap: anywhere;
@@ -110,7 +110,7 @@
   max-width: 64ch;
   margin-top: 12px;
   color: var(--color-slate-600);
-  font-size: var(--spread-description-size, var(--text-base));
+  font-size: var(--text-base);
   line-height: 1.6;
 }
 .notebook-heading.notebook-page-heading {

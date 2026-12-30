@@ -5,7 +5,7 @@ import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { WordImportRow } from '../api/words'
 import { useImportWords, useWords } from '../hooks/useWords'
-import { translateApiError } from '../lib/apiErrors'
+import { errorText } from '../lib/apiErrors'
 import { LABEL_PALETTE } from './labelColors'
 import { parseWordsCsv, type ParsedWordRow } from '../lib/wordCsvImport'
 import { buildWordCsvSchema } from '../lib/wordCsvSchema'
@@ -29,7 +29,7 @@ export function ImportWordsModal({
 }) {
   const { t } = useTranslation()
   const importWords = useImportWords(courseId)
-  // Filtrelerden bagimsiz, tam liste -- cakisma tespiti icin.
+  // Every word, whatever the page is filtered by, to find those already there.
   const existingQuery = useWords(courseId)
   const allWords = existingQuery.data
   const existingWords = useMemo(() => allWords ?? [], [allWords])
@@ -205,7 +205,7 @@ export function ImportWordsModal({
               <ImportProblems
                 problems={result.errors.map((error) => ({
                   ...error,
-                  message: translateApiError(t, error.message),
+                  message: errorText(t, error) ?? error.message,
                 }))}
               />
             )}
@@ -312,7 +312,7 @@ export function ImportWordsModal({
         </ErrorNotice>
       )}
       {importWords.error != null && (
-        <ErrorNotice>{translateApiError(t, importWords.error)}</ErrorNotice>
+        <ErrorNotice>{errorText(t, importWords.error) ?? importWords.error.message}</ErrorNotice>
       )}
     </ImportDialog>
   )

@@ -13,9 +13,8 @@ import type { Label, LanguageBrief, WordLevel } from '../types'
 import { SearchableSelect } from './SearchableSelect'
 import { PARTS_OF_SPEECH, LEVELS } from '../lib/entryOptions'
 
-// AI onerisinin ortak sekli — kelimenin TEK bir anlami/duyusu. Kelimenin >1
-// yaygin anlami olabilecegi icin (play=oyun/oynamak) oneri her zaman bu sekilden
-// bir LISTE olarak gelir; kullanici birini secer.
+// One meaning of a word. A word can have several common ones ("play": oyun, oynamak),
+// so a suggestion is always a list to choose from.
 interface NormalizedSuggestion {
   phonetic?: string
   phonetic_native?: string
@@ -31,7 +30,7 @@ interface NormalizedSuggestion {
   meaningsById: Record<number, string>
 }
 
-// Anlam disindaki sabit alanlar. Anlam alanlari kursun dillerine gore uretilir.
+// The fields every word has; the meanings depend on the languages of the notebook.
 type ScalarField =
   | 'term'
   | 'part_of_speech'
@@ -124,19 +123,19 @@ export function WordForm({
   onSubmit,
 }: {
   initial?: Partial<WordInput> & { labels?: Label[] }
-  // Kurs id'si: AI onerisi (backend) icin gerekir.
+  // The suggestion is asked for in this notebook.
   courseId: number
   nativeLang: LanguageBrief
   helperLangs: LanguageBrief[]
   targetLang: LanguageBrief
   formId: string
-  // Sadece ekleme akisinda: "ogrenmeye basla" anahtari gosterilir.
+  // Only when adding: shows the "start learning" switch.
   showStartLearning?: boolean
   quickAdd?: boolean
   onSubmit: (data: WordInput, startLearning: boolean) => void
 }) {
   const { t } = useTranslation()
-  // Anlam alanlari: once ana dil, sonra yardimci diller.
+  // The native language comes first, then the helper languages.
   const meaningLangs: LanguageBrief[] = [nativeLang, ...helperLangs]
 
   const [scalars, setScalars] = useState<ScalarValues>(() => {
@@ -149,7 +148,7 @@ export function WordForm({
     return s
   })
 
-  // Anlam degerleri language_id -> metin.
+  // By language id.
   const [meanings, setMeanings] = useState<Record<number, string>>(() => {
     const m: Record<number, string> = {}
     for (const lang of meaningLangs) {
@@ -168,7 +167,7 @@ export function WordForm({
   useDraftGuard({ scalars, meanings, labelIds: [...labelIds].sort((a, b) => a - b), startLearning })
   const [suggesting, setSuggesting] = useState(false)
   const [aiError, setAiError] = useState<unknown>(null)
-  // Kelimenin >1 yaygin anlami varsa ya da yazimi yanlissa secim paneli icin bekleyen liste.
+  // Waits for a choice when there are several meanings or the word is misspelled.
   const [senseChoices, setSenseChoices] = useState<{
     correction: string | null
     senses: NormalizedSuggestion[]
@@ -273,9 +272,8 @@ export function WordForm({
     }
   }
 
-  // ✨ Oneri: AI (backend/Gemini, tum alanlar + tum diller + en fazla 5
-  // yaygin anlam). Kelimenin tek anlami varsa dogrudan uygulanir;
-  // birden fazlaysa kullanici secer (orn. "play" -> isim/oyun ya da fiil/oynamak).
+  // The suggestion fills every field in every language. A single meaning is applied at once;
+  // of several the user chooses one.
   async function suggest() {
     const term = scalars.term.trim()
     if (!term || suggesting) return
@@ -396,7 +394,7 @@ export function WordForm({
                 : undefined
             }
           />
-          {/* Anlamlar: ana dil + yardimci diller */}
+          {/* Meanings */}
           {quickAdd ? meaningFields[0] : meaningFields}
           {!quickAdd && definitionField}
         </div>
@@ -475,7 +473,7 @@ export function WordForm({
         </summary>
         <div className="grid gap-4 sm:grid-cols-6">
           {' '}
-          {/* Okunuslar */}
+          {/* Pronunciation */}
           <label className="block sm:col-span-3">
             <span className="field-label">{t('words.fields.phonetic')}</span>
             <input
@@ -509,7 +507,7 @@ export function WordForm({
           <NotebookChevron />
         </summary>
         <div className="grid gap-4 sm:grid-cols-6">
-          {/* Es anlam / Zit anlam */}
+          {/* Synonyms and antonyms */}
           <label className="block sm:col-span-3">
             <span className="field-label">{t('words.fields.synonyms')}</span>
             <input

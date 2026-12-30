@@ -1,22 +1,15 @@
 import { useState } from 'react'
-import type { ContextLesson } from '../api/learningPath'
+import type { Lesson, LessonQuestion } from '../api/learningPath'
 
 type Draft = { answer: string; order: number[] }
 
-export function lessonQuestion(lesson: ContextLesson) {
-  return (
-    lesson.exercise?.question_id ??
-    JSON.stringify([
-      lesson.stage,
-      lesson.exercise?.translation,
-      lesson.exercise?.tokens,
-      lesson.progress,
-    ])
-  )
+/** Changes when the page shows something new to work on. */
+export function lessonPart({ attempt_id, exercise, stage }: Lesson) {
+  return `${attempt_id}:${exercise?.id ?? stage}`
 }
 
 /** The sentence being built. A hint puts its words in place; `placedWord` is the one it added last. */
-export function useLessonDraft(exercise: ContextLesson['exercise']) {
+export function useLessonDraft(exercise: LessonQuestion | null) {
   const [draft, setDraft] = useState<Draft>({ answer: '', order: exercise?.placed ?? [] })
   const [hintsSeen, setHintsSeen] = useState(exercise?.hints_used)
   const [placedWord, setPlacedWord] = useState<number>()

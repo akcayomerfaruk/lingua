@@ -5,7 +5,7 @@ import { langName } from '../lib/langName'
 import { normalizeSearch } from '../lib/normalizeSearch'
 import type { Language } from '../types'
 
-export type CoverCourse = Pick<Language, 'code' | 'name' | 'native_name'> & {
+type CoverCourse = Pick<Language, 'code' | 'name' | 'native_name'> & {
   native_language: Pick<Language['native_language'], 'code' | 'native_name'> | null
   helper_languages: Pick<Language['helper_languages'][number], 'code' | 'name'>[]
 }

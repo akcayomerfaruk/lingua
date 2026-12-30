@@ -13,7 +13,7 @@ const LABEL_COLORS = {
 export const LABEL_COLOR_OPTIONS = Object.entries(LABEL_COLORS)
 export const LABEL_PALETTE = Object.values(LABEL_COLORS)
 
-export const DEFAULT_LABEL_COLOR = LABEL_COLORS.gray
+const DEFAULT_LABEL_COLOR = LABEL_COLORS.gray
 
 export function labelColor(color: string | null | undefined): string {
   return color ?? DEFAULT_LABEL_COLOR

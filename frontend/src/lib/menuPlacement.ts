@@ -7,7 +7,7 @@ export function visibleTop() {
 }
 
 /** The lowest visible line: on phones the section bar covers the bottom of the window. */
-export function visibleBottom() {
+function visibleBottom() {
   const bar = document.querySelector('.desk-navigation')
   return bar && getComputedStyle(bar).position === 'fixed'
     ? bar.getBoundingClientRect().top

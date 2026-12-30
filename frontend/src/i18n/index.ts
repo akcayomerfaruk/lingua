@@ -26,7 +26,7 @@ const backend: BackendModule = {
 }
 
 export const SUPPORTED_LANGS = ['en', 'tr', 'it', 'es', 'de', 'fr'] as const
-export type UiLang = (typeof SUPPORTED_LANGS)[number]
+type UiLang = (typeof SUPPORTED_LANGS)[number]
 
 const STORAGE_KEY = 'vocafolio.uiLang'
 

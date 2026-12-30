@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { learningPathApi, lessonErrorCode, type ContextLesson } from '../api/learningPath'
+import { learningPathApi, lessonErrorCode, type Lesson } from '../api/learningPath'
 import { wordsApi } from '../api/words'
 import { topicsApi } from '../api/topics'
 import { ApiError } from '../api/client'
@@ -82,7 +82,7 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
   const [repairId, setRepairId] = useState<number | null>(null)
   const [repairOpen, setRepairOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
-  const [lesson, setLesson] = useState<ContextLesson | null>(null)
+  const [lesson, setLesson] = useState<Lesson | null>(null)
   const [opening, setOpening] = useState(lessonId > 0 || entryId > 0)
   const grid = useRef<HTMLDivElement>(null)
   const focusPage = useRef(false)
@@ -234,16 +234,17 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
   useEffect(() => {
     let active = true
     if (isLesson && id > 0) {
-      const options = { new_attempt: true, text_model: openingRequest.model }
+      const options = { new_attempt: true, model: openingRequest.model }
       qc.fetchQuery({
         queryKey: ['learning-path', id, 'open', kind, lessonId, entryId, openingRequest.key],
         queryFn: () =>
           lessonId > 0
-            ? learningPathApi.open(id, lessonId, options)
-            : learningPathApi.create(id, {
-                ...options,
-                ...(isWord ? { word_id: entryId } : { topic_id: entryId }),
-              }),
+            ? learningPathApi.openAgain(id, lessonId, options)
+            : learningPathApi.open(
+                id,
+                isWord ? { word_id: entryId } : { topic_id: entryId },
+                options,
+              ),
         staleTime: 0,
         retry: false,
       })
@@ -289,7 +290,7 @@ function StudyWorkspace({ kind }: { kind: Kind }) {
   for (const key of ['lesson', 'word', 'topic']) pickerParams.delete(key)
   pickerParams.set(
     'mode',
-    studyMode(params.get('mode')) ?? (lesson && lesson.review_stage > 0 ? 'review' : 'learn'),
+    studyMode(params.get('mode')) ?? (lesson?.next_review_date ? 'review' : 'learn'),
   )
   const origin = (
     location.state as { studyOrigin?: { key: string; url: string; mode?: StudyMode } } | null

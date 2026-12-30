@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { ContextLesson } from '../api/learningPath'
+import type { LessonQuestion } from '../api/learningPath'
 
 /** Help with writing a sentence: its parts in order, opened one by one; absent once the question is decided. */
 export function LessonHint({
@@ -7,7 +7,7 @@ export function LessonHint({
   langCode,
   onOpen,
 }: {
-  exercise: NonNullable<ContextLesson['exercise']>
+  exercise: LessonQuestion
   langCode: string
   onOpen: (part: number) => void
 }) {

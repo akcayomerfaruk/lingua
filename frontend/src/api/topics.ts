@@ -7,7 +7,6 @@ export interface TopicInput {
   title: string
   description?: string | null
   level?: WordLevel | null
-  order_index?: number
   status?: TopicStatus
   /** The version the edit started from. */
   version?: number

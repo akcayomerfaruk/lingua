@@ -117,7 +117,7 @@ export function MessageArtwork({ art }: { art: MessageArt }) {
   )
 }
 
-export interface MessageText {
+interface MessageText {
   title?: string
   text?: string
   /** `h1` where the book is the whole page. */

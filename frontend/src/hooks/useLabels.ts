@@ -44,7 +44,7 @@ export function useDeleteLabel(languageId: number, scope: LabelScope = 'word') {
   return useMutation({
     mutationFn: (labelId: number) => labelsApi.remove(languageId, labelId),
     onSuccess: () => {
-      // Etiket silinince kelimelerin de etiketleri degisir -> ikisini de tazele
+      // Deleting a label changes the words that had it.
       qc.invalidateQueries({ queryKey: key(languageId, scope) })
       qc.invalidateQueries({
         queryKey: ['languages', languageId, scope === 'word' ? 'words' : 'topics'],

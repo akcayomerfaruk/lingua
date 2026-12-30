@@ -2,7 +2,7 @@ import { GoogleGenAI, Modality, type Session, type LiveServerMessage } from '@go
 import { PLAYBACK_RATES, claimPlayback, releasePlayback } from './playback'
 import { SpeechActivityMeter } from './speechActivity'
 
-export type VoicePhase =
+type VoicePhase =
   | 'idle'
   | 'connecting'
   | 'reconnecting'
