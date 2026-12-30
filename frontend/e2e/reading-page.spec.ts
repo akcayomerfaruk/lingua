@@ -304,14 +304,20 @@ test('reading groups collected words and topics and shows both in the top notice
     expect(payload.kind).toBeUndefined()
     return route.fulfill({ json: responses.find((item) => item.word === payload.selection) })
   })
-  await page.route(`${url}/prepare`, (route) =>
-    route.fulfill({
+  const saved: string[] = []
+  const prepared: string[] = []
+  await page.route(`${url}/prepare`, (route) => {
+    prepared.push(route.request().postDataJSON().token)
+    return route.fulfill({
       json: responses.find((item) => item.token === route.request().postDataJSON().token),
-    }),
-  )
+    })
+  })
   await page.route(`${url}/save`, (route) => {
-    expect(route.request().postDataJSON().tokens).toEqual(['phrase', 'topic'])
-    return route.fulfill({ json: { added: { words: 1, topics: 1 } } })
+    const { tokens } = route.request().postDataJSON()
+    saved.push(...tokens)
+    return route.fulfill({
+      json: { added: { words: +(tokens[0] === 'phrase'), topics: +(tokens[0] === 'topic') } },
+    })
   })
   await page.setViewportSize({ width: 390, height: 840 })
   await page.goto(`${nb.base}/study/reading`)
@@ -342,17 +348,19 @@ test('reading groups collected words and topics and shows both in the top notice
     await dialog.getByRole('button', { name: en.reading.collectForReading, exact: true }).click()
     await expect(dialog).toHaveCount(0)
   }
-  await page.getByRole('button', { name: `${en.reading.reviewRecords} 2`, exact: true }).click()
-  const collection = page.getByRole('dialog', { name: en.reading.pendingRecords })
+  await page.getByRole('button', { name: `${en.reading.collectedTitle} 2`, exact: true }).click()
+  const collection = page.getByRole('dialog', { name: en.reading.collectedTitle })
   await expect(
     collection.getByRole('heading', { name: `${en.reading.destinations.word} 1` }),
   ).toBeVisible()
   await expect(
     collection.getByRole('heading', { name: `${en.reading.destinations.topic} 1` }),
   ).toBeVisible()
-  await expect(collection.locator('.collected-entries > .entry-card')).toHaveCount(2)
-  await expect(collection.getByRole('button', { name: en.common.edit })).toHaveCount(0)
-  await collection.getByRole('button', { name: en.reading.saveNotebook, exact: true }).click()
+  await expect(collection.getByRole('checkbox', { checked: true })).toHaveCount(2)
+  expect(prepared, 'nothing is prepared before it is chosen').toEqual([])
+  await collection
+    .getByRole('button', { name: en.reading.addCollected_other.replace('{{count}}', '2') })
+    .click()
   const toast = page.locator('.operation-notification-card')
   await expect(toast).toHaveCount(1)
   await expect(
@@ -361,6 +369,7 @@ test('reading groups collected words and topics and shows both in the top notice
   await expect(
     toast.getByText(en.reading.topicsAdded_one.replace('{{count}}', '1'), { exact: true }),
   ).toBeVisible()
+  expect(saved.toSorted()).toEqual(['phrase', 'topic'])
   const geometry = await toast.evaluate((card) => {
     const box = card.getBoundingClientRect()
     const stack = card.parentElement!.getBoundingClientRect()

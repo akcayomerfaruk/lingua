@@ -8,9 +8,7 @@ import { renderStudyPassage, usePassageCollection } from '../hooks/usePassageCol
 import { useWideScreen } from '../hooks/useWideScreen'
 import { readingErrorText } from '../lib/readingErrors'
 import { scrollBehavior } from '../lib/scrollBehavior'
-import { BackControl } from './BackControl'
 import { NavigationIcon } from './NavigationIcon'
-import { ReadingLeaveDialog } from './ReadingLeaveDialog'
 import { StudyBackControl } from './StudyBackControl'
 import { StudyQuestions, type QuestionChecks } from './StudyQuestions'
 import '../reading.css'
@@ -45,11 +43,13 @@ export function ReadingSession({
   const [checks, setChecks] = useState<QuestionChecks>({})
   const [evidence, setEvidence] = useState<Evidence | null>(null)
   const [returnPending, setReturnPending] = useState(false)
-  const collection = usePassageCollection(courseId, reading.passage, targetCode, (error) =>
-    readingErrorText(t, error),
+  const { passageRef, collection, controls } = usePassageCollection(
+    courseId,
+    reading.passage,
+    targetCode,
+    (error) => readingErrorText(t, error),
   )
-  const { passageRef, count, saving, saveError, setSaveError } = collection
-  const blocker = useLeaveBlocker(count > 0)
+  const blocker = useLeaveBlocker(collection.unsaved)
   const wordCount = reading.passage.trim().split(/\s+/u).length
 
   async function checkAnswer(index: number) {
@@ -114,17 +114,9 @@ export function ReadingSession({
       {fromHistory ? (
         <StudyBackControl to={back.historyUrl} />
       ) : (
-        <BackControl
-          className="study-back"
-          onClick={() => {
-            if (count > 0) {
-              setSaveError('')
-              setReturnPending(true)
-            } else back.onBack()
-          }}
-        >
-          {t('common.back')}
-        </BackControl>
+        <StudyBackControl
+          onClick={() => (collection.unsaved ? setReturnPending(true) : back.onBack())}
+        />
       )}
       <div className="open-book is-even reading-book">
         <article className="book-side is-plain">
@@ -197,19 +189,17 @@ export function ReadingSession({
           </div>
         </section>
       </div>
-      {collection.controls}
-      {(blocker.state === 'blocked' || returnPending) && (
-        <ReadingLeaveDialog
-          count={count}
-          saving={saving}
-          error={saveError}
-          onStay={() => {
-            setReturnPending(false)
-            blocker.reset?.()
-          }}
-          onLeave={leave}
-          onSave={() => void collection.save(leave)}
-        />
+      {controls}
+      {collection.dialog(
+        blocker.state === 'blocked' || returnPending
+          ? {
+              stay: () => {
+                setReturnPending(false)
+                blocker.reset?.()
+              },
+              leave,
+            }
+          : undefined,
       )}
     </div>
   )

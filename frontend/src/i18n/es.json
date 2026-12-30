@@ -379,7 +379,8 @@
       "stale_session": "Sesión modificada. Versión actualizada; borrador conservado.",
       "empty_text": "Escribe un poco más.",
       "study_progress_choice": "Esta entrada tiene un estudio en curso. El contenido se actualizará. ¿Conservar el progreso o reiniciar? Se conserva el calendario de repaso.",
-      "lesson_refresh_required": "Esta entrada tiene un estudio en curso. El contenido se actualizará. ¿Conservar el progreso o reiniciar? Se conserva el calendario de repaso."
+      "lesson_refresh_required": "Esta entrada tiene un estudio en curso. El contenido se actualizará. ¿Conservar el progreso o reiniciar? Se conserva el calendario de repaso.",
+      "provider_rate_limited": "Demasiadas solicitudes a la IA en un minuto. Espera un minuto e inténtalo de nuevo."
     },
     "inputChoice": "Material de estudio",
     "input": {
@@ -420,7 +421,10 @@
       "chat": "Volver al chat",
       "speaking": "Volver a la conversación"
     },
-    "allNotes": "Todas las notas"
+    "allNotes": "Todas las notas",
+    "callsLeft_one": "Hoy te queda {{count}} solicitud de IA",
+    "callsLeft_other": "Hoy te quedan {{count}} solicitudes de IA",
+    "noCallsLeft": "Sin solicitudes de IA por hoy"
   },
   "journey": {
     "format": "Tipo de texto",
@@ -553,10 +557,7 @@
     "paste": "El texto que quieres leer",
     "ownTitleLabel": "Título",
     "ownTextPlaceholder": "Escribe o pega tu texto aquí…",
-    "reviewRecords": "Revisar entradas",
-    "pendingRecords": "Entradas por guardar",
     "collectForReading": "Recoger",
-    "collecting": "Recogiendo…",
     "savingHistory": "Guardando en el historial de lectura…",
     "verdictCorrect": "Correcta",
     "verdictWrong": "Incorrecta",
@@ -590,13 +591,8 @@
     "existing": "Esta palabra y significado ya están en tu cuaderno.",
     "collected": "Ya recopilado",
     "collect": "Añadir a la colección",
-    "reviewCollection": "Revisar tu colección",
     "collectionEmpty": "Aún no has recopilado nada. Selecciona una expresión del texto.",
-    "details": "Detalles y ejemplo",
     "remove": "Quitar {{term}} de la colección",
-    "saveNotebook": "Guardar en el cuaderno",
-    "unsavedTitle": "Tienes entradas sin guardar",
-    "unsavedHint": "{{count}} entradas aún no están en tu cuaderno. ¿Qué quieres hacer antes de salir?",
     "discardExit": "Salir sin guardar",
     "return": "Volver",
     "kinds": {
@@ -631,7 +627,6 @@
       "long": "350–600 palabras",
       "extended": "600–900 palabras"
     },
-    "preparingEntry": "Preparando detalles…",
     "topic": "Tema",
     "topicPlaceholder": "Por ejemplo: un viaje en tren",
     "selectedCount": "{{count}} / {{max}} seleccionados",
@@ -663,7 +658,6 @@
     "usage": "Estructura y uso",
     "sourceExample": "Ejemplo del texto",
     "entryTitle": "Palabra o título del tema",
-    "editHint": "Si cambias la palabra o el significado, se preparan de nuevo los detalles relacionados.",
     "yourAnswer": "Tu respuesta",
     "correctAnswer": "Respuesta correcta",
     "checkAnswers": "Comprobar respuestas",
@@ -671,7 +665,19 @@
     "guess": "¿Qué crees que significa?",
     "showMeaning": "Mostrar directamente",
     "guessRight": "Has acertado.",
-    "guessWrong": "Tu respuesta: {{meaning}}"
+    "guessWrong": "Tu respuesta: {{meaning}}",
+    "collectedTitle": "Recopilado",
+    "collectedLead": "Elige qué añadir a tu cuaderno. La pronunciación, un ejemplo y otros detalles solo se preparan para lo que elijas.",
+    "collectedSaving": "Preparando los detalles. Puedes cerrar la ventana y continuar.",
+    "collectedLeaving": "Preparando los detalles. Saldrás de la página cuando se hayan añadido.",
+    "collectedLater": "Más tarde",
+    "addCollected_zero": "Añadir al cuaderno",
+    "addCollected_one": "Añadir {{count}} entrada al cuaderno",
+    "addCollected_other": "Añadir {{count}} entradas al cuaderno",
+    "entrySaving": "Preparando",
+    "entryFailed": "No añadido",
+    "editCollected": "Editar {{term}}",
+    "collectedMark": "Recopilado"
   },
   "practiceArchive": {
     "messageCount_one": "{{count}} mensaje",
@@ -850,11 +856,8 @@
     "naturalAnswer": "Una respuesta natural",
     "check": "Comprobar respuesta",
     "checkPending": "Comprobando…",
-    "hintPending": "Preparando una pista…",
     "revealPending": "Mostrando la respuesta…",
-    "nextPending": "Preparando la siguiente pregunta…",
     "uncertainHint": "No se pudo evaluar esta respuesta con fiabilidad. Tu frase y tu progreso se conservan; comprueba de nuevo o modifica la respuesta.",
-    "practicePreparing": "Preparando los ejercicios. Mientras tanto, puedes conocer la palabra.",
     "missingDescription": "Añade una descripción para practicar este tema.",
     "addMeaning": "Añadir significado",
     "addDescription": "Añadir descripción",
@@ -890,11 +893,23 @@
       "model_not_found": "Este modelo no está disponible ahora. Elige otro.",
       "provider_busy": "El servicio de IA está ocupado. Inténtalo de nuevo en un momento.",
       "provider_timeout": "El servicio de IA tardó demasiado en responder. Puedes intentarlo de nuevo.",
-      "daily_ai_limit": "Has agotado las solicitudes de IA de hoy. Podrás continuar mañana."
+      "daily_ai_limit": "Has agotado las solicitudes de IA de hoy. Podrás continuar mañana.",
+      "provider_rate_limited": "Demasiadas solicitudes a la IA en un minuto. Espera un minuto e inténtalo de nuevo."
     },
     "sentencesWritten": "Has escrito 5 frases en {{count}} intentos.",
     "writtenAtOnce": "Escritas al primer intento, sin pista: {{count}}",
-    "wholeLesson": "En toda la lección"
+    "wholeLesson": "En toda la lección",
+    "practiceWriting": "Se están escribiendo tus ejercicios",
+    "practiceWritingHint": "Mientras lees los ejemplos, se preparan 5 frases para ordenar y 5 para escribir.",
+    "practiceReady": "Tus ejercicios están listos",
+    "practiceReadyHint": "5 para ordenar, 5 para escribir",
+    "practiceFailed": "No se pudieron preparar los ejercicios",
+    "limitTitle": "Has agotado las solicitudes de IA de hoy",
+    "limitText": "Tu respuesta y tu progreso se conservan. Mañana sigues desde esta pregunta.",
+    "takeBreak": "Pausar la lección",
+    "anotherWay": "Otra forma de decirlo",
+    "questionWriting": "Se está escribiendo tu nueva pregunta",
+    "questionWritingHint": "Se prepara una frase parecida. Mientras tanto puedes mirar la respuesta."
   },
   "chat": {
     "partner": "Tu interlocutor de IA",

@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next'
 import type { Lesson, LessonQuestion } from '../api/learningPath'
 import type { LessonAct } from './NotebookLesson'
 import { SpeakButton } from './SpeakButton'
+import { LessonStrip } from './LessonStrip'
 import { LessonSuggestions } from './LessonSuggestions'
+import type { Collection } from '../hooks/useCollection'
 import { useLessonDraft } from '../hooks/useLessonDraft'
 import { langNameWithin } from '../lib/langName'
 import { focusStudy } from '../lib/studyFocus'
@@ -44,6 +46,11 @@ export function LessonExercise({
   busyAction,
   act,
   hint,
+  collection,
+  notice,
+  limited,
+  onEdit,
+  onLeave,
 }: {
   courseId: number
   lesson: Lesson
@@ -52,11 +59,22 @@ export function LessonExercise({
   act: LessonAct
   /** Only where the left page is out of sight. */
   hint?: ReactNode
+  collection: Collection
+  /** Why the last action failed. */
+  notice?: ReactNode
+  /** The daily limit stopped the last action; the lesson goes on another day. */
+  limited: boolean
+  onEdit: () => void
+  onLeave: () => void
 }) {
   const { t, i18n } = useTranslation()
   const { exercise, stage, progress } = lesson
-  const { draft, setDraft, placedWord } = useLessonDraft(exercise)
+  const { draft, setDraft: changeDraft, placedWord } = useLessonDraft(lesson)
   const { answer, order } = draft
+  const setDraft: typeof changeDraft = (change) => {
+    onEdit()
+    changeDraft(change)
+  }
   const result = exercise?.result
   const judgement = result?.judgement
   const arranging = stage === 'arrange'
@@ -134,6 +152,11 @@ export function LessonExercise({
         ? 'studyFlow.nextStage'
         : 'studyFlow.finishStage'
       : 'studyFlow.continue'
+  const pauseButton = (
+    <button type="button" className="btn-primary" onClick={onLeave}>
+      {t('lessonNotebook.takeBreak')}
+    </button>
+  )
   return (
     <>
       {result ? (
@@ -212,9 +235,24 @@ export function LessonExercise({
                 </div>
               )
             )}
+            {result.another && (
+              <div className="study-result-reference is-another">
+                <span className="study-builder-heading">{t('lessonNotebook.anotherWay')}</span>
+                <p
+                  data-lesson-sentence
+                  className="study-result-sentence"
+                  lang={langCode}
+                  dir="auto"
+                >
+                  {result.another}
+                </p>
+                <SpeakButton text={result.another} langCode={langCode} variant="lesson" />
+              </div>
+            )}
             {!!result.judgement.suggestions?.length && (
               <LessonSuggestions
                 courseId={courseId}
+                collection={collection}
                 suggestions={result.judgement.suggestions}
                 sentence={result.expected}
                 target={langCode}
@@ -355,22 +393,27 @@ export function LessonExercise({
           {hint}
         </>
       )}
+      {notice}
       <footer className="book-actions lesson-footer">
         {result || exercise.revealed ? (
-          <button
-            className="btn-primary study-continue"
-            disabled={busy}
-            onClick={() => void act('next')}
-          >
-            {t(
-              busyAction === 'next'
-                ? 'lessonNotebook.nextPending'
-                : result
-                  ? continueLabel
-                  : 'studyFlow.newQuestion',
-            )}
-            <NavigationIcon name="forward" />
-          </button>
+          limited ? (
+            pauseButton
+          ) : busyAction === 'next' && !correct ? (
+            <LessonStrip
+              tone="writing"
+              title={t('lessonNotebook.questionWriting')}
+              text={t('lessonNotebook.questionWritingHint')}
+            />
+          ) : (
+            <button
+              className="btn-primary study-continue"
+              disabled={busy}
+              onClick={() => void act('next')}
+            >
+              {t(result ? continueLabel : 'studyFlow.newQuestion')}
+              <NavigationIcon name="forward" />
+            </button>
+          )
         ) : (
           <>
             <button
@@ -380,13 +423,7 @@ export function LessonExercise({
               onClick={() => void act('hint', arranging ? { order } : {})}
             >
               <NavigationIcon name="hint" />
-              <span>
-                {t(
-                  busyAction === 'hint' && !arranging && !exercise.hint
-                    ? 'lessonNotebook.hintPending'
-                    : 'studyFlow.hint',
-                )}
-              </span>
+              <span>{t('studyFlow.hint')}</span>
               {/* When writing, how many parts can be opened is known once they are there. */}
               {(arranging || exercise.hint) && (
                 <span className="lesson-hints-left">
@@ -404,24 +441,28 @@ export function LessonExercise({
             >
               {t(busyAction === 'reveal' ? 'lessonNotebook.revealPending' : 'studyFlow.reveal')}
             </button>
-            <button
-              ref={checkButton}
-              className="btn-primary"
-              disabled={
-                busy ||
-                stageComplete ||
-                (arranging ? order.length !== exercise.tokens.length : !answer.trim())
-              }
-              onClick={() => void act('answer', arranging ? { order } : { answer })}
-            >
-              {t(
-                busyAction === 'answer'
-                  ? 'lessonNotebook.checkPending'
-                  : exercise.retry
-                    ? 'lessonNotebook.tryAgain'
-                    : 'lessonNotebook.check',
-              )}
-            </button>
+            {limited ? (
+              pauseButton
+            ) : (
+              <button
+                ref={checkButton}
+                className="btn-primary"
+                disabled={
+                  busy ||
+                  stageComplete ||
+                  (arranging ? order.length !== exercise.tokens.length : !answer.trim())
+                }
+                onClick={() => void act('answer', arranging ? { order } : { answer })}
+              >
+                {t(
+                  busyAction === 'answer'
+                    ? 'lessonNotebook.checkPending'
+                    : exercise.retry
+                      ? 'lessonNotebook.tryAgain'
+                      : 'lessonNotebook.check',
+                )}
+              </button>
+            )}
           </>
         )}
       </footer>

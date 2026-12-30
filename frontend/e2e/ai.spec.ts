@@ -8,16 +8,16 @@ test('the model chosen in Settings is kept and used for lessons', async ({ page 
   await expect(page).toHaveURL(/\/settings$/)
   await expect(page.locator('.ai-sections button')).toHaveCount(3)
   await page.locator('.ai-sections button').nth(1).click()
-  await expect(page.locator('.ai-primary code')).toHaveText('gemini-3.8-live')
+  await expect(page.locator('.ai-primary code')).toHaveText('gemini-4-live')
   await page.locator('.ai-sections button').first().click()
   await expect(page.locator('.ai-primary code')).toHaveText('gemini-3.8-flash')
 
   await page.getByRole('button', { name: /^Choose a model/ }).click()
-  await page.getByRole('button', { name: /gemini-3\.6-flash$/ }).click()
+  await page.getByRole('button', { name: /gemini-helium$/ }).click()
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Saved')).toBeVisible()
   await page.reload()
-  await expect(page.locator('.ai-primary code')).toHaveText('gemini-3.6-flash')
+  await expect(page.locator('.ai-primary code')).toHaveText('gemini-helium')
 
   await page.locator('.ai-sections button').last().click()
   await expect(page.locator('.ai-primary code')).toHaveText('gemini-3.8-flash-lite-tts')
@@ -29,7 +29,7 @@ test('the model chosen in Settings is kept and used for lessons', async ({ page 
   await saved
   await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled()
   await page.reload()
-  await expect(page.locator('.ai-primary code')).toHaveText('gemini-3.6-flash')
+  await expect(page.locator('.ai-primary code')).toHaveText('gemini-helium')
   await page.locator('.ai-sections button').last().click()
   await expect(page.locator('.ai-primary code')).toHaveText('gemini-3.8-flash-tts')
 

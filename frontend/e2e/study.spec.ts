@@ -13,6 +13,7 @@ const openArea = (page: Page, area: string) =>
 async function number(page: Page) {
   // The answered question stays on the screen until the next one arrives.
   await expect(next(page)).toHaveCount(0)
+  await expect(page.locator('.lesson-footer .lesson-strip')).toHaveCount(0)
   return /\d+/.exec(await prompt(page).innerText())![0]
 }
 
@@ -151,25 +152,25 @@ test('mistakes, hints, shown answers and restart', async ({ page }) => {
   }
 
   // The parts of the sentence in order; only those asked for show their words.
+  const n = await number(page)
   await expect(hint.locator('.lesson-hints-left')).toHaveCount(0)
   await hint.click()
   const help = page.locator('.study-hint')
   const part = help.getByRole('button')
-  await expect(page.locator('.book-side .study-hint')).toContainText('siyah')
-  await expect(part).toHaveCount(4)
-  await expect(help).not.toContainText('nero')
-  await expect(hint).toContainText('2')
-  await part.nth(1).focus()
-  await page.keyboard.press('Enter')
-  await expect(part.nth(1)).toContainText('nero')
-  await expect(part.nth(1)).toBeFocused()
+  await expect(page.locator('.book-side .study-hint')).toContainText('Ked-')
+  await expect(part).toHaveCount(3)
+  await expect(part.nth(1)).toContainText('____')
+  await expect(help).not.toContainText('write')
   await expect(hint).toContainText('1')
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.locator('.book-side .study-hint')).toHaveCount(0)
   await expect(help).toBeVisible()
   await page.setViewportSize({ width: 1280, height: 720 })
-  await hint.click()
-  await expect(part.nth(0)).toContainText('il ____')
+  await expect(page.locator('.book-side .study-hint')).toBeVisible()
+  await part.nth(0).focus()
+  await page.keyboard.press('Enter')
+  await expect(part.nth(0)).toContainText('write')
+  await expect(part.nth(0)).toBeFocused()
   await expect(help).toContainText('The rest is up to you.')
   await expect(hint).toBeDisabled()
   await expect(part.nth(2)).toHaveAttribute('aria-disabled', 'true')
@@ -181,7 +182,10 @@ test('mistakes, hints, shown answers and restart', async ({ page }) => {
   await expect(page.locator('.study-writing-input')).toHaveValue('Il gatto')
   await write(page, 'Il gatto')
   await expect(page.locator('.study-result.is-incorrect')).toContainText('The colour is missing')
-  await expect(page.locator('.study-result-reference')).toContainText('Il gatto nero')
+  await expect(page.locator('.study-result-reference').first()).toContainText('Il gatto nero')
+  await expect(page.locator('.study-result-reference.is-another')).toContainText(
+    `Write gatto ${n}.`,
+  )
 
   // What was missing can go straight into the notebook, but only if it is asked for.
   const suggestions = page.locator('.lesson-suggestions')
@@ -190,10 +194,13 @@ test('mistakes, hints, shown answers and restart', async ({ page }) => {
   const missing = suggestions.getByRole('button', { name: 'nero' })
   await missing.click()
   await expect(page.getByRole('dialog')).toContainText('siyah')
-  await page.getByRole('dialog').getByRole('button', { name: 'Add to collection' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: /^Save/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Collect', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(missing).toBeDisabled()
-  await expect(missing).toContainText('Added')
+  await expect(missing).toContainText('Collected')
+  await page.getByRole('button', { name: 'Collected 1' }).click()
+  await page.getByRole('button', { name: 'Add 1 entry to notebook' }).click()
+  await expect(page.getByRole('button', { name: 'Collected 1' })).toHaveCount(0)
   await next(page).click()
   await expect(page.locator('.study-writing-input')).toHaveValue('')
 
@@ -255,7 +262,7 @@ test('a small slip beside the word counts, another language does not', async ({ 
   await write(page, 'gatto with a small slip')
   const result = page.locator('.study-result.is-correct')
   await expect(result).toContainText('You used the word correctly')
-  await expect(result.locator('.study-result-reference')).toContainText('Il gatto dorme')
+  await expect(result.locator('.study-result-reference').first()).toContainText('Il gatto dorme')
   await expect(written).toHaveText('1/5')
   await expect(next(page)).toHaveText('Next sentence')
 })

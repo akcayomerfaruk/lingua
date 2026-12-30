@@ -379,7 +379,8 @@
       "stale_session": "This session changed elsewhere. Latest version loaded; your local draft is preserved.",
       "empty_text": "Write a little more before requesting feedback.",
       "study_progress_choice": "This entry has an ongoing study. Content will be updated in both cases. Keep your correct-answer progress or restart? Your review schedule is preserved.",
-      "lesson_refresh_required": "This entry has an ongoing study. Content will be updated in both cases. Keep your correct-answer progress or restart? Your review schedule is preserved."
+      "lesson_refresh_required": "This entry has an ongoing study. Content will be updated in both cases. Keep your correct-answer progress or restart? Your review schedule is preserved.",
+      "provider_rate_limited": "Too many AI requests in one minute. Wait a minute and try again."
     },
     "inputChoice": "Study input",
     "input": {
@@ -420,7 +421,10 @@
       "chat": "Back to the chat",
       "speaking": "Back to the conversation"
     },
-    "allNotes": "All notes"
+    "allNotes": "All notes",
+    "callsLeft_one": "{{count}} AI request left today",
+    "callsLeft_other": "{{count}} AI requests left today",
+    "noCallsLeft": "No AI requests left today"
   },
   "journey": {
     "format": "Writing format",
@@ -553,10 +557,7 @@
     "paste": "The text you want to read",
     "ownTitleLabel": "Title",
     "ownTextPlaceholder": "Write or paste your text here…",
-    "reviewRecords": "Review entries",
-    "pendingRecords": "Entries to save",
     "collectForReading": "Collect",
-    "collecting": "Collecting…",
     "savingHistory": "Saving to reading history…",
     "verdictCorrect": "Correct",
     "verdictWrong": "Incorrect",
@@ -590,13 +591,8 @@
     "existing": "This word and meaning are already in your notebook.",
     "collected": "Already collected",
     "collect": "Add to collection",
-    "reviewCollection": "Review your collection",
     "collectionEmpty": "Nothing collected yet. Select an expression in the text to begin.",
-    "details": "Details and example",
     "remove": "Remove {{term}} from collection",
-    "saveNotebook": "Save to notebook",
-    "unsavedTitle": "You have unsaved entries",
-    "unsavedHint": "{{count}} collected entries are not in your notebook yet. What would you like to do before leaving?",
     "discardExit": "Leave without saving",
     "return": "Go back",
     "kinds": {
@@ -631,7 +627,6 @@
       "long": "350–600 words",
       "extended": "600–900 words"
     },
-    "preparingEntry": "Preparing entry details…",
     "topic": "Topic",
     "topicPlaceholder": "For example: a train journey",
     "selectedCount": "{{count}} / {{max}} selected",
@@ -663,7 +658,6 @@
     "usage": "Structure and usage",
     "sourceExample": "Example from the text",
     "entryTitle": "Word or topic title",
-    "editHint": "Changing the word or meaning prepares its related details again.",
     "yourAnswer": "Your answer",
     "correctAnswer": "Correct answer",
     "checkAnswers": "Check answers",
@@ -671,7 +665,19 @@
     "guess": "What do you think it means?",
     "showMeaning": "Show it directly",
     "guessRight": "You guessed right.",
-    "guessWrong": "Your guess: {{meaning}}"
+    "guessWrong": "Your guess: {{meaning}}",
+    "collectedTitle": "Collected",
+    "collectedLead": "Choose what to add to your notebook. Pronunciation, an example and other details are prepared only for what you choose.",
+    "collectedSaving": "Preparing the details. You can close this window and carry on.",
+    "collectedLeaving": "Preparing the details. You will leave the page once they are added.",
+    "collectedLater": "Later",
+    "addCollected_zero": "Add to notebook",
+    "addCollected_one": "Add {{count}} entry to notebook",
+    "addCollected_other": "Add {{count}} entries to notebook",
+    "entrySaving": "Preparing",
+    "entryFailed": "Not added",
+    "editCollected": "Edit {{term}}",
+    "collectedMark": "Collected"
   },
   "practiceArchive": {
     "messageCount_one": "{{count}} message",
@@ -850,11 +856,8 @@
     "naturalAnswer": "A natural answer",
     "check": "Check answer",
     "checkPending": "Checking…",
-    "hintPending": "Preparing a hint…",
     "revealPending": "Showing the answer…",
-    "nextPending": "Preparing the next question…",
     "uncertainHint": "This answer could not be evaluated reliably. Your sentence and progress are preserved; check again or edit your answer.",
-    "practicePreparing": "Preparing exercises. You can explore the word while you wait.",
     "missingDescription": "Add a description to start this topic.",
     "addMeaning": "Add meaning",
     "addDescription": "Add description",
@@ -890,11 +893,23 @@
       "model_not_found": "This model is currently unavailable. Choose another one.",
       "provider_busy": "The AI service is busy. Try again in a moment.",
       "provider_timeout": "The AI service took too long to respond. You can try again.",
-      "daily_ai_limit": "You have used up today's AI requests. You can go on tomorrow."
+      "daily_ai_limit": "You have used up today's AI requests. You can go on tomorrow.",
+      "provider_rate_limited": "Too many AI requests in one minute. Wait a minute and try again."
     },
     "sentencesWritten": "You wrote 5 sentences in {{count}} attempts.",
     "writtenAtOnce": "Written at the first attempt, without a hint: {{count}}",
-    "wholeLesson": "In the whole lesson"
+    "wholeLesson": "In the whole lesson",
+    "practiceWriting": "Your exercises are being written",
+    "practiceWritingHint": "While you read the examples, 5 sentences to arrange and 5 to write are being prepared.",
+    "practiceReady": "Your exercises are ready",
+    "practiceReadyHint": "5 to arrange, 5 to write",
+    "practiceFailed": "The exercises could not be prepared",
+    "limitTitle": "You have used up today’s AI requests",
+    "limitText": "Your answer and progress are kept. Tomorrow you continue from this question.",
+    "takeBreak": "Pause the lesson",
+    "anotherWay": "Another way to say it",
+    "questionWriting": "Your new question is being written",
+    "questionWritingHint": "A similar sentence is being prepared. Meanwhile you can look at the answer."
   },
   "chat": {
     "partner": "AI conversation partner",

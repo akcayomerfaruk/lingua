@@ -106,8 +106,8 @@ test('a word of a message is collected into the notebook', async ({ page }) => {
   const explanation = page.getByRole('dialog')
   await expect(explanation).toContainText('deniz')
   await explanation.locator('.btn-primary').click()
-  const collection = page.getByRole('dialog').filter({ hasText: 'Save to notebook' })
-  await collection.getByRole('button', { name: 'Save to notebook' }).click()
+  const collection = page.getByRole('dialog').filter({ hasText: 'Add 1 entry to notebook' })
+  await collection.getByRole('button', { name: 'Add 1 entry to notebook' }).click()
   await expect(collection).toBeHidden()
 
   await page.locator('.desk-nav-item[href$="/words"]').click()

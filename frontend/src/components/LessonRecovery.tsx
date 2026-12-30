@@ -5,8 +5,9 @@ import { readAiModels } from '../api/aiModels'
 import { ChoiceCards } from './ChoiceCards'
 import { Modal } from './Modal'
 import { ErrorNotice } from './ErrorNotice'
+import { LessonStrip } from './LessonStrip'
 
-const changeableModelErrors = ['quota_exceeded', 'model_not_found']
+const changeableModelErrors = ['quota_exceeded', 'provider_rate_limited', 'model_not_found']
 const recoverableErrors = [
   ...changeableModelErrors,
   'provider_unavailable',
@@ -23,12 +24,15 @@ const lessonErrors = [
 
 export function LessonRecovery({
   code,
+  title,
   model,
   onRetry,
   onRepair,
   allowOtherErrors = false,
 }: {
   code: string
+  /** Shows the error as the strip of the lesson, under this title. */
+  title?: string
   model?: string
   onRetry: (model?: string) => void
   onRepair?: () => void
@@ -56,30 +60,41 @@ export function LessonRecovery({
           lessonErrors.includes(code)
           ? t(`lessonNotebook.errors.${code}`)
           : t(`studio.errors.${code}`, { defaultValue: t('path.error') })
+  const actions = (
+    <div className="path-actions">
+      {missing && onRepair && (
+        <button type="button" className="btn-primary" onClick={onRepair}>
+          {t(
+            code === 'missing_meaning'
+              ? 'lessonNotebook.addMeaning'
+              : 'lessonNotebook.addDescription',
+          )}
+        </button>
+      )}
+      {!missing && (allowOtherErrors || recoverableErrors.includes(code)) && (
+        <button type="button" className="btn-secondary" onClick={() => onRetry(model)}>
+          {t('insights.retry')}
+        </button>
+      )}
+      {changeableModelErrors.includes(code) && (
+        <button type="button" className="btn-secondary" onClick={() => setChoosing(true)}>
+          {t('lessonNotebook.chooseOtherModel')}
+        </button>
+      )}
+    </div>
+  )
   return (
-    <div className="lesson-practice-preparation">
-      <ErrorNotice>{message}</ErrorNotice>
-      <div className="path-actions">
-        {missing && onRepair && (
-          <button type="button" className="btn-primary" onClick={onRepair}>
-            {t(
-              code === 'missing_meaning'
-                ? 'lessonNotebook.addMeaning'
-                : 'lessonNotebook.addDescription',
-            )}
-          </button>
-        )}
-        {!missing && (allowOtherErrors || recoverableErrors.includes(code)) && (
-          <button type="button" className="btn-secondary" onClick={() => onRetry(model)}>
-            {t('insights.retry')}
-          </button>
-        )}
-        {changeableModelErrors.includes(code) && (
-          <button type="button" className="btn-secondary" onClick={() => setChoosing(true)}>
-            {t('lessonNotebook.chooseOtherModel')}
-          </button>
-        )}
-      </div>
+    <div className={title ? 'lesson-strip-frame' : 'lesson-practice-preparation'}>
+      {title ? (
+        <LessonStrip tone="failed" title={title} text={message}>
+          {actions}
+        </LessonStrip>
+      ) : (
+        <>
+          <ErrorNotice>{message}</ErrorNotice>
+          {actions}
+        </>
+      )}
       {choosing && (
         <Modal
           title={t('lessonNotebook.chooseOtherModel')}

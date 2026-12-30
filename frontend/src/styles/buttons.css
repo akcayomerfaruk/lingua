@@ -173,6 +173,23 @@
   display: flex;
   width: max-content;
 }
+/* In the same line: how many AI calls are left when there are few. */
+.study-way {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.study-way > p {
+  margin: 0;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--color-white);
+  box-shadow: var(--shadow-paper);
+  color: var(--color-slate-600);
+  font-size: var(--text-sm);
+}
 
 /* Confirmation dialogs. */
 .confirmation-actions > button {

@@ -1,5 +1,6 @@
 import { useCallback, type RefObject } from 'react'
 import { readingApi } from '../api/reading'
+import type { Collection } from '../hooks/useCollection'
 import type { LexiconSource } from '../hooks/useLexicon'
 import { TextLexicon } from './TextLexicon'
 
@@ -9,11 +10,13 @@ export function LessonLexicon({
   container,
   target,
   disabled,
+  collection,
 }: {
   courseId: number
   container: RefObject<HTMLElement | null>
   target: string
   disabled: boolean
+  collection: Collection
 }) {
   const sourceOf = useCallback(
     (sentence: HTMLElement): LexiconSource | null => {
@@ -34,6 +37,7 @@ export function LessonLexicon({
       disabled={disabled}
       marker="[data-lesson-sentence]"
       sourceOf={sourceOf}
+      collection={collection}
     />
   )
 }

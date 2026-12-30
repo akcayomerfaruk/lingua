@@ -8,6 +8,7 @@ import { en, expect, test } from './notebook'
 async function shown(page: Page, kind: 'Arrange' | 'Write') {
   // The answered question stays on the screen until the next one arrives.
   await expect(page.locator('.study-continue')).toHaveCount(0)
+  await expect(page.locator('.lesson-footer .lesson-strip')).toHaveCount(0)
   return `${kind} gatto ${/\d+/.exec(await page.locator('[data-study-source]').innerText())![0]}.`
 }
 
@@ -575,4 +576,119 @@ test('editing an active topic requires a progress choice and updates the lesson'
   const fresh = await nb.post(`${nb.api}/lessons`, { topic_id: topic.id })
   expect(fresh.meaning).toBe('Updated explanation')
   expect(fresh.stage).toBe('arrange')
+})
+
+test('while the exercises are written the lesson says so, and a failure can be tried again', async ({
+  page,
+  nb,
+}) => {
+  const word = await nb.addWord('gatto', 'kedi')
+  let answer = () => {}
+  const waiting = new Promise<void>((resolve) => (answer = resolve))
+  let tries = 0
+  await page.route('**/lessons/*/exercises', async (route) => {
+    if (++tries > 1) return route.continue()
+    await waiting
+    await route.fulfill({ status: 503, json: { detail: { code: 'provider_busy' } } })
+  })
+  await page.route('**/lessons', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({
+      response,
+      json: { ...(await response.json()), exercises_ready: false },
+    })
+  })
+  await page.goto(`${nb.base}/study/vocabulary?word=${word.id}&mode=learn`)
+  const strip = page.locator('.lesson-strip')
+  const begin = page.getByRole('button', { name: en.studyFlow.begin, exact: true })
+  await expect(strip).toContainText(en.lessonNotebook.practiceWriting)
+  await expect(begin).toHaveCount(0)
+  answer()
+  await expect(strip).toContainText(en.lessonNotebook.practiceFailed)
+  await strip.getByRole('button', { name: en.insights.retry, exact: true }).click()
+  await expect(strip).toContainText(en.lessonNotebook.practiceReady)
+  await expect(begin).toBeEnabled()
+})
+
+test('the daily limit pauses the lesson with the sentence that was being written', async ({
+  page,
+  nb,
+}) => {
+  const word = await nb.addWord('gatto', 'kedi')
+  let limited = false
+  await page.route('**/lessons/*/actions', (route) =>
+    limited && route.request().postDataJSON().action === 'answer'
+      ? route.fulfill({
+          status: 429,
+          headers: { 'X-AI-Calls-Left': '0' },
+          json: { detail: { code: 'daily_ai_limit' } },
+        })
+      : route.continue(),
+  )
+  await page.goto(`${nb.base}/study/vocabulary?word=${word.id}&mode=learn`)
+  await page.getByRole('button', { name: en.studyFlow.begin, exact: true }).click()
+  for (let i = 0; i < 5; i++) {
+    await choose(page, (await shown(page, 'Arrange')).split(' '))
+    await page.getByRole('button', { name: en.lessonNotebook.check, exact: true }).click()
+    await page.locator('.study-continue').click()
+  }
+  await shown(page, 'Write')
+  limited = true
+  const input = page.locator('.study-writing-input')
+  await input.fill('Bozza')
+  const answered = page.waitForRequest('**/lessons/*/actions')
+  await page.getByRole('button', { name: en.lessonNotebook.check, exact: true }).click()
+  const lessonUrl = (await answered).url().replace('/actions', '')
+  await expect(page.locator('.lesson-strip')).toContainText(en.lessonNotebook.limitTitle)
+  await expect(page.locator('.study-way')).toContainText(en.studio.noCallsLeft)
+  const pause = page.getByRole('button', { name: en.lessonNotebook.takeBreak, exact: true })
+  await expect(pause).toBeVisible()
+  // The exact sentence needs no call, so another answer can still be tried.
+  await input.press('End')
+  await input.pressSequentially('!')
+  await expect(pause).toHaveCount(0)
+  await page.getByRole('button', { name: en.lessonNotebook.check, exact: true }).click()
+  await pause.click()
+  await expect(page.locator('.study-picker-fiche').first()).toBeVisible()
+
+  // What the server keeps comes back into the field.
+  const resumed = await nb.get(new URL(lessonUrl).pathname)
+  await page.route('**/lessons', (route) =>
+    route.fulfill({ json: { ...resumed, pause: { answer: 'Bozza!', order: [] } } }),
+  )
+  await page.goto(`${nb.base}/study/vocabulary?word=${word.id}&mode=learn`)
+  await expect(input).toHaveValue('Bozza!')
+})
+
+test('a right answer in other words also shows the sentence behind the question', async ({
+  page,
+  nb,
+}) => {
+  const word = await nb.addWord('gatto', 'kedi')
+  let released = () => {}
+  const waiting = new Promise<void>((resolve) => (released = resolve))
+  await page.route('**/lessons/*/actions', async (route) => {
+    const { action } = route.request().postDataJSON()
+    if (action === 'next' && (await page.locator('.is-revealed').count())) await waiting
+    const response = await route.fetch()
+    const lesson = await response.json()
+    if (action === 'answer') lesson.exercise.result.another = 'Gatto arrange.'
+    await route.fulfill({ response, json: lesson })
+  })
+  await page.goto(`${nb.base}/study/vocabulary?word=${word.id}&mode=learn`)
+  await page.getByRole('button', { name: en.studyFlow.begin, exact: true }).click()
+  await choose(page, (await shown(page, 'Arrange')).split(' '))
+  await page.getByRole('button', { name: en.lessonNotebook.check, exact: true }).click()
+  const another = page.locator('.study-result-reference')
+  await expect(another).toContainText(en.lessonNotebook.anotherWay)
+  await expect(another).toContainText('Gatto arrange.')
+  await page.locator('.study-continue').click()
+
+  await shown(page, 'Arrange')
+  await page.getByRole('button', { name: en.studyFlow.reveal, exact: true }).click()
+  await page.locator('.study-continue').click()
+  await expect(page.locator('.lesson-strip')).toContainText(en.lessonNotebook.questionWriting)
+  released()
+  await shown(page, 'Arrange')
+  await expect(page.locator('.is-revealed')).toHaveCount(0)
 })

@@ -1,52 +1,25 @@
 import { useTranslation } from 'react-i18next'
-import { ErrorNotice } from './ErrorNotice'
 import { Modal } from './Modal'
 
-/** Asks about collected words before a text is left, or about the draft of a text not made yet. */
+/** Asks about the draft of a text not made yet. */
 export function ReadingLeaveDialog({
-  count = 0,
-  saving = false,
-  error,
   onStay,
   onLeave,
-  onSave,
 }: {
-  /** Words and topics not saved to the notebook yet. */
-  count?: number
-  saving?: boolean
-  error?: string
   onStay: () => void
   onLeave: () => void
-  onSave?: () => void
 }) {
   const { t } = useTranslation()
-  const stay = (
-    <button className={count ? 'btn-ghost' : 'btn-primary'} disabled={saving} onClick={onStay}>
-      {t('reading.return')}
-    </button>
-  )
   return (
-    <Modal
-      title={t(count ? 'reading.unsavedTitle' : 'reliability.discardDraft')}
-      onClose={() => {
-        if (!saving) onStay()
-      }}
-      className="reading-dialog"
-    >
-      <p>{count ? t('reading.unsavedHint', { count }) : t('reliability.unsaved')}</p>
-      {error && <ErrorNotice>{error}</ErrorNotice>}
+    <Modal title={t('reliability.discardDraft')} onClose={onStay} className="reading-dialog">
+      <p>{t('reliability.unsaved')}</p>
       <div className="reading-exit-actions">
-        {count > 0 && stay}
-        <button className="btn-secondary" disabled={saving} onClick={onLeave}>
+        <button className="btn-secondary" onClick={onLeave}>
           {t('reading.discardExit')}
         </button>
-        {count > 0 ? (
-          <button className="btn-primary" disabled={saving} onClick={onSave}>
-            {t('reading.saveNotebook')}
-          </button>
-        ) : (
-          stay
-        )}
+        <button className="btn-primary" onClick={onStay}>
+          {t('reading.return')}
+        </button>
       </div>
     </Modal>
   )

@@ -676,7 +676,9 @@ body:has(.reading-page) {
     bottom: calc(22px + var(--mobile-nav-clearance, env(safe-area-inset-bottom)));
   }
   .notebook-lesson:has(.lesson-intro-bar) .reading-selection-button {
-    bottom: calc(84px + var(--mobile-nav-clearance, env(safe-area-inset-bottom)));
+    bottom: calc(
+      var(--lesson-bar) + 8px + var(--mobile-nav-clearance, env(safe-area-inset-bottom))
+    );
   }
   .reading-page:has(.reading-evidence-return) .reading-selection-button {
     bottom: calc(76px + var(--mobile-nav-clearance, env(safe-area-inset-bottom)));

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Lesson, LessonQuestion } from '../api/learningPath'
+import type { Lesson } from '../api/learningPath'
 
 type Draft = { answer: string; order: number[] }
 
@@ -9,8 +9,11 @@ export function lessonPart({ attempt_id, exercise, stage }: Lesson) {
 }
 
 /** The sentence being built. A hint puts its words in place; `placedWord` is the one it added last. */
-export function useLessonDraft(exercise: LessonQuestion | null) {
-  const [draft, setDraft] = useState<Draft>({ answer: '', order: exercise?.placed ?? [] })
+export function useLessonDraft({ exercise, pause }: Lesson) {
+  const [draft, setDraft] = useState<Draft>({
+    answer: pause?.answer ?? '',
+    order: pause?.order.length ? pause.order : (exercise?.placed ?? []),
+  })
   const [hintsSeen, setHintsSeen] = useState(exercise?.hints_used)
   const [placedWord, setPlacedWord] = useState<number>()
   if (exercise && exercise.hints_used !== hintsSeen) {

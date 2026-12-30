@@ -726,6 +726,7 @@
   min-width: 0;
 }
 .lesson-header {
+  position: relative;
   display: grid;
   gap: 8px;
   margin: 0;
@@ -740,6 +741,23 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+}
+/* The icon stands under the text above it. */
+.notebook-lesson .book-actions > .lesson-restart {
+  padding-inline-start: 0;
+}
+/* The collected entries wait in the upper right corner of the left page. */
+.lesson-collected {
+  position: absolute;
+  top: -8px;
+  right: 0;
+}
+.lesson-collected > .btn-secondary {
+  min-height: 36px;
+  padding: 5px 7px 5px 12px;
+  gap: 8px;
+  border-color: transparent;
+  background: var(--color-white);
 }
 .lesson-header .session-title {
   font-size: var(--text-page);
@@ -1155,24 +1173,110 @@
     background: var(--color-white);
   }
   .notebook-lesson:has(.lesson-intro-bar) {
-    margin-bottom: 76px;
+    margin-bottom: var(--lesson-bar);
   }
 }
-.lesson-intro-bar .lesson-practice-preparation {
-  flex: 1 1 24ch;
+.lesson-intro-bar > * {
+  flex: 1 1 100%;
   margin: 0;
+}
+.lesson-footer > .lesson-strip {
+  flex: 1 1 100%;
+}
+/* Where the exercises, or the lesson, stand and what can be done about it. */
+.lesson-strip {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 72px;
+  padding: 12px 14px 12px 18px;
+  border-radius: var(--radius-box);
+  background: var(--color-sage-100);
+  color: var(--color-sage-700);
+}
+.lesson-strip.is-failed {
+  background: var(--color-clay-100);
+  color: var(--color-clay-600);
+}
+.lesson-strip > p {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  color: var(--color-slate-600);
+  font-size: var(--text-sm);
   line-height: 1.5;
+}
+.lesson-strip strong {
+  color: var(--color-slate-800);
+  font-weight: 600;
+}
+.lesson-strip-mark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--color-white);
+}
+.lesson-strip-writing {
+  flex: 0 0 84px;
+  height: 32px;
+  color: var(--color-sage-600);
+}
+.lesson-strip-writing > path {
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100;
+  animation: lesson-strip-write 3.2s ease-in-out infinite;
+}
+@keyframes lesson-strip-write {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  70%,
+  90% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lesson-strip-writing > path {
+    animation: none;
+  }
+}
+.lesson-strip .path-actions {
+  flex-shrink: 0;
+  margin: 0;
+}
+.lesson-strip .btn-primary {
+  flex-shrink: 0;
 }
 @media (width <= 47.5rem) {
   .lesson-intro-bar {
     background: var(--ground);
   }
 }
-.lesson-intro-bar > .btn-primary {
-  flex-shrink: 0;
-}
+/* The room the bar takes; on a phone its strip has more lines. */
 html:has(.lesson-intro-bar) {
-  scroll-padding-bottom: calc(84px + var(--mobile-nav-clearance, 0px));
+  --lesson-bar: 104px;
+  scroll-padding-bottom: calc(var(--lesson-bar) + var(--mobile-nav-clearance, 0px));
+}
+@media (width <= 47.5rem) {
+  html:has(.lesson-intro-bar) {
+    --lesson-bar: 134px;
+  }
+  html:has(.lesson-intro-bar .is-failed) {
+    --lesson-bar: 200px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .lesson-audio button {
@@ -1302,16 +1406,25 @@ html:has(.lesson-intro-bar) {
   font-variant-numeric: tabular-nums;
   color: var(--color-slate-600);
 }
-.study-hint-slot {
+.study-hint-closed {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   max-width: 150px;
+  color: var(--color-sage-700);
+  font-weight: 600;
+}
+.study-hint-slot {
+  flex: 1;
   height: 1.2em;
   border-bottom: 1.5px dashed var(--color-sage-400);
 }
 .study-hint-parts .is-shut {
   color: var(--color-slate-600);
 }
-.is-shut > .study-hint-slot {
-  border-color: var(--color-sage-200);
+/* No help is left: nothing here looks as if it could be opened. */
+.is-shut .study-hint-slot {
+  border: 0;
 }
 .study-hint-text {
   font-weight: 600;
@@ -1434,6 +1547,30 @@ html:has(.lesson-intro-bar) {
   .lesson-header[data-compact] {
     padding: 0 40px 0 0;
     border: 0;
+  }
+  /* Only the icon and the number; while practising left of the button to restart. */
+  .lesson-collected > .reading-collection-trigger {
+    font-size: 0;
+  }
+  .lesson-header[data-compact]:has(.lesson-collected) {
+    padding-inline-end: 112px;
+  }
+  .lesson-header[data-compact] > .lesson-collected {
+    right: 40px;
+  }
+  .lesson-strip {
+    gap: 12px;
+    min-height: 60px;
+    padding: 9px 10px 9px 12px;
+  }
+  .lesson-strip.is-failed {
+    flex-wrap: wrap;
+  }
+  .lesson-strip.is-failed > .path-actions {
+    flex: 1 1 100%;
+  }
+  .lesson-strip.is-ready > .lesson-strip-mark {
+    display: none;
   }
   .lesson-header[data-compact] > .lesson-kind,
   .notebook-lesson .study-translation > .book-kicker {

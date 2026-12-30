@@ -1,3 +1,4 @@
+import { readCallsLeft } from '../lib/aiCalls'
 import { csrfToken, reportSessionEnded } from './session'
 
 // Requests go to the address of the page itself, because the session is a cookie.
@@ -43,6 +44,7 @@ async function request<T>(
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
+  readCallsLeft(res.headers)
 
   if (!res.ok) {
     let detail = res.statusText
@@ -91,6 +93,7 @@ export async function fetchFile(
   const headers = new Headers(options.headers)
   if (options.method === 'POST') headers.set('X-XSRF-TOKEN', await csrfToken(renewToken))
   const response = await fetch(path, { ...options, headers })
+  readCallsLeft(response.headers)
   if (response.ok) return response
   let detail: unknown
   try {

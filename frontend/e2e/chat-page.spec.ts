@@ -167,7 +167,12 @@ test('chat retries the same message once and looks up a selected expression thro
   expect(bound).toBeTruthy()
   await page.getByRole('button', { name: en.reading.collect, exact: true }).click()
   await expect(page.getByRole('dialog')).toContainText('bello')
-  await page.getByRole('button', { name: en.reading.saveNotebook, exact: true }).click()
+  await page
+    .getByRole('button', {
+      name: en.reading.addCollected_one.replace('{{count}}', '1'),
+      exact: true,
+    })
+    .click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(saved).toBeTruthy()
   await expect(page.locator('#chat-composer')).toHaveValue('Keep my next draft.')

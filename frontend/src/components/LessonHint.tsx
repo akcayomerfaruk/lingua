@@ -19,7 +19,7 @@ export function LessonHint({
       <h2>{t('studyFlow.sentenceOrder')}</h2>
       <p>{t(left ? 'studyFlow.openPart' : 'studyFlow.partsOpened')}</p>
       <ol className="study-hint-parts">
-        {hint.parts.map(({ meaning, text }, index) => {
+        {hint.parts.map(({ meaning, text, gap }, index) => {
           const closed = text === null
           return (
             <li key={index}>
@@ -37,7 +37,10 @@ export function LessonHint({
                 </span>
                 <span>{meaning}</span>
                 {closed ? (
-                  <span className="study-hint-slot" aria-hidden="true" />
+                  <span className="study-hint-closed" aria-hidden="true">
+                    {gap && '____'}
+                    <span className="study-hint-slot" />
+                  </span>
                 ) : (
                   <span className="study-hint-text" lang={langCode} dir="auto">
                     {text}

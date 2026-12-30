@@ -496,9 +496,9 @@ test('settings models open beside the trigger, stay in view and remain a draft u
 }) => {
   const modelOrder = [
     'gemini-3.5-flash-lite',
-    'gemini-3.6-flash',
     'gemini-3.8-flash',
     'gemini-4-hydrogen',
+    'gemini-helium',
   ]
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 850 })

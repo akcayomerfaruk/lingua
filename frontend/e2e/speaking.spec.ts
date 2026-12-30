@@ -42,7 +42,7 @@ test('a conversation is transcribed, corrected, analysed and kept with its durat
       instruction: w.voiceConnections[0].options.config.systemInstruction.parts[0].text,
     }
   })
-  expect(config.model).toBe('gemini-3.8-live')
+  expect(config.model).toBe('gemini-4-live')
   expect(config.instruction).toContain('"target":"Italian"')
 
   await voiceSamples(page, 0, 40)

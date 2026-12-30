@@ -88,39 +88,94 @@
   color: var(--color-slate-600);
   font: 500 var(--text-sm)/1.5 var(--font-sans);
 }
-.collected-entries {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
-  gap: 12px;
-}
-.collected-entries.is-single {
-  grid-template-columns: minmax(0, 1fr);
-}
-.collected-entries > .entry-card {
-  align-content: start;
-  padding: 16px 18px;
-}
-.collected-entries .entry-detail-title {
-  font-size: var(--text-xl);
-}
-.collected-entries .entry-meaning {
-  font-size: var(--text-base);
-}
-.collected-entries .btn-icon {
-  flex-shrink: 0;
-  margin: -6px -8px 0 0;
-}
-.collected-details > summary {
+.collected-lead {
+  color: var(--color-slate-600);
   font-size: var(--text-sm);
+  line-height: 1.6;
+}
+.collected-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.collected-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--color-slate-200);
+}
+.collected-row:first-child {
+  border-top: 0;
+}
+.collected-row > label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 13px 2px;
   cursor: pointer;
 }
-.collected-details > div {
+.collected-row .lexicon-spinner {
+  margin: 3px;
+  color: var(--color-sage-600);
+}
+.collected-check {
+  position: relative;
   display: grid;
-  gap: 10px;
-  margin-top: 12px;
-  color: var(--color-slate-700);
+  flex-shrink: 0;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--color-white);
+}
+.collected-check > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 1.5px solid var(--color-slate-400);
+  border-radius: 8px;
+  appearance: none;
+  cursor: inherit;
+}
+.collected-check > input:checked {
+  border-color: var(--color-sage-600);
+  background: var(--color-sage-600);
+}
+.collected-check > input:focus-visible {
+  outline: 2px solid var(--color-sage-600);
+  outline-offset: 2px;
+}
+.collected-check > svg {
+  position: relative;
+  width: 15px;
+  height: 15px;
+  pointer-events: none;
+}
+.collected-check > input:not(:checked) + svg {
+  visibility: hidden;
+}
+.collected-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  color: var(--color-slate-600);
   font-size: var(--text-sm);
-  line-height: 1.7;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.collected-copy > .entry-detail-title {
+  font-size: var(--text-lg);
+}
+.collected-row em {
+  flex-shrink: 0;
+  color: var(--color-sage-700);
+  font: 500 var(--text-sm) var(--font-sans);
+}
+.collected-row.is-failed em {
+  color: var(--color-clay-700);
 }
 .collected-form {
   display: grid;

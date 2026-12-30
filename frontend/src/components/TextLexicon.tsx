@@ -1,13 +1,15 @@
 import { visibleTop } from '../lib/menuPlacement'
 import { useEffect, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useCollection, type Collection } from '../hooks/useCollection'
 import { useLexicon, type LexiconSource, type Lookup } from '../hooks/useLexicon'
 import { watchSelection } from '../lib/watchSelection'
 
 type Selection = Lookup & { x: number; y: number }
 
 /**
- * Explains a selected expression and saves it to the notebook.
+ * Explains a selected expression. It joins the entries of `collection`; without one it is offered to
+ * the notebook at once.
  * @param marker selects the texts that may be looked up; a selection never spans two of them
  * @param sourceOf the context of a marked text, or null if it cannot be looked up; must be stable
  */
@@ -18,6 +20,7 @@ export function TextLexicon({
   disabled = false,
   marker,
   sourceOf,
+  collection,
 }: {
   courseId: number
   container: RefObject<HTMLElement | null>
@@ -25,10 +28,21 @@ export function TextLexicon({
   disabled?: boolean
   marker: string
   sourceOf: (element: HTMLElement) => LexiconSource | null
+  collection?: Collection
 }) {
   const { t } = useTranslation()
   const [selection, setSelection] = useState<Selection | null>(null)
-  const { explain, dialogs, open } = useLexicon(courseId, target)
+  const single = useCollection(courseId, target, { dropOnClose: true })
+  const {
+    explain,
+    dialogs,
+    open: explaining,
+  } = useLexicon(
+    collection ?? single,
+    target,
+    collection ? {} : { collectLabel: t('reading.collect'), onCollected: single.show },
+  )
+  const open = explaining || (collection ?? single).shown
   useEffect(() => {
     function capture() {
       if (open || disabled) {
@@ -112,6 +126,7 @@ export function TextLexicon({
         </button>
       )}
       {dialogs}
+      {single.dialog()}
     </>
   )
 }

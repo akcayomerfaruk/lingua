@@ -379,7 +379,8 @@
       "stale_session": "Sitzung geändert. Neu geladen; Entwurf erhalten.",
       "empty_text": "Schreibe noch etwas mehr.",
       "study_progress_choice": "Für diesen Eintrag läuft eine Übung. Der Inhalt wird aktualisiert. Fortschritt behalten oder neu beginnen? Der Wiederholungsplan bleibt erhalten.",
-      "lesson_refresh_required": "Für diesen Eintrag läuft eine Übung. Der Inhalt wird aktualisiert. Fortschritt behalten oder neu beginnen? Der Wiederholungsplan bleibt erhalten."
+      "lesson_refresh_required": "Für diesen Eintrag läuft eine Übung. Der Inhalt wird aktualisiert. Fortschritt behalten oder neu beginnen? Der Wiederholungsplan bleibt erhalten.",
+      "provider_rate_limited": "Zu viele KI-Anfragen in einer Minute. Warte eine Minute und versuche es noch einmal."
     },
     "inputChoice": "Arbeitsgrundlage",
     "input": {
@@ -420,7 +421,10 @@
       "chat": "Zurück zum Chat",
       "speaking": "Zurück zum Gespräch"
     },
-    "allNotes": "Alle Notizen"
+    "allNotes": "Alle Notizen",
+    "callsLeft_one": "Heute noch {{count}} KI-Anfrage",
+    "callsLeft_other": "Heute noch {{count}} KI-Anfragen",
+    "noCallsLeft": "Heute keine KI-Anfragen mehr"
   },
   "journey": {
     "format": "Textart",
@@ -553,10 +557,7 @@
     "paste": "Der Text, den du lesen möchtest",
     "ownTitleLabel": "Titel",
     "ownTextPlaceholder": "Schreib oder füge hier deinen Text ein…",
-    "reviewRecords": "Einträge ansehen",
-    "pendingRecords": "Zu speichernde Einträge",
     "collectForReading": "Sammeln",
-    "collecting": "Wird gesammelt…",
     "savingHistory": "Wird im Leseverlauf gespeichert…",
     "verdictCorrect": "Richtig",
     "verdictWrong": "Falsch",
@@ -590,13 +591,8 @@
     "existing": "Dieses Wort mit dieser Bedeutung steht bereits im Notizbuch.",
     "collected": "Bereits gesammelt",
     "collect": "Zur Sammlung hinzufügen",
-    "reviewCollection": "Sammlung überprüfen",
     "collectionEmpty": "Noch nichts gesammelt. Markiere einen Ausdruck im Text.",
-    "details": "Details und Beispiel",
     "remove": "{{term}} aus Sammlung entfernen",
-    "saveNotebook": "Im Notizbuch speichern",
-    "unsavedTitle": "Du hast ungespeicherte Einträge",
-    "unsavedHint": "{{count}} Einträge sind noch nicht im Notizbuch. Was möchtest du vor dem Verlassen tun?",
     "discardExit": "Ohne Speichern verlassen",
     "return": "Zurück",
     "kinds": {
@@ -631,7 +627,6 @@
       "long": "350–600 Wörter",
       "extended": "600–900 Wörter"
     },
-    "preparingEntry": "Eintragsdetails werden erstellt…",
     "topic": "Thema",
     "topicPlaceholder": "Zum Beispiel: eine Zugreise",
     "selectedCount": "{{count}} / {{max}} ausgewählt",
@@ -663,7 +658,6 @@
     "usage": "Struktur und Verwendung",
     "sourceExample": "Beispiel aus dem Text",
     "entryTitle": "Wort oder Thementitel",
-    "editHint": "Wenn du Wort oder Bedeutung änderst, werden die zugehörigen Details neu vorbereitet.",
     "yourAnswer": "Deine Antwort",
     "correctAnswer": "Richtige Antwort",
     "checkAnswers": "Antworten prüfen",
@@ -671,7 +665,19 @@
     "guess": "Was bedeutet es wohl?",
     "showMeaning": "Direkt zeigen",
     "guessRight": "Richtig geraten.",
-    "guessWrong": "Deine Vermutung: {{meaning}}"
+    "guessWrong": "Deine Vermutung: {{meaning}}",
+    "collectedTitle": "Gesammelt",
+    "collectedLead": "Wähle, was in dein Heft soll. Aussprache, Beispiel und weitere Angaben werden nur für deine Auswahl vorbereitet.",
+    "collectedSaving": "Die Angaben werden vorbereitet. Du kannst das Fenster schließen und weitermachen.",
+    "collectedLeaving": "Die Angaben werden vorbereitet. Danach verlässt du die Seite.",
+    "collectedLater": "Später",
+    "addCollected_zero": "Zum Heft hinzufügen",
+    "addCollected_one": "{{count}} Eintrag zum Heft hinzufügen",
+    "addCollected_other": "{{count}} Einträge zum Heft hinzufügen",
+    "entrySaving": "Wird vorbereitet",
+    "entryFailed": "Nicht hinzugefügt",
+    "editCollected": "{{term}} bearbeiten",
+    "collectedMark": "Gesammelt"
   },
   "practiceArchive": {
     "messageCount_one": "{{count}} Nachricht",
@@ -850,11 +856,8 @@
     "naturalAnswer": "Eine natürliche Antwort",
     "check": "Antwort prüfen",
     "checkPending": "Wird geprüft…",
-    "hintPending": "Hinweis wird vorbereitet…",
     "revealPending": "Antwort wird angezeigt…",
-    "nextPending": "Nächste Frage wird vorbereitet…",
     "uncertainHint": "Diese Antwort konnte nicht zuverlässig bewertet werden. Dein Satz und Fortschritt bleiben erhalten; prüfe erneut oder bearbeite die Antwort.",
-    "practicePreparing": "Die Übungen werden vorbereitet. Inzwischen kannst du das Wort kennenlernen.",
     "missingDescription": "Füge eine Beschreibung hinzu, um dieses Thema zu bearbeiten.",
     "addMeaning": "Bedeutung hinzufügen",
     "addDescription": "Beschreibung hinzufügen",
@@ -890,11 +893,23 @@
       "model_not_found": "Dieses Modell ist derzeit nicht verfügbar. Wähle ein anderes.",
       "provider_busy": "Der KI-Dienst ist ausgelastet. Versuche es gleich noch einmal.",
       "provider_timeout": "Der KI-Dienst hat zu lange gebraucht. Du kannst es erneut versuchen.",
-      "daily_ai_limit": "Deine KI-Anfragen für heute sind aufgebraucht. Morgen kannst du weitermachen."
+      "daily_ai_limit": "Deine KI-Anfragen für heute sind aufgebraucht. Morgen kannst du weitermachen.",
+      "provider_rate_limited": "Zu viele KI-Anfragen in einer Minute. Warte eine Minute und versuche es noch einmal."
     },
     "sentencesWritten": "Du hast 5 Sätze in {{count}} Versuchen geschrieben.",
     "writtenAtOnce": "Beim ersten Versuch ohne Hinweis geschrieben: {{count}}",
-    "wholeLesson": "In der ganzen Lektion"
+    "wholeLesson": "In der ganzen Lektion",
+    "practiceWriting": "Deine Übungen werden geschrieben",
+    "practiceWritingHint": "Während du die Beispiele liest, entstehen 5 Sätze zum Ordnen und 5 zum Schreiben.",
+    "practiceReady": "Deine Übungen sind fertig",
+    "practiceReadyHint": "5 zum Ordnen, 5 zum Schreiben",
+    "practiceFailed": "Die Übungen konnten nicht vorbereitet werden",
+    "limitTitle": "Deine KI-Anfragen für heute sind aufgebraucht",
+    "limitText": "Deine Antwort und dein Fortschritt bleiben erhalten. Morgen machst du bei dieser Frage weiter.",
+    "takeBreak": "Lektion pausieren",
+    "anotherWay": "Anders gesagt",
+    "questionWriting": "Deine neue Frage wird geschrieben",
+    "questionWritingHint": "Ein ähnlicher Satz entsteht. Solange kannst du dir die Antwort ansehen."
   },
   "chat": {
     "partner": "Dein KI-Gesprächspartner",

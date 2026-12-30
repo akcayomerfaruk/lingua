@@ -1,12 +1,9 @@
 import { visibleTop } from '../lib/menuPlacement'
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { readingApi, type ReadingCandidate, type ReadingSelection } from '../api/reading'
 import { ExplanationDialog } from '../components/ExplanationDialog'
-import { NavigationIcon } from '../components/NavigationIcon'
-import { ReadingCollection } from '../components/ReadingCollection'
-import { useNotebookSaveNotification } from './useNotebookSaveNotification'
+import { useCollection } from './useCollection'
 import { watchSelection } from '../lib/watchSelection'
 
 export function renderStudyPassage(passage: string, quote?: string) {
@@ -42,20 +39,14 @@ export function usePassageCollection(
   enabled = true,
 ) {
   const { t } = useTranslation()
-  const qc = useQueryClient()
-  const notifySaved = useNotebookSaveNotification()
+  const collection = useCollection(courseId, targetCode)
   const [analysisBusy, setAnalysisBusy] = useState(false)
-  const [collecting, setCollecting] = useState(false)
-  const [saving, setSaving] = useState(false)
   const [analysisError, setAnalysisError] = useState('')
-  const [saveError, setSaveError] = useState('')
   const [selection, setSelection] = useState<(ReadingSelection & { x: number; y: number }) | null>(
     null,
   )
   const [analysisSelection, setAnalysisSelection] = useState<ReadingSelection | null>(null)
   const [candidate, setCandidate] = useState<ReadingCandidate | null>(null)
-  const [collected, setCollected] = useState<ReadingCandidate[]>([])
-  const [review, setReview] = useState(false)
   const analysisRequest = useRef(0)
   const analysisCache = useRef(new Map<string, ReadingCandidate>())
   const passageRef = useRef<HTMLDivElement>(null)
@@ -134,7 +125,6 @@ export function usePassageCollection(
     }
   }
   function closeAnalysis() {
-    if (collecting) return
     analysisRequest.current++
     setAnalysisSelection(null)
     setCandidate(null)
@@ -143,68 +133,9 @@ export function usePassageCollection(
     window.getSelection()?.removeAllRanges()
   }
 
-  const candidateKey = (c: ReadingCandidate) =>
-    `${c.kind}|${c.term.trim().toLocaleLowerCase()}|${c.meaning.trim().toLocaleLowerCase()}|${c.kind === 'topic' ? c.description : ''}`
-  const alreadyCollected = candidate
-    ? collected.some((c) => candidateKey(c) === candidateKey(candidate))
-    : false
-
-  async function collect() {
-    if (!candidate?.token || collecting) return
-    setCollecting(true)
-    setAnalysisError('')
-    try {
-      const prepared = await readingApi.prepare(courseId, candidate.token)
-      setCollected((v) =>
-        v.some((c) => candidateKey(c) === candidateKey(prepared)) ? v : [...v, prepared],
-      )
-      setAnalysisSelection(null)
-      setCandidate(null)
-      window.getSelection()?.removeAllRanges()
-    } catch (e) {
-      setAnalysisError(message(e))
-    } finally {
-      setCollecting(false)
-    }
-  }
-
-  async function save(onSaved?: () => void) {
-    if (!collected.length || saving) return
-    setSaving(true)
-    setSaveError('')
-    try {
-      const { added } = await readingApi.save(
-        courseId,
-        collected.map((c) => c.token!),
-      )
-      notifySaved(added)
-      setCollected([])
-      setReview(false)
-      analysisCache.current.clear()
-      void qc.invalidateQueries({ queryKey: ['languages', courseId] })
-      onSaved?.()
-    } catch (e) {
-      setSaveError(message(e))
-    } finally {
-      setSaving(false)
-    }
-  }
-
   const canCollect = candidate?.reliable && candidate.token && !candidate.existing_id
+  const collected = !!candidate && collection.has(candidate)
 
-  const button = (
-    <button
-      className="btn-secondary reading-collection-trigger"
-      onClick={() => {
-        setSaveError('')
-        setReview(true)
-      }}
-    >
-      <NavigationIcon name="notebooks" />
-      {t('reading.reviewRecords')}
-      <span className={collected.length ? 'has-items' : ''}>{collected.length}</span>
-    </button>
-  )
   const controls = (
     <>
       {enabled && selection && !analysisSelection && (
@@ -239,18 +170,12 @@ export function usePassageCollection(
           collect={
             canCollect
               ? {
-                  label: t(
-                    collecting
-                      ? 'reading.collecting'
-                      : analysisError
-                        ? 'insights.retry'
-                        : alreadyCollected
-                          ? 'reading.collected'
-                          : 'reading.collectForReading',
-                  ),
-                  busy: collecting,
-                  disabled: alreadyCollected || collected.length >= 50,
-                  onClick: () => void collect(),
+                  label: t(collected ? 'reading.collected' : 'reading.collectForReading'),
+                  disabled: collected || collection.full,
+                  onClick: () => {
+                    collection.add(candidate)
+                    closeAnalysis()
+                  },
                 }
               : undefined
           }
@@ -258,28 +183,8 @@ export function usePassageCollection(
           onClose={closeAnalysis}
         />
       )}
-      {review && (
-        <ReadingCollection
-          items={collected}
-          saving={saving}
-          error={saveError}
-          targetCode={targetCode}
-          onClose={() => setReview(false)}
-          onRemove={(index) => setCollected((v) => v.filter((_, i) => i !== index))}
-          onSave={() => void save()}
-        />
-      )}
     </>
   )
 
-  return {
-    passageRef,
-    count: collected.length,
-    saving,
-    saveError,
-    setSaveError,
-    save,
-    button,
-    controls,
-  }
+  return { passageRef, collection, controls }
 }

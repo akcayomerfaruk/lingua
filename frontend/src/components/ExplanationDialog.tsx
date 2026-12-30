@@ -30,7 +30,7 @@ export function ExplanationDialog({
   analyzing: boolean
   error: string
   /** Left out when the entry cannot or need not be added. */
-  collect?: { label: string; busy: boolean; disabled?: boolean; onClick: () => void }
+  collect?: { label: string; disabled?: boolean; onClick: () => void }
   onRetry: () => void
   onClose: () => void
 }) {
@@ -44,7 +44,6 @@ export function ExplanationDialog({
     <Modal
       title={t('reading.explain')}
       onClose={onClose}
-      busy={collect?.busy}
       maxWidth="max-w-xl"
       className="explanation-dialog"
       footer={
@@ -73,11 +72,11 @@ export function ExplanationDialog({
           <button
             type="button"
             className="btn-primary"
-            disabled={collect.busy || collect.disabled}
+            disabled={collect.disabled}
             onClick={collect.onClick}
           >
-            {collect.busy && <span className="lexicon-spinner" aria-hidden="true" />}
-            <span aria-live="polite">{collect.label}</span>
+            {!collect.disabled && <NavigationIcon name="plus" />}
+            {collect.label}
           </button>
         ) : undefined
       }

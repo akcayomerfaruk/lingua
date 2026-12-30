@@ -56,7 +56,7 @@
 /* Setting up a practice: its name on the left page, the tabs and choices on the right one. */
 /* Every book of a study area keeps the same distance from Back. */
 .study-tabbed,
-.study-back + :is(.open-book, .preparing, .listening-preparation) {
+:is(.study-back, .study-way) + :is(.open-book, .preparing, .listening-preparation) {
   margin-top: clamp(18px, 2.5vw, 30px);
 }
 .study-tabbed > .study-page-heading {
@@ -216,7 +216,7 @@
 }
 @media (width <= 47.5rem) {
   .study-tabbed,
-  .study-back ~ :is(.open-book, .preparing, .listening-preparation) {
+  :is(.study-back, .study-way) ~ :is(.open-book, .preparing, .listening-preparation) {
     margin-top: 8px;
   }
   .session-notice {

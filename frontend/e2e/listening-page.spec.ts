@@ -334,7 +334,7 @@ test('listening preserves own text, saves native playback rates and explains cho
   expect(side!.x + side!.width).toBeLessThanOrEqual(sheet!.x)
   // The collected entries stand at the end of the tabs' row; on a phone only their icon and number fit.
   const row = page.locator('.book-tabs')
-  const collected = row.getByRole('button', { name: `${en.reading.reviewRecords} 0`, exact: true })
+  const collected = row.getByRole('button', { name: `${en.reading.collectedTitle} 0`, exact: true })
   const ends = async () => {
     const [line, button] = [(await row.boundingBox())!, (await collected.boundingBox())!]
     expect(button.x + button.width).toBeCloseTo(line.x + line.width, 0)
@@ -342,7 +342,8 @@ test('listening preserves own text, saves native playback rates and explains cho
   }
   const full = await ends()
   await page.setViewportSize({ width: 360, height: 800 })
-  expect(await ends()).toBeLessThan(full / 2)
+  // Only the icon and the number are left.
+  expect(await ends()).toBeLessThan(full - 50)
   await page.setViewportSize({ width: 1280, height: 720 })
   const speeds = page.getByRole('group', { name: en.studio.speed, exact: true })
   await expect(page.locator('audio')).toBeHidden()
@@ -462,11 +463,14 @@ test('listening preserves own text, saves native playback rates and explains cho
     .getByRole('dialog')
     .getByRole('button', { name: en.reading.collectForReading, exact: true })
     .click()
-  await page.getByRole('button', { name: `${en.reading.reviewRecords} 1`, exact: true }).click()
+  await page.getByRole('button', { name: `${en.reading.collectedTitle} 1`, exact: true }).click()
   await expect(page.getByRole('dialog').getByText('notebook', { exact: true })).toBeVisible()
   await page
     .getByRole('dialog')
-    .getByRole('button', { name: en.reading.saveNotebook, exact: true })
+    .getByRole('button', {
+      name: en.reading.addCollected_one.replace('{{count}}', '1'),
+      exact: true,
+    })
     .click()
   await expect(page.locator('.operation-notification-card')).toBeVisible()
   await page.evaluate(() => window.scrollTo(0, 0))

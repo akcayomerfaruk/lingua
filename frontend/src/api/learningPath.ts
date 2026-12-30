@@ -26,8 +26,8 @@ export interface LessonQuestion {
   hints_left: number
   /** When arranging: the words in place after the last hint, as positions in `tokens`. */
   placed: number[]
-  /** When writing: the parts of the sentence in order; `text` is null while a part is closed. */
-  hint: { parts: { meaning: string; text: string | null }[] } | null
+  /** When writing: the parts in order; `text` is null while closed, `gap` marks the studied word. */
+  hint: { parts: { meaning: string; text: string | null; gap: boolean | null }[] } | null
   revealed: string | null
   /** `right` holds the words that stand right from the beginning on, as positions in `tokens`. */
   retry: { hint: string; kind: LessonIssue['kind']; right: number[] } | null
@@ -43,6 +43,8 @@ export interface LessonQuestion {
       suggestions?: LessonSuggestion[]
     }
     expected: string
+    /** The sentence behind the question, unless something else already shows it. */
+    another: string
   } | null
 }
 export interface Lesson {
@@ -80,6 +82,8 @@ export interface Lesson {
   } | null
   examples: { sentence: string; translation: string; collocation: string }[] | null
   exercise: LessonQuestion | null
+  /** What was being answered when the daily limit stopped the lesson. */
+  pause: { answer: string; order: number[] } | null
 }
 export type LessonAction = 'next' | 'restart' | 'answer' | 'hint' | 'reveal'
 export interface LessonInput {

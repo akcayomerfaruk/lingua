@@ -63,14 +63,13 @@ export function ListeningStudy({
     t(`studio.errors.${error instanceof ApiError ? error.code : 'provider_unavailable'}`, {
       defaultValue: t('studio.error'),
     })
-  const collection = usePassageCollection(
+  const { passageRef, collection, controls } = usePassageCollection(
     courseId,
     material.passage,
     targetCode,
     errorMessage,
     tab === 'text',
   )
-  const { passageRef, count, saving, saveError, save } = collection
   useSpokenSentence({
     audio: audioRef,
     url: audioUrl,
@@ -79,8 +78,10 @@ export function ListeningStudy({
     container: passageRef,
     active: tab === 'text',
   })
-  const hasUnsaved = count > 0 || progressError
+  const hasUnsaved = collection.unsaved || progressError
   const blocker = useLeaveBlocker(hasUnsaved)
+  /** The unsaved progress was given up; what was collected is asked about next. */
+  const [leaveAnyway, setLeaveAnyway] = useState(false)
   const results = material.questions.map((question, index): StudyAnswer | null => {
     const result = state.results?.[index] ?? state.listening_checks?.[index]
     return result
@@ -331,60 +332,36 @@ export function ListeningStudy({
           {t('reading.backToQuestion')}
         </button>
       )}
-      {collection.controls}
-      {blocker.state === 'blocked' && (
+      {controls}
+      {collection.dialog(
+        blocker.state === 'blocked' && (!progressError || leaveAnyway)
+          ? {
+              stay: () => {
+                setLeaveAnyway(false)
+                blocker.reset()
+              },
+              leave: () => blocker.proceed(),
+            }
+          : undefined,
+      )}
+      {blocker.state === 'blocked' && progressError && !leaveAnyway && (
         <Modal
-          title={t(count ? 'reading.unsavedTitle' : 'reliability.discardDraft')}
-          onClose={() => {
-            if (!saving) blocker.reset()
-          }}
+          title={t('reliability.discardDraft')}
+          onClose={() => blocker.reset()}
           className="reading-dialog"
         >
-          <p>{count ? t('reading.unsavedHint', { count }) : t('listening.saveError')}</p>
-          {saveError && <ErrorNotice>{saveError}</ErrorNotice>}
+          <p>{t('listening.saveError')}</p>
           <div className="reading-exit-actions">
-            {count > 0 && (
-              <button
-                type="button"
-                className="btn-ghost"
-                disabled={saving}
-                onClick={() => blocker.reset()}
-              >
-                {t('reading.return')}
-              </button>
-            )}
             <button
               type="button"
               className="btn-secondary"
-              disabled={saving}
-              onClick={() => blocker.proceed()}
+              onClick={() => (collection.unsaved ? setLeaveAnyway(true) : blocker.proceed())}
             >
               {t('reading.discardExit')}
             </button>
-            {count > 0 ? (
-              <button
-                type="button"
-                className="btn-primary"
-                disabled={saving}
-                onClick={() =>
-                  void save(() => {
-                    if (progressError) blocker.reset()
-                    else blocker.proceed()
-                  })
-                }
-              >
-                {t('reading.saveNotebook')}
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="btn-primary"
-                disabled={saving}
-                onClick={() => blocker.reset()}
-              >
-                {t('reading.return')}
-              </button>
-            )}
+            <button type="button" className="btn-primary" onClick={() => blocker.reset()}>
+              {t('reading.return')}
+            </button>
           </div>
         </Modal>
       )}

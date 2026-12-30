@@ -17,8 +17,11 @@ import { LessonSteps } from './LessonSteps'
 import { useWideScreen } from '../hooks/useWideScreen'
 import { LessonLexicon } from './LessonLexicon'
 import { LessonRecovery } from './LessonRecovery'
+import { LessonStrip } from './LessonStrip'
 import { NavigationIcon } from './NavigationIcon'
+import { useCollection } from '../hooks/useCollection'
 import { useConfirm } from '../hooks/useConfirm'
+import { useLeaveBlocker } from '../hooks/useLeaveBlocker'
 import { focusStudy } from '../lib/studyFocus'
 import { lessonPart } from '../hooks/useLessonDraft'
 import { useLessonReadingProgress } from '../hooks/useLessonReadingProgress'
@@ -48,6 +51,8 @@ export function NotebookLesson({
   const { t } = useTranslation()
   const qc = useQueryClient()
   const confirm = useConfirm()
+  const collection = useCollection(courseId, langCode)
+  const blocker = useLeaveBlocker(collection.unsaved)
   const [lesson, setLesson] = useState(initial)
   const [busyAction, setBusyAction] = useState<LessonRequest['action'] | null>(null)
   const busyRef = useRef(false)
@@ -102,6 +107,7 @@ export function NotebookLesson({
           : await learningPathApi.act(courseId, lesson, { action, input, requestId, model })
       moveFocus.current = action === 'next' || action === 'restart'
       setLesson(next)
+      if (next.stage === 'done' && stage !== 'done' && collection.count) collection.show()
       if (!lesson.completed && (next.completed || next.stage === 'done')) {
         // The picker is unmounted while the lesson is open. Do not show its pre-completion page on return.
         qc.removeQueries({
@@ -146,12 +152,22 @@ export function NotebookLesson({
   const preparationFailure = failed?.request.action === 'prepare' ? failed : null
   const preparationError =
     preparationFailure?.code ?? (preparation.error ? lessonErrorCode(preparation.error) : null)
-  const recovery = failed && failed.request.action !== 'prepare' && (
-    <LessonRecovery
-      code={failed.code}
-      model={failed.request.model}
-      onRetry={(model) => void runAction({ ...failed.request, model })}
+  const limited = stage !== 'learn' && failed?.code === 'daily_ai_limit'
+  const recovery = limited ? (
+    <LessonStrip
+      tone="failed"
+      title={t('lessonNotebook.limitTitle')}
+      text={t('lessonNotebook.limitText')}
     />
+  ) : (
+    failed &&
+    failed.request.action !== 'prepare' && (
+      <LessonRecovery
+        code={failed.code}
+        model={failed.request.model}
+        onRetry={(model) => void runAction({ ...failed.request, model })}
+      />
+    )
   )
   const hint = exercise && (
     <LessonHint
@@ -204,6 +220,7 @@ export function NotebookLesson({
             {kind === 'word' && lesson.meaning && (
               <p className="lesson-identity">{lesson.meaning}</p>
             )}
+            {collection.count > 0 && <div className="lesson-collected">{collection.button}</div>}
           </header>
           {practising && exercise ? (
             <section
@@ -270,50 +287,71 @@ export function NotebookLesson({
               busyAction={busyAction}
               act={act}
               hint={!wide && hint}
+              collection={collection}
+              notice={recovery}
+              limited={limited}
+              onEdit={() => {
+                if (limited) setFailed(null)
+              }}
+              onLeave={onClose}
             />
           )
         )}
-        {stage !== 'learn' && recovery}
         <LessonLexicon
           key={lessonPart(lesson)}
           courseId={courseId}
           container={article}
           target={langCode}
           disabled={busy}
+          collection={collection}
         />
+        {collection.dialog(
+          blocker.state === 'blocked'
+            ? { stay: () => blocker.reset(), leave: () => blocker.proceed() }
+            : undefined,
+        )}
         {/* Stays at the bottom of the screen, so its messages belong inside it. */}
         {stage === 'learn' && (
           <div className="lesson-intro-bar book-actions">
-            {!lesson.exercises_ready ? (
-              preparationError && !busy ? (
-                <LessonRecovery
-                  code={preparationError}
-                  model={preparationFailure?.request.model}
-                  onRetry={(model) =>
-                    void runAction({
-                      action: 'prepare',
-                      input: {},
-                      requestId: crypto.randomUUID(),
-                      model,
-                    })
-                  }
-                />
-              ) : (
-                <p className="lesson-practice-preparation" role="status">
-                  {t('lessonNotebook.practicePreparing')}
-                </p>
-              )
+            {lesson.exercises_ready ? (
+              <>
+                {recovery}
+                <LessonStrip
+                  tone="ready"
+                  title={t('lessonNotebook.practiceReady')}
+                  text={t('lessonNotebook.practiceReadyHint')}
+                >
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    disabled={busy}
+                    onClick={() => void act('next')}
+                  >
+                    {t(busy ? 'common.loading' : 'studyFlow.begin')}
+                  </button>
+                </LessonStrip>
+              </>
+            ) : preparationError && !busy ? (
+              <LessonRecovery
+                code={preparationError}
+                title={t('lessonNotebook.practiceFailed')}
+                model={preparationFailure?.request.model}
+                onRetry={(model) =>
+                  void runAction({
+                    action: 'prepare',
+                    input: {},
+                    requestId: crypto.randomUUID(),
+                    model,
+                  })
+                }
+              />
             ) : (
-              recovery
+              <LessonStrip
+                tone="writing"
+                title={t('lessonNotebook.practiceWriting')}
+                text={t('lessonNotebook.practiceWritingHint')}
+              />
             )}
-            <button
-              type="button"
-              className="btn-primary"
-              disabled={busy || !lesson.exercises_ready}
-              onClick={() => void act('next')}
-            >
-              {t(busy ? 'common.loading' : 'studyFlow.begin')}
-            </button>
           </div>
         )}
       </div>

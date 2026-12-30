@@ -379,7 +379,8 @@
       "stale_session": "Oturum başka yerde değişti. Son sürüm yüklendi; yerel taslağın korundu.",
       "empty_text": "Değerlendirme için biraz daha yaz.",
       "study_progress_choice": "Bu kayıtla devam eden çalışmanız var. İçerik her durumda güncellenecek. Doğru cevap sayınızı korumak mı, çalışmayı baştan başlatmak mı istersiniz? Tekrar takvimi korunur.",
-      "lesson_refresh_required": "Bu kayıtla devam eden çalışmanız var. İçerik her durumda güncellenecek. Doğru cevap sayınızı korumak mı, çalışmayı baştan başlatmak mı istersiniz? Tekrar takvimi korunur."
+      "lesson_refresh_required": "Bu kayıtla devam eden çalışmanız var. İçerik her durumda güncellenecek. Doğru cevap sayınızı korumak mı, çalışmayı baştan başlatmak mı istersiniz? Tekrar takvimi korunur.",
+      "provider_rate_limited": "Bir dakika içinde çok fazla AI isteği gitti. Bir dakika bekleyip tekrar dene."
     },
     "inputChoice": "Çalışma kaynağı",
     "input": {
@@ -420,7 +421,10 @@
       "chat": "Sohbete dön",
       "speaking": "Konuşmaya dön"
     },
-    "allNotes": "Tüm notlar"
+    "allNotes": "Tüm notlar",
+    "callsLeft_one": "Bugün {{count}} yapay zekâ isteğin kaldı",
+    "callsLeft_other": "Bugün {{count}} yapay zekâ isteğin kaldı",
+    "noCallsLeft": "Bugünkü yapay zekâ isteklerin bitti"
   },
   "journey": {
     "format": "Yazı türü",
@@ -553,10 +557,7 @@
     "paste": "Okumak istediğin metin",
     "ownTitleLabel": "Başlık",
     "ownTextPlaceholder": "Metnini buraya yaz veya yapıştır…",
-    "reviewRecords": "Kayıtları incele",
-    "pendingRecords": "Deftere eklenecekler",
     "collectForReading": "Topla",
-    "collecting": "Toplanıyor…",
     "savingHistory": "Okuma geçmişe kaydediliyor…",
     "verdictCorrect": "Doğru",
     "verdictWrong": "Yanlış",
@@ -590,13 +591,8 @@
     "existing": "Bu kelime ve anlam defterinde mevcut.",
     "collected": "Listende mevcut",
     "collect": "Listeye ekle",
-    "reviewCollection": "Topladıklarını gözden geçir",
     "collectionEmpty": "Henüz bir şey toplamadın. Metinden bir ifade seçerek başlayabilirsin.",
-    "details": "Ayrıntılar ve örnek",
     "remove": "{{term}} kaydını listeden çıkar",
-    "saveNotebook": "Deftere kaydet",
-    "unsavedTitle": "Kaydedilmemiş kayıtların var",
-    "unsavedHint": "Listendeki {{count}} kayıt henüz defterine eklenmedi. Çıkmadan önce ne yapmak istersin?",
     "discardExit": "Kaydetmeden çık",
     "return": "Geri dön",
     "kinds": {
@@ -631,7 +627,6 @@
       "long": "350–600 kelime",
       "extended": "600–900 kelime"
     },
-    "preparingEntry": "Kayıt ayrıntıları hazırlanıyor…",
     "topic": "Konu",
     "topicPlaceholder": "Örneğin: tren yolculuğu",
     "selectedCount": "{{count}} / {{max}} seçildi",
@@ -663,7 +658,6 @@
     "usage": "Yapı ve kullanım",
     "sourceExample": "Metindeki örnek",
     "entryTitle": "Kelime veya konu başlığı",
-    "editHint": "Kelime veya anlam değişirse ilgili ayrıntılar yeniden hazırlanır.",
     "yourAnswer": "Senin cevabın",
     "correctAnswer": "Doğru cevap",
     "checkAnswers": "Cevapları kontrol et",
@@ -671,7 +665,19 @@
     "guess": "Sence anlamı ne?",
     "showMeaning": "Doğrudan göster",
     "guessRight": "Doğru tahmin ettin.",
-    "guessWrong": "Senin tahminin: {{meaning}}"
+    "guessWrong": "Senin tahminin: {{meaning}}",
+    "collectedTitle": "Topladıkların",
+    "collectedLead": "Deftere eklemek istediklerini seç. Okunuş, örnek ve diğer ayrıntılar yalnız seçtiklerin için hazırlanır.",
+    "collectedSaving": "Ayrıntılar hazırlanıyor. Pencereyi kapatıp devam edebilirsin.",
+    "collectedLeaving": "Ayrıntılar hazırlanıyor. Eklenince sayfadan çıkacaksın.",
+    "collectedLater": "Sonra",
+    "addCollected_zero": "Deftere ekle",
+    "addCollected_one": "{{count}} kaydı deftere ekle",
+    "addCollected_other": "{{count}} kaydı deftere ekle",
+    "entrySaving": "Hazırlanıyor",
+    "entryFailed": "Eklenemedi",
+    "editCollected": "{{term}} kaydını düzenle",
+    "collectedMark": "Toplandı"
   },
   "practiceArchive": {
     "messageCount_one": "{{count}} mesaj",
@@ -850,11 +856,8 @@
     "naturalAnswer": "Doğal bir karşılık",
     "check": "Kontrol et",
     "checkPending": "Kontrol ediliyor…",
-    "hintPending": "İpucu hazırlanıyor…",
     "revealPending": "Cevap açılıyor…",
-    "nextPending": "Yeni soru hazırlanıyor…",
     "uncertainHint": "Bu yanıt güvenle değerlendirilemedi. Cümlen ve ilerlemen korundu; yeniden kontrol edebilir veya yanıtını düzenleyebilirsin.",
-    "practicePreparing": "Alıştırmalar hazırlanıyor. Bu sırada kelimeyi tanıyabilirsin.",
     "missingDescription": "Bu konuyu çalışmak için açıklama ekle.",
     "addMeaning": "Anlam ekle",
     "addDescription": "Açıklama ekle",
@@ -890,11 +893,23 @@
       "model_not_found": "Bu model şu an kullanılamıyor. Başka bir model seç.",
       "provider_busy": "AI servisi şu an yoğun. Birazdan tekrar dene.",
       "provider_timeout": "AI servisi zamanında yanıt vermedi. Tekrar deneyebilirsin.",
-      "daily_ai_limit": "Bugünkü AI isteklerin bitti. Yarın devam edebilirsin."
+      "daily_ai_limit": "Bugünkü AI isteklerin bitti. Yarın devam edebilirsin.",
+      "provider_rate_limited": "Bir dakika içinde çok fazla AI isteği gitti. Bir dakika bekleyip tekrar dene."
     },
     "sentencesWritten": "5 cümleyi {{count}} denemede yazdın.",
     "writtenAtOnce": "İlk denemede ve ipucusuz yazdığın: {{count}}",
-    "wholeLesson": "Bütün derste"
+    "wholeLesson": "Bütün derste",
+    "practiceWriting": "Alıştırmaların yazılıyor",
+    "practiceWritingHint": "Sen örnekleri okurken 5 dizme ve 5 cümle kurma sorusu hazırlanıyor.",
+    "practiceReady": "Alıştırmaların hazır",
+    "practiceReadyHint": "5 dizme, 5 cümle kurma",
+    "practiceFailed": "Alıştırmalar hazırlanamadı",
+    "limitTitle": "Bugünkü istek hakkın doldu",
+    "limitText": "Yazdıkların ve ilerlemen duruyor. Yarın bu sorudan devam edersin.",
+    "takeBreak": "Derse ara ver",
+    "anotherWay": "Başka bir söyleyiş",
+    "questionWriting": "Yeni sorun yazılıyor",
+    "questionWritingHint": "Benzer bir cümle hazırlanıyor. Bu sırada cevabı inceleyebilirsin."
   },
   "chat": {
     "partner": "YZ sohbet arkadaşın",

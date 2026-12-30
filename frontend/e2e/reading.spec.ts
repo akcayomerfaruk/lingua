@@ -60,14 +60,49 @@ test('a word selected in the text is explained, collected and saved to the noteb
   await explanation.getByRole('button', { name: 'Collect', exact: true }).click()
   await expect(explanation).toBeHidden()
 
-  await page.getByRole('button', { name: /Review entries/ }).click()
+  await page.getByRole('button', { name: 'Collected 1' }).click()
   const collection = page.getByRole('dialog')
   await expect(collection).toContainText('mare')
-  await collection.getByRole('button', { name: 'Save to notebook' }).click()
+  await collection.getByRole('button', { name: 'Add 1 entry to notebook' }).click()
   await expect(collection).toBeHidden()
 
   await page.locator('.desk-nav-item[href$="/words"]').click()
   await expect(row(page, 'mare')).toContainText('deniz')
+})
+
+test('only the chosen entries are added, and leaving asks about the others', async ({ page }) => {
+  await register(page)
+  const id = await createNotebook(page, 'Italian', 'Turkish')
+  await startReading(page, id)
+  const collect = async (text: string) => {
+    await select(page.locator('.reading-passage'), text)
+    await page.locator('.reading-selection-button').click()
+    const show = page.getByRole('button', { name: 'Show it directly' })
+    const add = page.getByRole('dialog').getByRole('button', { name: 'Collect', exact: true })
+    await expect(show.or(add)).toBeVisible()
+    if (await show.isVisible()) await show.click()
+    await add.click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+  await collect('mare')
+  await collect('sorella')
+  await page.getByRole('button', { name: 'Collected 2' }).click()
+  const list = page.getByRole('dialog')
+  await list.getByRole('button', { name: 'Edit sorella' }).click()
+  await list.locator('textarea').first().fill('abla')
+  await list.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(list).toContainText('abla')
+  await list.getByRole('checkbox', { name: /mare/ }).uncheck()
+  await list.getByRole('button', { name: 'Later' }).click()
+
+  await page.locator('.desk-nav-item[href$="/words"]').click()
+  await expect(list).toContainText('sorella')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.reading-passage')).toBeVisible()
+  await page.locator('.desk-nav-item[href$="/words"]').click()
+  await list.getByRole('button', { name: 'Add 1 entry to notebook' }).click()
+  await expect(row(page, 'sorella')).toContainText('abla')
+  await expect(row(page, 'mare')).toHaveCount(0)
 })
 
 test('the meaning of a word can be guessed before it is shown', async ({ page }) => {
