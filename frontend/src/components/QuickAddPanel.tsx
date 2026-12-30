@@ -6,15 +6,13 @@ import { topicsApi, type TopicInput } from '../api/topics'
 import { useCreateWord } from '../hooks/useWords'
 import { useCreateTopic } from '../hooks/useTopics'
 import { useOperationNotification } from '../hooks/useOperationNotification'
-import type { Language } from '../types'
+import type { EntryKind, Language } from '../types'
 import { EntryDialog, EntryFormActions } from './EntryDialog'
 import { TopicForm } from './TopicForm'
 import { WordForm } from './WordForm'
 import { NavigationIcon } from './NavigationIcon'
 import '../quick-add.css'
 import { ErrorNotice } from './ErrorNotice'
-
-export type QuickAddKind = 'word' | 'topic'
 
 /** `phoneLabel` is the shorter text for a phone; the button keeps its full name. */
 export function QuickAddButton({
@@ -53,7 +51,7 @@ export function QuickAddPanel({
   onCreated,
   startLearning = false,
 }: {
-  kind: QuickAddKind
+  kind: EntryKind
   course: Language
   onClose: () => void
   onCreated?: (title: string) => void

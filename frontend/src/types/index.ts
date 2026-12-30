@@ -21,6 +21,8 @@ export interface Language {
   helper_languages: LanguageBrief[]
 }
 
+export type EntryKind = 'word' | 'topic'
+
 export type TopicStatus = 'new' | 'learning' | 'reviewing' | 'learned'
 
 export interface Topic {

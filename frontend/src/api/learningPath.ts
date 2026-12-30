@@ -1,3 +1,4 @@
+import type { EntryKind } from '../types'
 import { api, ApiError } from './client'
 import { LESSON_GENERATION_TIMEOUT_MS } from './lessonTimeout'
 
@@ -10,7 +11,7 @@ export interface LessonIssue {
 }
 /** `quote` stands in the right sentence and shows what `name` is about. */
 export interface LessonSuggestion {
-  kind: 'word' | 'topic'
+  kind: EntryKind
   name: string
   quote: string
 }
@@ -46,7 +47,7 @@ export interface LessonQuestion {
 }
 export interface Lesson {
   id: number
-  kind: 'word' | 'topic'
+  kind: EntryKind
   entry_id: number
   version: number
   attempt_id: string

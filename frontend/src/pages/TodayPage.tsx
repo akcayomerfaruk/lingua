@@ -7,11 +7,11 @@ import { courseSlug, findCourseBySlug } from '../lib/courseSlug'
 import { daySummary } from '../lib/daySummary'
 import { localDayKey } from '../lib/localDayKey'
 import { LoadingState } from '../components/LoadingBar'
-import type { Language } from '../types'
+import type { EntryKind, Language } from '../types'
 import { ContextAgenda } from '../components/ContextAgenda'
 import { DeskCup, DeskPencil } from '../components/DeskDecor'
 import { NavigationIcon } from '../components/NavigationIcon'
-import { QuickAddPanel, type QuickAddKind } from '../components/QuickAddPanel'
+import { QuickAddPanel } from '../components/QuickAddPanel'
 import '@fontsource/inter/latin-600.css'
 import '@fontsource/inter/latin-ext-600.css'
 import { ErrorNotice } from '../components/ErrorNotice'
@@ -71,7 +71,7 @@ function TodayHeading() {
 function DeskCourse({ course }: { course: Language }) {
   const { t, i18n } = useTranslation()
   const stats = useDailyStats(course.id)
-  const [adding, setAdding] = useState<QuickAddKind | null>(null)
+  const [adding, setAdding] = useState<EntryKind | null>(null)
   const base = `/languages/${courseSlug(course)}`
   const since = new Date()
   since.setHours(0, 0, 0, 0)
