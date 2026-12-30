@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 import com.vocafolio.lesson.Judgement.Checks;
 import com.vocafolio.lesson.Judgement.Focus;
@@ -43,6 +44,43 @@ class JudgementTests {
 		assertThat(judgement(GOOD, null, "").withSpellingPolicy().consistent()).isFalse();
 		assertThat(judgement(checks(null, Grammar.CORRECT, Focus.MET, Mistake.NONE), Verdict.CORRECT, "").consistent()).isFalse();
 		assertThat(judgement(GOOD, Verdict.CORRECT, "x", issue(null, Severity.NOTE)).consistent()).isFalse();
+	}
+
+	@Test
+	void capitalsAndTheFinalMarkAreNeverMistakes() {
+		String answer = "Is the painting above the sofa";
+		String corrected = "Is the painting above the sofa?";
+		var mark = new Issue(IssueKind.SPELLING, Severity.NOTE, "", "?", "Soru işareti eksik");
+		var capital = new Issue(IssueKind.GRAMMAR, Severity.ERROR, "is", "Is", "Baş harf küçük");
+		var word = new Issue(IssueKind.GRAMMAR, Severity.ERROR, "painting", "the painting", "Belirteç eksik");
+
+		var right = judgement(checks(Meaning.COMPLETE, Grammar.INCORRECT, Focus.MET, Mistake.SMALL), Verdict.TRY_AGAIN,
+				corrected, mark, capital)
+			.withoutMarks(answer);
+		assertThat(right.verdict()).isEqualTo(Verdict.VALID_ALTERNATIVE);
+		assertThat(right.consistent()).isTrue();
+		assertThat(right.issues()).isEmpty();
+		assertThat(right.corrected()).isEmpty();
+
+		var wrong = judgement(checks(Meaning.INCOMPLETE, Grammar.INCORRECT, Focus.MET, Mistake.SMALL), Verdict.TRY_AGAIN,
+				corrected, mark, word)
+			.withoutMarks("Is painting above the sofa");
+		assertThat(wrong.verdict()).isEqualTo(Verdict.TRY_AGAIN);
+		assertThat(wrong.issues()).containsExactly(word);
+
+		var lost = judgement(checks(Meaning.DIFFERENT, Grammar.CORRECT, Focus.MET, Mistake.SERIOUS), Verdict.TRY_AGAIN,
+				corrected, mark);
+		assertThat(lost.withoutMarks(answer).verdict()).as("the meaning still counts").isEqualTo(Verdict.TRY_AGAIN);
+	}
+
+	@Test
+	void anAnswerIsJudgedAsAFinishedSentence() {
+		assertThat(Sentences.framedLike("Is it here?", "is the sofa here", Locale.ENGLISH)).isEqualTo("Is the sofa here?");
+		assertThat(Sentences.framedLike("Is it here?", "Is the sofa here.", Locale.ENGLISH)).isEqualTo("Is the sofa here?");
+		assertThat(Sentences.framedLike("¿Está aquí?", "está allí", Locale.forLanguageTag("es"))).isEqualTo("¿Está allí?");
+		assertThat(Sentences.framedLike("Evet.", "iyi", Locale.forLanguageTag("tr"))).isEqualTo("İyi.");
+		assertThat(Sentences.framedLike("Is it here?", "?", Locale.ENGLISH)).isEqualTo("?");
+		assertThat(Sentences.key("¿Está aquí?")).isEqualTo(Sentences.key("está aquí"));
 	}
 
 	@Test

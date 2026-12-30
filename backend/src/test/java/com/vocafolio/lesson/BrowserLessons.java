@@ -1,5 +1,7 @@
 package com.vocafolio.lesson;
 
+import java.util.Locale;
+
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.test.context.TestComponent;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -50,7 +52,7 @@ public class BrowserLessons {
 				return lessons.lesson(6);
 			});
 			ai.answer("judge_answer", request -> {
-				String answer = read(request, "$.answer");
+				String answer = read(request, "$.answer").toLowerCase(Locale.ROOT);
 				return answer.contains("unclear") ? UNCERTAIN
 						: answer.contains("bu bir") ? OTHER_LANGUAGE : answer.contains("small slip") ? SMALL_MISTAKE : WRONG;
 			});

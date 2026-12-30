@@ -2,6 +2,7 @@ package com.vocafolio.lesson;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -123,7 +124,9 @@ class LessonPlay {
 		if (key.equals(Sentences.key(exercise.translation()))) {
 			return Judgement.otherLanguage();
 		}
-		Judgement judgement = tutor.judge(userId, request.model(), notebook, lesson, exercise, answer);
+		String judged = lesson.getAttempt().stage() == Stage.WRITE ? Sentences.framedLike(exercise.sentence(), answer,
+				Locale.forLanguageTag(notebook.targetLanguage())) : answer;
+		Judgement judgement = tutor.judge(userId, request.model(), notebook, lesson, exercise, judged);
 		String expected = judgement.expected(exercise);
 		return judgement.withSuggestions(judgement.suggestions()
 			.stream()

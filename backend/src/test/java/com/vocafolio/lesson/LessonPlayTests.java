@@ -226,7 +226,10 @@ class LessonPlayTests {
 	void aRightAnswerInOtherWordsAlsoShowsTheSentenceBehindTheQuestion() throws Exception {
 		ai.answer("judge_answer", request -> ALTERNATIVE);
 		var question = writing();
-		var other = answer(question, "Il gatto scrive");
+		var other = answer(question, "il gatto scrive");
+		assertThat(ai.lastInput("judge_answer")).as("capital and final mark are not left to the judge")
+			.contains("\"Il gatto scrive.\"");
+		assertThat(this.<String>json(other, "$.exercise.result.answer")).isEqualTo("il gatto scrive");
 		assertThat(this.<String>json(other, "$.exercise.result.another")).isEqualTo(sentence(question));
 
 		assertThat(this.<String>json(answerRight(act(other, "next")), "$.exercise.result.another")).isEmpty();

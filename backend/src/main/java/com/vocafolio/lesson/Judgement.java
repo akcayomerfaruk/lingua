@@ -159,6 +159,13 @@ record Judgement(Checks checks, List<Issue> issues, Verdict verdict, String expl
 	}
 
 	record Issue(IssueKind kind, Severity severity, String original, String replacement, String explanation) {
+
+		/** The words stay the same; an issue without any words, such as something missing, is another matter. */
+		private boolean onlyMarks() {
+			return original != null && replacement != null && !(original + replacement).isBlank()
+					&& Sentences.key(original).equals(Sentences.key(replacement));
+		}
+
 	}
 
 	/**
@@ -219,6 +226,24 @@ record Judgement(Checks checks, List<Issue> issues, Verdict verdict, String expl
 
 	Judgement withSuggestions(List<Suggestion> suggestions) {
 		return new Judgement(checks, issues, verdict, explanation, corrected, retryHint, suggestions);
+	}
+
+	/**
+	 * Capitals and the marks around a sentence are not judged. An answer whose correction changes nothing
+	 * else is right.
+	 */
+	Judgement withoutMarks(String answer) {
+		if (!complete()) {
+			return this;
+		}
+		List<Issue> left = issues.stream().filter(issue -> !issue.onlyMarks()).toList();
+		boolean unchanged = !corrected.isEmpty() && Sentences.key(corrected).equals(Sentences.key(answer));
+		if (unchanged && left.isEmpty() && checks.meaning() == Meaning.COMPLETE && checks.focus() == Focus.MET) {
+			return new Judgement(
+					new Checks(checks.language(), Meaning.COMPLETE, Grammar.CORRECT, Focus.MET, Mistake.NONE), left,
+					Verdict.VALID_ALTERNATIVE, "", "", "", List.of());
+		}
+		return new Judgement(checks, left, verdict, explanation, corrected, retryHint, suggestions);
 	}
 
 	/** A spelling slip that changes neither meaning nor grammar never costs a point. */

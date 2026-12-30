@@ -2,6 +2,8 @@ package com.vocafolio.lesson;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.IntStream;
 
@@ -85,6 +87,17 @@ class PartsCheckTests {
 
 		assertThat(draft("Above it is.", "Üstünde.", "Above", "Üstünde", "", "above", "it is", "", "is > be", "").parts())
 			.containsExactly(new SentencePart("Above it is", "Üstünde", "is", "be", "above"));
+	}
+
+	@Test
+	void halfOfThePartsCanBeOpenedRoundedDown() {
+		var openable = new SentencePart("us", "biz", "", "", "");
+		var gap = new SentencePart("above", "üstünde", "", "", "above");
+		assertThat(IntStream.rangeClosed(1, 6).mapToObj(count -> {
+			List<SentencePart> parts = new ArrayList<>(Collections.nCopies(count, openable));
+			parts.add(gap);
+			return Hint.of(parts).most();
+		})).as("a part that is only the gap does not count").containsExactly(1, 1, 1, 2, 2, 3);
 	}
 
 	@Test

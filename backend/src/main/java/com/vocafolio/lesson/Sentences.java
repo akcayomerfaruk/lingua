@@ -5,11 +5,15 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.MatchResult;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 final class Sentences {
 
 	private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}]+(?:'[\\p{L}\\p{N}]+)*");
+
+	/** What stands around the words of a sentence, such as "¿" and "?". */
+	private static final Pattern FRAME = Pattern.compile("^([¿¡]*)(.*?)(\\s*[.!?。！？…]*)$", Pattern.DOTALL);
 
 	/** Forms like "twinkle-d" or "leave/left", but also right words like "well-known". */
 	private static final Pattern JOINED = Pattern.compile("[\\p{L}\\p{N}']*(?:[-/(][\\p{L}\\p{N}')]+)+");
@@ -17,16 +21,36 @@ final class Sentences {
 	private Sentences() {
 	}
 
-	/** Equal for sentences that differ only in case, spacing, apostrophe style or the final mark. */
+	/** Equal for sentences that differ only in case, spacing, apostrophe style or the marks around them. */
 	static String key(String sentence) {
 		return Normalizer.normalize(sentence, Normalizer.Form.NFKC)
 			.toLowerCase(Locale.ROOT)
 			.replace('’', '\'')
 			.replace('‘', '\'')
 			.strip()
-			.replaceAll("[.!?。]+$", "")
+			.replaceAll("^[¿¡]+|[.!?。]+$", "")
 			.strip()
 			.replaceAll("\\s+", " ");
+	}
+
+	/** The words of {@code sentence} with the first letter and the marks around them as in {@code model}. */
+	static String framedLike(String model, String sentence, Locale locale) {
+		MatchResult frame = frame(model);
+		String words = frame(sentence).group(2);
+		if (words.isEmpty() || frame.group(2).isEmpty()) {
+			return sentence;
+		}
+		if (Character.isUpperCase(frame.group(2).codePointAt(0))) {
+			int first = words.offsetByCodePoints(0, 1);
+			words = words.substring(0, first).toUpperCase(locale) + words.substring(first);
+		}
+		return frame.group(1) + words + frame.group(3);
+	}
+
+	private static MatchResult frame(String sentence) {
+		Matcher matcher = FRAME.matcher(sentence.strip());
+		matcher.matches();
+		return matcher;
 	}
 
 	/** Whether every word of {@code term} begins a word of {@code text}, so that endings do not matter. */

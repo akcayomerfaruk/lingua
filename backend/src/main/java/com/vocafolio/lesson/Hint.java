@@ -81,9 +81,9 @@ record Hint(List<Part> parts) {
 		return IntStream.range(0, parts.size()).filter(i -> !parts.get(i).onlyGap()).boxed().toList();
 	}
 
-	/** Half of the parts are given, rounded up: two of three, but never both of two. */
+	/** Half of the parts are given, rounded down, but at least one: one of three, two of five. */
 	int most() {
-		return (closed().size() + 1) / 2;
+		return Math.max(1, closed().size() / 2);
 	}
 
 	/** What the user may see. */

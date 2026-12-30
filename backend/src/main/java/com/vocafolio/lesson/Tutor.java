@@ -33,6 +33,8 @@ class Tutor {
 	 * Criticism is checked by a second call that does not see the reference sentence, so the learner
 	 * is not corrected for a detail only the reference has. If the AI keeps contradicting itself, the
 	 * answer is uncertain and costs nothing.
+	 * @param answer when writing, already with the capital and the marks of a finished sentence: they are
+	 * not judged, and an AI that sees them missing takes them for mistakes
 	 */
 	Judgement judge(Long userId, String model, NotebookInfo notebook, Lesson lesson, Exercise exercise, String answer) {
 		Map<String, Object> input = input(notebook, lesson, exercise);
@@ -46,6 +48,7 @@ class Tutor {
 				judgement = ai
 					.generate(userId, new AiRequest<>("judge_answer", model, LessonPrompts.JUDGE, input,
 							LessonSchemas.JUDGEMENT, Judgement.class, TIMEOUT))
+					.withoutMarks(answer)
 					.withSpellingPolicy();
 				if (judgement.inOtherLanguage()) {
 					return Judgement.otherLanguage();
