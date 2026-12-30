@@ -4,7 +4,7 @@
   --journal-reviewed: var(--color-sand-500);
   --journal-practiced: var(--color-mist-500);
 }
-.journal > :is(.journal-period, .insights-progress) {
+.journal > :is(.insights-chart, .insights-progress) {
   margin-top: 28px;
 }
 .journal i.learned {
@@ -262,135 +262,83 @@ button.insights-event:hover > strong {
   line-height: 1.7;
 }
 
-/* The chosen period: one wide number, the others below it, and the rhythm beside them. A flat card,
-   so that two bound notebooks do not lie one under the other. */
-.journal-period {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  overflow: clip;
+/* The chosen period and the notebook's progress: flat cards, so that two bound notebooks do not lie
+   one under the other. */
+:is(.insights-chart, .insights-progress) {
+  padding: clamp(18px, 2.3vw, 32px);
   border: 1px solid var(--color-slate-200);
   border-radius: var(--radius-card);
   background: var(--color-white);
   box-shadow: var(--shadow-rest);
 }
-.journal-period > * {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-  padding: clamp(18px, 2.3vw, 32px);
+/* A line for each kind of study, its total in front of it. The days run through all three. */
+.insights-chart {
+  --rhythm-row: 72px;
+  --rhythm-bar: 50px;
+  --rhythm-label-height: 28px;
+  position: relative;
 }
-.insights-overview {
-  background: var(--spread-sage);
-}
-@media (width >= 60rem) {
-  .journal-period {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
-    min-height: 28rem;
-  }
+.insights-rows {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  gap: 0 24px;
+  margin-top: 12px;
 }
 .insights-metrics {
   display: grid;
-  grid-template-columns: repeat(3, auto);
-  justify-content: space-between;
-  gap: 22px 16px;
-  margin-block: auto;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-auto-rows: var(--rhythm-row);
+  column-gap: 12px;
 }
-.insights-metrics > div {
+/* The names line up, however long the numbers before them are. */
+.insights-metrics > p {
   display: grid;
-  align-content: start;
-  gap: 4px;
-  min-width: 0;
-}
-.insights-metrics > .is-main {
   grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: last baseline;
+  align-self: end;
+  margin: 0;
 }
 .insights-metrics strong {
+  min-width: 1.2em;
   color: var(--color-slate-800);
   font: 400 var(--text-title)/1.1 var(--font-serif);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
 }
-.insights-metrics > .is-main > strong {
-  font-size: clamp(4rem, 7vw, 6rem);
-  line-height: 0.95;
-}
-.insights-metrics em {
-  color: var(--color-slate-500);
-  font-size: var(--text-base);
-  font-style: normal;
-}
 .insights-metrics span {
+  min-width: 0;
   color: var(--color-slate-600);
   font-size: var(--text-sm);
+  line-height: 1.35;
   hyphens: auto;
 }
-.insights-chart {
-  --rhythm-plot-height: 250px;
-  --rhythm-label-height: 28px;
-  position: relative;
-}
-.insights-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  margin-top: 14px;
-  color: var(--color-slate-600);
-  font-size: var(--text-xs);
-}
-.insights-legend > span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.insights-legend i {
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
-}
-.insights-chart-frame {
-  display: grid;
-  grid-template-columns: minmax(14px, max-content) minmax(0, 1fr);
-  gap: 8px;
-  margin-top: 16px;
-}
-.insights-chart-scale {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  block-size: var(--rhythm-plot-height);
-  color: var(--color-slate-500);
-  font-size: var(--text-xs);
-  text-align: end;
+.insights-chart-scroll {
+  min-width: 0;
 }
 .insights-bars {
   position: relative;
   display: grid;
   gap: 3px;
-  width: 100%;
-  min-width: 0;
-  height: calc(var(--rhythm-plot-height) + var(--rhythm-label-height));
-  background: repeating-linear-gradient(
-      to bottom,
-      var(--color-slate-200) 0 1px,
-      transparent 1px 25%
-    )
-    top / 100% var(--rhythm-plot-height) no-repeat;
 }
+/* The line under each row; it runs over the chosen day too. */
 .insights-bars::before {
   content: '';
   position: absolute;
   inset: 0 0 var(--rhythm-label-height);
-  border-block-end: 1px solid var(--color-slate-300);
+  background: repeating-linear-gradient(
+    to top,
+    var(--color-slate-300) 0 1px,
+    transparent 1px var(--rhythm-row)
+  );
   pointer-events: none;
 }
 .insights-bars[data-days='90'] {
   gap: 0;
 }
 .insights-bar-day {
-  display: flex;
-  flex-direction: column;
-  justify-content: end;
+  display: grid;
+  grid-template: repeat(3, var(--rhythm-row)) var(--rhythm-label-height) / minmax(0, 1fr);
   min-width: 0;
   border-radius: 3px;
   cursor: pointer;
@@ -405,38 +353,33 @@ button.insights-event:hover > strong {
 .insights-bar-day.is-selected {
   background: var(--color-sage-100);
 }
-/* One column a day, with learning at its foot. */
-.insights-bar-pair {
+.insights-bar {
   display: flex;
-  flex-direction: column-reverse;
-  align-items: center;
-  width: 100%;
-  height: var(--rhythm-plot-height);
+  align-items: flex-end;
+  justify-content: center;
 }
-.insights-bar-pair > i {
-  width: min(100%, 28px);
-  min-height: 2px;
-}
-.insights-bar-pair > i + i {
-  border-block-end: 2px solid var(--color-white);
-}
-.insights-bar-pair > i:last-child {
+.insights-bar > i {
+  width: min(70%, 28px);
+  height: calc(var(--amount) * var(--rhythm-bar));
+  min-height: 4px;
   border-radius: 4px 4px 0 0;
 }
-.insights-bars[data-days='90'] .insights-bar-pair > i {
+.insights-bars[data-days='90'] .insights-bar > i {
   width: max(2px, 70%);
-  border-block-end-width: 0;
-  border-radius: 0;
+  border-radius: 1px 1px 0 0;
 }
 .insights-bar-label {
   display: flex;
   justify-content: center;
   width: 100%;
-  height: var(--rhythm-label-height);
   padding-top: 9px;
   color: var(--color-slate-500);
   font-size: var(--text-xs);
   white-space: nowrap;
+}
+.insights-bar-day[aria-current='date'] > .insights-bar-label {
+  color: var(--color-slate-800);
+  font-weight: 600;
 }
 .insights-bar-day[data-label-align='start'] .insights-bar-label {
   justify-content: flex-start;
@@ -444,93 +387,164 @@ button.insights-event:hover > strong {
 .insights-bar-day[data-label-align='end'] .insights-bar-label {
   justify-content: flex-end;
 }
+.insights-period {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 32px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-slate-200);
+  color: var(--color-slate-600);
+  font-size: var(--text-sm);
+}
+.insights-period strong {
+  margin-inline-start: 4px;
+  color: var(--color-slate-800);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 .insights-chart-tooltip {
   position: absolute;
   z-index: 2;
-  width: max-content;
-  max-width: min(240px, calc(100% - 16px));
-  padding: 8px 10px;
-  border: 1px solid var(--color-slate-200);
-  border-radius: var(--radius-control);
+  display: grid;
+  gap: 6px;
+  min-width: 11rem;
+  max-width: calc(100% - 16px);
+  padding: 12px 14px;
+  border-radius: var(--radius-box);
   background: var(--color-white);
-  box-shadow: var(--shadow-rest);
-  color: var(--color-slate-800);
+  box-shadow: var(--shadow-raised);
+  color: var(--color-slate-600);
   font-size: var(--text-xs);
   line-height: 1.5;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
   pointer-events: none;
 }
+.insights-chart-tooltip > strong {
+  color: var(--color-slate-800);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.insights-chart-tooltip > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.insights-chart-tooltip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.insights-chart-tooltip b {
+  margin-inline-start: auto;
+  padding-inline-start: 16px;
+  color: var(--color-slate-800);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 
-/* Words and topics: a bar each. */
+/* Words and topics: a ring each, and the statuses as links to their entries. */
 .insights-progress {
   display: grid;
-  gap: 22px;
-  padding: clamp(18px, 2.3vw, 32px);
-  border: 1px solid var(--color-slate-200);
-  border-radius: var(--radius-card);
-  background: var(--color-white);
-  box-shadow: var(--shadow-rest);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 56px;
+}
+.insights-progress > .book-heading {
+  grid-column: 1 / -1;
 }
 .journal-inventory-item {
   display: grid;
-  grid-template-columns: 8rem minmax(0, 1fr);
+  grid-template-columns: clamp(7.5rem, 13vw, 10.5rem) minmax(0, 1fr);
   align-items: center;
-  gap: 8px 24px;
+  gap: 32px;
 }
-.journal-inventory-item h3 {
+.journal-ring {
   display: grid;
-  grid-row: 1 / span 2;
+  place-items: center;
+}
+.journal-ring > * {
+  grid-area: 1 / 1;
+}
+.journal-ring > svg {
+  width: 100%;
+  stroke: var(--color-sage-50);
+}
+.journal-ring > h3 {
+  display: grid;
+  justify-items: center;
+  max-width: 72%;
+  color: var(--color-slate-600);
   font-size: var(--text-sm);
   font-weight: 400;
-  color: var(--color-slate-600);
+  text-align: center;
 }
-.journal-inventory-item h3 > strong {
+.journal-ring strong {
   color: var(--color-slate-800);
   font: 400 var(--text-title)/1.1 var(--font-serif);
   font-variant-numeric: tabular-nums;
 }
-.journal-distribution {
-  display: flex;
-  gap: 2px;
-  height: 14px;
-  border-radius: 7px;
-  background: var(--color-sage-50);
-  overflow: hidden;
-}
 .journal-status-learned {
-  background: var(--color-sage-600);
+  --status: var(--color-sage-600);
 }
 .journal-status-reviewing {
-  background: var(--color-sage-400);
+  --status: var(--color-sage-400);
 }
 .journal-status-learning {
-  background: var(--color-sand-500);
+  --status: var(--color-sand-500);
 }
 .journal-status-new {
-  background: var(--color-sage-200);
+  --status: var(--color-sage-200);
 }
-.journal-inventory-item dl {
-  display: flex;
-  flex-wrap: wrap;
-  grid-column: 2;
-  gap: 4px 20px;
-  color: var(--color-slate-600);
-  font-size: var(--text-xs);
+.journal-ring circle[class] {
+  stroke: var(--status);
 }
-.journal-inventory-item dl > div,
-.journal-inventory-item dt {
+.journal-inventory-item > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.journal-inventory-item li + li {
+  border-top: 1px solid var(--color-slate-200);
+}
+.journal-inventory-item a {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
+  min-height: 44px;
+  margin-inline: -8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-control);
+  color: var(--color-slate-700);
+  font-size: var(--text-sm);
+  transition: background-color 120ms;
 }
-.journal-inventory-item dd {
+.journal-inventory-item a:hover {
+  background: var(--color-sage-50);
+}
+.journal-inventory-item a:focus-visible {
+  outline: 2px solid var(--color-sage-600);
+}
+.journal-inventory-item a > i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--status);
+}
+.journal-inventory-item a > span {
+  min-width: 0;
+  line-height: 1.35;
+  hyphens: auto;
+}
+.journal-inventory-item a > strong {
+  margin-inline-start: auto;
   color: var(--color-slate-800);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.journal-inventory-item dt > i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+.journal-inventory-item a > svg {
+  flex: none;
+  color: var(--color-slate-500);
 }
 .journal-appear {
   animation: journal-appear 240ms ease-out;
@@ -578,7 +592,7 @@ button.insights-event:hover > strong {
   .insights-calendar-grid > button ~ span {
     display: none;
   }
-  .insights-calendar-grid > button {
+  .insights .insights-calendar-grid > button {
     border: 0;
     border-radius: var(--radius-control);
     background: radial-gradient(circle, var(--day, transparent) 16px, transparent 16.5px);
@@ -586,7 +600,7 @@ button.insights-event:hover > strong {
   .insights .insights-calendar-grid > .intensity-0 {
     color: var(--color-slate-800);
   }
-  .insights-calendar-grid > button.is-selected {
+  .insights .insights-calendar-grid > button.is-selected {
     box-shadow: none;
     background: radial-gradient(
       circle,
@@ -602,38 +616,46 @@ button.insights-event:hover > strong {
   .insights-calendar-footer i {
     border-radius: 50%;
   }
-  .journal > .journal-period {
-    margin-top: 26px;
+  /* The total stands over its own line instead of before it. */
+  .insights-chart {
+    --rhythm-row: 84px;
+    --rhythm-bar: 40px;
   }
-  .journal-period > .insights-overview {
-    gap: 12px;
-    padding-block: 16px;
-    border-bottom: 1px solid var(--color-slate-200);
-    background: none;
+  .insights-rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .insights-rows > * {
+    grid-area: 1 / 1;
   }
   .insights-metrics {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    margin-inline: -8px;
-    text-align: center;
+    align-self: start;
+    z-index: 1;
+    column-gap: 8px;
+    pointer-events: none;
   }
-  .insights-metrics > .is-main {
-    grid-column: auto;
+  .insights-metrics > p {
+    align-self: start;
+    padding-top: 10px;
   }
-  .insights-metrics strong,
-  .insights-metrics > .is-main > strong {
+  .insights-metrics strong {
+    min-width: 0;
     font-size: var(--text-xl);
-    line-height: 1.2;
   }
-  .insights-metrics span {
-    font-size: var(--text-xs);
-    line-height: 1.35;
+  .insights-period > span:first-child {
+    flex-basis: 100%;
+  }
+  .insights-progress {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .journal-inventory-item {
+    gap: 20px;
+  }
+  .journal-inventory-item a {
+    margin-inline: 0 -8px;
+    padding-inline-start: 0;
   }
 }
 @media (width < 40rem) {
-  .insights-chart {
-    --rhythm-plot-height: 180px;
-  }
   .insights-segments {
     width: 100%;
   }
@@ -644,17 +666,22 @@ button.insights-event:hover > strong {
   .insights-bars {
     gap: 1px;
   }
+}
+@media (width <= 30rem) {
+  .journal-inventory-item {
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+  }
+  .journal-inventory-item a > svg {
+    display: none;
+  }
+}
+@media (width <= 22.5rem) {
   .journal-inventory-item {
     grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
   }
-  .journal-inventory-item h3 {
-    display: flex;
-    grid-row: auto;
-    align-items: baseline;
-    gap: 10px;
-  }
-  .journal-inventory-item dl {
-    grid-column: 1;
+  .journal-ring > svg {
+    width: 7.5rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

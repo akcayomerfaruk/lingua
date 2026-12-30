@@ -50,8 +50,8 @@ test('study journal keeps daily details first, a wide chart and all periods visi
   const barWidth = (await today.boundingBox())!.width
   await today.hover({ position: { x: Math.floor(barWidth) - 2, y: 40 } })
   const tip = chart.locator('.insights-chart-tooltip')
-  await expect(tip).toHaveText((await today.getAttribute('aria-label'))!)
-  await expect(tip).toContainText('0 öğrenilen, 0 tekrar edilen, 0 çalışma.')
+  await expect(today).toHaveAttribute('aria-label', /0 öğrenilen, 0 tekrar edilen, 0 çalışma\.$/)
+  await expect(tip).toContainText(tr.insights.restDay)
   const chartRect = (await chart.boundingBox())!
   const barRect = (await today.boundingBox())!
   const tipRect = (await tip.boundingBox())!
@@ -81,27 +81,24 @@ test('study journal keeps daily details first, a wide chart and all periods visi
     await page
       .getByRole('button', { name: tr.insights.days.replace('{{n}}', String(days)), exact: true })
       .click()
-    // The period: its numbers on the left page, the chart on the right one, the notebook below.
+    // The period: the totals in front of their lines, the notebook below.
     const chartBox = (await chart.boundingBox())!
-    const overviewBox = (await page.locator('.insights-overview').boundingBox())!
-    const periodBox = (await page.locator('.journal-period').boundingBox())!
-    expect(overviewBox.x + overviewBox.width).toBeLessThanOrEqual(chartBox.x)
-    expect(chartBox.width).toBeGreaterThan(overviewBox.width)
+    const totalsBox = (await chart.locator('.insights-metrics').boundingBox())!
+    const linesBox = (await chart.locator('.insights-bars').boundingBox())!
+    expect(totalsBox.x + totalsBox.width).toBeLessThanOrEqual(linesBox.x)
+    expect(linesBox.width).toBeGreaterThan(totalsBox.width)
     expect(chartBox.height).toBeCloseTo(chartRect.height, 0)
-    expect((await progress.boundingBox())!.y).toBeGreaterThan(periodBox.y + periodBox.height)
+    expect((await progress.boundingBox())!.y).toBeGreaterThan(chartBox.y + chartBox.height)
     expect((await page.locator('.insights-day').boundingBox())!.height).toBeCloseTo(
       calendarHeight,
       0,
     )
     const detailsBox = (await page.locator('.insights-lower').boundingBox())!
-    expect(periodBox.y - detailsBox.y - detailsBox.height).toBeCloseTo(28, 0)
+    expect(chartBox.y - detailsBox.y - detailsBox.height).toBeCloseTo(28, 0)
     await expect(bars).toHaveCount(days)
-    await expect(chart.locator('.insights-bar-pair i')).toHaveCount(0)
-    await expect(chart.locator('.insights-chart-scale span')).toHaveText(['1', '0'])
-    await expect(chart.locator('.insights-chart-scale')).toHaveCSS(
-      'font-variant-numeric',
-      'lining-nums tabular-nums',
-    )
+    await expect(chart.locator('.insights-bar i')).toHaveCount(0)
+    await expect(chart.locator('.insights-metrics strong')).toHaveText(['0', '0', '0'])
+    await expect(chart.locator('.insights-period')).toContainText(`0 / ${days}`)
     await expect(
       chart.getByText('Bu dönemde henüz çalışma kaydı yok.', { exact: true }),
     ).toHaveCount(0)
@@ -119,7 +116,7 @@ test('study journal keeps daily details first, a wide chart and all periods visi
       expect(labeledDays.every((day) => day?.endsWith('-01'))).toBeTruthy()
     }
     const range = (await page.locator('.insights-segments').boundingBox())!
-    expect(Math.abs(range.x + range.width - chartBox.x - chartBox.width)).toBeLessThan(2)
+    expect(Math.abs(range.x + range.width - linesBox.x - linesBox.width)).toBeLessThan(2)
   }
   await expect(page.locator('.insights-metrics strong').first()).toHaveCSS(
     'font-variant-numeric',
@@ -150,13 +147,15 @@ test('study journal keeps daily details first, a wide chart and all periods visi
   )
   await page.reload()
   await expect(bars).toHaveCount(7)
-  await expect(chart.locator('.insights-bar-pair i')).toHaveCount(0)
+  await expect(chart.locator('.insights-bar i')).toHaveCount(0)
   const emptyHeight = (await chart.boundingBox())!.height
   await page
     .getByRole('button', { name: tr.insights.days.replace('{{n}}', '30'), exact: true })
     .click()
   await expect(bars).toHaveCount(30)
-  await expect(chart.locator('.insights-bar-pair i')).toHaveCount(1)
+  await expect(chart.locator('.insights-bar i')).toHaveCount(1)
+  await expect(chart.locator('.insights-metrics strong')).toHaveText(['4', '0', '0'])
+  await expect(chart.locator('.insights-period')).toContainText('1 / 30')
   expect((await chart.boundingBox())!.height).toBeCloseTo(emptyHeight, 0)
 
   // Older activity survives even when its stable entry identity is unavailable.
@@ -184,9 +183,13 @@ test('study journal keeps daily details first, a wide chart and all periods visi
   )
   await expect(page.getByRole('heading', { name: tr.insights.restDay, exact: true })).toHaveCount(0)
   await expect(page.locator('.insights-word-groups .journal-count').first()).toHaveText('4')
+  // On a phone a day of study is a round spot, not a filled square.
+  const studied = page.locator('.insights-calendar-grid > .intensity-1').first()
+  await expect(studied).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(studied).toHaveCSS('background-image', /^radial-gradient/)
   const bar = page.locator('.insights-bar-day').last()
   const barBox = (await bar.boundingBox())!
-  const valueBox = (await bar.locator('.insights-bar-pair .learned').boundingBox())!
+  const valueBox = (await bar.locator('.insights-bar .learned').boundingBox())!
   expect(Math.abs(barBox.x + barBox.width / 2 - valueBox.x - valueBox.width / 2)).toBeLessThan(1)
   for (const days of [30, 90]) {
     await page
@@ -199,12 +202,31 @@ test('study journal keeps daily details first, a wide chart and all periods visi
         .evaluate((el) => el.scrollWidth - el.clientWidth),
     ).toBeLessThanOrEqual(1)
   }
+  // Only what was done that day is named.
+  await page.locator('.insights-bar-day').last().hover()
+  await expect(page.locator('.insights-chart-tooltip > span')).toHaveText([`${tr.stats.learned}4`])
   const previousBar = page.locator('.insights-bar-day').nth(88)
   await previousBar.evaluate((el) => el.scrollIntoView({ block: 'center' }))
   const chartTop = (await chart.boundingBox())!.y
   await previousBar.click()
   await expect(previousBar).toHaveAttribute('aria-pressed', 'true')
   expect((await chart.boundingBox())!.y).toBeCloseTo(chartTop, 0)
+})
+
+test('the rings of the journal open the entries of a status', async ({ page, nb }) => {
+  await nb.addWord('reluctant', 'isteksiz')
+  await nb.addWord('eager', 'istekli')
+  await page.goto(`${nb.base}/stats`)
+  const [words, topics] = [0, 1].map((i) => page.locator('.journal-inventory-item').nth(i))
+  await expect(words.getByRole('heading')).toHaveText(`2 ${en.nav.words}`)
+  // Only statuses that have entries are listed; an empty notebook keeps an empty ring.
+  await expect(words.getByRole('link')).toHaveText([`${en.learning.new}2`])
+  await expect(topics.getByRole('heading')).toHaveText(`0 ${en.nav.topics}`)
+  await expect(topics.getByRole('link')).toHaveCount(0)
+  await expect(topics.locator('circle')).toHaveCount(1)
+  await words.getByRole('link').click()
+  await expect(page).toHaveURL(`${nb.base}/words?status=new`)
+  await expect(page.locator('.notebook-row-term')).toHaveCount(2)
 })
 
 test('piles and review cards open the due entries without a scheduled date', async ({

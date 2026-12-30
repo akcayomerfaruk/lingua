@@ -1,14 +1,17 @@
 import { NotebookMessage } from '../components/NotebookMessage'
 import { useTopicCounts } from '../hooks/useTopics'
 import {
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { LoadingState, PageSkeleton } from '../components/LoadingBar'
 import { DayEntryPanel } from '../components/DayEntryPanel'
 import { NavigationIcon } from '../components/NavigationIcon'
@@ -33,6 +36,11 @@ const fromKey = (key: string) => new Date(`${key}T00:00:00`)
 
 const statuses = ['learned', 'reviewing', 'learning', 'new'] as const
 const series = ['learned', 'reviewed', 'practiced'] as const
+const seriesLabels = {
+  learned: 'stats.learned',
+  reviewed: 'insights.reviewed',
+  practiced: 'reliability.practiced',
+} as const
 const actLabels = {
   learned: 'insights.didLearn',
   reviewed: 'insights.didReview',
@@ -40,14 +48,17 @@ const actLabels = {
 } as const
 type RhythmDay = { day: string; learned: number; reviewed: number; practiced: number }
 
+/** The chosen period: a line of days for each kind of study, all on the same scale. */
 function JournalRhythm({
   rows,
+  streak,
   selectedDay,
   describeDay,
   selectDay,
   children,
 }: {
   rows: RhythmDay[]
+  streak: number
   selectedDay: string
   describeDay: (day: string) => string
   selectDay: (day: string) => void
@@ -60,7 +71,11 @@ function JournalRhythm({
   const [tooltip, setTooltip] = useState<{ day: string; x: number; y: number } | null>(null)
   const period = rows.length
   const selectedInChart = rows.some((row) => row.day === selectedDay)
-  const max = Math.max(1, ...rows.map((row) => row.learned + row.reviewed + row.practiced))
+  // A single study in a quiet week does not fill its line.
+  const max = Math.max(2, ...rows.flatMap((row) => series.map((field) => row[field])))
+  const activeDays = rows.filter((row) => series.some((field) => row[field] > 0)).length
+  const shortDate = (day: string) =>
+    fromKey(day).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short' })
   const days = useMemo(() => {
     const weekday = new Intl.DateTimeFormat(i18n.language, { weekday: 'short' })
     const dateLabel = new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short' })
@@ -72,7 +87,7 @@ function JournalRhythm({
       return { ...row, label, align, summary: describeDay(row.day) }
     })
   }, [rows, period, i18n.language, describeDay])
-  const tooltipText = days.find((day) => day.day === tooltip?.day)?.summary
+  const pointed = rows.find((row) => row.day === tooltip?.day)
 
   useLayoutEffect(() => {
     const card = chart.current
@@ -86,7 +101,7 @@ function JournalRhythm({
     const y = tooltip.y + gap <= bottom ? tooltip.y + gap : tooltip.y - tip.offsetHeight - gap
     tip.style.left = `${Math.max(inset, Math.min(x, right))}px`
     tip.style.top = `${Math.max(inset, Math.min(y, bottom))}px`
-  }, [tooltip, tooltipText])
+  }, [tooltip])
 
   const showTooltip = (day: string, clientX: number, clientY: number) => {
     const bounds = chart.current?.getBoundingClientRect()
@@ -115,24 +130,16 @@ function JournalRhythm({
         <h2>{t('insights.rhythm')}</h2>
         {children}
       </div>
-      <div className="insights-legend">
-        <span>
-          <i className="learned" />
-          {t('stats.learned')}
-        </span>
-        <span>
-          <i className="reviewed" />
-          {t('insights.reviewed')}
-        </span>
-        <span>
-          <i className="practiced" />
-          {t('reliability.practiced')}
-        </span>
-      </div>
-      <div className="insights-chart-frame">
-        <div className="insights-chart-scale">
-          <span>{max.toLocaleString(i18n.language)}</span>
-          <span>0</span>
+      <div className="insights-rows">
+        <div className="insights-metrics journal-appear" key={period}>
+          {series.map((field) => (
+            <p key={field}>
+              <strong>
+                {rows.reduce((sum, row) => sum + row[field], 0).toLocaleString(i18n.language)}
+              </strong>{' '}
+              <span>{t(seriesLabels[field])}</span>
+            </p>
+          ))}
         </div>
         <div className="insights-chart-scroll">
           <div
@@ -167,17 +174,16 @@ function JournalRhythm({
                 }}
                 onBlur={() => setTooltip(null)}
               >
-                <span className="insights-bar-pair" aria-hidden="true">
-                  {series
-                    .filter((field) => counts[field] > 0)
-                    .map((field) => (
+                {series.map((field) => (
+                  <span key={field} className="insights-bar" aria-hidden="true">
+                    {counts[field] > 0 && (
                       <i
-                        key={field}
                         className={field}
-                        style={{ height: `${(counts[field] / max) * 100}%` }}
+                        style={{ '--amount': counts[field] / max } as CSSProperties}
                       />
-                    ))}
-                </span>
+                    )}
+                  </span>
+                ))}
                 <span className="insights-bar-label" aria-hidden="true">
                   {label}
                 </span>
@@ -186,45 +192,104 @@ function JournalRhythm({
           </div>
         </div>
       </div>
-      {tooltipText && (
+      <div className="insights-period">
+        <span>
+          {shortDate(rows[0].day)} — {shortDate(rows[period - 1].day)}
+        </span>
+        <span>
+          {t('desk.activeDays')}{' '}
+          <strong>
+            {activeDays} / {period}
+          </strong>
+        </span>
+        <span>
+          {t('stats.streak')} <strong>{streak.toLocaleString(i18n.language)}</strong>
+        </span>
+      </div>
+      {pointed && (
         <div className="insights-chart-tooltip" ref={bubble} aria-hidden="true">
-          {tooltipText}
+          <strong>
+            {fromKey(pointed.day).toLocaleDateString(i18n.language, {
+              day: 'numeric',
+              month: 'long',
+              weekday: 'long',
+            })}
+          </strong>
+          {series
+            .filter((field) => pointed[field] > 0)
+            .map((field) => (
+              <span key={field}>
+                <i className={field} />
+                {t(seriesLabels[field])}
+                <b>{pointed[field].toLocaleString(i18n.language)}</b>
+              </span>
+            ))}
+          {series.every((field) => !pointed[field]) && <span>{t('insights.restDay')}</span>}
         </div>
       )}
     </section>
   )
 }
 
-function JournalInventory({ counts, title }: { counts: WordCounts; title: string }) {
+const RING = { radius: 68, width: 16, gap: 4 }
+
+/** Words or topics by status: a ring, and beside it the statuses that open their entries. */
+function JournalInventory({
+  counts,
+  title,
+  list,
+}: {
+  counts: WordCounts
+  title: string
+  /** Address of the list without a filter. */
+  list: string
+}) {
   const { t, i18n } = useTranslation()
+  const heading = useId()
+  const present = statuses.filter((status) => counts[status] > 0)
+  const length = 2 * Math.PI * RING.radius
+  const gap = present.length > 1 ? RING.gap : 0
+  const parts = present.map((status, i) => ({
+    status,
+    from: (present.slice(0, i).reduce((sum, s) => sum + counts[s], 0) / counts.total) * length,
+    share: (counts[status] / counts.total) * length,
+  }))
+  const size = 2 * RING.radius + RING.width
   return (
     <div className="journal-inventory-item">
-      <h3>
-        <strong>{counts.total.toLocaleString(i18n.language)}</strong>
-        <span>{title}</span>
-      </h3>
-      <div className="journal-distribution" aria-hidden="true">
-        {statuses.map((status) => (
-          <span
-            key={status}
-            className={`journal-status-${status}`}
-            style={{ width: `${counts.total ? (counts[status] / counts.total) * 100 : 0}%` }}
-          />
-        ))}
+      <div className="journal-ring">
+        <svg viewBox={`0 0 ${size} ${size}`} fill="none" aria-hidden="true">
+          <g strokeWidth={RING.width} transform={`rotate(-90 ${size / 2} ${size / 2})`}>
+            {!present.length && <circle cx={size / 2} cy={size / 2} r={RING.radius} />}
+            {parts.map(({ status, from, share }) => (
+              <circle
+                key={status}
+                className={`journal-status-${status}`}
+                cx={size / 2}
+                cy={size / 2}
+                r={RING.radius}
+                strokeDasharray={`${Math.max(2, share - gap)} ${length}`}
+                strokeDashoffset={-from}
+              />
+            ))}
+          </g>
+        </svg>
+        <h3 id={heading}>
+          <strong>{counts.total.toLocaleString(i18n.language)}</strong> <span>{title}</span>
+        </h3>
       </div>
-      <dl>
-        {statuses
-          .filter((status) => counts[status] > 0)
-          .map((status) => (
-            <div key={status}>
-              <dt>
-                <i className={`journal-status-${status}`} aria-hidden="true" />
-                {t(`learning.${status}`)}
-              </dt>
-              <dd>{counts[status].toLocaleString(i18n.language)}</dd>
-            </div>
-          ))}
-      </dl>
+      <ul>
+        {present.map((status) => (
+          <li key={status}>
+            <Link to={`${list}?status=${status}`} aria-describedby={heading}>
+              <i className={`journal-status-${status}`} aria-hidden="true" />
+              <span>{t(`learning.${status}`)}</span>
+              <strong>{counts[status].toLocaleString(i18n.language)}</strong>
+              <NavigationIcon name="next" />
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
@@ -261,9 +326,6 @@ export function StatsPage() {
       practiced: byDay.get(key)?.practiced ?? 0,
     }
   })
-  const learned = rows.reduce((total, row) => total + row.learned, 0)
-  const reviewed = rows.reduce((total, row) => total + row.reviewed, 0)
-  const activeDays = rows.filter((row) => row.learned + row.reviewed + row.practiced > 0).length
   const hasActivity = (key: string) =>
     (byDay.get(key)?.learned ?? 0) +
       (byDay.get(key)?.reviewed ?? 0) +
@@ -496,55 +558,28 @@ export function StatsPage() {
           </div>
         </section>
       </div>
-      <div className="journal-period">
-        <section className="insights-overview" aria-label={t('insights.period')}>
-          <p className="book-kicker">
-            {dateLabel(rows[0].day)} — {dateLabel(today)}
-          </p>
-          <div className="insights-metrics journal-appear" key={period}>
-            <div className="is-main">
-              <strong>{learned.toLocaleString(i18n.language)}</strong>
-              <span>{t('stats.learned')}</span>
-            </div>
-            <div>
-              <strong>{reviewed.toLocaleString(i18n.language)}</strong>
-              <span>{t('insights.reviewed')}</span>
-            </div>
-            <div>
-              <strong>
-                {activeDays}
-                <em> / {period}</em>
-              </strong>
-              <span>{t('desk.activeDays')}</span>
-            </div>
-            <div className="insights-streak">
-              <strong>{streak.toLocaleString(i18n.language)}</strong>
-              <span>{t('stats.streak')}</span>
-            </div>
-          </div>
-        </section>
-        <div>
-          <JournalRhythm
-            rows={rows}
-            selectedDay={selectedDay}
-            describeDay={daySummary}
-            selectDay={selectDay}
-          >
-            <SegmentedControl
-              className="insights-segments"
-              label={t('insights.period')}
-              value={period}
-              onChange={selectPeriod}
-              options={[7, 30, 90].map((n) => ({ value: n, label: t('insights.days', { n }) }))}
-            />
-          </JournalRhythm>
-        </div>
-      </div>
-      <section className="insights-progress insights-paper">
+      <JournalRhythm
+        rows={rows}
+        streak={streak}
+        selectedDay={selectedDay}
+        describeDay={daySummary}
+        selectDay={selectDay}
+      >
+        <SegmentedControl
+          className="insights-segments"
+          label={t('insights.period')}
+          value={period}
+          onChange={selectPeriod}
+          options={[7, 30, 90].map((n) => ({ value: n, label: t('insights.days', { n }) }))}
+        />
+      </JournalRhythm>
+      <section className="insights-progress">
         <div className="book-heading">
           <h2>{t('insights.collection')}</h2>
         </div>
-        {counts.data && <JournalInventory counts={counts.data} title={t('nav.words')} />}
+        {counts.data && (
+          <JournalInventory counts={counts.data} title={t('nav.words')} list="../words" />
+        )}
         {topicCounts.isLoading ? (
           <LoadingState label={t('common.loading')} />
         ) : topicCounts.isError ? (
@@ -552,7 +587,9 @@ export function StatsPage() {
             {t('desk.loadError')}
           </ErrorNotice>
         ) : (
-          topicCounts.data && <JournalInventory counts={topicCounts.data} title={t('nav.topics')} />
+          topicCounts.data && (
+            <JournalInventory counts={topicCounts.data} title={t('nav.topics')} list="../topics" />
+          )
         )}
       </section>
       {detail && course && (
