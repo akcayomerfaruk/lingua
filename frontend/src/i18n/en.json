@@ -480,11 +480,9 @@
     "fewerExamples": "Fewer examples",
     "completed": "Study completed",
     "arrangeHint": "Arrange the tiles to express the given meaning.",
-    "writeHint": "Write a sentence in the target language expressing the given meaning.",
     "yourSentence": "Your sentence",
     "hint": "Hint",
     "reveal": "Show answer",
-    "revealHint": "You reviewed the answer. A similar new exercise will replace this one.",
     "newQuestion": "Next question",
     "translatePrompt": "Sentence to translate",
     "correctTitle": "You got it right!",
@@ -501,7 +499,6 @@
     "writeInLanguage": "Write your sentence in {{language}}.",
     "writeInLanguageHint": "This answer was not counted. Your text is still here; edit it and check again.",
     "sentenceOrder": "Sentence order",
-    "openPart": "Stuck on a part? Tap it to open it.",
     "partsOpened": "The rest is up to you.",
     "wordPlaced": "{{word}} is in place.",
     "rightWords": "The green words are in the right place.",
@@ -908,8 +905,7 @@
     "limitText": "Your answer and progress are kept. Tomorrow you continue from this question.",
     "takeBreak": "Pause the lesson",
     "anotherWay": "Another way to say it",
-    "questionWriting": "Your new question is being written",
-    "questionWritingHint": "A similar sentence is being prepared. Meanwhile you can look at the answer."
+    "questionWriting": "Your new question is being written"
   },
   "chat": {
     "partner": "AI conversation partner",

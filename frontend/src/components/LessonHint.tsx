@@ -17,7 +17,7 @@ export function LessonHint({
   return (
     <aside className="book-hint study-hint" aria-live="polite">
       <h2>{t('studyFlow.sentenceOrder')}</h2>
-      <p>{t(left ? 'studyFlow.openPart' : 'studyFlow.partsOpened')}</p>
+      {!left && <p>{t('studyFlow.partsOpened')}</p>}
       <ol className="study-hint-parts">
         {hint.parts.map(({ meaning, text, gap }, index) => {
           const closed = text === null

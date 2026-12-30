@@ -6,6 +6,7 @@ import { ApiError } from '../api/client'
 import { CollectionDialog } from '../components/CollectionDialog'
 import { NavigationIcon } from '../components/NavigationIcon'
 import { useNotebookSaveNotification } from './useNotebookSaveNotification'
+import { useOperationNotification } from './useOperationNotification'
 
 const LIMIT = 50
 /** The AI prepares this many entries at a time. */
@@ -43,6 +44,7 @@ export function useCollection(
 ) {
   const { t } = useTranslation()
   const qc = useQueryClient()
+  const notify = useOperationNotification()
   const notifySaved = useNotebookSaveNotification()
   const [items, setItems] = useState<CollectedEntry[]>([])
   const [shown, setShown] = useState(false)
@@ -66,6 +68,8 @@ export function useCollection(
       ...current.filter((item) => item.state !== 'saved'),
       { id, entry, chosen: true, state: 'waiting' },
     ])
+    // Where the list opens at once, it shows the entry itself.
+    if (!dropOnClose) notify(t('reading.collectedMark'))
   }
 
   async function revise(id: number, changes: ReadingRevision) {

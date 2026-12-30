@@ -472,7 +472,12 @@ test('listening preserves own text, saves native playback rates and explains cho
       exact: true,
     })
     .click()
-  await expect(page.locator('.operation-notification-card')).toBeVisible()
+  // The notice of collecting may still be there.
+  await expect(
+    page
+      .locator('.operation-notification-card')
+      .filter({ hasText: en.reading.wordsAdded_one.replace('{{count}}', '1') }),
+  ).toBeVisible()
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(transcript).toBeVisible()

@@ -180,6 +180,10 @@ test('mistakes, hints, shown answers and restart', async ({ page }) => {
   await write(page, 'Il gatto')
   await expect(page.locator('.study-feedback')).toContainText('Think of the colour')
   await expect(page.locator('.study-writing-input')).toHaveValue('Il gatto')
+  // The cue was about the answer before, so it does not stand beside one that could not be judged.
+  await write(page, 'unclear words')
+  await expect(page.locator('.study-feedback')).toHaveCount(1)
+  await expect(page.locator('.study-feedback')).toContainText('could not assess this reliably')
   await write(page, 'Il gatto')
   await expect(page.locator('.study-result.is-incorrect')).toContainText('The colour is missing')
   await expect(page.locator('.study-result-reference').first()).toContainText('Il gatto nero')
@@ -196,6 +200,7 @@ test('mistakes, hints, shown answers and restart', async ({ page }) => {
   await expect(page.getByRole('dialog')).toContainText('siyah')
   await page.getByRole('dialog').getByRole('button', { name: 'Collect', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.locator('.operation-notification-card')).toHaveText('Collected')
   await expect(missing).toBeDisabled()
   await expect(missing).toContainText('Collected')
   await page.getByRole('button', { name: 'Collected 1' }).click()

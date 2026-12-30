@@ -273,13 +273,12 @@ export function LessonExercise({
             {exercise.revealed}
           </p>
           <SpeakButton text={exercise.revealed} langCode={langCode} variant="lesson" />
-          <p className="studio-note">{t('studyFlow.revealHint')}</p>
         </section>
       ) : (
         <>
-          <p className="studio-note lesson-instruction">
-            {t(arranging ? 'studyFlow.arrangeHint' : 'studyFlow.writeHint')}
-          </p>
+          {arranging && (
+            <p className="studio-note lesson-instruction">{t('studyFlow.arrangeHint')}</p>
+          )}
           {arranging ? (
             <>
               <section className={`study-sentence-builder ${order.length ? 'has-words' : ''}`}>
@@ -382,7 +381,8 @@ export function LessonExercise({
               <p>{t('studyFlow.writeInLanguageHint')}</p>
             </aside>
           )}
-          {exercise.retry && exercise.uncounted !== 'other_language' && (
+          {/* What was said about the answer before does not fit the one that could not be judged. */}
+          {exercise.retry && !exercise.uncounted && (
             <aside className="study-feedback" role="status">
               <p>{exercise.retry.hint || t(`lessonNotebook.retryHint.${exercise.retry.kind}`)}</p>
               {exercise.retry.right.length > 0 && (
@@ -399,11 +399,7 @@ export function LessonExercise({
           limited ? (
             pauseButton
           ) : busyAction === 'next' && !correct ? (
-            <LessonStrip
-              tone="writing"
-              title={t('lessonNotebook.questionWriting')}
-              text={t('lessonNotebook.questionWritingHint')}
-            />
+            <LessonStrip tone="writing" title={t('lessonNotebook.questionWriting')} />
           ) : (
             <button
               className="btn-primary study-continue"

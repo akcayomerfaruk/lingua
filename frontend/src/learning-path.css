@@ -429,10 +429,6 @@
 .study-result.is-revealed {
   gap: 14px;
 }
-.study-result.is-revealed .studio-note {
-  margin: 0;
-  line-height: 1.7;
-}
 .study-continue {
   display: inline-flex;
   justify-content: center;
@@ -550,6 +546,18 @@
 .study-search-options > .reading-select {
   flex: 1 1 120px;
   width: auto;
+}
+/* The only filter of the topics is as wide as one of the two beside the words; the search takes the rest. */
+@media (width > 47.5rem) {
+  .study-search-options:has(> :only-child) {
+    flex: 0 0 calc(25% + 25px);
+  }
+}
+/* There the word filters stand under the search and share the whole line. */
+@media (60rem <= width < 77.5rem) {
+  .study-search-options:has(> :only-child) {
+    flex-basis: calc(50% - 6px);
+  }
 }
 .study-search-options .reading-select-trigger {
   min-height: 44px;

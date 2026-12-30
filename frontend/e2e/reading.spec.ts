@@ -59,6 +59,7 @@ test('a word selected in the text is explained, collected and saved to the noteb
   await expect(explanation).toContainText('Marco va al mare con sua sorella.')
   await explanation.getByRole('button', { name: 'Collect', exact: true }).click()
   await expect(explanation).toBeHidden()
+  await expect(page.locator('.operation-notification-card')).toHaveText('Collected')
 
   await page.getByRole('button', { name: 'Collected 1' }).click()
   const collection = page.getByRole('dialog')

@@ -480,11 +480,9 @@
     "fewerExamples": "Weniger Beispiele",
     "completed": "Lerneinheit abgeschlossen",
     "arrangeHint": "Ordne die Wörter so, dass sie die angegebene Bedeutung ausdrücken.",
-    "writeHint": "Schreibe einen Satz in der Zielsprache mit der angegebenen Bedeutung.",
     "yourSentence": "Dein Satz",
     "hint": "Hinweis",
     "reveal": "Antwort zeigen",
-    "revealHint": "Du hast die Antwort angesehen. Eine ähnliche neue Aufgabe ersetzt diese.",
     "newQuestion": "Nächste Aufgabe",
     "translatePrompt": "Zu übersetzender Satz",
     "correctTitle": "Richtig gelöst!",
@@ -501,7 +499,6 @@
     "writeInLanguage": "Schreib deinen Satz auf {{language}}.",
     "writeInLanguageHint": "Diese Antwort wurde nicht gezählt. Dein Text steht noch hier; ändere ihn und prüfe erneut.",
     "sentenceOrder": "Reihenfolge im Satz",
-    "openPart": "Tippe auf den Teil, der dir fehlt, um ihn aufzudecken.",
     "partsOpened": "Der Rest liegt bei dir.",
     "wordPlaced": "{{word}} steht am richtigen Platz.",
     "rightWords": "Die grünen Wörter stehen richtig.",
@@ -908,8 +905,7 @@
     "limitText": "Deine Antwort und dein Fortschritt bleiben erhalten. Morgen machst du bei dieser Frage weiter.",
     "takeBreak": "Lektion pausieren",
     "anotherWay": "Anders gesagt",
-    "questionWriting": "Deine neue Frage wird geschrieben",
-    "questionWritingHint": "Ein ähnlicher Satz entsteht. Solange kannst du dir die Antwort ansehen."
+    "questionWriting": "Deine neue Frage wird geschrieben"
   },
   "chat": {
     "partner": "Dein KI-Gesprächspartner",

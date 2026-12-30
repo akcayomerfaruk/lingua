@@ -480,11 +480,9 @@
     "fewerExamples": "Menos ejemplos",
     "completed": "Estudio completado",
     "arrangeHint": "Ordena las piezas para expresar el significado indicado.",
-    "writeHint": "Escribe una frase en el idioma objetivo con el significado indicado.",
     "yourSentence": "Tu frase",
     "hint": "Pista",
     "reveal": "Mostrar respuesta",
-    "revealHint": "Has visto la respuesta. Este ejercicio se sustituirá por uno similar.",
     "newQuestion": "Siguiente pregunta",
     "translatePrompt": "Frase para traducir",
     "correctTitle": "¡Respuesta correcta!",
@@ -501,7 +499,6 @@
     "writeInLanguage": "Escribe la frase en {{language}}.",
     "writeInLanguageHint": "Esta respuesta no ha contado. Tu texto sigue aquí; edítalo y vuelve a comprobar.",
     "sentenceOrder": "Orden de la frase",
-    "openPart": "Toca la parte que se te resiste para verla.",
     "partsOpened": "El resto es cosa tuya.",
     "wordPlaced": "{{word}} está en su sitio.",
     "rightWords": "Las palabras verdes están en su sitio.",
@@ -908,8 +905,7 @@
     "limitText": "Tu respuesta y tu progreso se conservan. Mañana sigues desde esta pregunta.",
     "takeBreak": "Pausar la lección",
     "anotherWay": "Otra forma de decirlo",
-    "questionWriting": "Se está escribiendo tu nueva pregunta",
-    "questionWritingHint": "Se prepara una frase parecida. Mientras tanto puedes mirar la respuesta."
+    "questionWriting": "Se está escribiendo tu nueva pregunta"
   },
   "chat": {
     "partner": "Tu interlocutor de IA",

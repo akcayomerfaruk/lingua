@@ -480,11 +480,9 @@
     "fewerExamples": "Daha az örnek",
     "completed": "Çalışmayı tamamladın",
     "arrangeHint": "Parçaları sıraya koyarak verilen anlamı ifade eden cümleyi oluştur.",
-    "writeHint": "Verilen anlamı hedef dilde bir cümleyle yaz.",
     "yourSentence": "Cümlen",
     "hint": "İpucu",
     "reveal": "Cevabı göster",
-    "revealHint": "Cevabı inceledin. Bu alıştırmanın yerine benzer yeni bir soru gelecek.",
     "newQuestion": "Yeni soruya geç",
     "translatePrompt": "Çevrilecek cümle",
     "correctTitle": "Doğru, tamamladın!",
@@ -501,7 +499,6 @@
     "writeInLanguage": "Cümleni {{language}} yaz.",
     "writeInLanguageHint": "Bu cevap sayılmadı. Yazdığın duruyor, düzenleyip yeniden kontrol edebilirsin.",
     "sentenceOrder": "Cümlenin sırası",
-    "openPart": "Takıldığın parçaya dokun, karşılığı açılsın.",
     "partsOpened": "Gerisi sende.",
     "wordPlaced": "{{word}} yerine kondu.",
     "rightWords": "Yeşil kelimeler doğru yerde.",
@@ -908,8 +905,7 @@
     "limitText": "Yazdıkların ve ilerlemen duruyor. Yarın bu sorudan devam edersin.",
     "takeBreak": "Derse ara ver",
     "anotherWay": "Başka bir söyleyiş",
-    "questionWriting": "Yeni sorun yazılıyor",
-    "questionWritingHint": "Benzer bir cümle hazırlanıyor. Bu sırada cevabı inceleyebilirsin."
+    "questionWriting": "Yeni sorun yazılıyor"
   },
   "chat": {
     "partner": "YZ sohbet arkadaşın",
