@@ -1,9 +1,10 @@
-import i18n from 'i18next'
+import i18n, { type BackendModule } from 'i18next'
 import { initReactI18next } from 'react-i18next'
+import { reloadOnce } from '../lib/lazyPage'
 
-import en from './en.json'
-import type { BackendModule } from 'i18next'
+/** Each language is a file of its own; only the chosen one is loaded. All have the same keys. */
 const loaders = {
+  en: () => import('./en.json'),
   tr: () => import('./tr.json'),
   it: () => import('./it.json'),
   es: () => import('./es.json'),
@@ -14,14 +15,12 @@ const backend: BackendModule = {
   type: 'backend',
   init() {},
   read(language, _namespace, callback) {
-    const load = loaders[language as keyof typeof loaders]
-    if (!load) {
-      callback(null, en)
-      return
-    }
-    load()
-      .then((value) => callback(null, value.default))
-      .catch((error) => callback(error, false))
+    loaders[language as UiLang]()
+      .catch(reloadOnce)
+      .then(
+        (texts) => callback(null, texts.default),
+        (error) => callback(error, false),
+      )
   },
 }
 
@@ -46,10 +45,9 @@ export const i18nReady = i18n
   .use(backend)
   .use(initReactI18next)
   .init({
-    resources: { en: { translation: en } },
-    partialBundledLanguages: true,
     lng: initialLang(),
-    fallbackLng: 'en',
+    supportedLngs: SUPPORTED_LANGS,
+    fallbackLng: false,
     interpolation: { escapeValue: false },
   })
 

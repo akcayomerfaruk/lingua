@@ -1,4 +1,4 @@
-import { GoogleGenAI, Modality, type Session, type LiveServerMessage } from '@google/genai'
+import type { LiveServerMessage, Session } from '@google/genai'
 import { PLAYBACK_RATES, claimPlayback, releasePlayback } from './playback'
 import { SpeechActivityMeter } from './speechActivity'
 
@@ -365,6 +365,8 @@ export class LiveConversation {
       this.output.connect(audio.destination)
       await audio.resume()
       await audio.audioWorklet.addModule('/pcm-capture.js')
+      // By far the largest file of the app, so it waits until someone wants to talk.
+      const { GoogleGenAI, Modality } = await import('@google/genai')
       if (attempt !== this.generation) return
       const token = await this.options.token()
       if (attempt !== this.generation) return

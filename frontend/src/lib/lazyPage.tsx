@@ -29,7 +29,7 @@ export function lazyPage<Props extends object>(load: () => Promise<ComponentType
 }
 
 /** A tab left open while the app was built again asks for files that are gone; the new version has them. */
-function reloadOnce(error: unknown): Promise<never> {
+export function reloadOnce(error: unknown): Promise<never> {
   const key = 'vocafolio.reloadedAt'
   if (import.meta.env.DEV || Date.now() - Number(sessionStorage.getItem(key)) < 10000) throw error
   sessionStorage.setItem(key, String(Date.now()))
