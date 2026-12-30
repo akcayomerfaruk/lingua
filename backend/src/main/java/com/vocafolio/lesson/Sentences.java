@@ -1,6 +1,7 @@
 package com.vocafolio.lesson;
 
 import java.text.Normalizer;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -42,6 +43,24 @@ final class Sentences {
 			}
 		}
 		return false;
+	}
+
+	/** Whether the parts that stand in {@code sentence} word for word come in its order; others are passed over. */
+	static boolean inOrder(List<String> parts, String sentence) {
+		List<String> words = words(sentence);
+		int from = 0;
+		for (String part : parts) {
+			List<String> wanted = words(part);
+			if (wanted.isEmpty() || Collections.indexOfSubList(words, wanted) < 0) {
+				continue;
+			}
+			int next = Collections.indexOfSubList(words.subList(from, words.size()), wanted);
+			if (next < 0) {
+				return false;
+			}
+			from += next + wanted.size();
+		}
+		return true;
 	}
 
 	/** Whether {@code quote} stands in {@code text} exactly like this, not as a part of a longer word. */

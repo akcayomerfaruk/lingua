@@ -59,8 +59,8 @@ export interface ContextLesson {
     hints_left: number
     /** When arranging: the words in place after the last hint, as positions in `tokens`. */
     placed: number[]
-    /** When writing: the steps asked for so far. */
-    hint: { words: { meaning: string; word: string }[]; skeleton: string | null } | null
+    /** When writing: the parts of the sentence in order; `text` is null while a part is closed. */
+    hint: { parts: { meaning: string; text: string | null }[] } | null
     revealed: string | null
     tokens: string[]
     result?: { verdict: string; answer: string; token_indexes: number[] } | null
@@ -292,7 +292,7 @@ export const learningPathApi = {
     action: string,
     answer = '',
     tokenIndexes?: number[],
-    { requestId, model }: { requestId?: string; model?: string } = {},
+    { requestId, model, part }: { requestId?: string; model?: string; part?: number } = {},
   ) => {
     const url = `${path(courseId)}/lessons/${lesson.id}`
     if (action === 'prepare') {
@@ -319,6 +319,7 @@ export const learningPathApi = {
             (answering || action === 'help') && lesson.stage === STAGES.arrange
               ? tokenIndexes
               : undefined,
+          part,
         },
         LESSON_GENERATION_TIMEOUT_MS,
       ),

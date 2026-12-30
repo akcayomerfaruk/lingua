@@ -150,7 +150,7 @@ class LessonPlay {
 		return answer.strip();
 	}
 
-	/** Places the next word when arranging. When writing, the second step shows what the first one asked for. */
+	/** Places the next word when arranging. When writing, shows the parts of the sentence and then opens them. */
 	private LessonStep hint(Long userId, NotebookInfo notebook, Lesson lesson, LessonActionRequest request) {
 		Attempt attempt = openQuestion(lesson);
 		Question question = attempt.question();
@@ -158,15 +158,28 @@ class LessonPlay {
 			throw LessonErrors.invalidAction();
 		}
 		if (attempt.stage() == Stage.WRITE) {
-			Hint hint = question.help() != null ? question.help().hint()
-					: tutor.hint(userId, request.model(), notebook, lesson, lesson.currentExercise());
-			return LessonStep.to(attempt.withHelp(null, hint), lesson.getExercises());
+			Help help = question.help().hint() != null ? question.help().opening(part(question.help(), request.part()))
+					: question.help()
+						.showing(tutor.hint(userId, request.model(), notebook, lesson, lesson.currentExercise()));
+			return LessonStep.to(attempt.withHelp(help), lesson.getExercises());
 		}
 		Arrangement arrangement = Arrangement.of(lesson.currentExercise(), question.tokens(),
 				begun(question.tokens(), request.tokenOrder()));
 		// A sentence that is already right needs no help and costs none.
-		return LessonStep.to(arrangement.next() == null ? attempt : attempt.withHelp(arrangement.withNext(), null),
+		return LessonStep.to(
+				arrangement.next() == null ? attempt
+						: attempt.withHelp(question.help().placing(arrangement.withNext())),
 				lesson.getExercises());
+	}
+
+	private static int part(Help help, Integer wanted) {
+		if (wanted == null) {
+			return help.closed().getFirst();
+		}
+		if (!help.closed().contains(wanted)) {
+			throw LessonErrors.invalidAnswer("part: must be one that is still closed");
+		}
+		return wanted;
 	}
 
 	private static List<Integer> begun(List<String> tokens, List<Integer> order) {

@@ -18,11 +18,17 @@ import { useLessonReadingProgress } from '../hooks/useLessonReadingProgress'
 import { lessonFocusPattern } from '../lib/lessonFocus'
 import { hasLongWord } from '../lib/longWord'
 
-export type LessonAct = (action: string, answer?: string, order?: number[]) => Promise<void>
+export type LessonAct = (
+  action: string,
+  answer?: string,
+  order?: number[],
+  part?: number,
+) => Promise<void>
 type LessonRequest = {
   action: string
   answer: string
   order: number[]
+  part?: number
   requestId: string
   model?: string
 }
@@ -86,22 +92,23 @@ export function NotebookLesson({
     }
     return preparationRequest.current.requestId
   }
-  async function act(action: string, answer = '', order: number[] = []) {
+  async function act(action: string, answer = '', order: number[] = [], part?: number) {
     const previous = failed?.request
     if (
       previous?.action === action &&
       previous.answer === answer &&
+      previous.part === part &&
       previous.order.length === order.length &&
       previous.order.every((index, position) => index === order[position])
     ) {
       await runAction(previous)
       return
     }
-    await runAction({ action, answer, order, requestId: crypto.randomUUID() })
+    await runAction({ action, answer, order, part, requestId: crypto.randomUUID() })
   }
   async function runAction(request: LessonRequest) {
     if (busyRef.current) return
-    const { action, answer, order, requestId, model } = request
+    const { action, answer, order, part, requestId, model } = request
     busyRef.current = true
     setBusyAction(action)
     setFailed(null)
@@ -109,6 +116,7 @@ export function NotebookLesson({
       const next = await learningPathApi.action(courseId, lesson, action, answer, order, {
         requestId,
         model,
+        part,
       })
       moveFocus.current = ['next', 'replace', 'restart', 'review'].includes(action)
       setLesson(next)
@@ -167,6 +175,13 @@ export function NotebookLesson({
       code={failed.code}
       model={failed.request.model}
       onRetry={(model) => void runAction({ ...failed.request, model })}
+    />
+  )
+  const hint = exercise && (
+    <LessonHint
+      exercise={exercise}
+      langCode={langCode}
+      onOpen={(part) => void act('help', '', [], part)}
     />
   )
   function copySource(event: ClipboardEvent<HTMLElement>) {
@@ -228,7 +243,7 @@ export function NotebookLesson({
               <p data-study-source className="study-exercise-prompt">
                 {exercise.translation}
               </p>
-              {wide && <LessonHint exercise={exercise} langCode={langCode} />}
+              {wide && hint}
             </section>
           ) : (
             stage === 0 && <LessonTeaching lesson={lesson} langCode={langCode} />
@@ -377,7 +392,7 @@ export function NotebookLesson({
               langCode={langCode}
               busyAction={busyAction}
               act={act}
-              hint={!wide && <LessonHint exercise={exercise} langCode={langCode} />}
+              hint={!wide && hint}
             />
           )
         )}

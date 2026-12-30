@@ -10,6 +10,10 @@ import org.junit.jupiter.api.Test;
 /** The rules of a lesson without Spring, database or AI. */
 class AttemptTests {
 
+	private static final Hint HINT = new Hint(List.of(new Hint.Part("o", "she was"), new Hint.Part("-dığında", "when"),
+			new Hint.Part("yıkılmış", "____"), new Hint.Part("parçalanmak", "shatter"),
+			new Hint.Part("yerde", "on the floor")));
+
 	private static final Exercises EXERCISES = new Exercises(exercises("Arrange"), exercises("Write"));
 
 	private static final Judgement RIGHT = Judgement.exactAnswer();
@@ -55,7 +59,7 @@ class AttemptTests {
 		assertThat(attempt.written()).isEqualTo(1);
 		assertThat(attempt.recallCorrect()).isZero();
 		assertThat(attempt.recallAttempts()).isEqualTo(2);
-		assertThat(writing.withHelp(null, new Hint(List.of(), "____")).answer("right", RIGHT, exercise, List.of()).recallCorrect())
+		assertThat(writing.withHelp(Help.NONE.showing(HINT)).answer("right", RIGHT, exercise, List.of()).recallCorrect())
 			.isZero();
 	}
 
@@ -129,11 +133,30 @@ class AttemptTests {
 		Attempt attempt = Attempt.fresh().next(new Exercises(
 				List.of(new Exercise("one two three four five", "çeviri", List.of())), List.of()));
 		assertThat(attempt.question().helpLeft()).isEqualTo(2);
-		attempt = attempt.withHelp(List.of(0), null).withHelp(List.of(0, 1), null);
+		attempt = attempt.withHelp(attempt.question().help().placing(List.of(0)));
+		attempt = attempt.withHelp(attempt.question().help().placing(List.of(0, 1)));
 		assertThat(attempt.question().helpLeft()).isZero();
 		assertThat(attempt.hints()).isEqualTo(1);
 		assertThat(attempt.question().help().placed()).containsExactly(0, 1);
 		assertThat(Question.about(new Exercise("Due parole.", "iki", List.of()), Stage.ARRANGE).helpLeft()).isEqualTo(1);
+	}
+
+	@Test
+	void whenWritingAtMostHalfOfThePartsCanBeOpened() {
+		Attempt attempt = writing();
+		assertThat(attempt.question().helpLeft()).as("the parts themselves").isEqualTo(1);
+
+		attempt = attempt.withHelp(attempt.question().help().showing(HINT));
+		assertThat(attempt.question().helpLeft()).isEqualTo(2);
+		attempt = attempt.withHelp(attempt.question().help().opening(3));
+		attempt = attempt.withHelp(attempt.question().help().opening(1));
+
+		assertThat(attempt.question().helpLeft()).isZero();
+		assertThat(attempt.hints()).isEqualTo(1);
+		assertThat(attempt.question().help().closed()).containsExactly(0, 4);
+		assertThat(HINT.showing(List.of(3)).parts()).extracting(Hint.Part::text)
+			.as("a part with nothing but the gap costs nothing")
+			.containsExactly(null, null, "____", "shatter", null);
 	}
 
 	@Test

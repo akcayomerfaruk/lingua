@@ -11,7 +11,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 /**
  * What happened with the question on the screen.
  * @param tokens the words to put in order; empty when writing
- * @param help null until asked for
+ * @param help {@link Help#NONE} until asked for
  * @param retry set after a first wrong answer: the second try is open
  * @param uncounted why the last answer did not count; null if it did or there was none
  * @param result null until the question is decided
@@ -52,15 +52,25 @@ record Question(UUID id, List<String> tokens, Help help, boolean revealed, Retry
 
 	}
 
+	Question {
+		// The hints of earlier versions had no parts, so such a question starts without one.
+		help = help == null || (help.hint() != null && help.hint().parts().isEmpty()) ? Help.NONE : help;
+	}
+
 	static Question about(Exercise exercise, Stage stage) {
-		return new Question(UUID.randomUUID(), stage == Stage.ARRANGE ? shuffled(exercise.sentence()) : List.of(), null,
+		return new Question(UUID.randomUUID(), stage == Stage.ARRANGE ? shuffled(exercise.sentence()) : List.of(), Help.NONE,
 				false, null, null, null);
 	}
 
-	/** How often help can still be asked for: when arranging, at most half of the words are given. */
+	/**
+	 * How often help can still be asked for: when arranging, at most half of the words are given. When
+	 * writing, the parts of the sentence come first and then at most half of them can be opened.
+	 */
 	int helpLeft() {
-		int most = tokens.isEmpty() ? Hint.STEPS : Math.max(1, tokens.size() / 2);
-		return Math.max(0, most - (help == null ? 0 : help.used()));
+		if (!tokens.isEmpty()) {
+			return Math.max(0, Math.max(1, tokens.size() / 2) - help.used());
+		}
+		return help.hint() == null ? 1 : Math.max(0, help.hint().most() - help.opened().size());
 	}
 
 	/** An answer, a hint or the solution can still be asked for. */

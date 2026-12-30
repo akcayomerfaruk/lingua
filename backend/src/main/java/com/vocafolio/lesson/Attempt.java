@@ -57,10 +57,9 @@ record Attempt(Stage stage, int arranged, int written, int mistakes, int hints, 
 	}
 
 	/** A question counts once, however much help it took. */
-	Attempt withHelp(List<Integer> placed, Hint hint) {
-		int used = question.help() == null ? 0 : question.help().used();
-		return new Attempt(stage, arranged, written, mistakes, hints + (used == 0 ? 1 : 0), reveals, recallCorrect,
-				recallAttempts, repeated, question.withHelp(new Help(used + 1, placed, hint)));
+	Attempt withHelp(Help help) {
+		return new Attempt(stage, arranged, written, mistakes, hints + (question.help().used() == 0 ? 1 : 0), reveals,
+				recallCorrect, recallAttempts, repeated, question.withHelp(help));
 	}
 
 	Attempt reveal() {
@@ -94,7 +93,7 @@ record Attempt(Stage stage, int arranged, int written, int mistakes, int hints, 
 		}
 		return new Attempt(stage, arranged + (accepted && !writing ? 1 : 0),
 				written + (accepted && writing ? 1 : 0), mistakes + (accepted ? 0 : 1), hints, reveals,
-				recallCorrect + (accepted && writing && firstTry && question.help() == null ? 1 : 0),
+				recallCorrect + (accepted && writing && firstTry && question.help().used() == 0 ? 1 : 0),
 				recallAttempts + (writing ? 1 : 0), repeated, answered);
 	}
 

@@ -59,4 +59,11 @@ class FakeLessons {
 		return JSON.writeValueAsString(Map.of("valid", true, "issues", List.of(), "native_texts", texts));
 	}
 
+	/** Takes meaning, text, meaning, text... */
+	static String hint(String... parts) {
+		return IntStream.range(0, parts.length / 2)
+			.mapToObj(i -> "{\"meaning\": \"%s\", \"text\": \"%s\"}".formatted(parts[2 * i], parts[2 * i + 1]))
+			.collect(Collectors.joining(", ", "{\"parts\": [", "]}"));
+	}
+
 }

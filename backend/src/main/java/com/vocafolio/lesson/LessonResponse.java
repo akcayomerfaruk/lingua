@@ -24,7 +24,7 @@ record LessonResponse(Long id, EntryKind kind, Long entryId, Long version, UUID 
 	 * @param id changes with every new question
 	 * @param hintsUsed and {@code hintsLeft} are counted for this question alone
 	 * @param placed the words that stood after the last hint when arranging
-	 * @param hint when writing, the steps asked for so far
+	 * @param hint when writing, the parts of the sentence; those not opened have no text
 	 * @param revealed null until the user gives up
 	 */
 	record ExerciseView(UUID id, String translation, List<String> tokens, int hintsUsed, int hintsLeft,
@@ -50,8 +50,8 @@ record LessonResponse(Long id, EntryKind kind, Long entryId, Long version, UUID 
 			return null;
 		}
 		Exercise exercise = lesson.currentExercise();
-		Help help = question.help() == null ? new Help(0, null, null) : question.help();
-		Hint hint = help.hint() != null && help.used() < Hint.STEPS ? help.hint().firstStep() : help.hint();
+		Help help = question.help();
+		Hint hint = help.hint() == null ? null : help.hint().showing(help.opened());
 		return new ExerciseView(question.id(), exercise.translation(), question.tokens(), help.used(),
 				question.helpLeft(), help.placed(), hint, question.revealed() ? exercise.sentence() : null,
 				question.retry(), question.uncounted(), question.result());

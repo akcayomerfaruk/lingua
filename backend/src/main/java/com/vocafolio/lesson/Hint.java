@@ -1,27 +1,57 @@
 package com.vocafolio.lesson;
 
 import java.util.List;
+import java.util.stream.IntStream;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 /**
- * Help with writing a sentence, shown in two steps. The studied word or structure is in neither.
- * @param words other words of the sentence in their basic form
- * @param skeleton how the sentence is built, with a gap for what is studied; null while not shown yet
+ * Help with writing a sentence: its parts in the order of the target language. The user sees what each
+ * part means and opens the ones that are missing. The studied word or structure is only a gap.
  */
-record Hint(List<SideWord> words, String skeleton) {
+// Saved hints of earlier versions have no parts.
+@JsonIgnoreProperties(ignoreUnknown = true)
+record Hint(List<Part> parts) {
 
-	/** The two steps. */
-	static final int STEPS = 2;
+	private static final String GAP = "__";
 
 	Hint {
-		words = words == null ? List.of() : List.copyOf(words);
+		parts = parts == null ? List.of() : List.copyOf(parts);
 	}
 
-	/** @param meaning in the native language */
-	record SideWord(String meaning, String word) {
+	/**
+	 * @param meaning in the native language
+	 * @param text in the target language; null while not opened
+	 */
+	record Part(String meaning, String text) {
+
+		boolean hasGap() {
+			return text.contains(GAP);
+		}
+
+		/** There is nothing to open: the part is only what the user has to remember. */
+		boolean onlyGap() {
+			return hasGap() && text.codePoints().noneMatch(Character::isLetterOrDigit);
+		}
+
 	}
 
-	Hint firstStep() {
-		return new Hint(words, null);
+	/** Positions of the parts that can be opened. */
+	List<Integer> closed() {
+		return IntStream.range(0, parts.size()).filter(i -> !parts.get(i).onlyGap()).boxed().toList();
+	}
+
+	/** At most half of the parts are given, like half of the words when arranging. */
+	int most() {
+		return Math.max(1, closed().size() / 2);
+	}
+
+	/** What the user may see. */
+	Hint showing(List<Integer> opened) {
+		return new Hint(IntStream.range(0, parts.size()).mapToObj(i -> {
+			Part part = parts.get(i);
+			return opened.contains(i) || part.onlyGap() ? part : new Part(part.meaning(), null);
+		}).toList());
 	}
 
 }

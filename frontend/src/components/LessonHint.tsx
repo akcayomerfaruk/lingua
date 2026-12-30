@@ -1,34 +1,53 @@
 import { useTranslation } from 'react-i18next'
 import type { ContextLesson } from '../api/learningPath'
 
-/** Help with writing a sentence, as far as it was asked for; absent once the question is decided. */
+/** Help with writing a sentence: its parts in order, opened one by one; absent once the question is decided. */
 export function LessonHint({
   exercise,
   langCode,
+  onOpen,
 }: {
   exercise: NonNullable<ContextLesson['exercise']>
   langCode: string
+  onOpen: (part: number) => void
 }) {
   const { t } = useTranslation()
-  const { hint } = exercise
+  const { hint, hints_left: left } = exercise
   if (!hint || exercise.result || exercise.revealed) return null
   return (
-    <aside className="book-hint study-hint" role="status">
-      <h2>{t('studyFlow.sideWords')}</h2>
-      <dl className="study-hint-words">
-        {hint.words.map(({ meaning, word }) => (
-          <div key={word}>
-            <dt>{meaning}</dt>
-            <dd lang={langCode}>{word}</dd>
-          </div>
-        ))}
-      </dl>
-      {hint.skeleton && (
-        <>
-          <h2>{t('studyFlow.structureHint')}</h2>
-          <p className="study-hint-skeleton">{hint.skeleton}</p>
-        </>
-      )}
+    <aside className="book-hint study-hint" aria-live="polite">
+      <h2>{t('studyFlow.sentenceOrder')}</h2>
+      <p>{t(left ? 'studyFlow.openPart' : 'studyFlow.partsOpened')}</p>
+      <ol className="study-hint-parts">
+        {hint.parts.map(({ meaning, text }, index) => {
+          const closed = text === null
+          return (
+            <li key={index}>
+              {/* Stays focusable, so the keyboard keeps its place after opening a part. */}
+              <button
+                type="button"
+                className={closed && !left ? 'is-shut' : undefined}
+                aria-disabled={!closed || !left}
+                onClick={() => {
+                  if (closed && left) onOpen(index)
+                }}
+              >
+                <span className="study-hint-number" aria-hidden="true">
+                  {index + 1}
+                </span>
+                <span>{meaning}</span>
+                {closed ? (
+                  <span className="study-hint-slot" aria-hidden="true" />
+                ) : (
+                  <span className="study-hint-text" lang={langCode} dir="auto">
+                    {text}
+                  </span>
+                )}
+              </button>
+            </li>
+          )
+        })}
+      </ol>
     </aside>
   )
 }

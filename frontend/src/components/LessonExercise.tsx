@@ -385,17 +385,20 @@ export function LessonExercise({
               <NavigationIcon name="hint" />
               <span>
                 {t(
-                  busyAction === 'help' && stage === 2
+                  busyAction === 'help' && stage === 2 && !exercise.hint
                     ? 'lessonNotebook.hintPending'
                     : 'studyFlow.hint',
                 )}
               </span>
-              <span className="lesson-hints-left">
-                <span aria-hidden="true">{exercise.hints_left}</span>
-                <span className="sr-only">
-                  {t('studyFlow.hintsLeft', { count: exercise.hints_left })}
+              {/* When writing, how many parts can be opened is known once they are there. */}
+              {(stage === 1 || exercise.hint) && (
+                <span className="lesson-hints-left">
+                  <span aria-hidden="true">{exercise.hints_left}</span>
+                  <span className="sr-only">
+                    {t('studyFlow.hintsLeft', { count: exercise.hints_left })}
+                  </span>
                 </span>
-              </span>
+              )}
             </button>
             <button
               className="btn-ghost"

@@ -56,7 +56,7 @@ public class BrowserLessons {
 			});
 			ai.answer("review_judgement", request -> "{\"valid\": true, \"issues\": []}");
 			ai.answer("write_hint",
-					request -> "{\"words\": [{\"meaning\": \"siyah\", \"word\": \"nero\"}], \"skeleton\": \"Who + ____ + which\"}");
+					request -> FakeLessons.hint("kedi", "il ____", "siyah", "nero", "-ken", "mentre", "yerde", "per terra"));
 		};
 	}
 

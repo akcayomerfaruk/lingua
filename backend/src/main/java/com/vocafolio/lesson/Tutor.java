@@ -1,7 +1,6 @@
 package com.vocafolio.lesson;
 
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -99,21 +98,23 @@ class Tutor {
 			if (usable(hint, lesson, exercise)) {
 				return hint;
 			}
-			input.put("repair", "The previous hint was incomplete, had no ____, or gave away the studied word or the sentence.");
+			input.put("repair", "The parts were incomplete or not in the order of the target sentence, had no ____, "
+					+ "or gave away the studied word.");
 		}
 		throw AiException.invalidResponse();
 	}
 
 	private static boolean usable(Hint hint, Lesson lesson, Exercise exercise) {
-		if (hint.words().isEmpty() || hint.skeleton() == null || !hint.skeleton().contains("__")
-				|| hint.words().stream().anyMatch(word -> blank(word.meaning()) || blank(word.word()))) {
+		if (hint.parts().size() < 2
+				|| hint.parts().stream().anyMatch(part -> blank(part.meaning()) || blank(part.text()))
+				|| hint.closed().isEmpty() || hint.parts().stream().noneMatch(Hint.Part::hasGap)) {
 			return false;
 		}
-		List<String> texts = new ArrayList<>(hint.words().stream().map(Hint.SideWord::word).toList());
-		texts.add(hint.skeleton());
+		List<String> texts = hint.parts().stream().map(Hint.Part::text).toList();
 		// The title of a topic is a description, so only the prompt can keep a structure out.
-		return !exercise.isGivenAwayBy(String.join(" ", texts)) && (lesson.getKind() != EntryKind.WORD
-				|| texts.stream().noneMatch(text -> Sentences.containsInOrder(text, lesson.getSource().term())));
+		return Sentences.inOrder(texts, exercise.sentence()) && !exercise.isGivenAwayBy(String.join(" ", texts))
+				&& (lesson.getKind() != EntryKind.WORD
+						|| !Sentences.containsInOrder(String.join(" ", texts), lesson.getSource().term()));
 	}
 
 	private static boolean blank(String text) {

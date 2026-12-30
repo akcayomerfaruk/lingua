@@ -73,8 +73,7 @@ class LessonPlayTests {
 		lessons.answerWith(ai);
 		ai.answer("judge_answer", request -> WRONG);
 		ai.answer("review_judgement", request -> APPROVED);
-		ai.answer("write_hint",
-				request -> "{\"words\": [{\"meaning\": \"kara\", \"word\": \"nero\"}], \"skeleton\": \"Kim + ____\"}");
+		ai.answer("write_hint", request -> FakeLessons.hint("kedi", "il ____", "kara", "nero", "-ken", "mentre", "yerde", "per terra"));
 	}
 
 	@Test
@@ -187,32 +186,61 @@ class LessonPlayTests {
 	}
 
 	@Test
-	void whenWritingAHintComesInTwoStepsFromOneAnswer() throws Exception {
+	void whenWritingAHintShowsThePartsAndOpensThoseAskedFor() throws Exception {
 		var question = writing();
-		assertThat(this.<Integer>json(question, "$.exercise.hints_left")).isEqualTo(2);
 
-		var first = act(question, "hint");
-		assertThat(this.<String>json(first, "$.exercise.hint.words[0].word")).isEqualTo("nero");
-		assertThat(first.body()).as("the second step is not given away").doesNotContain("Kim + ____");
-		var second = act(first, "hint");
-		assertThat(this.<String>json(second, "$.exercise.hint.skeleton")).isEqualTo("Kim + ____");
-		assertThat(this.<Integer>json(second, "$.exercise.hints_left")).isZero();
-		assertThat(this.<Integer>json(second, "$.progress.hints_used")).isEqualTo(1);
+		var parts = act(question, "hint");
+		assertThat(this.<List<String>>json(parts, "$.exercise.hint.parts[*].meaning")).containsExactly("kedi", "kara", "-ken",
+				"yerde");
+		assertThat(parts.body()).as("closed parts are not given away").doesNotContain("nero", "mentre", "per terra");
+		assertThat(this.<Integer>json(parts, "$.exercise.hints_left")).isEqualTo(2);
+
+		var chosen = post(parts, openPart(parts, 2));
+		assertThat(this.<List<String>>json(chosen, "$.exercise.hint.parts[*].text")).containsExactly(null, null, "mentre", null);
+		for (int part : List.of(2, 4, -1)) {
+			assertError(post(chosen, openPart(chosen, part)), 422, "validation_error");
+		}
+		var next = act(chosen, "hint");
+		assertThat(this.<List<String>>json(next, "$.exercise.hint.parts[*].text")).containsExactly("il ____", null, "mentre",
+				null);
+
+		assertThat(this.<Integer>json(next, "$.exercise.hints_left")).isZero();
+		assertThat(this.<Integer>json(next, "$.progress.hints_used")).isEqualTo(1);
 		assertThat(ai.operations()).filteredOn("write_hint"::equals).hasSize(1);
-		assertError(post(second, body(second, "hint")), 409, "invalid_action");
+		assertError(post(next, openPart(next, 3)), 409, "invalid_action");
+		assertThat(reload(next).body()).isEqualTo(next.body());
+	}
+
+	private String openPart(HttpResponse<String> lesson, int part) {
+		return body(lesson, "hint").replaceFirst("}$", ", \"part\": " + part + "}");
 	}
 
 	@Test
-	void hintThatContainsTheAnswerIsRefused() throws Exception {
+	void hintThatGivesTheWordAwayOrMixesTheOrderUpIsRefused() throws Exception {
 		var question = writing();
-		String answer = sentence(question);
-		for (String skeleton : List.of(answer + " ____", "Kim + ____ + gatto", "Kim + ne")) {
-			ai.answer("write_hint", request -> "{\"words\": [{\"meaning\": \"kara\", \"word\": \"nero\"}], \"skeleton\": \""
-					+ skeleton + "\"}");
+		String number = sentence(question).replaceAll("\\D", "");
+		for (String hint : List.of(FakeLessons.hint("yaz", "Write ____", "kedi", "gatto"),
+				FakeLessons.hint("yaz", "Write", "sayı", number), FakeLessons.hint("sayı", number, "yaz", "Write ____"),
+				FakeLessons.hint("yaz", "Write ____", "", number), FakeLessons.hint("yaz", "Write ____"))) {
+			ai.answer("write_hint", request -> hint);
 			assertError(post(question, body(question, "hint")), 503, "invalid_response");
 		}
 
 		assertThat(reload(question).body()).isEqualTo(question.body());
+		ai.answer("write_hint", request -> FakeLessons.hint("yaz", "Write ____", "sayı", number));
+		assertThat(this.<Integer>json(act(question, "hint"), "$.exercise.hints_left")).isEqualTo(1);
+	}
+
+	@Test
+	void aQuestionSavedWithAnEarlierKindOfHintCanStillBeHelped() throws Exception {
+		var question = writing();
+		jdbc.sql("""
+				update lessons set attempt = jsonb_set(attempt, '{question,help}',
+				  '{"used": 2, "placed": [], "hint": {"words": [{"meaning": "kara", "word": "nero"}], "skeleton": "Kim"}}')
+				where id = ?""").param(this.<Integer>json(question, "$.id")).update();
+
+		assertThat(reload(question).body()).isEqualTo(question.body());
+		assertThat(this.<List<String>>json(act(question, "hint"), "$.exercise.hint.parts[*].meaning")).hasSize(4);
 	}
 
 	@Test
