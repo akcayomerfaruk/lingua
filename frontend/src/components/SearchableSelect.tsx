@@ -1,13 +1,12 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useFieldMenu } from '../hooks/useFieldMenu'
-import { MenuPresence } from './MenuPresence'
-import { ListOption } from './ListOption'
-import { NotebookChevron } from './NotebookChevron'
-import { isListKey, nextInList, revealInList } from '../lib/listKeys'
+import { useOptionMenu } from '../hooks/useOptionMenu'
+import { isListKey, nextInList } from '../lib/listKeys'
 import { normalizeSearch } from '../lib/normalizeSearch'
+import { NotebookChevron } from './NotebookChevron'
+import { OptionList, type Option } from './OptionList'
 
-type Option = { value: string; label: string }
+/** A select field whose options can be found by typing. */
 export function SearchableSelect({
   label,
   value,
@@ -20,33 +19,17 @@ export function SearchableSelect({
   onChange: (value: string) => void
 }) {
   const { t } = useTranslation()
-  const id = useId()
-  const root = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
-  const list = useRef<HTMLDivElement>(null)
-  const [open, setOpen] = useState(false)
+  const { id, field, list, open, setOpen, active, setActive, expand } = useOptionMenu(
+    input,
+    options,
+    value,
+  )
   const [query, setQuery] = useState<string | null>(null)
-  const [active, setActive] = useState(0)
   const selectedLabel = value ? (options.find((option) => option.value === value)?.label ?? '') : ''
   const filtered = options.filter((option) =>
     normalizeSearch(option.label).includes(normalizeSearch(query ?? '')),
   )
-
-  useFieldMenu(open, root, input, list)
-
-  useEffect(() => {
-    if (open) revealInList(list.current, active)
-  }, [active, open, query])
-
-  function expand() {
-    setActive(
-      Math.max(
-        0,
-        options.findIndex((option) => option.value === value),
-      ),
-    )
-    setOpen(true)
-  }
 
   function close() {
     setOpen(false)
@@ -61,7 +44,7 @@ export function SearchableSelect({
 
   return (
     <div
-      ref={root}
+      ref={field}
       className="searchable-select"
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) close()
@@ -112,33 +95,18 @@ export function SearchableSelect({
         }}
       />
       <NotebookChevron />
-      <MenuPresence>
-        {open && (
-          <div
-            ref={list}
-            id={`${id}-list`}
-            role="listbox"
-            aria-label={label}
-            popover="manual"
-            className="menu-panel field-menu"
-          >
-            {filtered.map((option, index) => (
-              <ListOption
-                key={option.value}
-                listId={id}
-                index={index}
-                active={index === active}
-                selected={option.value === value}
-                onActive={setActive}
-                onChoose={choose}
-              >
-                <span>{option.label}</span>
-              </ListOption>
-            ))}
-            {!filtered.length && <p role="status">{t('usability.noMatches')}</p>}
-          </div>
-        )}
-      </MenuPresence>
+      <OptionList
+        id={id}
+        list={list}
+        open={open}
+        label={label}
+        options={filtered}
+        value={value}
+        active={active}
+        onActive={setActive}
+        onChoose={choose}
+        empty={<p role="status">{t('usability.noMatches')}</p>}
+      />
     </div>
   )
 }

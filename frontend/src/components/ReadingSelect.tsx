@@ -1,15 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import { useFieldMenu } from '../hooks/useFieldMenu'
-import { isListKey, nextInList, revealInList } from '../lib/listKeys'
-import { MenuPresence } from './MenuPresence'
-import { ListOption } from './ListOption'
+import { useEffect, useRef } from 'react'
+import { useOptionMenu } from '../hooks/useOptionMenu'
+import { isListKey, nextInList } from '../lib/listKeys'
 import { NotebookChevron } from './NotebookChevron'
+import { OptionList, type Option } from './OptionList'
 import './reading-select.css'
-
-interface Option {
-  value: string
-  label: string
-}
 
 /** Notebook menu with native-style keyboard selection and one visible focus border. */
 export function ReadingSelect({
@@ -23,20 +17,18 @@ export function ReadingSelect({
   options: Option[]
   onChange: (value: string) => void
 }) {
-  const id = useId()
-  const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
-  const list = useRef<HTMLDivElement>(null)
-  const [open, setOpen] = useState(false)
-  const [active, setActive] = useState(0)
+  const { id, field, list, open, setOpen, active, setActive, expand } = useOptionMenu(
+    trigger,
+    options,
+    value,
+  )
   const search = useRef({ text: '', time: 0 })
-
-  useFieldMenu(open, root, trigger, list)
 
   useEffect(() => {
     if (!open) return
     const close = (event: Event) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false)
+      if (!field.current?.contains(event.target as Node)) setOpen(false)
     }
     document.addEventListener('pointerdown', close)
     document.addEventListener('focusin', close)
@@ -44,21 +36,7 @@ export function ReadingSelect({
       document.removeEventListener('pointerdown', close)
       document.removeEventListener('focusin', close)
     }
-  }, [open])
-
-  useEffect(() => {
-    if (open) revealInList(list.current, active)
-  }, [active, open])
-
-  function expand() {
-    setActive(
-      Math.max(
-        0,
-        options.findIndex((x) => x.value === value),
-      ),
-    )
-    setOpen(true)
-  }
+  }, [open, field, setOpen])
 
   function choose(index: number) {
     onChange(options[index].value)
@@ -67,7 +45,7 @@ export function ReadingSelect({
   }
 
   return (
-    <div className="reading-field reading-select" ref={root}>
+    <div className="reading-field reading-select" ref={field}>
       <span id={`${id}-label`}>{label}</span>
       <button
         ref={trigger}
@@ -115,32 +93,17 @@ export function ReadingSelect({
         <span id={`${id}-value`}>{options.find((x) => x.value === value)?.label}</span>
         <NotebookChevron />
       </button>
-      <MenuPresence>
-        {open && (
-          <div
-            id={`${id}-list`}
-            role="listbox"
-            aria-labelledby={`${id}-label`}
-            ref={list}
-            popover="manual"
-            className="menu-panel field-menu"
-          >
-            {options.map((option, index) => (
-              <ListOption
-                key={option.value}
-                listId={id}
-                index={index}
-                active={index === active}
-                selected={option.value === value}
-                onActive={setActive}
-                onChoose={choose}
-              >
-                <span>{option.label}</span>
-              </ListOption>
-            ))}
-          </div>
-        )}
-      </MenuPresence>
+      <OptionList
+        id={id}
+        list={list}
+        open={open}
+        labelledBy={`${id}-label`}
+        options={options}
+        value={value}
+        active={active}
+        onActive={setActive}
+        onChoose={choose}
+      />
     </div>
   )
 }

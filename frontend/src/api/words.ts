@@ -127,7 +127,8 @@ export interface WordPageQuery extends WordQuery {
 
 const path = (courseId: number) => `/api/notebooks/${courseId}/words`
 
-const TEXT_FIELDS = [
+/** The free text of a word beside its name and meanings. */
+export const WORD_TEXT_FIELDS = [
   'phonetic',
   'phonetic_native',
   'pronunciation_note_native',
@@ -148,7 +149,7 @@ function wordBody(word: WordInput) {
     lexical_kind: word.lexical_kind ?? 'word',
     part_of_speech: word.part_of_speech ?? null,
     level: word.level ?? null,
-    ...Object.fromEntries(TEXT_FIELDS.map((field) => [field, word[field] ?? null])),
+    ...Object.fromEntries(WORD_TEXT_FIELDS.map((field) => [field, word[field] ?? null])),
     meanings: Object.fromEntries(
       (word.meanings ?? [])
         .filter((meaning) => meaning.value)

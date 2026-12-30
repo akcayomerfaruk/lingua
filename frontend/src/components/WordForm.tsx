@@ -7,7 +7,7 @@ import { SuggestionField } from './SuggestionField'
 import { applySuggestion, restoreValues, type AppliedSuggestion } from '../lib/suggestedValues'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { wordsApi, type WordInput } from '../api/words'
+import { WORD_TEXT_FIELDS, wordsApi, type WordInput } from '../api/words'
 import { langName } from '../lib/langName'
 import type { Label, LanguageBrief, WordLevel } from '../types'
 import { SearchableSelect } from './SearchableSelect'
@@ -312,19 +312,8 @@ export function WordForm({
     e.preventDefault()
     if (!scalars.term.trim() || !meanings[nativeLang.id]?.trim()) return
     const payload: WordInput = { term: scalars.term.trim(), label_ids: labelIds, version }
-    const scalarKeys: Exclude<ScalarField, 'term' | 'level'>[] = [
-      'part_of_speech',
-      'phonetic',
-      'phonetic_native',
-      'pronunciation_note_native',
-      'definition_target',
-      'example_sentence',
-      'example_translation',
-      'synonyms',
-      'antonyms',
-      'word_family',
-    ]
-    for (const k of scalarKeys) payload[k] = scalars[k].trim() || null
+    payload.part_of_speech = scalars.part_of_speech || null
+    for (const field of WORD_TEXT_FIELDS) payload[field] = scalars[field].trim() || null
     payload.level = LEVELS.includes(scalars.level as WordLevel)
       ? (scalars.level as WordLevel)
       : null
