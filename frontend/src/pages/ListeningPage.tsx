@@ -1,16 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '../api/client'
-import {
-  practiceApi,
-  practiceKey,
-  prepareListening,
-  type ListeningStage,
-  type PracticeSession,
-} from '../api/practice'
+import { practiceApi, type PracticeSession } from '../api/practice'
 import { BackControl } from '../components/BackControl'
+import { ListeningPreparation } from '../components/ListeningPreparation'
 import { ListeningStudy } from '../components/ListeningStudy'
 import { NavigationIcon } from '../components/NavigationIcon'
 import { OwnPassageFields, PassageSettings } from '../components/PassageEntry'
@@ -21,12 +14,10 @@ import { TextSourceTabs } from '../components/StudyTabs'
 import { StudyPageHeading } from '../components/StudyPageHeading'
 import { MessageBook } from '../components/NotebookMessage'
 import { TransientNotice } from '../components/TransientNotice'
-import { formatPlaybackTime } from '../lib/playback'
 import { ErrorNotice } from '../components/ErrorNotice'
-import { Preparing } from '../components/Preparing'
+import { useListeningPreparation } from '../hooks/useListeningPreparation'
 import { useNotebookSources } from '../hooks/useNotebookSources'
 
-type DurationCheck = NonNullable<PracticeSession['state']['listening_duration_check']>
 const durations = [
   { seconds: 30, label: 'tiny' },
   { seconds: 60, label: 'short' },
@@ -35,62 +26,9 @@ const durations = [
   { seconds: 300, label: 'extended' },
 ]
 
-function ListeningPreparation({
-  title,
-  stage,
-  error,
-  durationCheck,
-  onRetry,
-  onAccept,
-}: {
-  title: string
-  stage: ListeningStage | null
-  error: string
-  durationCheck: DurationCheck | null
-  onRetry: () => void
-  onAccept: () => void
-}) {
-  const { t } = useTranslation()
-  return (
-    <div className="listening-preparation">
-      {stage ? (
-        <Preparing art="history" title={title} text={t(`listening.preparing.${stage}`)} />
-      ) : (
-        <MessageBook
-          art={error ? 'error' : 'history'}
-          even={false}
-          level="h1"
-          role={error ? 'alert' : durationCheck ? 'status' : undefined}
-          title={title}
-          text={
-            error ||
-            (durationCheck
-              ? t('listening.durationDifference', {
-                  target: formatPlaybackTime(durationCheck.target),
-                  actual: formatPlaybackTime(durationCheck.actual),
-                })
-              : undefined)
-          }
-        >
-          {durationCheck ? (
-            <button type="button" className="btn-primary" onClick={onAccept}>
-              {t('listening.acceptDuration')}
-            </button>
-          ) : (
-            <button type="button" className="btn-primary" onClick={onRetry}>
-              {t(error ? 'insights.retry' : 'listening.start')}
-            </button>
-          )}
-        </MessageBook>
-      )}
-    </div>
-  )
-}
-
 export function ListeningSetup({ courseId, base }: { courseId: number; base: string }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const qc = useQueryClient()
   const [entry, setEntry] = useState<'generate' | 'own'>('generate')
   const [title, setTitle] = useState('')
   const [text, setText] = useState('')
@@ -102,13 +40,12 @@ export function ListeningSetup({ courseId, base }: { courseId: number; base: str
   const [duration, setDuration] = useState(120)
   const sources = useNotebookSources()
   const [preparing, setPreparing] = useState(false)
-  const [stage, setStage] = useState<ListeningStage | null>(null)
-  const [error, setError] = useState('')
-  const [durationCheck, setDurationCheck] = useState<DurationCheck | null>(null)
-  const acceptedDuration = useRef(false)
-  const draftSession = useRef<PracticeSession | null>(null)
-  const run = useRef(0)
+  const [topicMissing, setTopicMissing] = useState(false)
   const entering = useRef(false)
+  const preparation = useListeningPreparation(courseId, (ready) => {
+    entering.current = true
+    navigate(`${base}/${ready.id}`, { state: { listeningFromSetup: true } })
+  })
   const own = entry === 'own'
   const secondsFormat = new Intl.NumberFormat(i18n.resolvedLanguage, {
     style: 'unit',
@@ -118,85 +55,37 @@ export function ListeningSetup({ courseId, base }: { courseId: number; base: str
     style: 'unit',
     unit: 'minute',
   })
-  useEffect(
-    () => () => {
-      run.current++
-    },
-    [],
-  )
-
   function returnToForm() {
-    run.current++
-    draftSession.current = null
-    acceptedDuration.current = false
-    setDurationCheck(null)
+    preparation.cancel()
     setPreparing(false)
-    setStage(null)
-    setError('')
   }
 
-  async function start() {
-    if (stage) return
-    if (!own && customTopic && !topic.trim()) {
-      setError(t('listening.topicRequired'))
-      return
-    }
-    const currentRun = ++run.current
+  function start() {
+    const missing = !own && customTopic && !topic.trim()
+    setTopicMissing(missing)
+    if (missing) return
     setPreparing(true)
-    setStage(own || duration < 120 ? 'text' : 'passage')
-    setError('')
-    setDurationCheck(null)
     window.scrollTo({ top: 0 })
-    try {
-      const initial =
-        draftSession.current ??
-        (await practiceApi.create(courseId, {
-          mode: 'listening',
-          publish_when_ready: true,
-          listening_title: own ? title.trim() : '',
-          listening_options: own ? undefined : { duration_seconds: duration, theme, format },
-          level: own ? 'auto' : level,
-          topic: !own && customTopic ? topic : '',
-          material: own ? text : '',
-          ...(own
-            ? {
-                source: 'free',
-                word_selection: 'none',
-                topic_selection: 'none',
-                word_ids: [],
-                topic_ids: [],
-              }
-            : sources.request),
-        }))
-      if (run.current !== currentRun) return
-      draftSession.current = initial
-      const ready = await prepareListening(
-        courseId,
-        initial,
-        (next) => {
-          if (run.current === currentRun) setStage(next)
-        },
-        { isCurrent: () => run.current === currentRun, acceptDuration: acceptedDuration.current },
-      )
-      if (run.current !== currentRun) return
-      if (ready.state.listening_questions_pending && ready.state.listening_duration_check) {
-        setDurationCheck(ready.state.listening_duration_check)
-        return
-      }
-      qc.setQueryData(practiceKey(courseId, ready.id, 'listening'), ready)
-      void qc.invalidateQueries({ queryKey: ['practice-history', courseId] })
-      entering.current = true
-      navigate(`${base}/${ready.id}`, { state: { listeningFromSetup: true } })
-    } catch (cause) {
-      if (run.current === currentRun)
-        setError(
-          t(`studio.errors.${cause instanceof ApiError ? cause.code : 'provider_unavailable'}`, {
-            defaultValue: t('studio.error'),
-          }),
-        )
-    } finally {
-      if (run.current === currentRun) setStage(null)
-    }
+    void preparation.prepare(own || duration < 120 ? 'text' : 'passage', () =>
+      practiceApi.create(courseId, {
+        mode: 'listening',
+        publish_when_ready: true,
+        listening_title: own ? title.trim() : '',
+        listening_options: own ? undefined : { duration_seconds: duration, theme, format },
+        level: own ? 'auto' : level,
+        topic: !own && customTopic ? topic : '',
+        material: own ? text : '',
+        ...(own
+          ? {
+              source: 'free',
+              word_selection: 'none',
+              topic_selection: 'none',
+              word_ids: [],
+              topic_ids: [],
+            }
+          : sources.request),
+      }),
+    )
   }
 
   return (
@@ -216,14 +105,8 @@ export function ListeningSetup({ courseId, base }: { courseId: number; base: str
       {preparing ? (
         <ListeningPreparation
           title={t('studio.modes.listening')}
-          stage={stage}
-          error={error}
-          durationCheck={durationCheck}
-          onRetry={() => void start()}
-          onAccept={() => {
-            acceptedDuration.current = true
-            void start()
-          }}
+          preparation={preparation}
+          onStart={start}
         />
       ) : (
         <div className="study-tabbed">
@@ -278,13 +161,13 @@ export function ListeningSetup({ courseId, base }: { courseId: number; base: str
                 </>
               )}
             </fieldset>
-            {error && <ErrorNotice>{error}</ErrorNotice>}
+            {topicMissing && <ErrorNotice>{t('listening.topicRequired')}</ErrorNotice>}
             <footer className="reading-setup-footer">
               <button
                 type="button"
                 className="btn-primary spread-action"
                 disabled={own ? !text.trim() : sources.incomplete}
-                onClick={() => void start()}
+                onClick={start}
               >
                 {t('listening.start')}
                 <NavigationIcon name="forward" />
@@ -307,49 +190,7 @@ export function ListeningSession({
   backUrl: string
 }) {
   const { t } = useTranslation()
-  const qc = useQueryClient()
-  const [stage, setStage] = useState<ListeningStage | null>(null)
-  const [error, setError] = useState('')
-  const [durationCheck, setDurationCheck] = useState<DurationCheck | null>(null)
-  const acceptedDuration = useRef(false)
-  const mounted = useRef(false)
-  useEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-    }
-  }, [])
-  async function retry() {
-    setStage(initial.has_audio ? 'questions' : initial.state.material ? 'audio' : 'text')
-    setError('')
-    setDurationCheck(null)
-    try {
-      const ready = await prepareListening(
-        courseId,
-        initial,
-        (stage) => {
-          if (mounted.current) setStage(stage)
-        },
-        { isCurrent: () => mounted.current, acceptDuration: acceptedDuration.current },
-      )
-      if (!mounted.current) return
-      if (ready.state.listening_questions_pending && ready.state.listening_duration_check) {
-        setDurationCheck(ready.state.listening_duration_check)
-        return
-      }
-      qc.setQueryData(practiceKey(courseId, ready.id, 'listening'), ready)
-      void qc.invalidateQueries({ queryKey: ['practice-history', courseId] })
-    } catch (cause) {
-      if (mounted.current)
-        setError(
-          t(`studio.errors.${cause instanceof ApiError ? cause.code : 'provider_unavailable'}`, {
-            defaultValue: t('studio.error'),
-          }),
-        )
-    } finally {
-      if (mounted.current) setStage(null)
-    }
-  }
+  const preparation = useListeningPreparation(courseId)
   if (
     initial.state.material &&
     !initial.state.listening_questions_pending &&
@@ -372,14 +213,13 @@ export function ListeningSession({
       ) : (
         <ListeningPreparation
           title={title}
-          stage={stage}
-          error={error}
-          durationCheck={durationCheck}
-          onRetry={() => void retry()}
-          onAccept={() => {
-            acceptedDuration.current = true
-            void retry()
-          }}
+          preparation={preparation}
+          onStart={() =>
+            void preparation.prepare(
+              initial.has_audio ? 'questions' : initial.state.material ? 'audio' : 'text',
+              () => initial,
+            )
+          }
         />
       )}
     </div>
