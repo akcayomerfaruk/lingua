@@ -55,8 +55,6 @@ public class BrowserLessons {
 						: answer.contains("bu bir") ? OTHER_LANGUAGE : answer.contains("small slip") ? SMALL_MISTAKE : WRONG;
 			});
 			ai.answer("review_judgement", request -> "{\"valid\": true, \"issues\": []}");
-			ai.answer("write_hint",
-					request -> FakeLessons.hint("kedi", "il ____", "siyah", "nero", "-ken", "mentre", "yerde", "per terra"));
 		};
 	}
 

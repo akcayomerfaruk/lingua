@@ -260,7 +260,7 @@ class ReadingTests {
 
 		var prepared = user.post("/reading/prepare", "{\"token\": \"%s\"}".formatted(read(explained, "$.token").toString()));
 		assertThat(prepared.statusCode()).as(prepared.body()).isEqualTo(200);
-		assertThat(read(prepared, "$.level").toString()).isEqualTo("A2");
+		assertThat(read(prepared, "$.level").toString()).as("the level shown with the explanation").isEqualTo("A1");
 		assertThat(read(prepared, "$.details.phonetic_native").toString()).isEqualTo("MA-re");
 		String token = read(prepared, "$.token");
 
@@ -370,11 +370,15 @@ class ReadingTests {
 	void editingTheTermTranslatesTheHelperMeaningAndRefreshesTheExample() throws Exception {
 		String passage = BrowserReadings.text(40);
 		String explained = read(user.post("/reading/explain", selection(passage, "mare")), "$.token");
-		String prepared = read(user.post("/reading/prepare", "{\"token\": \"%s\"}".formatted(explained)), "$.token");
-
-		assertError(user.post("/reading/revise", revision(explained, "mare", "deniz")), 400, "invalid_selection");
-		var revised = user.post("/reading/revise", revision(prepared, "spiaggia", "kumsal"));
+		int calls = ai.operations().size();
+		var revised = user.post("/reading/revise", revision(explained, "spiaggia", "kumsal"));
 		assertThat(revised.statusCode()).as(revised.body()).isEqualTo(200);
+		assertThat(ai.operations()).as("an entry that may never be kept costs nothing").hasSize(calls);
+
+		revised = user.post("/reading/prepare", "{\"token\": \"%s\"}".formatted(read(revised, "$.token").toString()));
+		assertThat(revised.statusCode()).as(revised.body()).isEqualTo(200);
+		assertError(user.post("/reading/revise", revision(read(revised, "$.token"), "mare", "deniz")), 400,
+				"invalid_selection");
 		assertThat(this.<Map<String, Object>>json(revised, "$.meanings")).isEqualTo(Map.of("tr", "kumsal", "en", "beach"));
 		assertThat(read(revised, "$.example").toString()).isEqualTo("Il mare è calmo.");
 		assertThat(read(revised, "$.level").toString()).isEqualTo("B1");

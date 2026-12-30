@@ -18,6 +18,11 @@ record Exercises(List<Exercise> arrange, List<Exercise> write) {
 				: new Exercises(arrange, List.copyOf(changed));
 	}
 
+	/** False for sentences written by earlier versions, which know no parts to show as a hint. */
+	boolean canBeHelpedWith() {
+		return write.stream().anyMatch(exercise -> !exercise.parts().isEmpty());
+	}
+
 	List<String> sentences() {
 		return Stream.concat(arrange.stream(), write.stream()).map(Exercise::sentence).toList();
 	}

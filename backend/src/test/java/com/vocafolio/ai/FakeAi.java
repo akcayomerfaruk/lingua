@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import com.vocafolio.common.WavAudio;
 
@@ -109,6 +110,15 @@ public class FakeAi implements AiClient {
 			samples[2 * i + 1] = (byte) (sample >> 8);
 		}
 		return new WavAudio(24000, samples);
+	}
+
+	/** The prepared JSON gives a number for every question; the call is remembered like any other. */
+	@Override
+	@SuppressWarnings("unchecked")
+	public Map<String, Double> decide(DecisionRequest request) {
+		Map<String, Number> answers = generate(new AiRequest<>(request.operation(), "decisions", "",
+				Map.of("input", request.input(), "questions", request.questions()), Map.of(), Map.class, request.timeout()));
+		return answers.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, answer -> answer.getValue().doubleValue()));
 	}
 
 	@Override

@@ -56,6 +56,10 @@ class Lesson {
 	@JdbcTypeCode(SqlTypes.JSON)
 	private Attempt attempt;
 
+	/** Null unless the attempt waits for the next day. */
+	@JdbcTypeCode(SqlTypes.JSON)
+	private Pause pause;
+
 	private Instant createdAt;
 
 	private Instant updatedAt;
@@ -78,10 +82,11 @@ class Lesson {
 	final void replaceMaterial(LessonSource source, LessonDraft draft, boolean keepProgress, Instant now) {
 		this.source = source;
 		this.teaching = draft.teaching();
-		this.examples = draft.examples();
+		this.examples = draft.finishedExamples();
 		this.exercises = draft.exercises();
 		if (keepProgress && attempt.active()) {
 			this.attempt = attempt.next(exercises);
+			this.pause = null;
 		}
 		else {
 			beginAttempt(Attempt.fresh());
@@ -90,9 +95,15 @@ class Lesson {
 		this.updatedAt = now;
 	}
 
-	/** Keeps the teaching, so the lesson opens at once; new exercises follow while it is read. */
+	/**
+	 * Keeps the teaching, so the lesson opens at once; new exercises follow while it is read. An attempt
+	 * that the daily limit stopped goes on instead.
+	 */
 	void startNewAttempt(Instant now) {
-		if (attempt.untouched()) {
+		if (isPaused()) {
+			return;
+		}
+		if (attempt.untouched() && exercises.canBeHelpedWith()) {
 			// Nobody has seen these questions used, so writing others would only cost AI calls.
 			this.attempt = Attempt.fresh();
 		}
@@ -104,8 +115,13 @@ class Lesson {
 		this.updatedAt = now;
 	}
 
-	/** Saves the outcome of one action. A restart counts as an attempt of its own. */
-	void apply(LessonStep step, boolean restart, Instant now) {
+	/**
+	 * Saves the outcome of one action. A restart counts as an attempt of its own.
+	 * @param stillPaused no AI calls are left, so the attempt must also outlast this action
+	 */
+	void apply(LessonStep step, boolean restart, boolean stillPaused, Instant now) {
+		Pause kept = !stillPaused || step.attempt().finished() ? null
+				: attempt.sameOpenQuestion(step.attempt()) ? pause : Pause.EMPTY;
 		List<String> replaced = new ArrayList<>(exercises.sentences());
 		replaced.removeAll(step.exercises().sentences());
 		rememberUsed(replaced);
@@ -116,6 +132,7 @@ class Lesson {
 		else {
 			this.attempt = step.attempt();
 		}
+		this.pause = kept;
 		this.updatedAt = now;
 	}
 
@@ -127,6 +144,7 @@ class Lesson {
 	private void beginAttempt(Attempt attempt) {
 		this.attemptId = UUID.randomUUID();
 		this.attempt = attempt;
+		this.pause = null;
 	}
 
 	private void rememberUsed(List<String> sentences) {
@@ -137,6 +155,14 @@ class Lesson {
 
 	Exercise currentExercise() {
 		return exercises.get(attempt.stage(), attempt.index());
+	}
+
+	/** How often help can still be asked for; writing needs the parts of the sentence for it. */
+	int helpLeft() {
+		Question question = attempt.question();
+		boolean noParts = attempt.stage() == Stage.WRITE && question.help().hint() == null
+				&& currentExercise().parts().isEmpty();
+		return noParts ? 0 : question.helpLeft();
 	}
 
 	void prepareExercises(Exercises exercises, Instant now) {
@@ -190,6 +216,14 @@ class Lesson {
 
 	UUID getAttemptId() {
 		return attemptId;
+	}
+
+	Pause getPause() {
+		return pause;
+	}
+
+	boolean isPaused() {
+		return pause != null;
 	}
 
 	boolean isExercisesReady() {

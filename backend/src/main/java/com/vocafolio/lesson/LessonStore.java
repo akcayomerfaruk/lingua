@@ -128,12 +128,21 @@ class LessonStore {
 			.single() > 0;
 	}
 
+	/** The version stays the same: for the screen that shows the lesson nothing has changed. */
+	void pause(Lesson read, Pause pause) {
+		jdbc.sql("update lessons set pause = cast(:pause as jsonb) where id = :id and version = :version")
+			.param("pause", json.writeValueAsString(pause))
+			.param("id", read.getId())
+			.param("version", read.getVersion())
+			.update();
+	}
+
 	/**
 	 * Saves one action. {@code read} is the lesson the step was worked out from. The tenth right
 	 * answer also finishes the study in the same transaction: record, status and next review.
 	 */
 	LessonResponse save(Long userId, NotebookInfo notebook, Lesson read, LessonActionRequest request,
-			LessonStep step) {
+			LessonStep step, boolean stillPaused) {
 		EntryContent.Content entry = lock(notebook, read.getKind(), read.getEntryId());
 		Lesson lesson = find(notebook, read.getId());
 		requireCurrentMaterial(lesson, entry);
@@ -145,7 +154,7 @@ class LessonStore {
 		}
 		record(lesson, request, step);
 		boolean finishes = step.attempt().finished() && !lesson.getAttempt().finished();
-		lesson.apply(step, request.action() == LessonAction.RESTART, clock.instant());
+		lesson.apply(step, request.action() == LessonAction.RESTART, stillPaused, clock.instant());
 		lessons.saveAndFlush(lesson);
 		if (finishes) {
 			Attempt attempt = step.attempt();

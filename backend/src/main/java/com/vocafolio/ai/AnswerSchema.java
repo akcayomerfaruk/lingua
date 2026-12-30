@@ -21,6 +21,14 @@ public final class AnswerSchema {
 		return Map.of("type", "string", "enum", List.of(values));
 	}
 
+	/**
+	 * Without limits, for lists inside lists and long ones: the provider refuses a schema whose limits
+	 * multiply. The caller checks the number itself.
+	 */
+	public static Map<String, Object> array(Map<String, Object> items) {
+		return Map.of("type", "array", "items", items);
+	}
+
 	public static Map<String, Object> array(Map<String, Object> items, int min, int max) {
 		return Map.of("type", "array", "items", items, "minItems", min, "maxItems", max);
 	}

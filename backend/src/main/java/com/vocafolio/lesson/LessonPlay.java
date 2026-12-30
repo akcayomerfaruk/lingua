@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import com.vocafolio.ai.AiAssistant;
+import com.vocafolio.common.error.ApiException;
 import com.vocafolio.entry.EntryKind;
 import com.vocafolio.entry.NotebookEntries;
 import com.vocafolio.notebook.NotebookAccess;
@@ -29,13 +31,16 @@ class LessonPlay {
 
 	private final NotebookEntries entries;
 
+	private final AiAssistant ai;
+
 	LessonPlay(NotebookAccess notebooks, LessonStore store, LessonWriter writer, Tutor tutor,
-			NotebookEntries entries) {
+			NotebookEntries entries, AiAssistant ai) {
 		this.notebooks = notebooks;
 		this.store = store;
 		this.writer = writer;
 		this.tutor = tutor;
 		this.entries = entries;
+		this.ai = ai;
 	}
 
 	LessonResponse act(Long userId, Long notebookId, Long lessonId, LessonActionRequest request) {
@@ -48,14 +53,27 @@ class LessonPlay {
 		if (!lesson.getVersion().equals(request.version())) {
 			throw LessonErrors.staleSession();
 		}
-		LessonStep step = switch (request.action()) {
+		LessonStep step;
+		try {
+			step = step(userId, notebook, lesson, request);
+		}
+		catch (ApiException ex) {
+			if (ex.getCode().equals(AiAssistant.DAILY_LIMIT)) {
+				store.pause(lesson, new Pause(request.answer(), request.tokenOrder()));
+			}
+			throw ex;
+		}
+		return store.save(userId, notebook, lesson, request, step, lesson.isPaused() && !ai.hasCallsLeft(userId));
+	}
+
+	private LessonStep step(Long userId, NotebookInfo notebook, Lesson lesson, LessonActionRequest request) {
+		return switch (request.action()) {
 			case NEXT -> next(userId, request.model(), notebook, lesson);
 			case ANSWER -> answer(userId, notebook, lesson, request);
-			case HINT -> hint(userId, notebook, lesson, request);
+			case HINT -> hint(lesson, request);
 			case REVEAL -> LessonStep.to(openQuestion(lesson).reveal(), lesson.getExercises());
 			case RESTART -> restart(lesson);
 		};
-		return store.save(userId, notebook, lesson, request, step);
 	}
 
 	private LessonStep next(Long userId, String model, NotebookInfo notebook, Lesson lesson) {
@@ -77,7 +95,8 @@ class LessonPlay {
 		LessonDraft draft = writer.write(userId, model, new LessonWriter.Task(notebook, lesson.getKind(),
 				lesson.getSource(), arranging ? LessonPart.ONE_ARRANGE : LessonPart.ONE_WRITE, known,
 				WordRange.of(lesson.getSource().level()).around(lesson.currentExercise().sentence())));
-		Exercise replacement = (arranging ? draft.arrange() : draft.write()).getFirst();
+		Exercises written = draft.exercises();
+		Exercise replacement = (arranging ? written.arrange() : written.write()).getFirst();
 		Exercises changed = exercises.replace(attempt.stage(), attempt.index(), replacement);
 		return LessonStep.to(attempt.next(changed), changed);
 	}
@@ -151,16 +170,15 @@ class LessonPlay {
 	}
 
 	/** Places the next word when arranging. When writing, shows the parts of the sentence and then opens them. */
-	private LessonStep hint(Long userId, NotebookInfo notebook, Lesson lesson, LessonActionRequest request) {
+	private LessonStep hint(Lesson lesson, LessonActionRequest request) {
 		Attempt attempt = openQuestion(lesson);
 		Question question = attempt.question();
-		if (question.helpLeft() == 0) {
+		if (lesson.helpLeft() == 0) {
 			throw LessonErrors.invalidAction();
 		}
 		if (attempt.stage() == Stage.WRITE) {
 			Help help = question.help().hint() != null ? question.help().opening(part(question.help(), request.part()))
-					: question.help()
-						.showing(tutor.hint(userId, request.model(), notebook, lesson, lesson.currentExercise()));
+					: question.help().showing(Hint.of(lesson.currentExercise().parts()));
 			return LessonStep.to(attempt.withHelp(help), lesson.getExercises());
 		}
 		Arrangement arrangement = Arrangement.of(lesson.currentExercise(), question.tokens(),

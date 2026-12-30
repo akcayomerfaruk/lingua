@@ -44,7 +44,8 @@ class LessonService {
 		LessonDraft draft = writer.write(userId, request.model(),
 				new LessonWriter.Task(notebook, kind, found.source(), LessonPart.LESSON, List.of(),
 						WordRange.of(found.source().level())));
-		return store.saveMaterial(notebook, kind, entryId, found.source(), draft, !request.newAttempt());
+		boolean goesOn = !request.newAttempt() || (found.lesson() != null && found.lesson().isPaused());
+		return store.saveMaterial(notebook, kind, entryId, found.source(), draft, goesOn);
 	}
 
 	/** Writes the exercises of a new attempt while the user reads the teaching. */

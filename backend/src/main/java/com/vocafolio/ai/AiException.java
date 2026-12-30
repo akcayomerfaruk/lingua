@@ -38,6 +38,11 @@ public class AiException extends ApiException {
 		return new AiException("quota_exceeded", "The AI provider's quota is used up");
 	}
 
+	/** Too many calls within a minute; the same call works again shortly. */
+	static AiException rateLimited() {
+		return new AiException("provider_rate_limited", "Too many calls to the AI provider within a minute");
+	}
+
 	static AiException busy() {
 		return new AiException("provider_busy", "The AI provider is busy");
 	}

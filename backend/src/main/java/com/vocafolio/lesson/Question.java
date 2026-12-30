@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -43,8 +44,22 @@ record Question(UUID id, List<String> tokens, Help help, boolean revealed, Retry
 
 	}
 
-	/** {@code expected} is empty for an answer without a mistake. */
-	record Result(String answer, Judgement judgement, String expected) {
+	/**
+	 * @param expected the right sentence closest to the answer; empty for an answer without a mistake
+	 * @param another the sentence the question was made from, if nothing else shows it yet
+	 */
+	record Result(String answer, Judgement judgement, String expected, String another) {
+
+		Result {
+			another = another == null ? "" : another;
+		}
+
+		static Result of(String answer, Judgement judgement, String expected, Exercise exercise) {
+			boolean shown = Stream.of(answer, expected, judgement.corrected())
+				.map(Sentences::key)
+				.anyMatch(Sentences.key(exercise.sentence())::equals);
+			return new Result(answer, judgement, expected, shown ? "" : exercise.sentence());
+		}
 
 		boolean accepted() {
 			return judgement.verdict().accepted();
@@ -64,7 +79,7 @@ record Question(UUID id, List<String> tokens, Help help, boolean revealed, Retry
 
 	/**
 	 * How often help can still be asked for: when arranging, at most half of the words are given. When
-	 * writing, the parts of the sentence come first and then at most half of them can be opened.
+	 * writing, the parts of the sentence come first and then half of them can be opened, see {@link Hint#most}.
 	 */
 	int helpLeft() {
 		if (!tokens.isEmpty()) {

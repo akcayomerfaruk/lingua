@@ -50,19 +50,9 @@ record Candidate(String explanation, String kind, boolean reliable, String term,
 				translation, meanings, usage, reason, details, prepared, refresh);
 	}
 
-	Candidate prepared(String example, String translation, String level, WordDetails details) {
+	Candidate prepared(String example, String translation, WordDetails details) {
 		return new Candidate(explanation, kind, reliable, term, meaning, partOfSpeech, level, description, example,
 				translation, meanings, usage, reason, details, true, false);
-	}
-
-	Candidate withLevel(String level) {
-		WordDetails changed = details == null ? null
-				: new WordDetails(details.partOfSpeech(), details.phonetic(), details.phoneticNative(),
-						details.pronunciationNoteNative(), level, details.definitionTarget(),
-						details.exampleSentence(), details.exampleTranslation(), details.synonyms(),
-						details.antonyms(), details.wordFamily());
-		return new Candidate(explanation, kind, reliable, term, meaning, partOfSpeech, level, description, example,
-				translation, meanings, usage, reason, changed, prepared, refreshExample);
 	}
 
 }

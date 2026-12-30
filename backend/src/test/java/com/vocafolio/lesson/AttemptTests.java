@@ -10,9 +10,9 @@ import org.junit.jupiter.api.Test;
 /** The rules of a lesson without Spring, database or AI. */
 class AttemptTests {
 
-	private static final Hint HINT = new Hint(List.of(new Hint.Part("o", "she was"), new Hint.Part("-dığında", "when"),
-			new Hint.Part("yıkılmış", "____"), new Hint.Part("parçalanmak", "shatter"),
-			new Hint.Part("yerde", "on the floor")));
+	private static final Hint HINT = new Hint(List.of(new Hint.Part("o", "she was", null), new Hint.Part("-dığında", "when", null),
+			new Hint.Part("yıkılmış", "____", null), new Hint.Part("parçalanmak", "shatter", null),
+			new Hint.Part("yerde", "on the floor", null)));
 
 	private static final Exercises EXERCISES = new Exercises(exercises("Arrange"), exercises("Write"));
 
@@ -131,14 +131,14 @@ class AttemptTests {
 	@Test
 	void helpCountsOncePerQuestionAndGivesAtMostHalfOfTheWords() {
 		Attempt attempt = Attempt.fresh().next(new Exercises(
-				List.of(new Exercise("one two three four five", "çeviri", List.of())), List.of()));
+				List.of(new Exercise("one two three four five", "çeviri", List.of(), List.of())), List.of()));
 		assertThat(attempt.question().helpLeft()).isEqualTo(2);
 		attempt = attempt.withHelp(attempt.question().help().placing(List.of(0)));
 		attempt = attempt.withHelp(attempt.question().help().placing(List.of(0, 1)));
 		assertThat(attempt.question().helpLeft()).isZero();
 		assertThat(attempt.hints()).isEqualTo(1);
 		assertThat(attempt.question().help().placed()).containsExactly(0, 1);
-		assertThat(Question.about(new Exercise("Due parole.", "iki", List.of()), Stage.ARRANGE).helpLeft()).isEqualTo(1);
+		assertThat(Question.about(new Exercise("Due parole.", "iki", List.of(), List.of()), Stage.ARRANGE).helpLeft()).isEqualTo(1);
 	}
 
 	@Test
@@ -162,7 +162,7 @@ class AttemptTests {
 	@Test
 	void wordsToArrangeAreNeverInTheRightOrder() {
 		for (int i = 0; i < 50; i++) {
-			var tokens = Question.about(new Exercise("Due parole.", "iki", List.of()), Stage.ARRANGE).tokens();
+			var tokens = Question.about(new Exercise("Due parole.", "iki", List.of(), List.of()), Stage.ARRANGE).tokens();
 			assertThat(tokens).containsExactly("parole.", "Due");
 		}
 	}
@@ -181,7 +181,7 @@ class AttemptTests {
 
 	private static List<Exercise> exercises(String name) {
 		return IntStream.rangeClosed(1, 5)
-			.mapToObj(i -> new Exercise(name + " one " + i, "çeviri " + i, i == 1 ? List.of("write one") : List.of()))
+			.mapToObj(i -> new Exercise(name + " one " + i, "çeviri " + i, List.of(), i == 1 ? List.of("write one") : List.of()))
 			.toList();
 	}
 

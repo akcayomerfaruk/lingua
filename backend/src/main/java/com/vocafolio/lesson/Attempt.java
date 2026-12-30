@@ -41,6 +41,12 @@ record Attempt(Stage stage, int arranged, int written, int mistakes, int hints, 
 		return !repeated && arranged + written + mistakes + hints + reveals == 0;
 	}
 
+	/** The question on the screen is the same and still waits for an answer. */
+	boolean sameOpenQuestion(Attempt other) {
+		return question != null && other.question != null && question.id().equals(other.question.id())
+				&& other.question.open();
+	}
+
 	/** Position of the current question within its part. */
 	int index() {
 		int right = stage == Stage.ARRANGE ? arranged : written;
@@ -83,13 +89,13 @@ record Attempt(Stage stage, int arranged, int written, int mistakes, int hints, 
 		boolean accepted = decision.verdict().accepted();
 		Question answered;
 		if (accepted && decision == judgement) {
-			answered = question.withResult(new Question.Result(answer, judgement, ""));
+			answered = question.withResult(Question.Result.of(answer, judgement, "", exercise));
 		}
 		else if (!accepted && firstTry) {
 			answered = question.withRetry(retry(judgement, exercise, right));
 		}
 		else {
-			answered = question.withResult(new Question.Result(answer, decision, judgement.expected(exercise)));
+			answered = question.withResult(Question.Result.of(answer, decision, judgement.expected(exercise), exercise));
 		}
 		return new Attempt(stage, arranged + (accepted && !writing ? 1 : 0),
 				written + (accepted && writing ? 1 : 0), mistakes + (accepted ? 0 : 1), hints, reveals,

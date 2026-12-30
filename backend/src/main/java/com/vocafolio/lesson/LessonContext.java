@@ -25,7 +25,7 @@ final class LessonContext {
 		return context;
 	}
 
-	private static String languageName(String code) {
+	static String languageName(String code) {
 		return Locale.of(code).getDisplayLanguage(Locale.ENGLISH);
 	}
 

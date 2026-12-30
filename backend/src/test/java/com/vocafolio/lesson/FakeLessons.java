@@ -1,8 +1,10 @@
 package com.vocafolio.lesson;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.IntFunction;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -26,44 +28,66 @@ class FakeLessons {
 		ai.reset();
 		ai.answer("write_lesson", request -> lesson(6));
 		ai.answer("write_exercises", request -> "{" + exercises() + "}");
-		ai.answer("write_one_arrange", request -> "{\"arrange\": [" + items("Arrange", 1, "\"accepted\": []") + "]}");
-		ai.answer("write_one_write", request -> "{\"write\": [" + items("Write", 1, "\"accepted\": []") + "]}");
-		ai.answer("review_lesson", request -> approval(texts(request)));
+		ai.answer("write_one_arrange", request -> "{\"arrange\": [" + arrange(1) + "]}");
+		ai.answer("write_one_write", request -> "{\"write\": [" + write(1) + "]}");
+		ai.answer("translate_back", request -> translatedBack(request, "gatto"));
+		ai.answer("review_lesson", FakeLessons::approval);
 	}
 
 	String lesson(int examples) {
 		return """
 				{"teaching": {"overview": "Kısa anlatım", "patterns": [{"form": "il gatto", "explanation": "kedi"}],
 				              "usage_note": "", "common_mistake": "Dikkat"},
-				 "examples": [%s], %s}""".formatted(items("Example", examples, "\"collocation\": \"il gatto\""),
+				 "examples": [%s], %s}""".formatted(items("Example", examples, n -> "\"collocation\": \"il gatto\""),
 				exercises());
 	}
 
 	String exercises() {
-		return "\"arrange\": [%s], \"write\": [%s]".formatted(items("Arrange", 5, "\"accepted\": []"),
-				items("Write", 5, "\"accepted\": []"));
+		return "\"arrange\": [%s], \"write\": [%s]".formatted(arrange(5), write(5));
 	}
 
-	private String items(String name, int count, String extra) {
-		return IntStream.range(0, count)
-			.map(i -> sentence.incrementAndGet())
-			.mapToObj(n -> "{\"sentence\": \"%s gatto %d.\", \"translation\": \"Kedi %d\", %s}".formatted(name, n, n, extra))
-			.collect(Collectors.joining(", "));
+	String arrange(int count) {
+		return items("Arrange", count, n -> "\"accepted\": []");
 	}
 
-	static List<String> texts(AiRequest<?> request) {
-		return JsonPath.read(JSON.writeValueAsString(request.input()), "$.native_texts");
+	String write(int count) {
+		return items("Write", count, n -> """
+				"parts": [{"words": "Write", "native_words": "Ked-", "verb": "Write", "basic": "write", "studied": ""},
+				          {"words": "gatto", "native_words": "-edi", "verb": "", "basic": "", "studied": "gatto"},
+				          {"words": "%1$d.", "native_words": "%1$d", "verb": "", "basic": "", "studied": ""}]""".formatted(n));
 	}
 
-	static String approval(List<String> texts) {
-		return JSON.writeValueAsString(Map.of("valid", true, "issues", List.of(), "native_texts", texts));
+	private String items(String name, int count, IntFunction<String> extra) {
+		List<String> forms = List.of("statement", "question", "negative");
+		return IntStream.range(0, count).mapToObj(i -> {
+			int n = sentence.incrementAndGet();
+			return "{\"situation\": \"a test\", \"form\": \"%s\", \"sentence\": \"%s gatto %d.\", \"translation\": \"Kedi %d\", %s}"
+				.formatted(forms.get(i % forms.size()), name, n, n, extra.apply(n));
+		}).collect(Collectors.joining(", "));
 	}
 
-	/** Takes meaning, text, meaning, text... */
-	static String hint(String... parts) {
-		return IntStream.range(0, parts.length / 2)
-			.mapToObj(i -> "{\"meaning\": \"%s\", \"text\": \"%s\"}".formatted(parts[2 * i], parts[2 * i + 1]))
-			.collect(Collectors.joining(", ", "{\"parts\": [", "]}"));
+	/** Every sentence comes back as {@code text} and its number in the list. */
+	static String translatedBack(AiRequest<?> request, String text) {
+		int count = FakeLessons.<List<String>>read(request, "$.sentences").size();
+		return JSON.writeValueAsString(
+				Map.of("sentences", IntStream.rangeClosed(1, count).mapToObj(i -> text + " " + i).toList()));
+	}
+
+	static String approval(AiRequest<?> request) {
+		return review(request, Map.of());
+	}
+
+	/** @param refused by the number of a sentence: the question that is answered with no */
+	static String review(AiRequest<?> request, Map<Integer, String> refused) {
+		Map<String, String> questions = read(request, "$.questions");
+		Map<String, Double> answers = new LinkedHashMap<>();
+		questions.keySet().forEach(id -> answers.put(id, 0.9));
+		refused.forEach((number, question) -> answers.replace(question + "_" + number, 0.1));
+		return JSON.writeValueAsString(answers);
+	}
+
+	static <T> T read(AiRequest<?> request, String path) {
+		return JsonPath.read(JSON.writeValueAsString(request.input()), path);
 	}
 
 }

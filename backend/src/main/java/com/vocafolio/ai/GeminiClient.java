@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -39,10 +40,13 @@ class GeminiClient implements AiClient {
 
 	private static final Logger log = LoggerFactory.getLogger(GeminiClient.class);
 
-	/** Rejects the usual generation limits. */
-	private static final String MODEL_WITHOUT_LIMITS = "gemini-4-hydrogen";
+	/** Count their thinking as output, so a low limit would cut the answer off. */
+	private static final Set<String> MODELS_WITHOUT_LIMITS = Set.of("gemini-4-hydrogen", "gemini-helium");
 
 	private static final int MAX_OUTPUT_TOKENS = 6000;
+
+	/** The provider's name for a yes/no question and for the probability of yes in its answer. */
+	private static final String YES_NO = "noul";
 
 	private static final String VOICE = "Kore";
 
@@ -54,6 +58,11 @@ class GeminiClient implements AiClient {
 
 	/** Pauses before asking a busy model again. Longer texts take several calls, so one refusal must not end them. */
 	private static final List<Duration> BUSY_PAUSES = List.of(Duration.ofSeconds(1), Duration.ofSeconds(3));
+
+	/** The longest wait for the provider's limit per minute; it comes on top of the timeout. */
+	private static final Duration LONGEST_LIMIT_PAUSE = Duration.ofSeconds(35);
+
+	private static final Duration LIMIT_MARGIN = Duration.ofMillis(500);
 
 	private static final Duration TOKEN_TIMEOUT = Duration.ofSeconds(25);
 
@@ -94,6 +103,26 @@ class GeminiClient implements AiClient {
 		return call("speech", request.model(), generation(request.model()), body, request.timeout(), this::audio);
 	}
 
+	@Override
+	public Map<String, Double> decide(DecisionRequest request) {
+		Map<String, Object> questions = new LinkedHashMap<>();
+		request.questions().forEach((id, text) -> questions.put(id, Map.of("type", YES_NO, "instructions", text)));
+		Map<String, Object> body = Map.of("model", properties.decisionModel(), "input", request.input(), "questions",
+				questions);
+		return call(request.operation(), properties.decisionModel(), "/v1beta/decisions", body, request.timeout(), response -> {
+			JsonNode answers = json.readTree(response).path("answers");
+			Map<String, Double> yes = new LinkedHashMap<>();
+			for (String id : request.questions().keySet()) {
+				JsonNode answer = answers.path(id).path(YES_NO);
+				if (!answer.isNumber()) {
+					throw AiException.invalidResponse();
+				}
+				yes.put(id, answer.asDouble());
+			}
+			return yes;
+		});
+	}
+
 	/** The token fixes model and instruction, so the browser cannot use it for anything else. */
 	@Override
 	public String liveToken(LiveRequest request) {
@@ -126,6 +155,14 @@ class GeminiClient implements AiClient {
 		String outcome = "ok";
 		try {
 			HttpResponse<String> response = sendUntilFree(path, body, timeout);
+			if (response.statusCode() == 429) {
+				Duration pause = minuteLimitPause(response.body());
+				if (pause != null && pause.compareTo(LONGEST_LIMIT_PAUSE) <= 0) {
+					log.info("AI call {} model={} waits {}ms for the limit per minute", operation, model, pause.toMillis());
+					sleep(pause);
+					response = sendUntilFree(path, body, timeout);
+				}
+			}
 			requireSuccess(response);
 			return read.apply(response.body());
 		}
@@ -175,16 +212,49 @@ class GeminiClient implements AiClient {
 			if (response.statusCode() != 503 || deadline - System.nanoTime() <= pause.toNanos()) {
 				return response;
 			}
-			try {
-				Thread.sleep(pause);
-			}
-			catch (InterruptedException ex) {
-				Thread.currentThread().interrupt();
-				throw AiException.unavailable();
-			}
+			sleep(pause);
 			response = send(path, body, Duration.ofNanos(deadline - System.nanoTime()));
 		}
 		return response;
+	}
+
+	private static void sleep(Duration pause) {
+		try {
+			Thread.sleep(pause);
+		}
+		catch (InterruptedException ex) {
+			Thread.currentThread().interrupt();
+			throw AiException.unavailable();
+		}
+	}
+
+	/**
+	 * How long to wait if only the limit per minute was reached. Null for the daily quota, and when the
+	 * provider does not say which limit it was.
+	 */
+	private Duration minuteLimitPause(String body) {
+		Duration pause = null;
+		boolean minute = false;
+		try {
+			for (JsonNode detail : json.readTree(body).path("error").path("details")) {
+				for (JsonNode violation : detail.path("violations")) {
+					String quota = violation.path("quotaId").asString("");
+					if (quota.contains("PerDay")) {
+						return null;
+					}
+					minute |= quota.contains("PerMinute");
+				}
+				String delay = detail.path("retryDelay").asString("");
+				if (delay.matches("\\d{1,6}(\\.\\d+)?s")) {
+					double seconds = Double.parseDouble(delay.substring(0, delay.length() - 1));
+					pause = Duration.ofMillis((long) (seconds * 1000)).plus(LIMIT_MARGIN);
+				}
+			}
+		}
+		catch (JacksonException ex) {
+			return null;
+		}
+		return !minute ? null : pause == null ? LONGEST_LIMIT_PAUSE : pause;
 	}
 
 	private HttpResponse<String> send(String path, Map<String, Object> body, Duration timeout) {
@@ -228,7 +298,7 @@ class GeminiClient implements AiClient {
 		generation.put("responseSchema", request.schema());
 		// With the default level a lesson took 40 to 90 seconds instead of about 25.
 		generation.put("thinkingConfig", Map.of("thinkingLevel", "LOW"));
-		if (!MODEL_WITHOUT_LIMITS.equals(request.model())) {
+		if (!MODELS_WITHOUT_LIMITS.contains(request.model())) {
 			generation.put("maxOutputTokens", MAX_OUTPUT_TOKENS);
 		}
 		return Map.of("systemInstruction", Map.of("parts", List.of(Map.of("text", request.instruction()))),
@@ -246,7 +316,8 @@ class GeminiClient implements AiClient {
 					: AiException.unavailable();
 			case 401 -> AiException.authenticationFailed();
 			case 403, 404 -> AiException.modelNotFound();
-			case 429 -> AiException.quotaExceeded();
+			case 429 -> minuteLimitPause(response.body()) == null ? AiException.quotaExceeded()
+					: AiException.rateLimited();
 			case 503 -> AiException.busy();
 			default -> AiException.unavailable();
 		};

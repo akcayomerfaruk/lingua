@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import com.vocafolio.ai.AiException;
 import com.vocafolio.entry.NotebookEntries;
@@ -19,16 +18,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Turns a candidate from a text into a notebook entry: {@code prepare} fills the word's fields,
- * {@code revise} takes the learner's corrections and {@code save} adds them all or none. The AI is
- * asked before the saving transaction starts.
+ * Turns a candidate from a text into a notebook entry: {@code revise} takes the learner's corrections
+ * without the AI, {@code prepare} fills the fields of a word the learner decided to keep, and
+ * {@code save} adds all or none. The AI is asked before the saving transaction starts.
  */
 @Service
 class EntryCollector {
 
 	private static final Duration MATCH_TIMEOUT = Duration.ofSeconds(20);
-
-	private static final Set<String> LEVELS = Set.of("A1", "A2", "B1", "B2", "C1", "C2");
 
 	private final NotebookAccess notebooks;
 
@@ -53,15 +50,15 @@ class EntryCollector {
 	}
 
 	ReadingResponses.CandidateView prepare(Long userId, Long notebookId, String token) {
-		notebooks.require(userId, notebookId);
+		NotebookInfo notebook = notebooks.require(userId, notebookId);
 		Candidate candidate = receipts.open(token, userId, notebookId, Receipts.CANDIDATE, Candidate.class);
-		return sealed(userId, notebookId, prepared(userId, notebookId, candidate));
+		return sealed(userId, notebookId, prepared(userId, notebook, candidate));
 	}
 
 	ReadingResponses.CandidateView revise(Long userId, Long notebookId, ReadingRequests.Revision request) {
 		NotebookInfo notebook = notebooks.require(userId, notebookId);
 		Candidate original = receipts.open(request.token(), userId, notebookId, Receipts.CANDIDATE, Candidate.class);
-		if (!original.prepared()) {
+		if (!original.reliable() || original.prepared()) {
 			throw ReadingErrors.invalidSelection();
 		}
 		String description = request.description() == null ? "" : request.description().strip();
@@ -73,13 +70,11 @@ class EntryCollector {
 			}
 		}
 		else if (!candidate.term().equals(original.term()) || !candidate.meaning().equals(original.meaning())) {
-			Map<String, String> meanings = new LinkedHashMap<>();
-			meanings.put(notebook.nativeLanguage(), candidate.meaning());
-			meanings.putAll(helperMeanings(userId, notebook, candidate));
-			candidate = prepared(userId, notebookId, candidate.withMeanings(meanings)
-				.withRefreshExample(!candidate.term().equals(original.term())));
+			// The translations into the helper languages no longer fit; preparing asks for new ones.
+			candidate = candidate.withMeanings(Map.of(notebook.nativeLanguage(), candidate.meaning()))
+				.withRefreshExample(original.refreshExample() || !candidate.term().equals(original.term()));
 		}
-		return sealed(userId, notebookId, candidate.withLevel(request.level()));
+		return sealed(userId, notebookId, candidate);
 	}
 
 	ReadingResponses.SaveResult save(Long userId, Long notebookId, List<String> tokens) {
@@ -186,24 +181,26 @@ class EntryCollector {
 	}
 
 	/** Fills a word's fields from the dictionary suggestion; a topic needs nothing more. */
-	private Candidate prepared(Long userId, Long notebookId, Candidate candidate) {
+	private Candidate prepared(Long userId, NotebookInfo notebook, Candidate candidate) {
 		if (!candidate.reliable()) {
 			throw ReadingErrors.invalidSelection();
 		}
 		if (candidate.topicKind()) {
-			return candidate.prepared(candidate.example(), candidate.translation(), candidate.level(), null);
+			return candidate.prepared(candidate.example(), candidate.translation(), null);
 		}
-		WordDetails details = senses.details(userId, notebookId, candidate.term(), candidate.partOfSpeech(),
+		Map<String, String> meanings = new LinkedHashMap<>(candidate.meanings());
+		if (!meanings.keySet().containsAll(notebook.helperLanguages())) {
+			meanings.putAll(helperMeanings(userId, notebook, candidate));
+		}
+		WordDetails details = senses.details(userId, notebook.id(), candidate.term(), candidate.partOfSpeech(),
 				candidate.meaning());
-		if (details.level() == null || !LEVELS.contains(details.level())) {
-			throw AiException.invalidResponse();
-		}
 		String example = candidate.refreshExample() ? details.exampleSentence() : candidate.example();
 		String translation = candidate.refreshExample() ? details.exampleTranslation() : candidate.translation();
 		WordDetails kept = new WordDetails(details.partOfSpeech(), details.phonetic(), details.phoneticNative(),
-				details.pronunciationNoteNative(), details.level(), details.definitionTarget(), example, translation,
+				details.pronunciationNoteNative(), candidate.level(), details.definitionTarget(), example, translation,
 				details.synonyms(), details.antonyms(), details.wordFamily());
-		return candidate.prepared(example, translation, details.level(), kept);
+		// The level is the one the learner saw and could change, not another guess of the AI.
+		return candidate.withMeanings(meanings).prepared(example, translation, kept);
 	}
 
 	private Map<String, String> helperMeanings(Long userId, NotebookInfo notebook, Candidate candidate) {

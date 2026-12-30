@@ -72,16 +72,18 @@ vocafolio:
     default-model: ${AI_TEXT_MODEL:}
     models:
       - gemini-3.5-flash-lite
-      - gemini-3.8-flash
-      - gemini-3.6-flash
+      - gemini-helium
       - gemini-4-hydrogen
+      - gemini-3.8-flash
     # Read texts aloud; the first is the default.
     speech-models:
       - gemini-3.8-flash-lite-tts
       - gemini-3.8-flash-tts
     # Hold live conversations; the first is the default.
     live-models:
-      - gemini-3.8-live
-    # Calls per user and day, audio included. A new lesson takes two to four, a listening three to eight,
+      - gemini-4-live
+    # Answers yes/no questions about written lessons. Its quota is separate and its calls are not counted.
+    decision-model: gemini-decision-2
+    # Calls per user and day, audio included. A new lesson takes two to about ten, a listening three to eight,
     # a live conversation one for every connection.
-    daily-call-limit: ${VOCAFOLIO_AI_DAILY_LIMIT:100}
+    daily-call-limit: ${VOCAFOLIO_AI_DAILY_LIMIT:300}

@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
@@ -63,9 +64,9 @@ class GeminiClientTests {
 	void sendsInstructionDataAndSchemaAndReadsTheAnswer() {
 		respond(200, answer("{\\\"word\\\": \\\"gatto\\\"}"));
 
-		assertThat(client(KEY).generate(request("gemini-3.6-flash"))).isEqualTo(new Answer("gatto"));
+		assertThat(client(KEY).generate(request("gemini-3.8-flash"))).isEqualTo(new Answer("gatto"));
 
-		assertThat(receivedPath).isEqualTo("/v1beta/models/gemini-3.6-flash:generateContent");
+		assertThat(receivedPath).isEqualTo("/v1beta/models/gemini-3.8-flash:generateContent");
 		assertThat(receivedKey).isEqualTo(KEY);
 		assertThat(JsonPath.<String>read(receivedBody, "$.systemInstruction.parts[0].text")).isEqualTo("Translate.");
 		assertThat(JsonPath.<String>read(receivedBody, "$.contents[0].parts[0].text")).isEqualTo("{\"text\":\"kedi\"}");
@@ -78,11 +79,13 @@ class GeminiClientTests {
 	void modelWithoutLimitsGetsNoOutputLimit() {
 		respond(200, answer("{\\\"word\\\": \\\"gatto\\\"}"));
 
-		client(KEY).generate(request("gemini-4-hydrogen"));
+		for (String model : List.of("gemini-4-hydrogen", "gemini-helium")) {
+			client(KEY).generate(request(model));
 
-		assertThat(JsonPath.<Map<String, Object>>read(receivedBody, "$.generationConfig"))
-			.containsEntry("thinkingConfig", Map.of("thinkingLevel", "LOW"))
-			.doesNotContainKey("maxOutputTokens");
+			assertThat(JsonPath.<Map<String, Object>>read(receivedBody, "$.generationConfig")).as(model)
+				.containsEntry("thinkingConfig", Map.of("thinkingLevel", "LOW"))
+				.doesNotContainKey("maxOutputTokens");
+		}
 	}
 
 	@ParameterizedTest
@@ -104,10 +107,41 @@ class GeminiClientTests {
 			exchange.getResponseBody().write(bytes);
 		});
 
-		var patient = new AiRequest<>("test", "gemini-3.6-flash", "Translate.", Map.of("text", "kedi"),
+		var patient = new AiRequest<>("test", "gemini-3.8-flash", "Translate.", Map.of("text", "kedi"),
 				Map.of("type", "object"), Answer.class, Duration.ofSeconds(20));
 		assertThat(client(KEY).generate(patient)).isEqualTo(new Answer("gatto"));
 		assertThat(calls).hasValue(2);
+	}
+
+	@Test
+	void theLimitPerMinuteIsWaitedForOnce() {
+		var calls = new AtomicInteger();
+		handle(exchange -> {
+			boolean limited = calls.incrementAndGet() == 1;
+			byte[] bytes = (limited ? limit("PerMinute", "0.2s") : answer("{\\\"word\\\": \\\"gatto\\\"}"))
+				.getBytes(StandardCharsets.UTF_8);
+			exchange.sendResponseHeaders(limited ? 429 : 200, bytes.length);
+			exchange.getResponseBody().write(bytes);
+		});
+		assertThat(client(KEY).generate(request("gemini-3.8-flash"))).isEqualTo(new Answer("gatto"));
+		assertThat(calls).hasValue(2);
+
+		respond(429, limit("PerMinute", "0s"));
+		assertFailure(KEY, "provider_rate_limited");
+		respond(429, limit("PerMinute", "58s"));
+		assertFailure(KEY, "provider_rate_limited");
+		respond(429, limit("PerDay", "1s"));
+		assertFailure(KEY, "quota_exceeded");
+		respond(429, "not json");
+		assertFailure(KEY, "quota_exceeded");
+	}
+
+	private static String limit(String period, String delay) {
+		return """
+				{"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "details": [
+				  {"@type": "type.googleapis.com/google.rpc.QuotaFailure",
+				   "violations": [{"quotaId": "GenerateRequests%sPerProjectPerModel-FreeTier"}]},
+				  {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "%s"}]}}""".formatted(period, delay);
 	}
 
 	@Test
@@ -152,7 +186,7 @@ class GeminiClientTests {
 		respond(200, answer("{\\\"word\\\": \\\"gatto"));
 		assertFailure(KEY, "invalid_response");
 
-		assertThat(output).contains("AI call test model=gemini-3.6-flash outcome=unreadable_answer")
+		assertThat(output).contains("AI call test model=gemini-3.8-flash outcome=unreadable_answer")
 			.doesNotContain(KEY, "kedi", "gatto", "Translate.");
 	}
 
@@ -165,7 +199,7 @@ class GeminiClientTests {
 	@Test
 	void aRecordingIsSentNextToTheQuestion() {
 		respond(200, answer("{\\\"word\\\": \\\"gatto\\\"}"));
-		var question = new AiRequest<>("test", "gemini-3.6-flash", "Listen.", Map.of("text", "kedi"),
+		var question = new AiRequest<>("test", "gemini-3.8-flash", "Listen.", Map.of("text", "kedi"),
 				Map.of("type", "object"), Answer.class, Duration.ofSeconds(5), new byte[] { 1, 2, 3 });
 
 		client(KEY).generate(question);
@@ -186,6 +220,30 @@ class GeminiClientTests {
 
 		respond(200, sound("audio/L16;codec=pcm;rate=24000", tone.samples()));
 		assertThat(client(KEY).speak(new SpeechRequest("gemini-tts", "Ciao", Duration.ofSeconds(5))).seconds()).isEqualTo(1);
+	}
+
+	@Test
+	void answersYesNoQuestionsWithProbabilities() {
+		respond(200, """
+				{"answers": {"b": {"type": "noul", "noul": 0.03, "confidence": 0.97},
+				             "a": {"type": "noul", "noul": 1, "confidence": 1}}, "usage": {}}""");
+		Map<String, String> questions = new LinkedHashMap<>();
+		questions.put("a", "Is it a cat?");
+		questions.put("b", "Is it a dog?");
+		var request = new DecisionRequest("test", "gatto", questions, Duration.ofSeconds(5));
+
+		assertThat(client(KEY).decide(request)).isEqualTo(Map.of("a", 1.0, "b", 0.03));
+
+		assertThat(receivedPath).isEqualTo("/v1beta/decisions");
+		assertThat(receivedKey).isEqualTo(KEY);
+		assertThat(JsonPath.<String>read(receivedBody, "$.model")).isEqualTo("gemini-decision");
+		assertThat(JsonPath.<String>read(receivedBody, "$.input")).isEqualTo("gatto");
+		assertThat(JsonPath.<Map<String, Object>>read(receivedBody, "$.questions.b"))
+			.isEqualTo(Map.of("type", "noul", "instructions", "Is it a dog?"));
+
+		respond(200, "{\"answers\": {\"a\": {\"noul\": 1}}}");
+		assertThatExceptionOfType(AiException.class).isThrownBy(() -> client(KEY).decide(request))
+			.satisfies(ex -> assertThat(ex.getCode()).isEqualTo("invalid_response"));
 	}
 
 	@Test
@@ -231,7 +289,7 @@ class GeminiClientTests {
 
 	private void assertFailure(String key, String code) {
 		assertThatExceptionOfType(AiException.class)
-			.isThrownBy(() -> client(key).generate(request("gemini-3.6-flash")))
+			.isThrownBy(() -> client(key).generate(request("gemini-3.8-flash")))
 			.satisfies(ex -> assertThat(ex.getCode()).isEqualTo(code))
 			.withNoCause()
 			.withMessageNotContaining("private");
@@ -243,7 +301,7 @@ class GeminiClientTests {
 
 	private AiProperties properties(String key) {
 		return new AiProperties(key, URI.create("http://localhost:" + server.getAddress().getPort()), "",
-				List.of("gemini-3.6-flash"), List.of("gemini-tts"), List.of("gemini-live"), 100);
+				List.of("gemini-3.8-flash"), List.of("gemini-tts"), List.of("gemini-live"), "gemini-decision", 100);
 	}
 
 	private static AiRequest<Answer> request(String model) {

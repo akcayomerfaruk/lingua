@@ -1,7 +1,6 @@
 package com.vocafolio.lesson;
 
 import java.text.Normalizer;
-import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -11,6 +10,9 @@ import java.util.regex.Pattern;
 final class Sentences {
 
 	private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}]+(?:'[\\p{L}\\p{N}]+)*");
+
+	/** Forms like "twinkle-d" or "leave/left", but also right words like "well-known". */
+	private static final Pattern JOINED = Pattern.compile("[\\p{L}\\p{N}']*(?:[-/(][\\p{L}\\p{N}')]+)+");
 
 	private Sentences() {
 	}
@@ -25,6 +27,12 @@ final class Sentences {
 			.replaceAll("[.!?。]+$", "")
 			.strip()
 			.replaceAll("\\s+", " ");
+	}
+
+	/** Whether every word of {@code term} begins a word of {@code text}, so that endings do not matter. */
+	static boolean containsBeginnings(String text, String term) {
+		List<String> words = words(text);
+		return words(term).stream().allMatch(wanted -> words.stream().anyMatch(word -> word.startsWith(wanted)));
 	}
 
 	/** Whether all words of {@code sentence} appear in {@code text} in order, even with others between. */
@@ -45,22 +53,10 @@ final class Sentences {
 		return false;
 	}
 
-	/** Whether the parts that stand in {@code sentence} word for word come in its order; others are passed over. */
-	static boolean inOrder(List<String> parts, String sentence) {
-		List<String> words = words(sentence);
-		int from = 0;
-		for (String part : parts) {
-			List<String> wanted = words(part);
-			if (wanted.isEmpty() || Collections.indexOfSubList(words, wanted) < 0) {
-				continue;
-			}
-			int next = Collections.indexOfSubList(words.subList(from, words.size()), wanted);
-			if (next < 0) {
-				return false;
-			}
-			from += next + wanted.size();
-		}
-		return true;
+	/** Whether every word joined by a hyphen or a slash is written like this in {@code sentence}. */
+	static boolean spelledLike(String text, String sentence) {
+		String key = key(sentence);
+		return JOINED.matcher(key(text)).results().map(MatchResult::group).allMatch(key::contains);
 	}
 
 	/** Whether {@code quote} stands in {@code text} exactly like this, not as a part of a longer word. */
@@ -71,7 +67,7 @@ final class Sentences {
 			.find();
 	}
 
-	private static List<String> words(String text) {
+	static List<String> words(String text) {
 		return WORD.matcher(key(text)).results().map(MatchResult::group).toList();
 	}
 

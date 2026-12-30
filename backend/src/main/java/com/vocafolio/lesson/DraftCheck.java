@@ -1,12 +1,18 @@
 package com.vocafolio.lesson;
 
 import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.Collection;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import java.util.stream.Stream;
+
+import com.vocafolio.ai.Attempts;
+import com.vocafolio.entry.EntryKind;
+import com.vocafolio.lesson.LessonDraft.Group;
+import com.vocafolio.lesson.LessonDraft.Slot;
 
 /** The rules code can check without understanding the language. */
 final class DraftCheck {
@@ -19,55 +25,117 @@ final class DraftCheck {
 
 	static final int MAX_ALTERNATIVES = 7;
 
-	private final Map<String, String> seen = new HashMap<>();
-
 	private static final int MAX_WORDS = 60;
 
-	private DraftCheck(List<String> previousSentences) {
-		previousSentences.forEach(sentence -> seen.put(Sentences.key(sentence), "one of previous_sentences"));
+	private DraftCheck() {
 	}
 
-	/** Returns the draft with tidied alternatives and the exercises from short to long, or rejects it. */
-	static LessonDraft check(LessonDraft draft, LessonPart part, List<String> previousSentences) {
-		return new DraftCheck(previousSentences).check(draft, part);
-	}
-
-	/** All sentences that do not fit, so that one repair can mend them together. */
-	static List<String> wrongLengths(LessonDraft draft, WordRange words) {
-		return Stream.concat(draft.arrange().stream(), draft.write().stream())
-			.map(Exercise::sentence)
-			.filter(sentence -> !words.admits(sentence))
-			.map(sentence -> "\"" + sentence + "\" has " + Sentences.tokens(sentence).size() + " words, not "
-					+ words.min() + " to " + words.max() + ".")
-			.toList();
-	}
-
-	private LessonDraft check(LessonDraft draft, LessonPart part) {
-		if (part.teaching()) {
-			checkTeaching(draft.teaching());
+	/** Refuses material that is not even complete. */
+	static void requireComplete(LessonDraft draft, Amount amount) {
+		if (amount.teaching()) {
+			requireTeaching(draft.teaching());
 		}
-		requireCount("examples", draft.examples(), part.examples());
-		requireCount("arrange", draft.arrange(), part.arrange());
-		requireCount("write", draft.write(), part.write());
-		for (int i = 0; i < draft.examples().size(); i++) {
-			Example example = draft.examples().get(i);
-			String path = "examples[" + i + "]";
-			requireText(path + ".sentence", example.sentence(), 500);
-			requireText(path + ".translation", example.translation(), 600);
-			requireText(path + ".collocation", example.collocation(), 200);
-			requireNew(path, example.sentence());
+		for (Group group : Group.values()) {
+			if (draft.group(group).size() != amount.of(group)) {
+				throw new Attempts.Unusable(
+						group.name().toLowerCase(Locale.ROOT) + " must have exactly " + amount.of(group) + " items.");
+			}
 		}
-		return new LessonDraft(part.teaching() ? draft.teaching() : null, draft.examples(),
-				checked("arrange", draft.arrange()), checked("write", draft.write()));
+		for (Slot slot : draft.slots()) {
+			DraftSentence item = draft.get(slot);
+			requireText("sentence", item.sentence(), 500);
+			requireText("translation", item.translation(), 600);
+			if (slot.group() == Group.EXAMPLES) {
+				requireText("collocation", item.collocation(), 200);
+			}
+			int words = Sentences.tokens(item.sentence()).size();
+			if (words < 2 || words > MAX_WORDS) {
+				throw new Attempts.Unusable("A sentence must have 2 to " + MAX_WORDS + " words.");
+			}
+		}
 	}
 
-	private static void checkTeaching(Teaching teaching) {
+	/**
+	 * What code finds wrong with the sentences in {@code slots}.
+	 * @param all false to let pass what is only a pity: a wrong length, too many sentences of one kind,
+	 * or parts that cannot be used. A lesson that does not open would be worse.
+	 */
+	static Map<Slot, List<String>> defects(LessonDraft draft, Collection<Slot> slots, EntryKind kind, String term,
+			List<String> previousSentences, WordRange words, boolean all) {
+		Map<Slot, List<String>> defects = new LinkedHashMap<>();
+		Map<String, Slot> seen = new HashMap<>();
+		previousSentences.forEach(sentence -> seen.put(Sentences.key(sentence), null));
+		draft.slots()
+			.stream()
+			.filter(slot -> !slots.contains(slot))
+			.forEach(slot -> seen.put(Sentences.key(draft.get(slot).sentence()), slot));
+		Map<Group, Map<SentenceForm, Integer>> forms = new EnumMap<>(Group.class);
+		for (Slot slot : draft.slots()) {
+			DraftSentence item = draft.get(slot);
+			List<String> problems = new ArrayList<>();
+			int alike = item.form() == null ? 0
+					: forms.computeIfAbsent(slot.group(), group -> new EnumMap<>(SentenceForm.class))
+						.merge(item.form(), 1, Integer::sum);
+			if (!slots.contains(slot)) {
+				continue;
+			}
+			String key = Sentences.key(item.sentence());
+			if (seen.containsKey(key)) {
+				problems.add("This sentence was used before; write another one.");
+			}
+			seen.put(key, slot);
+			if (all && slot.group() != Group.EXAMPLES) {
+				if (!words.admits(item.sentence())) {
+					problems.add("It has " + Sentences.tokens(item.sentence()).size() + " words, not " + words.min() + " to "
+							+ words.max() + ".");
+				}
+				if (alike > SentenceForm.MOST_ALIKE) {
+					problems.add("Too many sentences have this form; use another one.");
+				}
+				if (slot.group() == Group.WRITE) {
+					problems.addAll(PartsCheck.problems(item, kind, term));
+				}
+			}
+			if (!problems.isEmpty()) {
+				defects.put(slot, problems);
+			}
+		}
+		return defects;
+	}
+
+	/** Drops alternatives that are none, and parts that would make a wrong hint. */
+	static LessonDraft tidied(LessonDraft draft, EntryKind kind, String term) {
+		LessonDraft tidied = draft;
+		for (Slot slot : draft.slots()) {
+			tidied = switch (slot.group()) {
+				case EXAMPLES -> tidied;
+				case ARRANGE -> tidied.with(slot, item -> item.withParts(List.of()).withAccepted(alternatives(item)));
+				case WRITE -> tidied.with(slot, item -> item.withAccepted(List.of())
+					.withParts(PartsCheck.problems(item, kind, term).isEmpty() ? item.parts() : List.of()));
+			};
+		}
+		return tidied;
+	}
+
+	/** Other orders of the same words, each only once. */
+	private static List<String> alternatives(DraftSentence item) {
+		List<String> words = Sentences.words(item.sentence()).stream().sorted().toList();
+		Map<String, String> byKey = new LinkedHashMap<>();
+		item.accepted()
+			.stream()
+			.filter(answer -> Sentences.words(answer).stream().sorted().toList().equals(words))
+			.forEach(answer -> byKey.putIfAbsent(Sentences.key(answer), answer.strip()));
+		byKey.remove(Sentences.key(item.sentence()));
+		return byKey.values().stream().limit(MAX_ALTERNATIVES).toList();
+	}
+
+	private static void requireTeaching(Teaching teaching) {
 		if (teaching == null) {
-			throw new RejectedDraftException("teaching is missing.");
+			throw new Attempts.Unusable("teaching is missing.");
 		}
 		requireText("teaching.overview", teaching.overview(), 1000);
 		if (teaching.patterns().isEmpty() || teaching.patterns().size() > MAX_PATTERNS) {
-			throw new RejectedDraftException("teaching.patterns must have 1 to " + MAX_PATTERNS + " items.");
+			throw new Attempts.Unusable("teaching.patterns must have 1 to " + MAX_PATTERNS + " items.");
 		}
 		teaching.patterns().forEach(pattern -> {
 			requireText("teaching.patterns.form", pattern.form(), 180);
@@ -77,56 +145,16 @@ final class DraftCheck {
 		requireLength("teaching.common_mistake", teaching.commonMistake(), 500);
 	}
 
-	private List<Exercise> checked(String group, List<Exercise> exercises) {
-		List<Exercise> result = new ArrayList<>();
-		for (int i = 0; i < exercises.size(); i++) {
-			Exercise exercise = exercises.get(i);
-			String path = group + "[" + i + "]";
-			requireText(path + ".sentence", exercise.sentence(), 500);
-			requireText(path + ".translation", exercise.translation(), 600);
-			int words = Sentences.tokens(exercise.sentence()).size();
-			if (words < 2 || words > MAX_WORDS) {
-				throw new RejectedDraftException(path + ".sentence must have 2 to " + MAX_WORDS + " words.");
-			}
-			requireNew(path, exercise.sentence());
-			result.add(new Exercise(exercise.sentence().strip(), exercise.translation(), alternatives(exercise)));
-		}
-		result.sort(Comparator.comparingInt(exercise -> Sentences.tokens(exercise.sentence()).size()));
-		return result;
-	}
-
-	/** Different from the sentence itself and from each other. */
-	private static List<String> alternatives(Exercise exercise) {
-		Map<String, String> byKey = new LinkedHashMap<>();
-		exercise.accepted().forEach(answer -> byKey.putIfAbsent(Sentences.key(answer), answer.strip()));
-		byKey.remove("");
-		byKey.remove(Sentences.key(exercise.sentence()));
-		return byKey.values().stream().limit(MAX_ALTERNATIVES).toList();
-	}
-
-	private void requireNew(String path, String sentence) {
-		String other = seen.putIfAbsent(Sentences.key(sentence), path + ".sentence");
-		if (other != null) {
-			throw new RejectedDraftException(path + ".sentence repeats " + other + "; use a different sentence.");
-		}
-	}
-
-	private static void requireCount(String group, List<?> items, int expected) {
-		if (items.size() != expected) {
-			throw new RejectedDraftException(group + " must have exactly " + expected + " items.");
-		}
-	}
-
-	private static void requireText(String path, String value, int maxLength) {
+	private static void requireText(String field, String value, int maxLength) {
 		if (value == null || value.isBlank()) {
-			throw new RejectedDraftException(path + " must not be empty.");
+			throw new Attempts.Unusable(field + " must not be empty.");
 		}
-		requireLength(path, value, maxLength);
+		requireLength(field, value, maxLength);
 	}
 
-	private static void requireLength(String path, String value, int maxLength) {
+	private static void requireLength(String field, String value, int maxLength) {
 		if (value.length() > maxLength) {
-			throw new RejectedDraftException(path + " must not be longer than " + maxLength + " characters.");
+			throw new Attempts.Unusable(field + " must not be longer than " + maxLength + " characters.");
 		}
 	}
 

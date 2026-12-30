@@ -12,7 +12,7 @@ class ArrangementTests {
 
 	private static final List<String> TOKENS = List.of("outage.", "She", "devastated", "sudden", "was", "by", "the");
 
-	private static final Exercise SHE = new Exercise("She was devastated by the sudden outage.", "Yıkıldı.", List.of());
+	private static final Exercise SHE = new Exercise("She was devastated by the sudden outage.", "Yıkıldı.", List.of(), List.of());
 
 	@Test
 	void theRightBeginningStaysAndTheNextWordFollows() {
@@ -33,7 +33,7 @@ class ArrangementTests {
 	@Test
 	void anotherRightOrderIsFollowed() {
 		var tokens = List.of("when", "canceled.", "They", "it", "left", "was");
-		var exercise = new Exercise("They left when it was canceled.", "Gittiler.",
+		var exercise = new Exercise("They left when it was canceled.", "Gittiler.", List.of(),
 				List.of("When it was canceled, they left.", "When it ended, they left."));
 		assertThat(texts(tokens, arrange(exercise, tokens, "when", "it", "left").withNext()))
 			.containsExactly("when", "it", "was");
@@ -44,7 +44,7 @@ class ArrangementTests {
 	@Test
 	void aWordThatAppearsTwiceIsUsedTwice() {
 		var tokens = List.of("the", "saw", "cat", "The", "dog.");
-		var exercise = new Exercise("The cat saw the dog.", "Kedi köpeği gördü.", List.of());
+		var exercise = new Exercise("The cat saw the dog.", "Kedi köpeği gördü.", List.of(), List.of());
 		assertThat(arrange(exercise, tokens).withNext()).as("written the same way").containsExactly(3);
 		assertThat(arrange(exercise, tokens, "the", "cat", "saw").withNext()).containsExactly(0, 2, 1, 3);
 	}

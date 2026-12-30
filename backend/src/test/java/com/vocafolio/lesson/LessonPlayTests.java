@@ -73,7 +73,6 @@ class LessonPlayTests {
 		lessons.answerWith(ai);
 		ai.answer("judge_answer", request -> WRONG);
 		ai.answer("review_judgement", request -> APPROVED);
-		ai.answer("write_hint", request -> FakeLessons.hint("kedi", "il ____", "kara", "nero", "-ken", "mentre", "yerde", "per terra"));
 	}
 
 	@Test
@@ -98,7 +97,7 @@ class LessonPlayTests {
 			.containsEntry("mistakes", 0);
 		assertThat(this.<String>json(user.get("/words/" + word), "$.learning_status")).isEqualTo("reviewing");
 		assertThat(this.<Integer>json(user.get("/stats/daily"), "$[0].learned")).isEqualTo(1);
-		assertThat(ai.operations()).containsExactly("write_lesson", "review_lesson");
+		assertThat(ai.operations()).containsExactly("write_lesson", "translate_back", "review_lesson");
 
 		assertThat(post(lesson, lastAnswer).body()).as("the same request again").isEqualTo(finished.body());
 		assertError(post(finished, body(finished, "restart")), 409, "invalid_action");
@@ -122,7 +121,7 @@ class LessonPlayTests {
 		assertThat(this.<String>json(again, "$.next_review_date")).isEqualTo("2026-03-11");
 		assertThat(this.<String>json(user.get("/words/" + word), "$.learning_status")).isEqualTo("reviewing");
 		assertThat(studyRecords()).isEqualTo(2);
-		assertThat(ai.operations()).hasSize(2);
+		assertThat(ai.operations()).hasSize(3);
 
 		// Questions that were worked on twice are not offered as new ones.
 		assertThat(this.<Boolean>json(user.post("/lessons", "{\"word_id\": %d, \"new_attempt\": true}".formatted(word)),
@@ -171,7 +170,7 @@ class LessonPlayTests {
 		assertThat(this.<Integer>json(hinted, "$.exercise.hints_left")).isZero();
 		assertThat(this.<Integer>json(hinted, "$.progress.hints_used")).isEqualTo(1);
 		assertError(post(hinted, body(hinted, "hint")), 409, "invalid_action");
-		assertThat(ai.operations()).doesNotContain("write_hint");
+		assertThat(ai.operations()).hasSize(3);
 
 		var revealed = act(hinted, "reveal");
 		assertThat(this.<String>json(revealed, "$.exercise.revealed")).isEqualTo(sentence(question));
@@ -188,47 +187,53 @@ class LessonPlayTests {
 	@Test
 	void whenWritingAHintShowsThePartsAndOpensThoseAskedFor() throws Exception {
 		var question = writing();
+		String number = sentence(question).replaceAll("\\D", "");
+		int calls = ai.operations().size();
 
 		var parts = act(question, "hint");
-		assertThat(this.<List<String>>json(parts, "$.exercise.hint.parts[*].meaning")).containsExactly("kedi", "kara", "-ken",
-				"yerde");
-		assertThat(parts.body()).as("closed parts are not given away").doesNotContain("nero", "mentre", "per terra");
-		assertThat(this.<Integer>json(parts, "$.exercise.hints_left")).isEqualTo(2);
+		assertThat(this.<List<String>>json(parts, "$.exercise.hint.parts[*].meaning")).containsExactly("Ked-", "-edi",
+				number);
+		assertThat(this.<List<String>>json(parts, "$.exercise.hint.parts[*].text"))
+			.as("closed parts are not given away, the gap is no secret")
+			.containsExactly(null, "____", null);
+		assertThat(this.<List<Boolean>>json(parts, "$.exercise.hint.parts[*].gap")).containsExactly(false, true, false);
+		assertThat(this.<Integer>json(parts, "$.exercise.hints_left")).isEqualTo(1);
+		for (int part : List.of(1, 3, -1)) {
+			assertError(post(parts, openPart(parts, part)), 422, "validation_error");
+		}
 
 		var chosen = post(parts, openPart(parts, 2));
-		assertThat(this.<List<String>>json(chosen, "$.exercise.hint.parts[*].text")).containsExactly(null, null, "mentre", null);
-		for (int part : List.of(2, 4, -1)) {
-			assertError(post(chosen, openPart(chosen, part)), 422, "validation_error");
-		}
-		var next = act(chosen, "hint");
-		assertThat(this.<List<String>>json(next, "$.exercise.hint.parts[*].text")).containsExactly("il ____", null, "mentre",
-				null);
+		assertThat(this.<List<String>>json(chosen, "$.exercise.hint.parts[*].text")).containsExactly(null, "____", number);
+		assertThat(this.<Integer>json(chosen, "$.exercise.hints_left")).isZero();
+		assertThat(this.<Integer>json(chosen, "$.progress.hints_used")).isEqualTo(1);
+		assertThat(ai.operations()).as("the parts came with the sentence").hasSize(calls);
+		assertError(post(chosen, openPart(chosen, 0)), 409, "invalid_action");
+		assertThat(reload(chosen).body()).isEqualTo(chosen.body());
+	}
 
-		assertThat(this.<Integer>json(next, "$.exercise.hints_left")).isZero();
-		assertThat(this.<Integer>json(next, "$.progress.hints_used")).isEqualTo(1);
-		assertThat(ai.operations()).filteredOn("write_hint"::equals).hasSize(1);
-		assertError(post(next, openPart(next, 3)), 409, "invalid_action");
-		assertThat(reload(next).body()).isEqualTo(next.body());
+	@Test
+	void aSentenceWithoutPartsOffersNoHint() throws Exception {
+		var question = writing();
+		jdbc.sql("update lessons set exercises = exercises #- '{write,0,parts}' where id = ?")
+			.param(this.<Integer>json(question, "$.id"))
+			.update();
+
+		assertThat(this.<Integer>json(reload(question), "$.exercise.hints_left")).isZero();
+		assertError(post(question, body(question, "hint")), 409, "invalid_action");
+	}
+
+	@Test
+	void aRightAnswerInOtherWordsAlsoShowsTheSentenceBehindTheQuestion() throws Exception {
+		ai.answer("judge_answer", request -> ALTERNATIVE);
+		var question = writing();
+		var other = answer(question, "Il gatto scrive");
+		assertThat(this.<String>json(other, "$.exercise.result.another")).isEqualTo(sentence(question));
+
+		assertThat(this.<String>json(answerRight(act(other, "next")), "$.exercise.result.another")).isEmpty();
 	}
 
 	private String openPart(HttpResponse<String> lesson, int part) {
 		return body(lesson, "hint").replaceFirst("}$", ", \"part\": " + part + "}");
-	}
-
-	@Test
-	void hintThatGivesTheWordAwayOrMixesTheOrderUpIsRefused() throws Exception {
-		var question = writing();
-		String number = sentence(question).replaceAll("\\D", "");
-		for (String hint : List.of(FakeLessons.hint("yaz", "Write ____", "kedi", "gatto"),
-				FakeLessons.hint("yaz", "Write", "sayı", number), FakeLessons.hint("sayı", number, "yaz", "Write ____"),
-				FakeLessons.hint("yaz", "Write ____", "", number), FakeLessons.hint("yaz", "Write ____"))) {
-			ai.answer("write_hint", request -> hint);
-			assertError(post(question, body(question, "hint")), 503, "invalid_response");
-		}
-
-		assertThat(reload(question).body()).isEqualTo(question.body());
-		ai.answer("write_hint", request -> FakeLessons.hint("yaz", "Write ____", "sayı", number));
-		assertThat(this.<Integer>json(act(question, "hint"), "$.exercise.hints_left")).isEqualTo(1);
 	}
 
 	@Test
@@ -240,7 +245,7 @@ class LessonPlayTests {
 				where id = ?""").param(this.<Integer>json(question, "$.id")).update();
 
 		assertThat(reload(question).body()).isEqualTo(question.body());
-		assertThat(this.<List<String>>json(act(question, "hint"), "$.exercise.hint.parts[*].meaning")).hasSize(4);
+		assertThat(this.<List<String>>json(act(question, "hint"), "$.exercise.hint.parts[*].meaning")).hasSize(3);
 	}
 
 	@Test
@@ -288,6 +293,72 @@ class LessonPlayTests {
 		assertThat(this.<List<Object>>json(answer(first, wrongOrder(first)), "$.exercise.result.judgement.suggestions"))
 			.containsExactly(Map.of("kind", "topic", "name", "Tanımlık", "quote", "Il gatto"),
 					Map.of("kind", "word", "name", "Il", "quote", "Il"));
+	}
+
+	@Test
+	void theDailyLimitPausesTheLessonUntilThereAreCallsAgain() throws Exception {
+		var question = writing();
+		String attempt = json(question, "$.attempt_id");
+		useUpCalls();
+		assertError(post(question, answerBody(question, UUID.randomUUID(), "Bozza")), 429, "daily_ai_limit");
+		assertThat(this.<String>json(reload(question), "$.pause.answer")).isEqualTo("Bozza");
+
+		var resumed = again();
+		assertThat(this.<String>json(resumed, "$.attempt_id")).isEqualTo(attempt);
+		assertThat(this.<String>json(resumed, "$.stage")).isEqualTo("write");
+		assertThat(this.<String>json(resumed, "$.exercise.id")).isEqualTo(json(question, "$.exercise.id"));
+
+		// The exact sentence needs no AI, and what follows is kept as long as there are no calls.
+		var next = act(answerRight(resumed), "next");
+		assertThat(this.<String>json(next, "$.pause.answer")).as("the draft belonged to the last question").isEmpty();
+		var kept = again();
+		assertThat(this.<Integer>json(kept, "$.progress.written")).isEqualTo(1);
+
+		clock.set(Instant.parse("2026-03-11T10:00:00Z"));
+		kept = again();
+		assertThat(this.<String>json(kept, "$.attempt_id")).as("the next day").isEqualTo(attempt);
+		var going = act(answerRight(kept), "next");
+		assertThat(this.<Object>json(going, "$.pause")).isNull();
+		assertThat(this.<String>json(again(), "$.attempt_id")).as("a lesson that was simply left starts anew")
+			.isNotEqualTo(attempt);
+	}
+
+	@Test
+	void anotherErrorDoesNotPauseTheLesson() throws Exception {
+		var question = writing();
+		ai.answer("judge_answer", request -> {
+			throw FakeAi.quotaExceeded();
+		});
+		assertThat(post(question, answerBody(question, UUID.randomUUID(), "Bozza")).statusCode()).isEqualTo(503);
+		assertThat(this.<Object>json(reload(question), "$.pause")).isNull();
+	}
+
+	@Test
+	void whatIsLeftOfTheDailyLimitIsToldWithEveryAnswerThatTookACall() throws Exception {
+		assertThat(this.<Map<String, Object>>json(user.browser.get("/api/ai/usage"), "$"))
+			.isEqualTo(Map.of("limit", 300, "left", 300));
+		var opened = user.post("/lessons", "{\"word_id\": %d}".formatted(word));
+		assertThat(opened.headers().firstValue("X-AI-Calls-Left")).hasValue("298");
+		assertThat(act(opened, "next").headers().firstValue("X-AI-Calls-Left")).as("no call, nothing new").isEmpty();
+		assertThat(this.<Integer>json(user.browser.get("/api/ai/usage"), "$.left")).isEqualTo(298);
+
+		useUpCalls();
+		var refused = user.post("/words/suggest", "{\"term\": \"cane\"}");
+		assertError(refused, 429, "daily_ai_limit");
+		assertThat(refused.headers().firstValue("X-AI-Calls-Left")).hasValue("0");
+	}
+
+	/** Opens the lesson like the picker does. */
+	private HttpResponse<String> again() throws Exception {
+		return ok(user.post("/lessons", "{\"word_id\": %d, \"new_attempt\": true}".formatted(word)));
+	}
+
+	private void useUpCalls() {
+		jdbc.sql("""
+				update ai_usage set calls = 300 where user_id =
+				  (select n.user_id from words w join notebooks n on n.id = w.notebook_id where w.id = ?)""")
+			.param(word)
+			.update();
 	}
 
 	private static String withSuggestions(String suggestions) {
