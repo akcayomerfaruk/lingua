@@ -25,7 +25,7 @@ The pictures show example data.
 
 - **Notebooks:** A target language, a native language and up to three helper languages. Each notebook has its own content and progress.
 - **Words and topics:** Meanings in several languages, pronunciation, labels, search, filters, and CSV import and export.
-- **Lessons:** Recognition, word ordering and sentence writing. An unfinished lesson continues where you left off.
+- **Lessons:** Recognition, word ordering and sentence writing. A lesson stopped by the daily AI limit continues where you left off.
 - **Spaced repetition:** Learned items come back at intervals of 1, 3, 7, 14 and 30 days.
 - **AI-assisted practice:** Reading, listening, writing, chat, live speaking, shadowing and pronunciation. Writing, chat and speaking are saved as you go, so you can continue them later.
 - **Statistics:** 7, 30 and 90-day views, a study calendar and daily details.

@@ -23,7 +23,7 @@ Environment variables take precedence.
 |---|---|---|
 | `GEMINI_API_KEY` | empty | Required for the AI features |
 | `AI_TEXT_MODEL` | first model in the list | Text model used when none is selected in Settings |
-| `VOCAFOLIO_AI_DAILY_LIMIT` | `300` | AI calls per user per day |
+| `VOCAFOLIO_AI_DAILY_LIMIT` | `300` | AI calls per user per day; the automatic check of written lessons is not counted |
 | `VOCAFOLIO_DB_URL` | `jdbc:postgresql://localhost:5432/vocafolio` | Database URL |
 | `VOCAFOLIO_DB_USER` | `vocafolio` | Database user |
 | `VOCAFOLIO_DB_PASSWORD` | `vocafolio` | Database password, for local development only |
