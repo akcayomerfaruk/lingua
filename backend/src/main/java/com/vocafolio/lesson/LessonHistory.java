@@ -77,13 +77,14 @@ class LessonHistory {
 	LessonHistoryResponse.Detail detail(Long userId, Long notebookId, Long id) {
 		notebooks.require(userId, notebookId);
 		return jdbc.sql("""
-				select r.id, e.id as entry_id, e.name, e.level, r.mode, r.occurred_at, r.event_key, r.recall_correct,
-				       r.recall_attempts, r.mistakes, r.hints
+				select r.id, e.id as entry_id, e.name, e.level, r.mode, r.occurred_at, r.entry_kind, r.event_key,
+				       r.recall_correct, r.recall_attempts, r.mistakes, r.hints
 				""" + ENTRIES + " and r.id = :id")
 			.param("notebookId", notebookId)
 			.param("id", id)
 			.query((rs, row) -> {
-				List<Action> actions = actions(notebookId, rs.getString("event_key"));
+				List<Action> actions = actions(EntryKind.valueOf(rs.getString("entry_kind")), rs.getLong("entry_id"),
+						rs.getString("event_key"));
 				int revealed = (int) actions.stream().filter(action -> action.type() == LessonAction.REVEAL).count();
 				// The record counts hints and shown answers together.
 				return new LessonHistoryResponse.Detail(item(rs), rs.getInt("recall_correct"),
@@ -97,14 +98,17 @@ class LessonHistory {
 	private record Action(LessonAction type, Exercise exercise, String answer, Judgement judgement) {
 	}
 
-	/** The event key names the lesson and the attempt; see {@link LessonStore}. */
-	private List<Action> actions(Long notebookId, String eventKey) {
+	/**
+	 * The event key names the lesson and the attempt; see {@link LessonStore}. The lesson is found by its
+	 * entry, so that only its own actions are read and not those of the whole notebook.
+	 */
+	private List<Action> actions(EntryKind kind, Long entryId, String eventKey) {
 		return jdbc.sql("""
 				select a.action, a.exercise, a.answer, a.judgement from lesson_actions a
 				join lessons l on l.id = a.lesson_id
-				where l.notebook_id = :notebookId and 'lesson:' || a.lesson_id || ':' || a.attempt_id = :eventKey
-				order by a.id""")
-			.param("notebookId", notebookId)
+				where l.%s = :entryId and 'lesson:' || a.lesson_id || ':' || a.attempt_id = :eventKey
+				order by a.id""".formatted(kind == EntryKind.WORD ? "word_id" : "topic_id"))
+			.param("entryId", entryId)
 			.param("eventKey", eventKey)
 			.query((rs, row) -> new Action(LessonAction.valueOf(rs.getString("action")),
 					read(rs.getString("exercise"), Exercise.class), rs.getString("answer"),

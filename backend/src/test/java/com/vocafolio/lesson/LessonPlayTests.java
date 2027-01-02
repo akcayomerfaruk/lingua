@@ -616,6 +616,27 @@ class LessonPlayTests {
 	}
 
 	@Test
+	void finishedTopicLessonShowsOnlyItsOwnAttempt() throws Exception {
+		int topic = json(user.post("/topics",
+				"{\"title\": \"Articoli\", \"description\": \"Tanımlıklar\", \"label_ids\": []}"), "$.id");
+		finish(act(open(), "next"));
+		var lesson = finish(act(ok(user.post("/lessons", "{\"topic_id\": " + topic + "}")), "next"));
+		int first = historyIds("?kind=topic").getFirst();
+		lesson = act(act(lesson, "restart"), "next");
+		while (!this.<String>json(lesson, "$.stage").equals("write")) {
+			lesson = act(answerRight(lesson), "next");
+		}
+		finish(act(act(lesson, "reveal"), "next"));
+		int second = historyIds("?kind=topic").getFirst();
+
+		assertThat(this.<Map<String, Object>>json(user.get("/lessons/history/" + first), "$")).containsEntry("name",
+				"Articoli").containsEntry("answers_revealed", 0);
+		assertThat(this.<List<Object>>json(user.get("/lessons/history/" + first), "$.sentences")).hasSize(5);
+		assertThat(this.<Integer>json(user.get("/lessons/history/" + second), "$.answers_revealed")).isEqualTo(1);
+		assertThat(this.<List<Object>>json(user.get("/lessons/history/" + second), "$.sentences")).hasSize(5);
+	}
+
+	@Test
 	void historyIsPagedInBothOrders() throws Exception {
 		var lesson = finish(act(open(), "next"));
 		clock.set(Instant.parse("2026-03-11T10:00:00Z"));
