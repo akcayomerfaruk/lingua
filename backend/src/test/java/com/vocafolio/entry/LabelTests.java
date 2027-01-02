@@ -3,6 +3,7 @@ package com.vocafolio.entry;
 import static com.vocafolio.ApiAssertions.assertError;
 import static com.vocafolio.ApiAssertions.read;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import java.util.List;
 
@@ -11,10 +12,13 @@ import com.vocafolio.TestcontainersConfiguration;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
@@ -22,6 +26,9 @@ class LabelTests {
 
 	@LocalServerPort
 	int port;
+
+	@Autowired
+	JdbcClient jdbc;
 
 	EntryClient user;
 
@@ -107,6 +114,35 @@ class LabelTests {
 		assertError(stranger.delete("/labels/" + label), 404, "label_not_found");
 		assertError(otherNotebook.put("/labels/" + label, "{\"name\": \"x\"}"), 404, "label_not_found");
 		assertThat(ids("word")).containsExactly(label);
+	}
+
+	/** The server refuses these before; the database must refuse them on its own too. */
+	@Test
+	void databaseKeepsLabelsInTheirNotebookAndScope() throws Exception {
+		var otherNotebook = EntryClient.withNewNotebook(user.browser, "es");
+		int wordLabel = user.label("word", "Yemek");
+		int topicLabel = user.label("topic", "Yemek");
+		int word = user.word("pane", "ekmek", "");
+		int topic = read(user.post("/topics",
+				"{\"title\": \"Articoli\", \"description\": \"Tanımlıklar\", \"label_ids\": []}"), "$.id");
+
+		for (int label : List.of(topicLabel, otherNotebook.label("word", "Yemek"))) {
+			assertRefused("insert into word_labels (word_id, label_id) values (?, ?)", word, label);
+		}
+		for (int label : List.of(wordLabel, otherNotebook.label("topic", "Yemek"))) {
+			assertRefused("insert into topic_labels (topic_id, label_id) values (?, ?)", topic, label);
+		}
+		assertThat(jdbc.sql("insert into word_labels (word_id, label_id) values (?, ?)").params(word, wordLabel).update())
+			.isOne();
+		assertThat(
+				jdbc.sql("insert into topic_labels (topic_id, label_id) values (?, ?)").params(topic, topicLabel).update())
+			.isOne();
+	}
+
+	private void assertRefused(String sql, int entry, int label) {
+		assertThatExceptionOfType(DataIntegrityViolationException.class)
+			.isThrownBy(() -> jdbc.sql(sql).params(entry, label).update())
+			.withMessageContaining("does not belong to the notebook");
 	}
 
 	private List<Integer> ids(String scope) throws Exception {
